@@ -134,7 +134,16 @@ public final class NativeAvatarView extends View {
         canvas.drawCircle(centerX, centerY, radius, paint);
 
         if (bitmap != null && !bitmap.isRecycled()) {
-            source.set(0, 0, bitmap.getWidth(), bitmap.getHeight());
+            // Center-crop profile photos instead of stretching portrait/landscape images.
+            int bitmapWidth = bitmap.getWidth();
+            int bitmapHeight = bitmap.getHeight();
+            if (bitmapWidth > bitmapHeight) {
+                int cropLeft = (bitmapWidth - bitmapHeight) / 2;
+                source.set(cropLeft, 0, cropLeft + bitmapHeight, bitmapHeight);
+            } else {
+                int cropTop = (bitmapHeight - bitmapWidth) / 2;
+                source.set(0, cropTop, bitmapWidth, cropTop + bitmapWidth);
+            }
             destination.set(centerX - radius, centerY - radius, centerX + radius, centerY + radius);
             paint.setColor(Color.WHITE);
             canvas.drawBitmap(bitmap, source, destination, paint);
