@@ -52,6 +52,7 @@ public final class NativeConversationScreenView extends FrameLayout {
     private float bubbleRadius;
     private Listener listener;
     private NativeConversationHeaderView header;
+    private NativeAnimatedSendBar animatedSendBar;
     private NativeMessageSearchBarView searchBar;
     private NativeMessageListView messageList;
     private NativeEmptyMessagesView emptyMessages;
@@ -73,12 +74,7 @@ public final class NativeConversationScreenView extends FrameLayout {
                     textColor,mutedColor,accentColor,
                     forEveryone->{if(listener!=null)listener.onClearHistory(forEveryone);});
         }
-        @Override public void onToggleAnimated(){
-            animatedMode=!animatedMode;
-            if(chat!=null)getContext().getSharedPreferences("chat_features",Context.MODE_PRIVATE)
-                    .edit().putBoolean(animatedPreferenceKey(chat.getId()),animatedMode).apply();
-            render();
-        }
+        @Override public void onToggleAnimated(){setAnimatedMode(!animatedMode);}
     };
     private final NativeMessageSearchBarView.Listener searchListener=new NativeMessageSearchBarView.Listener(){
         @Override public void onQuery(String value){searchQuery=value==null?"":value;searchIndex=0;requestSearch();render();}
@@ -157,18 +153,31 @@ public final class NativeConversationScreenView extends FrameLayout {
             column.addView(header,new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
         }else header.update(chat,profile,animatedMode,textColor,mutedColor,accentColor,panelColor,headerListener);
 
+        if(animatedSendBar==null){
+            animatedSendBar=new NativeAnimatedSendBar(getContext(),animatedMode,textColor,mutedColor,
+                    accentColor,panelColor,this::setAnimatedMode);
+            column.addView(animatedSendBar,1,new LinearLayout.LayoutParams(
+                    LayoutParams.MATCH_PARENT,dp(48)));
+        }else{
+            animatedSendBar.update(animatedMode,textColor,mutedColor,accentColor,panelColor,
+                    this::setAnimatedMode);
+            if(animatedSendBar.getParent()!=column)
+                column.addView(animatedSendBar,1,new LinearLayout.LayoutParams(
+                        LayoutParams.MATCH_PARENT,dp(48)));
+        }
+
         if(searchOpen){
             if(searchBar==null){
                 searchBar=new NativeMessageSearchBarView(getContext(),searchQuery,searchIndex,
                         visibleMessages.size(),textColor,mutedColor,accentColor,panelColor,searchListener);
                 LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT);
-                p.setMargins(dp(10),dp(6),dp(10),dp(6));column.addView(searchBar,1,p);
+                p.setMargins(dp(10),dp(6),dp(10),dp(6));column.addView(searchBar,2,p);
             }else{
                 searchBar.update(searchQuery,searchIndex,visibleMessages.size(),textColor,mutedColor,
                         accentColor,panelColor,searchListener);
                 if(searchBar.getParent()!=column){
                     LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT);
-                    p.setMargins(dp(10),dp(6),dp(10),dp(6));column.addView(searchBar,1,p);
+                    p.setMargins(dp(10),dp(6),dp(10),dp(6));column.addView(searchBar,2,p);
                 }
             }
         }else if(searchBar!=null&&searchBar.getParent()==column){column.removeView(searchBar);searchBar=null;}
@@ -211,6 +220,13 @@ public final class NativeConversationScreenView extends FrameLayout {
             NativeOperationErrorDialog.show(getContext(),operationError,
                     ()->{if(listener!=null)listener.onDismissOperationError();},textColor,mutedColor,accentColor);
         }
+    }
+
+    private void setAnimatedMode(boolean enabled){
+        animatedMode=enabled;
+        if(chat!=null)getContext().getSharedPreferences("chat_features",Context.MODE_PRIVATE)
+                .edit().putBoolean(animatedPreferenceKey(chat.getId()),animatedMode).apply();
+        render();
     }
 
     private String animatedPreferenceKey(long chatId){return "animated_send_"+chatId;}
