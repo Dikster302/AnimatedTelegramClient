@@ -75,7 +75,7 @@ public final class NativeGiftCatalogDialog {
                 send.setMinHeight(dp(context,48));
                 row.addView(send,new LinearLayout.LayoutParams(-2,dp(context,48)));
                 row.setFocusable(true);row.setClickable(true);
-                row.setBackground(SpecialgramUi.ripple(context,light?0x18000000:0x22FFFFFF,card,14f));
+                row.setBackground(SpecialgramUi.ripple(context,dark?0x33FFFFFF:0x18000000,card,14f));
                 row.setContentDescription("Подарок: "+gift.getEmoji());
                 row.setOnClickListener(v->confirm(context,dialog,gift,textColor,mutedColor,accentColor,listener));
                 send.setOnClickListener(v->confirm(context,dialog,gift,textColor,mutedColor,accentColor,listener));
