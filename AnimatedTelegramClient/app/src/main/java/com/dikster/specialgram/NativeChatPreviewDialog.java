@@ -43,7 +43,7 @@ public final class NativeChatPreviewDialog {
         close.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,android.graphics.Color.TRANSPARENT,22f));
         close.setMinWidth(dp(context,48));close.setMinHeight(dp(context,48));
         close.setTextColor(muted);close.setGravity(Gravity.CENTER);
-        header.addView(close,new LinearLayout.LayoutParams(dp(context,40),dp(context,42)));
+        header.addView(close,new LinearLayout.LayoutParams(dp(context,48),dp(context,48)));
         root.addView(header);
         View divider=new View(context);divider.setBackgroundColor(0x2AFFFFFF);
         root.addView(divider,new LinearLayout.LayoutParams(-1,dp(context,1)));
