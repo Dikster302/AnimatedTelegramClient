@@ -57,21 +57,19 @@ public final class NativeChatFoldersView extends HorizontalScrollView {
         for(String folder:folderNames){
             boolean active=folder.equals(selected);
             LinearLayout item=new LinearLayout(getContext());
-            item.setOrientation(LinearLayout.HORIZONTAL);
+            item.setOrientation(LinearLayout.VERTICAL);
             item.setGravity(Gravity.CENTER);
-            item.setMinimumHeight(dp(40));
-            item.setPadding(dp(14),dp(7),dp(14),dp(7));
+            item.setMinimumHeight(dp(48));
+            item.setPadding(dp(14),dp(5),dp(14),0);
             SpecialgramUi.ensureTouchTarget(item,48);
-            item.setBackground(active
-                    ? rounded((accentColor&0x00FFFFFF)|0x26000000,dp(18))
-                    : SpecialgramUi.ripple(getContext(),0x2233B5E5,0x00000000,18f));
+            item.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,0x00000000,8f));
             item.setFocusable(true);
             item.setClickable(true);
             item.setContentDescription(folder+" — папка чатов");
             item.setSelected(active);
 
             TextView label=new TextView(getContext());
-            label.setText(folder);
+            label.setText("Все чаты".equals(folder)?"Все":folder);
             label.setTextColor(active?accentColor:textColor);
             label.setTextSize(14);
             label.setSingleLine(true);
@@ -79,14 +77,25 @@ public final class NativeChatFoldersView extends HorizontalScrollView {
             label.setGravity(Gravity.CENTER);
             if(active)label.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
             item.addView(label,new LinearLayout.LayoutParams(
-                    LayoutParams.WRAP_CONTENT,LayoutParams.WRAP_CONTENT));
+                    LayoutParams.WRAP_CONTENT,0,1f));
+            View indicator=new View(getContext());
+            GradientDrawable indicatorShape=new GradientDrawable();
+            indicatorShape.setColor(active?accentColor:0x00000000);
+            indicatorShape.setCornerRadius(dp(2));
+            indicator.setBackground(indicatorShape);
+            LinearLayout.LayoutParams indicatorParams=new LinearLayout.LayoutParams(
+                    LayoutParams.MATCH_PARENT,dp(3));
+            indicatorParams.topMargin=dp(3);
+            indicatorParams.leftMargin=dp(2);
+            indicatorParams.rightMargin=dp(2);
+            item.addView(indicator,indicatorParams);
 
             item.setOnClickListener(v->{
                 com.dikster.specialgram.anim.SpecialgramAnimations.animateTabSelection(item);
                 if(listener!=null)listener.onSelect(folder);
             });
             LinearLayout.LayoutParams itemParams=new LinearLayout.LayoutParams(
-                    LayoutParams.WRAP_CONTENT,dp(44));
+                    LayoutParams.WRAP_CONTENT,dp(48));
             itemParams.rightMargin=dp(6);
             content.addView(item,itemParams);
         }
