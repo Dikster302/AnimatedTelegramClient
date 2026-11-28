@@ -410,6 +410,24 @@ public final class NativeSettingsPanelView extends LinearLayout {
             return;
         }
         paragraph("Измените имя, фамилию и информацию «О себе». Изменения сохраняются в вашем аккаунте Telegram.");
+        LinearLayout photoHeader=vertical();
+        photoHeader.setGravity(Gravity.CENTER_HORIZONTAL);
+        photoHeader.setPadding(0,dp(8),0,dp(16));
+        NativeAvatarView editAvatar=new NativeAvatarView(getContext(),account.getAvatarPath(),
+                first(account.getName()),0,92,false,false,false,panelLightColor);
+        editAvatar.setContentDescription("Изменить фотографию профиля");
+        editAvatar.setFocusable(true);
+        editAvatar.setClickable(true);
+        editAvatar.setOnClickListener(v->{if(listener!=null)listener.onPickProfilePhoto();});
+        photoHeader.addView(editAvatar,new LayoutParams(dp(92),dp(92)));
+        TextView changePhoto=text("Изменить фото",accentColor,14,true);
+        changePhoto.setGravity(Gravity.CENTER);
+        changePhoto.setPadding(dp(12),dp(10),dp(12),dp(10));
+        changePhoto.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,Color.TRANSPARENT,10f));
+        changePhoto.setOnClickListener(v->{if(listener!=null)listener.onPickProfilePhoto();});
+        photoHeader.addView(changePhoto,wrap());
+        body.addView(photoHeader,match());
+
         LinearLayout editCard=vertical();
         editCard.setPadding(dp(16),dp(10),dp(16),dp(14));
         editCard.setBackground(round(panelColor,14));
