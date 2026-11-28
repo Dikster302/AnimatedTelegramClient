@@ -153,6 +153,17 @@ public final class NativeSettingsPanelView extends LinearLayout {
             TextView title=text(pageTitle(),textColor,18,true);
             LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(0,LayoutParams.WRAP_CONTENT,1f);
             tp.leftMargin=dp(12);header.addView(title,tp);
+            if("account".equals(page)){
+                TextView editProfile=text("Изм.",accentColor,15,true);
+                editProfile.setGravity(Gravity.CENTER);
+                editProfile.setPadding(dp(10),dp(8),dp(4),dp(8));
+                editProfile.setFocusable(true);
+                editProfile.setClickable(true);
+                editProfile.setContentDescription("Редактировать профиль");
+                editProfile.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,Color.TRANSPARENT,8f));
+                editProfile.setOnClickListener(v->{page="account-edit";render();});
+                header.addView(editProfile,wrap());
+            }
             header.setOnClickListener(v->goBack());root.addView(header);
         }
         root.addView(scroll,new LayoutParams(LayoutParams.MATCH_PARENT,0,1f));
@@ -390,16 +401,6 @@ public final class NativeSettingsPanelView extends LinearLayout {
         detailsParams.topMargin=dp(2);
         body.addView(details,detailsParams);
 
-        TextView editAction=text("Изменить",accentColor,15,true);
-        editAction.setGravity(Gravity.CENTER);
-        editAction.setMinimumHeight(dp(52));
-        editAction.setFocusable(true);
-        editAction.setClickable(true);
-        editAction.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,Color.TRANSPARENT,12f));
-        editAction.setOnClickListener(v->{page="account-edit";render();});
-        LinearLayout.LayoutParams editParams=match();
-        editParams.topMargin=dp(8);
-        body.addView(editAction,editParams);
     }
 
     private void renderAccountEdit(){
