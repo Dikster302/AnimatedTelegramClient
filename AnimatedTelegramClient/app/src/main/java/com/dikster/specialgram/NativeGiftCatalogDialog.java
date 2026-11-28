@@ -33,7 +33,8 @@ public final class NativeGiftCatalogDialog {
         TextView close=label(context,"×",Color.WHITE,28,false);close.setGravity(Gravity.CENTER);
         close.setContentDescription("Закрыть каталог подарков");
         close.setBackground(SpecialgramUi.ripple(context,0x33FFFFFF,Color.TRANSPARENT,22f));
-        header.addView(close,new LinearLayout.LayoutParams(dp(context,44),dp(context,48)));
+        close.setMinimumWidth(dp(context,48));
+        header.addView(close,new LinearLayout.LayoutParams(dp(context,48),dp(context,48)));
         close.setOnClickListener(v->dialog.dismiss());page.addView(header);
 
         TextView caption=label(context,"Выберите подарок и подтвердите отправку за Telegram Stars",0xBFFFFFFF,12,false);
