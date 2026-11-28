@@ -293,7 +293,8 @@ public final class NativeMessageBubbleView extends LinearLayout {
         view.setText(value == null ? "" : value);
         view.setTextColor(color);
         view.setTextSize(size);
-        view.setMaxWidth(dp(290));
+        int screenWidth=getResources().getDisplayMetrics().widthPixels;
+        view.setMaxWidth(Math.min(Math.round(screenWidth*0.78f),dp(520)));
         if (bold) view.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         return view;
     }
