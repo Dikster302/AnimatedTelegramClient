@@ -129,7 +129,9 @@ public final class NativeChatsHeaderView extends LinearLayout {
         addMenuItem(sheet,"♙  Контакты",()->{
             dialog.dismiss();if(listener!=null)listener.onSelectTab(1);
         },false);
-        addMenuItem(sheet,"☎  Звонки",null,true);
+        addMenuItem(sheet,"☎  Звонки",()->{
+            dialog.dismiss();if(listener!=null)listener.onOpenCalls();
+        },false);
         addMenuItem(sheet,"＋  Создать группу",()->{
             dialog.dismiss();if(listener!=null)listener.onCreateGroup();
         },false);
