@@ -42,13 +42,11 @@ public final class TdStoryRateLimit {
         return Math.max(0L, blockedUntil.get() - System.currentTimeMillis());
     }
 
-    public static long requestDelayMs() {
+    public static synchronized long reserveRequestSlot() {
         long now = System.currentTimeMillis();
-        return Math.max(0L, Math.max(blockedUntil.get(), nextRequestAt.get()) - now);
-    }
-
-    public static void markRequestSent() {
-        long next = System.currentTimeMillis() + MIN_REQUEST_GAP_MS;
-        nextRequestAt.accumulateAndGet(next, Math::max);
+        long waitUntil = Math.max(blockedUntil.get(), nextRequestAt.get());
+        if (waitUntil > now) return waitUntil - now;
+        nextRequestAt.set(now + MIN_REQUEST_GAP_MS);
+        return 0L;
     }
 }
