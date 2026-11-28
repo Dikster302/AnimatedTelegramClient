@@ -298,11 +298,15 @@ public final class NativeProfileDialogHost extends FrameLayout {
 
     private List<String> availableProfilePhotos(){
         List<String> result=new ArrayList<>();
+        // The currently displayed Telegram avatar is always photo 1 in the viewer.
+        String primary=currentProfile!=null?currentProfile.getAvatarPath()
+                :currentChat==null?"":currentChat.getAvatarPath();
+        if(!empty(primary)&&new File(primary).isFile())result.add(primary);
         if(currentProfile!=null){
-            for(String path:currentProfile.getPhotoPaths())
-                if(path!=null&&!path.trim().isEmpty()&&new File(path).isFile())result.add(path);
-            String current=currentProfile.getAvatarPath();
-            if(result.isEmpty()&&!empty(current)&&new File(current).isFile())result.add(current);
+            for(String path:currentProfile.getPhotoPaths()){
+                if(path==null||path.trim().isEmpty()||!new File(path).isFile())continue;
+                if(!result.contains(path))result.add(path);
+            }
         }
         if(result.isEmpty()&&currentChat!=null&&!empty(currentChat.getAvatarPath())
                 &&new File(currentChat.getAvatarPath()).isFile())result.add(currentChat.getAvatarPath());
@@ -359,7 +363,8 @@ public final class NativeProfileDialogHost extends FrameLayout {
     private void showPhotoAt(int next,int direction){
         if(photoViewer==null||photoViewerPaths.isEmpty())return;
         int count=photoViewerPaths.size();
-        int target=(next%count+count)%count;
+        if(next<0||next>=count)return;
+        int target=next;
         if(photoViewerImage==null)return;
         photoViewerImage.animate().cancel();
         photoViewerImage.animate().translationX(direction*dp(24)).alpha(.35f).setDuration(90L)
