@@ -57,13 +57,29 @@ public final class NativeCreateGroupDialog {
         if(contacts!=null)for(TgContact contact:contacts){
             if(contact==null)continue;
             LinearLayout row=new LinearLayout(context);row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(dp(context,10),0,dp(context,10),0);
+            row.setPadding(dp(context,10),dp(context,5),dp(context,8),dp(context,5));
             row.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,uiRow,dp(context,11)));
+            NativeAvatarView avatar=new NativeAvatarView(context,contact.getAvatarPath(),
+                    first(contact.getName()),contact.getId(),40,contact.isOnline(),false,false,uiRow);
+            row.addView(avatar,new LinearLayout.LayoutParams(dp(context,40),dp(context,40)));
+            LinearLayout labels=new LinearLayout(context);labels.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout.LayoutParams labelsParams=new LinearLayout.LayoutParams(0,-2,1f);
+            labelsParams.leftMargin=dp(context,11);row.addView(labels,labelsParams);
+            TextView contactName=label(context,contact.getName(),uiText,14,true);
+            contactName.setSingleLine(true);
+            contactName.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            labels.addView(contactName);
+            String status=contact.isOnline()?"в сети":
+                    (contact.getUsername().isEmpty()?contact.getPhone():"@"+contact.getUsername());
+            TextView contactStatus=label(context,status,uiMuted,11,false);
+            contactStatus.setSingleLine(true);
+            contactStatus.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            LinearLayout.LayoutParams statusParams=new LinearLayout.LayoutParams(-1,-2);
+            statusParams.topMargin=dp(context,2);labels.addView(contactStatus,statusParams);
             CheckBox check=new CheckBox(context);
-            check.setText(contact.getName());check.setTextColor(uiText);check.setTextSize(14);
             check.setButtonTintList(android.content.res.ColorStateList.valueOf(uiAccent));
-            check.setMinHeight(dp(context,50));check.setPadding(dp(context,4),0,dp(context,4),0);
-            row.addView(check,new LinearLayout.LayoutParams(-1,dp(context,50)));
+            check.setFocusable(false);
+            row.addView(check,new LinearLayout.LayoutParams(dp(context,42),dp(context,48)));
             checks.add(check);
             selectableContacts.add(contact);
             row.setOnClickListener(v->check.setChecked(!check.isChecked()));
@@ -132,6 +148,11 @@ public final class NativeCreateGroupDialog {
         sheet.setAlpha(0f);sheet.setTranslationY(dp(context,24));
         sheet.animate().alpha(1f).translationY(0f).setDuration(210L)
                 .setInterpolator(new android.view.animation.DecelerateInterpolator(1.4f)).start();
+    }
+
+    private static String first(String value){
+        return value==null||value.trim().isEmpty()?"?":
+                value.trim().substring(0,1).toUpperCase(java.util.Locale.getDefault());
     }
 
     private static TextView action(Context context,String value,int color,int background){
