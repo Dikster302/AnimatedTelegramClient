@@ -6,6 +6,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.view.Gravity;
 import android.view.View;
@@ -49,8 +50,19 @@ public final class NativeChatsHeaderView extends LinearLayout {
         addView(title,new LayoutParams(0,LayoutParams.WRAP_CONTENT,1f));
 
         searchButton=new SearchButton(context,textColor);
-        searchButton.setVisibility(GONE);
+        searchButton.setContentDescription("Поиск по чатам и сообщениям");
+        searchButton.setMinimumWidth(dp(48));
+        searchButton.setMinimumHeight(dp(48));
+        searchButton.setBackground(ripple());
+        searchButton.setOnClickListener(v -> {
+            if (this.listener != null) this.listener.onSearch();
+        });
+        addView(searchButton,new LayoutParams(dp(48),dp(48)));
+
         overflowButton=text(context,"⋮",textColor,25,true);
+        overflowButton.setMinimumWidth(dp(48));
+        overflowButton.setMinimumHeight(dp(48));
+        overflowButton.setBackground(ripple());
         overflowButton.setGravity(Gravity.CENTER);
         overflowButton.setContentDescription("Дополнительные действия");
         addView(overflowButton,new LayoutParams(dp(38),dp(46)));
@@ -66,6 +78,7 @@ public final class NativeChatsHeaderView extends LinearLayout {
         title.setText(tab==0?"Specialgram":tab==1?"Контакты":tab==2?"Настройки":tab==3?"Профиль":"Звонки");
         title.setTextColor(textColor);
         overflowButton.setTextColor(0xFF8A9AA9);
+        searchButton.setColor(textColor);
         searchButton.setVisibility(tab==0?VISIBLE:GONE);
         overflowButton.setVisibility(tab==0?VISIBLE:GONE);
     }
@@ -106,18 +119,28 @@ public final class NativeChatsHeaderView extends LinearLayout {
                 }).show();
     }
 
+    private RippleDrawable ripple() {
+        GradientDrawable mask = new GradientDrawable();
+        mask.setShape(GradientDrawable.OVAL);
+        mask.setColor(Color.WHITE);
+        return new RippleDrawable(
+                android.content.res.ColorStateList.valueOf(0x2233B5E5), null, mask);
+    }
+
     private TextView text(Context context,String value,int color,int size,boolean bold) {
         TextView view=new TextView(context);view.setText(value);view.setTextColor(color);
         view.setTextSize(size);
         if(bold)view.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
-        view.setBackground(new RippleDrawable(android.content.res.ColorStateList.valueOf(0x2233B5E5),null,null));
+        view.setBackground(ripple());
         return view;
     }
 
     private final class SearchButton extends View {
         private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
         private int color;
-        SearchButton(Context context,int color){super(context);this.color=color;}
+        SearchButton(Context context,int color){
+            super(context);this.color=color;setClickable(true);setFocusable(true);
+        }
         void setColor(int value){color=value;invalidate();}
         @Override protected void onDraw(Canvas canvas){
             super.onDraw(canvas);
