@@ -27,15 +27,18 @@ public final class NativeStoryComposerDialog {
         sheet.setBackground(background);
 
         TextView handle=new TextView(context);
-        handle.setBackground(round(context,0xFF526170,dp(context,3)));
+        handle.setBackground(round(context,Color.luminance(textColor)>.5f?0xFF526170:0xFFB7C0CA,dp(context,3)));
         LinearLayout.LayoutParams handleParams=new LinearLayout.LayoutParams(dp(context,38),dp(context,4));
         handleParams.gravity=Gravity.CENTER;
-        handleParams.bottomMargin=dp(context,16);
+        handleParams.bottomMargin=dp(context,18);
+        handle.setContentDescription("Индикатор панели");
         sheet.addView(handle,handleParams);
 
         TextView title=label(context,"Добавить историю",textColor,20,true);
+        title.setIncludeFontPadding(false);
         sheet.addView(title,new LinearLayout.LayoutParams(-1,dp(context,34)));
         TextView subtitle=label(context,"Выберите, что хотите опубликовать",mutedColor,13,false);
+        subtitle.setIncludeFontPadding(false);
         LinearLayout.LayoutParams subtitleParams=new LinearLayout.LayoutParams(-1,dp(context,28));
         subtitleParams.bottomMargin=dp(context,12);
         sheet.addView(subtitle,subtitleParams);
@@ -48,6 +51,7 @@ public final class NativeStoryComposerDialog {
         });
 
         TextView cancel=label(context,"Отмена",accentColor,15,true);
+        cancel.setIncludeFontPadding(false);
         cancel.setGravity(Gravity.CENTER);
         cancel.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,surfaceColor,dp(context,14)));
         cancel.setFocusable(true);cancel.setClickable(true);
@@ -69,6 +73,8 @@ public final class NativeStoryComposerDialog {
             window.setAttributes(params);
             window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,WindowManager.LayoutParams.WRAP_CONTENT);
         }
+        dialog.setCanceledOnTouchOutside(true);
+        dialog.setOnCancelListener(ignored->{sheet.animate().cancel();});
         dialog.show();
         if(window!=null)window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,WindowManager.LayoutParams.WRAP_CONTENT);
         sheet.setAlpha(0f);sheet.setTranslationY(dp(context,24));
@@ -103,6 +109,9 @@ public final class NativeStoryComposerDialog {
         rowParams.bottomMargin=dp(context,8);
         parent.addView(row,rowParams);
         row.setContentDescription(title+". "+subtitle);
+        row.setMinimumHeight(dp(context,66));
+        symbol.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        arrow.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         row.setOnClickListener(v->action.run());
     }
 
