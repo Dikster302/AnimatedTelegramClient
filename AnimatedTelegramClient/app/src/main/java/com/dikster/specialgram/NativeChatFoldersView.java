@@ -44,7 +44,7 @@ public final class NativeChatFoldersView extends HorizontalScrollView {
         folderNames.add("Все чаты");
         if(folders!=null)for(TgChatFolder folder:folders)
             if(folder!=null&&!folder.getTitle().trim().isEmpty())folderNames.add(folder.getTitle());
-        String next=value==null||value.trim().isEmpty()?"Все чаты":value;
+        String next=value==null||value.trim().isEmpty()||"Все".equals(value.trim())?"Все чаты":value.trim();
         if(selected.equals(next)&&textColor==text&&mutedColor==muted&&accentColor==accent
                 &&previousFolders.equals(folderNames)){
             revealSelected();
