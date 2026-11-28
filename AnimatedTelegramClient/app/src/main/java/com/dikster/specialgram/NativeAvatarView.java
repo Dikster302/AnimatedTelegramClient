@@ -78,8 +78,8 @@ public final class NativeAvatarView extends View {
                         BitmapFactory.decodeFile(requestedPath,bounds);
                         if(bounds.outWidth>0&&bounds.outHeight>0){
                             int sample=1;
-                            while(bounds.outWidth/(sample*2)>=target
-                                    &&bounds.outHeight/(sample*2)>=target)sample*=2;
+                            int sourceLongestSide=Math.max(bounds.outWidth,bounds.outHeight);
+                            while(sourceLongestSide/(sample*2)>=target)sample*=2;
                             BitmapFactory.Options options=new BitmapFactory.Options();
                             options.inSampleSize=sample;
                             decoded=BitmapFactory.decodeFile(requestedPath,options);
