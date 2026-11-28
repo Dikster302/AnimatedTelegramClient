@@ -55,7 +55,7 @@ public final class NativeChatRowView extends LinearLayout {
         setBackground(SpecialgramUi.ripple(context, 0x2233B5E5, Color.TRANSPARENT, 0f));
         setClickable(true);
         setFocusable(true);
-        setContentDescription("Чат");
+        setContentDescription("Чат. Откройте двойным касанием; удерживайте для действий");
         avatar = new NativeAvatarView(context, "", "", 0L, 52, false, false, false, panelColor);
         LayoutParams avatarParams = new LayoutParams(dp(52), dp(52));
         addView(avatar, avatarParams);
