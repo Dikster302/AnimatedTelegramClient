@@ -113,13 +113,15 @@ public final class NativeStoryStripView extends HorizontalScrollView {
         FrameLayout circle=new FrameLayout(getContext());
         GradientDrawable ring=new GradientDrawable();
         ring.setColor(panelColor); ring.setShape(GradientDrawable.OVAL);
-        ring.setStroke(dp(2),existingStory == null ? accentColor
-                : (existingStory.isViewed() ? 0xFF777777 : accentColor));
+        boolean hasOwnStory=existingStory!=null;
+        ring.setStroke(hasOwnStory?0:dp(2),hasOwnStory?Color.TRANSPARENT:accentColor);
         circle.setBackground(ring);
         String ownName=account==null?"Мой аккаунт":account.getName();
+        int ownAvatarSize=hasOwnStory?62:54;
         NativeAvatarView ownAvatar=new NativeAvatarView(getContext(),
-                account==null?"":account.getAvatarPath(),first(ownName),0L,54,false,false,false,panelColor);
-        circle.addView(ownAvatar,new FrameLayout.LayoutParams(dp(54),dp(54),Gravity.CENTER));
+                account==null?"":account.getAvatarPath(),first(ownName),0L,ownAvatarSize,
+                false,hasOwnStory,hasOwnStory&&existingStory.isViewed(),panelColor);
+        circle.addView(ownAvatar,new FrameLayout.LayoutParams(dp(ownAvatarSize),dp(ownAvatarSize),Gravity.CENTER));
         TextView plus=text("+",Color.WHITE,14,true);
         plus.setGravity(Gravity.CENTER);
         GradientDrawable plusBadge=new GradientDrawable();
