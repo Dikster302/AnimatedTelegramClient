@@ -28,6 +28,8 @@ public final class NativeConversationHeaderView extends LinearLayout {
             boolean animated,int text,int muted,int accent,int panel,Listener listener) {
         super(context);
         setOrientation(HORIZONTAL);setGravity(Gravity.CENTER_VERTICAL);
+        setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,0f));
+        setClickable(true);setFocusable(true);
         back=text(context,"‹",accent,32,true);back.setGravity(Gravity.CENTER);
         SpecialgramUi.ensureTouchTarget(back,48);
         back.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,24f));
@@ -62,6 +64,8 @@ public final class NativeConversationHeaderView extends LinearLayout {
         status.setTextColor(online?0xFF35C759:mutedColor);
         title.setTextColor(textColor);back.setTextColor(accentColor);menu.setTextColor(textColor);
         avatar.update(path,first(name),chat.getId(),44,online,false,false,panelColor);
+        avatar.setContentDescription("Открыть профиль: "+name);
+        setContentDescription("Открыть профиль: "+name+(empty(presence)?"":", "+presence));
     }
 
     private void showMenu(View anchor) {
