@@ -31,7 +31,7 @@ public final class NativeConversationHeaderView extends LinearLayout {
             boolean animated,int text,int muted,int accent,int panel,Listener listener) {
         super(context);
         setOrientation(HORIZONTAL);setGravity(Gravity.CENTER_VERTICAL);
-        setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,0f));
+        setBackground(SpecialgramUi.ripple(context,0x2233B5E5,panel,0f));
         setClickable(true);setFocusable(true);
         back=text(context,"‹",accent,32,true);back.setGravity(Gravity.CENTER);
         SpecialgramUi.ensureTouchTarget(back,48);
@@ -63,6 +63,7 @@ public final class NativeConversationHeaderView extends LinearLayout {
                        int accent,int panel,Listener callback) {
         listener=callback;animatedMode=animated;textColor=text;mutedColor=muted;
         accentColor=accent;panelColor=panel;
+        setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,panelColor,0f));
         String name=profile!=null&&!empty(profile.getName())?profile.getName():chat.getTitle();
         String path=profile!=null&&!empty(profile.getAvatarPath())?profile.getAvatarPath():chat.getAvatarPath();
         boolean online=profile!=null&&profile.isOnline();
