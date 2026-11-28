@@ -190,13 +190,17 @@ public final class NativeProfileDialogHost extends FrameLayout {
             LinearLayout action=new LinearLayout(getContext());
             action.setOrientation(LinearLayout.VERTICAL);
             action.setGravity(Gravity.CENTER);
+            action.setFocusable(true);
+            action.setClickable(true);
+            action.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,Color.TRANSPARENT,14f));
+            action.setContentDescription(actionNames[i]);
             LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(0,LayoutParams.WRAP_CONTENT,1);
             ap.leftMargin=dp(3);ap.rightMargin=dp(3);
             if(index==2&&currentProfile!=null&&!currentProfile.canBeCalled())action.setAlpha(0.55f);
             actions.addView(action,ap);
             TextView icon=label(glyphs[i],accentColor,22,true);
             icon.setGravity(Gravity.CENTER);
-            icon.setBackground(round(panelLayer(accentColor,0x22),dp(17)));
+            icon.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,panelLayer(accentColor,0x22),17f));
             action.addView(icon,new LinearLayout.LayoutParams(dp(54),dp(54)));
             TextView caption=label(actionNames[i],textColor,12,true);
             caption.setGravity(Gravity.CENTER);
@@ -243,10 +247,15 @@ public final class NativeProfileDialogHost extends FrameLayout {
             TextView chip=label(tab,selected?Color.WHITE:textColor,13,true);
             chip.setGravity(Gravity.CENTER);
             chip.setPadding(dp(14),dp(10),dp(14),dp(10));
-            chip.setBackground(round(selected?accentColor:0x18000000,dp(18)));
+            chip.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,selected?accentColor:0x18000000,18f));
+            chip.setFocusable(true);chip.setClickable(true);
+            chip.setContentDescription("Раздел профиля: "+tab+(selected?", выбран":""));
             LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-2,dp(40));
             cp.rightMargin=dp(7);tabs.addView(chip,cp);
-            chip.setOnClickListener(v->{activeTab=tab;render();requestSection(tab);});
+            chip.setOnClickListener(v->{
+                com.dikster.specialgram.anim.SpecialgramAnimations.animateTabSelection(chip);
+                activeTab=tab;render();requestSection(tab);
+            });
         }
         body.addView(tabsScroll,new LinearLayout.LayoutParams(-1,dp(44)));
         LinearLayout contentCard=cardColumn();
