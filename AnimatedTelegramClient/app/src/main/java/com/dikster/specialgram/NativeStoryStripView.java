@@ -53,7 +53,7 @@ public final class NativeStoryStripView extends HorizontalScrollView {
         addMyStory();
         Set<Long> seen=new HashSet<>();
         for(TgStory story:stories) {
-            if(!seen.add(story.getChatId())) continue;
+            if(isMyStory(story) || !seen.add(story.getChatId())) continue;
             List<TgStory> group=new ArrayList<>();
             for(TgStory item:stories) if(item.getChatId()==story.getChatId()) group.add(item);
             TgChat owner=findChat(story.getChatId());
@@ -84,14 +84,28 @@ public final class NativeStoryStripView extends HorizontalScrollView {
         }
     }
 
+    private boolean isMyStory(TgStory story) {
+        if (account == null || story == null) return false;
+        String own = account.getName() == null ? "" : account.getName().trim();
+        String owner = story.getOwnerName() == null ? "" : story.getOwnerName().trim();
+        return !own.isEmpty() && own.equalsIgnoreCase(owner);
+    }
+
     private void addMyStory() {
+        TgStory ownStory = null;
+        for (TgStory story : stories) {
+            if (!isMyStory(story)) continue;
+            if (ownStory == null || (!story.isViewed() && ownStory.isViewed())) ownStory = story;
+        }
+        final TgStory existingStory = ownStory;
         LinearLayout item=new LinearLayout(getContext());
         item.setOrientation(LinearLayout.VERTICAL);
         item.setGravity(Gravity.CENTER_HORIZONTAL);
         FrameLayout circle=new FrameLayout(getContext());
         GradientDrawable ring=new GradientDrawable();
         ring.setColor(panelColor); ring.setShape(GradientDrawable.OVAL);
-        ring.setStroke(dp(2),accentColor);
+        ring.setStroke(dp(2),existingStory == null ? accentColor
+                : (existingStory.isViewed() ? 0xFF777777 : accentColor));
         circle.setBackground(ring);
         String ownName=account==null?"Мой аккаунт":account.getName();
         NativeAvatarView ownAvatar=new NativeAvatarView(getContext(),
@@ -109,13 +123,18 @@ public final class NativeStoryStripView extends HorizontalScrollView {
         plusParams.bottomMargin=dp(1);
         circle.addView(plus,plusParams);
         circle.setContentDescription("Добавить историю");
-        item.setContentDescription("Моя история — добавить фото или видео");
+        item.setContentDescription(existingStory == null
+                ? "Моя история — добавить фото или видео" : "Открыть мою историю");
         item.addView(circle,new LinearLayout.LayoutParams(dp(62),dp(62)));
         TextView label=text("Моя история",textColor,11,false);
         label.setSingleLine(true); label.setMaxWidth(dp(70));
         label.setEllipsize(android.text.TextUtils.TruncateAt.END);
         item.addView(label);
-        item.setOnClickListener(v->{if(listener!=null)listener.onPostStory();});
+        item.setOnClickListener(v->{
+            if (listener == null) return;
+            if (existingStory != null) listener.onOpenStory(existingStory);
+            else listener.onPostStory();
+        });
         content.addView(item,new LinearLayout.LayoutParams(dp(70),LayoutParams.WRAP_CONTENT));
     }
 
