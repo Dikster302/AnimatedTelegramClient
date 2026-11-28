@@ -152,7 +152,7 @@ public final class MainActivity extends Activity {
             NativeChatsScreenView.State state=new NativeChatsScreenView.State(chats,contacts,stories,
                     query,contactsQuery,sortNewest,compactChats,account,error,privacyLast,privacyPhone,
                     privacyPhoto,themeName,glass,fontScale,accentName,bubbleRadius,wallpaperName,
-                    headerWallpaper,screenBg,screenPanel,screenText(),screenMuted(),ACCENT,screenPanelLight,folders);
+                    headerWallpaper,screenBg,screenPanel,screenText(),screenMuted(),accentColor(),screenPanelLight,folders);
             if(chatsView==null){
                 chatsView=new NativeChatsScreenView(this,state,chatListener());
                 setScreenWithTransition(chatsView, false);
@@ -197,22 +197,42 @@ public final class MainActivity extends Activity {
     private boolean isLightTheme(){return "Светлая".equalsIgnoreCase(themeName);}
     private int screenBackground(){
         if("Midnight".equalsIgnoreCase(themeName))return 0xFF000000;
+        if("Aurora".equalsIgnoreCase(themeName))return 0xFF101D25;
+        if("Rose".equalsIgnoreCase(themeName))return 0xFF21151F;
+        if("Космос".equalsIgnoreCase(themeName))return 0xFF111022;
         return isLightTheme()?0xFFF1F3F5:BG;
     }
     private int screenPanel(){
         if("Midnight".equalsIgnoreCase(themeName))return 0xFF090909;
+        if("Aurora".equalsIgnoreCase(themeName))return 0xFF182C35;
+        if("Rose".equalsIgnoreCase(themeName))return 0xFF2D1D2B;
+        if("Космос".equalsIgnoreCase(themeName))return 0xFF1B1A32;
         return isLightTheme()?0xFFFFFFFF:PANEL;
     }
     private int screenPanelLight(){
         if("Midnight".equalsIgnoreCase(themeName))return 0xFF151515;
+        if("Aurora".equalsIgnoreCase(themeName))return 0xFF24404A;
+        if("Rose".equalsIgnoreCase(themeName))return 0xFF3B2938;
+        if("Космос".equalsIgnoreCase(themeName))return 0xFF2A2848;
         return isLightTheme()?0xFFE7EBEF:PANEL_LIGHT;
     }
     private int screenText(){return isLightTheme()?0xFF17212B:TEXT;}
-    private int screenMuted(){return isLightTheme()?0xFF6B7785:MUTED;}
+    private int screenMuted(){return isLightTheme()?0xFF6B7785:
+            ("Aurora".equalsIgnoreCase(themeName)?0xFF91B7B8:
+            ("Rose".equalsIgnoreCase(themeName)?0xFFB99AAE:
+            ("Космос".equalsIgnoreCase(themeName)?0xFFA7A3CB:MUTED)));}
 
     private int accentColor(){
-        switch(accentName){case "Фиолетовый":return 0xFF9B82FF;case "Мятный":return 0xFF42D6B5;
-            case "Розовый":return 0xFFFF78B7;default:return ACCENT;}
+        switch(accentName){
+            case "Фиолетовый":return 0xFF9B82FF;
+            case "Мятный":return 0xFF42D6B5;
+            case "Розовый":return 0xFFFF78B7;
+            default:
+                if("Aurora".equalsIgnoreCase(themeName))return 0xFF53D6B2;
+                if("Rose".equalsIgnoreCase(themeName))return 0xFFFF82B2;
+                if("Космос".equalsIgnoreCase(themeName))return 0xFF9D91FF;
+                return ACCENT;
+        }
     }
     private int chatBackground(){
         switch(wallpaperName){case "Глубокая ночь":return 0xFF080F1A;case "Океан":return 0xFF0A2028;
