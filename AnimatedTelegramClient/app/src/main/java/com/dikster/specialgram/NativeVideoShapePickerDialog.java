@@ -6,6 +6,7 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
+import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.LinearLayout;
@@ -21,19 +22,19 @@ public final class NativeVideoShapePickerDialog {
             MUTED=0xFF8A9AA9,ACCENT=0xFF2AABEE;
     private NativeVideoShapePickerDialog() { }
 
-    public static void show(Context context,String selected,Listener listener) {
+    public static void show(Context context,String selected,int panelColor,int surfaceColor,
+                            int textColor,int mutedColor,int accentColor,Listener listener) {
         int checked=0;
         for(int i=0;i<SHAPES.length;i++)if(SHAPES[i].equals(selected)){checked=i;break;}
-        final int[] current={checked};
         Dialog dialog=new Dialog(context);
         LinearLayout sheet=new LinearLayout(context);
         sheet.setOrientation(LinearLayout.VERTICAL);
         sheet.setPadding(dp(context,20),dp(context,16),dp(context,20),dp(context,18));
-        sheet.setBackground(round(PANEL,dp(context,22)));
+        sheet.setBackground(round(panelColor,dp(context,22)));
 
-        TextView title=label(context,"Форма видеосообщения",TEXT,19,true);
+        TextView title=label(context,"Форма видеосообщения",textColor,19,true);
         sheet.addView(title,new LinearLayout.LayoutParams(-1,dp(context,34)));
-        TextView subtitle=label(context,"Выберите форму отображения видеокружка",MUTED,13,false);
+        TextView subtitle=label(context,"Выберите форму отображения видеокружка",mutedColor,13,false);
         LinearLayout.LayoutParams sub=new LinearLayout.LayoutParams(-1,dp(context,34));
         sheet.addView(subtitle,sub);
 
@@ -43,17 +44,17 @@ public final class NativeVideoShapePickerDialog {
             LinearLayout row=new LinearLayout(context);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(dp(context,12),0,dp(context,12),0);
-            row.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,ROW,dp(context,13)));
+            row.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,surfaceColor,dp(context,13)));
             row.setFocusable(true);row.setClickable(true);
-            TextView preview=label(context,PREVIEWS[i],ACCENT,25,true);
+            TextView preview=label(context,PREVIEWS[i],accentColor,25,true);
             preview.setGravity(Gravity.CENTER);
             row.addView(preview,new LinearLayout.LayoutParams(dp(context,48),dp(context,50)));
-            TextView name=label(context,LABELS[i],TEXT,15,i==checked);
+            TextView name=label(context,LABELS[i],textColor,15,i==checked);
             LinearLayout.LayoutParams nameParams=new LinearLayout.LayoutParams(0,dp(context,50),1f);
             nameParams.leftMargin=dp(context,10);
             name.setGravity(Gravity.CENTER_VERTICAL);
             row.addView(name,nameParams);
-            TextView mark=label(context,i==checked?"✓":"",ACCENT,20,true);
+            TextView mark=label(context,i==checked?"✓":"",accentColor,20,true);
             mark.setGravity(Gravity.CENTER);
             marks[i]=mark;
             row.addView(mark,new LinearLayout.LayoutParams(dp(context,34),dp(context,50)));
@@ -62,14 +63,17 @@ public final class NativeVideoShapePickerDialog {
             sheet.addView(row,rp);
             row.setContentDescription(LABELS[i]+(i==checked?", выбрано":""));
             row.setOnClickListener(v->{
-                current[0]=index;
-                for(int j=0;j<marks.length;j++)marks[j].setText(j==index?"✓":"");
+                for(int j=0;j<marks.length;j++){
+                    marks[j].setText(j==index?"✓":"");
+                    View rowView=(View)marks[j].getParent();
+                    if(rowView!=null)rowView.setContentDescription(LABELS[j]+(j==index?", выбрано":""));
+                }
                 if(listener!=null)listener.onSelect(SHAPES[index]);
                 dialog.dismiss();
             });
         }
 
-        TextView cancel=label(context,"Отмена",ACCENT,15,true);
+        TextView cancel=label(context,"Отмена",accentColor,15,true);
         cancel.setGravity(Gravity.CENTER);
         cancel.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,ROW,dp(context,13)));
         LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,dp(context,48));
