@@ -175,7 +175,7 @@ public final class NativeContactsPanel extends LinearLayout {
             details.addView(subtitle,subtitleParams);
             row.setOnClickListener(v->{if(listener!=null&&contact!=null)listener.onOpen(contact);});
             addView(row);
-            divider=new View(context);divider.setBackgroundColor(0x99253341);
+            divider=new View(context);divider.setBackgroundColor(Color.luminance(textColor)>.5f?0x33FFFFFF:0x22000000);
             LayoutParams dividerParams=new LayoutParams(LayoutParams.MATCH_PARENT,dp(1));
             dividerParams.leftMargin=dp(76);addView(divider,dividerParams);
         }
