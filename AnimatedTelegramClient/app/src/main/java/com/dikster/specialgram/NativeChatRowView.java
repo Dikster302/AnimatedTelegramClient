@@ -45,7 +45,7 @@ public final class NativeChatRowView extends LinearLayout {
     private int textColor;
     private int mutedColor;
     private int accentColor;
-    private int previousUnreadCount = -1;
+    private boolean previousUnreadIndicator;
 
     public NativeChatRowView(Context context, TgChat chat, boolean compact,
                              int textColor, int mutedColor, int accentColor, int panelColor,
@@ -170,11 +170,16 @@ public final class NativeChatRowView extends LinearLayout {
         time.setText(timestamp);
         time.setTextColor(value.getUnreadCount() > 0 || value.isMarkedAsUnread()
                 ? accentColor : mutedColor);
-        if (value.getUnreadCount() > 0) {
-            boolean appeared = previousUnreadCount <= 0;
+        boolean hasUnreadIndicator = value.getUnreadCount() > 0 || value.isMarkedAsUnread();
+        if (hasUnreadIndicator) {
+            boolean appeared = !previousUnreadIndicator;
             unread.setVisibility(VISIBLE);
-            unread.setText(value.getUnreadCount() > 99 ? "99+" : String.valueOf(value.getUnreadCount()));
-            unread.setContentDescription("Непрочитанных сообщений: " + value.getUnreadCount());
+            unread.setText(value.getUnreadCount() > 0
+                    ? (value.getUnreadCount() > 99 ? "99+" : String.valueOf(value.getUnreadCount()))
+                    : "•");
+            unread.setContentDescription(value.getUnreadCount() > 0
+                    ? "Непрочитанных сообщений: " + value.getUnreadCount()
+                    : "Чат отмечен как непрочитанный");
             GradientDrawable badge = new GradientDrawable();
             badge.setColor(value.isMuted()?mutedColor:accentColor);
             badge.setCornerRadius(dp(20));
@@ -183,7 +188,7 @@ public final class NativeChatRowView extends LinearLayout {
         } else {
             unread.setVisibility(GONE);
         }
-        previousUnreadCount = value.getUnreadCount();
+        previousUnreadIndicator = hasUnreadIndicator;
     }
 
     private void showMenu() {
