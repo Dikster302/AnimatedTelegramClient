@@ -45,7 +45,7 @@ public final class TdUserStateController {
                         profile.getPhone(), profile.getBio(), profile.getAvatarPath(), profile.getUsername(),
                         status, online, profile.isPremium(), profile.isVerified(), profile.getCommonGroups(),
                         profile.getBirthdate(), profile.getGiftCount(), profile.canBeCalled(),
-                        profile.supportsVideoCalls(), profile.getGifts(), profile.getUserId());
+                        profile.supportsVideoCalls(), profile.getGifts(), profile.getUserId(), profile.getPhotoPaths());
             }
         }
         return new State(updatedChats, updatedContacts, updatedProfile);
