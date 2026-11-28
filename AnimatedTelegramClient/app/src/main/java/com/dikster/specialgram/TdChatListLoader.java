@@ -79,6 +79,14 @@ public final class TdChatListLoader implements AutoCloseable {
         schedule(0L);
     }
 
+    public void loadFolder(int folderId) {
+        if (folderId <= 0) return;
+        String key = "folder:" + folderId;
+        if (!loadingLists.add(key)) return;
+        tasks.offer(new Task(new TdApi.ChatListFolder(folderId), key));
+        schedule(0L);
+    }
+
     private void schedule(long delayMs) {
         if (!scheduled.compareAndSet(false, true)) return;
         try {
