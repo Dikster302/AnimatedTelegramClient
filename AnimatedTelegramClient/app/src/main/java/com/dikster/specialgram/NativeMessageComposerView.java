@@ -31,7 +31,7 @@ public final class NativeMessageComposerView extends LinearLayout {
 
     private final LinearLayout replyBox, replyLabels;
     private final TextView replyTitle, replyText, clearReply;
-    private final TextView attachment, record, send;
+    private final TextView emojiButton, attachment, record, send;
     private final EditText input;
     private Listener listener;
     private boolean changing;
@@ -67,12 +67,12 @@ public final class NativeMessageComposerView extends LinearLayout {
         LinearLayout row=new LinearLayout(context);row.setGravity(Gravity.CENTER_VERTICAL);
         LayoutParams rowParams=new LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT);
         rowParams.topMargin=dp(5);addView(row,rowParams);
-        attachment=text(context,"＋",accent,27,false);attachment.setGravity(Gravity.CENTER);
-        SpecialgramUi.ensureTouchTarget(attachment,48);
-        attachment.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,24f));
-        row.addView(attachment,new LayoutParams(dp(48),dp(48)));
-        attachment.setContentDescription("Прикрепить файл, фото или видео");
-        attachment.setOnClickListener(this::showAttachments);
+        emojiButton=text(context,"☺",muted,25,false);emojiButton.setGravity(Gravity.CENTER);
+        SpecialgramUi.ensureTouchTarget(emojiButton,44);
+        emojiButton.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,24f));
+        emojiButton.setContentDescription("Открыть панель эмодзи");
+        row.addView(emojiButton,new LayoutParams(dp(44),dp(48)));
+        emojiButton.setOnClickListener(this::showEmojiPicker);
 
         input=new EditText(context);input.setTextSize(16);input.setTextColor(text);
         input.setHintTextColor(muted);input.setHint("Сообщение");
@@ -87,6 +87,14 @@ public final class NativeMessageComposerView extends LinearLayout {
         GradientDrawable inputBg=new GradientDrawable();inputBg.setColor(panelLight);inputBg.setCornerRadius(dp(23));
         input.setBackground(inputBg);
         row.addView(input,new LayoutParams(0,LayoutParams.WRAP_CONTENT,1f));
+        attachment=text(context,"＋",accent,25,false);attachment.setGravity(Gravity.CENTER);
+        SpecialgramUi.ensureTouchTarget(attachment,44);
+        attachment.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,24f));
+        LayoutParams attachmentParams=new LayoutParams(dp(44),dp(48));
+        attachmentParams.leftMargin=dp(2);
+        row.addView(attachment,attachmentParams);
+        attachment.setContentDescription("Прикрепить файл, фото или видео");
+        attachment.setOnClickListener(this::showAttachments);
         record=text(context,"◎",accent,25,false);record.setGravity(Gravity.CENTER);
         SpecialgramUi.ensureTouchTarget(record,48);
         LayoutParams recordParams=new LayoutParams(dp(48),dp(49));recordParams.leftMargin=dp(5);
@@ -110,6 +118,8 @@ public final class NativeMessageComposerView extends LinearLayout {
                 send.setEnabled(!value.trim().isEmpty());
                 send.setAlpha(value.trim().isEmpty()?0.55f:1f);
                 boolean hasText=!value.trim().isEmpty();
+                record.setVisibility(hasText?GONE:VISIBLE);
+                send.setVisibility(hasText?VISIBLE:GONE);
                 send.setBackground(SpecialgramUi.ripple(getContext(),
                         Color.luminance(textColor)>.5f?0x33FFFFFF:0x22000000,
                         hasText?accentColor:panelLightColor,24f));
@@ -132,6 +142,7 @@ public final class NativeMessageComposerView extends LinearLayout {
         GradientDrawable inputBg=new GradientDrawable();inputBg.setColor(panelLightColor);inputBg.setCornerRadius(dp(23));
         input.setBackground(inputBg);
         record.setTextColor(accentColor);attachment.setTextColor(accentColor);
+        emojiButton.setTextColor(mutedColor);
         record.setBackground(SpecialgramUi.ripple(getContext(),Color.luminance(textColor)>.5f?0x33FFFFFF:0x22000000,panelLightColor,24f));
         GradientDrawable replyBg=new GradientDrawable();replyBg.setColor(panelLightColor);replyBg.setCornerRadius(dp(10));
         replyBox.setBackground(replyBg);replyTitle.setTextColor(accentColor);
@@ -145,7 +156,10 @@ public final class NativeMessageComposerView extends LinearLayout {
         if(!draft.equals(input.getText().toString())){
             changing=true;input.setText(draft);input.setSelection(input.length());changing=false;
         }
-        boolean enabled=!draft.trim().isEmpty();send.setEnabled(enabled);send.setAlpha(enabled?1f:0.55f);
+        boolean enabled=!draft.trim().isEmpty();
+        send.setEnabled(enabled);send.setAlpha(enabled?1f:0.55f);
+        record.setVisibility(enabled?GONE:VISIBLE);
+        send.setVisibility(enabled?VISIBLE:GONE);
         send.setBackground(SpecialgramUi.ripple(getContext(),
                 Color.luminance(textColor)>.5f?0x33FFFFFF:0x22000000,
                 enabled ? accentColor : panelLightColor, 24f));
@@ -159,6 +173,62 @@ public final class NativeMessageComposerView extends LinearLayout {
         changing=true;input.setText("");changing=false;
         listener.onDraftChanged("");
         listener.onSend(value);
+    }
+
+    private void showEmojiPicker(View anchor){
+        Dialog dialog=new Dialog(getContext());
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        LinearLayout sheet=new LinearLayout(getContext());
+        sheet.setOrientation(VERTICAL);
+        sheet.setPadding(dp(16),dp(12),dp(16),dp(16));
+        GradientDrawable surface=new GradientDrawable();
+        surface.setColor(Color.luminance(textColor)>.5f?0xF21D2732:0xF2FFFFFF);
+        surface.setCornerRadii(new float[]{dp(22),dp(22),dp(22),dp(22),0,0,0,0});
+        sheet.setBackground(surface);
+        View handle=new View(getContext());
+        GradientDrawable handleBg=new GradientDrawable();
+        handleBg.setColor(Color.luminance(textColor)>.5f?0x66FFFFFF:0x55000000);
+        handleBg.setCornerRadius(dp(3));handle.setBackground(handleBg);
+        LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(dp(38),dp(5));
+        hp.gravity=Gravity.CENTER_HORIZONTAL;hp.bottomMargin=dp(10);sheet.addView(handle,hp);
+        TextView heading=text(getContext(),"Эмодзи",textColor,17,true);
+        sheet.addView(heading,new LayoutParams(LayoutParams.MATCH_PARENT,dp(38)));
+        String[] emojis={"😀","😁","😂","🤣","😊","😍","🥰","😘","😎","🤔","😭","😡",
+                "👍","👎","👏","🙏","🔥","❤️","💜","✨","🎉","🚀","💯","🤝"};
+        for(int start=0;start<emojis.length;start+=6){
+            LinearLayout line=new LinearLayout(getContext());line.setGravity(Gravity.CENTER);
+            for(int i=start;i<Math.min(start+6,emojis.length);i++){
+                final String emoji=emojis[i];
+                TextView choice=text(getContext(),emoji,textColor,25,false);
+                choice.setGravity(Gravity.CENTER);
+                choice.setContentDescription("Вставить "+emoji);
+                choice.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,
+                        Color.luminance(textColor)>.5f?0xFF2B3948:0xFFF0F2F5,12f));
+                LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,dp(48),1f);
+                cp.setMargins(dp(2),dp(2),dp(2),dp(2));line.addView(choice,cp);
+                choice.setOnClickListener(v->{
+                    int startPos=Math.max(0,input.getSelectionStart());
+                    int endPos=Math.max(startPos,input.getSelectionEnd());
+                    input.getText().replace(startPos,endPos,emoji);
+                    input.setSelection(startPos+emoji.length());
+                    dialog.dismiss();
+                });
+            }
+            sheet.addView(line,new LayoutParams(LayoutParams.MATCH_PARENT,dp(52)));
+        }
+        dialog.setContentView(sheet);
+        Window window=dialog.getWindow();
+        if(window!=null)window.setBackgroundDrawableResource(android.R.color.transparent);
+        dialog.show();
+        if(window!=null){
+            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            WindowManager.LayoutParams params=window.getAttributes();
+            params.dimAmount=.28f;params.width=WindowManager.LayoutParams.MATCH_PARENT;
+            params.height=WindowManager.LayoutParams.WRAP_CONTENT;params.gravity=Gravity.BOTTOM;
+            window.setAttributes(params);
+            window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,WindowManager.LayoutParams.WRAP_CONTENT);
+        }
+        com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(sheet);
     }
 
     private void showAttachments(View anchor){
