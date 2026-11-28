@@ -1,7 +1,7 @@
 package com.dikster.specialgram;
 
 import android.app.Activity;
-import android.app.AlertDialog;
+import android.app.Dialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -14,6 +14,8 @@ import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
 import android.view.Gravity;
+import android.view.Window;
+import android.view.WindowManager;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
@@ -111,10 +113,9 @@ public final class NativeSettingsPanelView extends LinearLayout {
         }
         if(error!=null&&!error.isEmpty()&&!error.equals(lastShownError)){
             lastShownError=error;
-            new AlertDialog.Builder(getContext()).setTitle("Не удалось выполнить действие")
-                    .setMessage(error).setPositiveButton("Понятно",(d,w)->{
-                        if(listener!=null)listener.onDismissOperationError();
-                    }).setOnCancelListener(d->{if(listener!=null)listener.onDismissOperationError();}).show();
+            NativeOperationErrorDialog.show(getContext(),error,()->{
+                if(listener!=null)listener.onDismissOperationError();
+            });
         }
         if(error==null||error.isEmpty())lastShownError="";
         backCallback.setEnabled(!"main".equals(page));
@@ -492,17 +493,40 @@ public final class NativeSettingsPanelView extends LinearLayout {
             getContext().startActivity(Intent.createChooser(intent,"Экспортировать журнал"));
         }),match());
         body.addView(button("Сбросить диагностику",()->{
-            new AlertDialog.Builder(getContext())
-                    .setTitle("Сбросить журнал диагностики?")
-                    .setMessage("Все сохранённые записи TDLib будут удалены. Новые ошибки, если появятся, начнут записываться заново.")
-                    .setNegativeButton("Отмена",null)
-                    .setPositiveButton("Сбросить",(dialog,which)->{
-                        DiagnosticsJournal.clear(getContext());
-                        render();
-                        toast("Журнал диагностики очищен");
-                    }).show();
+            confirmResetDiagnostics();
         }),match());
         paragraph("Журнал хранится только в памяти приложения. Перед отправкой можешь просмотреть его содержимое.");
+    }
+
+
+    private void confirmResetDiagnostics(){
+        Dialog dialog=new Dialog(getContext());
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        LinearLayout sheet=vertical();
+        sheet.setPadding(dp(20),dp(18),dp(20),dp(16));
+        sheet.setBackground(round(0xF21B222B,24));
+        sheet.addView(text("Сбросить журнал диагностики?",Color.WHITE,17,true));
+        TextView message=text("Все сохранённые записи TDLib будут удалены. Новые ошибки начнут записываться заново.",0xCCFFFFFF,13,false);
+        message.setLineSpacing(dp(3),1f);
+        LinearLayout.LayoutParams mp=match();mp.topMargin=dp(10);sheet.addView(message,mp);
+        LinearLayout actions=new LinearLayout(getContext());actions.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams ap=match();ap.topMargin=dp(16);sheet.addView(actions,ap);
+        TextView cancel=text("Отмена",0xCCFFFFFF,14,true);cancel.setGravity(Gravity.CENTER);
+        cancel.setMinHeight(dp(48));cancel.setBackground(SpecialgramUi.ripple(getContext(),0x22FFFFFF,0xFF303943,14f));
+        TextView clear=text("Сбросить",Color.WHITE,14,true);clear.setGravity(Gravity.CENTER);
+        clear.setMinHeight(dp(48));clear.setBackground(SpecialgramUi.ripple(getContext(),0x33FFFFFF,0xFFB94B5C,14f));
+        LinearLayout.LayoutParams half=new LinearLayout.LayoutParams(0,dp(48),1f);half.rightMargin=dp(6);actions.addView(cancel,half);
+        LinearLayout.LayoutParams second=new LinearLayout.LayoutParams(0,dp(48),1f);second.leftMargin=dp(6);actions.addView(clear,second);
+        cancel.setOnClickListener(v->dialog.dismiss());
+        clear.setOnClickListener(v->{dialog.dismiss();DiagnosticsJournal.clear(getContext());render();toast("Журнал диагностики очищен");});
+        dialog.setContentView(sheet);dialog.setCancelable(true);dialog.setCanceledOnTouchOutside(true);
+        dialog.show();Window window=dialog.getWindow();
+        if(window!=null){window.setBackgroundDrawableResource(android.R.color.transparent);
+            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            WindowManager.LayoutParams params=window.getAttributes();params.width=WindowManager.LayoutParams.MATCH_PARENT;
+            params.height=WindowManager.LayoutParams.WRAP_CONTENT;params.gravity=Gravity.BOTTOM;params.dimAmount=.38f;
+            window.setAttributes(params);window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,WindowManager.LayoutParams.WRAP_CONTENT);}
+        com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(sheet);
     }
 
     private void renderAbout(){
