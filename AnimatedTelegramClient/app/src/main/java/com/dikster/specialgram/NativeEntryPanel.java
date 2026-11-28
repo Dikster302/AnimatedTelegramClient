@@ -248,7 +248,7 @@ public final class NativeEntryPanel extends LinearLayout {
     }
 
     private android.graphics.drawable.Drawable buttonBackground(int color,int textColor) {
-        return SpecialgramUi.ripple(getContext(),Color.luminance(textColor)>.5f?0x22000000:0x33FFFFFF,color,12f);
+        return SpecialgramUi.ripple(getContext(),Color.luminance(textColor)>.5f?0x33FFFFFF:0x22000000,color,12f);
     }
 
     private static int dp(Context context,int value) {
