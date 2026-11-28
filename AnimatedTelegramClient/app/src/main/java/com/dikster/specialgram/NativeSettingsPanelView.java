@@ -191,7 +191,7 @@ public final class NativeSettingsPanelView extends LinearLayout {
         navigation("Конфиденциальность","Последний визит и безопасность","privacy");
         navigation("Данные и память","Сеть и хранилище","storage");
         navigation("Диагностика","Журнал технических ошибок TDLib","diagnostics");
-        navigation("О приложении","Specialgram · 0.3","about");
+        navigation("О приложении","Specialgram · 0.4.2","about");
         section("Авторская функция");
         paragraph("Постепенную отправку текста можно включить отдельно в меню каждого чата.");
     }
