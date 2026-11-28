@@ -21,8 +21,8 @@ public final class NativeStoryStripView extends HorizontalScrollView {
         void onOpenStory(TgStory story);
     }
     private final LinearLayout content;
-    private List<TgStory> stories = new ArrayList<>();
-    private List<TgChat> chats = new ArrayList<>();
+    private List<TgStory> stories;
+    private List<TgChat> chats;
     private Listener listener;
     private TgAccount account;
     private int textColor, accentColor, panelColor;
@@ -42,7 +42,7 @@ public final class NativeStoryStripView extends HorizontalScrollView {
     public void update(List<TgStory> nextStories, List<TgChat> nextChats,
                        int text, int accent, int panel, TgAccount account, Listener callback) {
         listener=callback;
-        boolean changed=!stories.equals(nextStories)||!chats.equals(nextChats)
+        boolean changed=stories==null||chats==null||!stories.equals(nextStories)||!chats.equals(nextChats)
                 ||textColor!=text||accentColor!=accent||panelColor!=panel
                 ||(this.account==null?account!=null:!this.account.equals(account));
         textColor=text; accentColor=accent; panelColor=panel;this.account=account;
