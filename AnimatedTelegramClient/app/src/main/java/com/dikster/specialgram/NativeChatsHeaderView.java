@@ -96,9 +96,7 @@ public final class NativeChatsHeaderView extends LinearLayout {
         menu.getMenu().add("♙ Контакты").setOnMenuItemClickListener(item->{
             if(listener!=null)listener.onSelectTab(1);return true;
         });
-        menu.getMenu().add("☎ Звонки").setOnMenuItemClickListener(item->{
-            if(listener!=null)listener.onOpenCalls();return true;
-        });
+        menu.getMenu().add("☎ Звонки (недоступны)").setEnabled(false);
         menu.getMenu().add("＋ Создать группу").setOnMenuItemClickListener(item->{
             if(listener!=null)listener.onCreateGroup();return true;
         });
