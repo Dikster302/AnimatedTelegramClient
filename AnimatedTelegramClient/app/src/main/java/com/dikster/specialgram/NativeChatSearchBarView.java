@@ -131,7 +131,7 @@ public final class NativeChatSearchBarView extends LinearLayout {
     private void applyBackground(){
         GradientDrawable background=new GradientDrawable();
         background.setColor(panelColor);
-        background.setCornerRadius(dp(16));
+        background.setCornerRadius(dp(23));
         setBackground(background);
         setElevation(dp(1));
     }
