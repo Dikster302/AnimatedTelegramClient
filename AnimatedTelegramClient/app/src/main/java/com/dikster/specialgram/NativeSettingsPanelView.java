@@ -221,7 +221,6 @@ public final class NativeSettingsPanelView extends LinearLayout {
         accountRow.setOnClickListener(v->openAccountPage());
         body.addView(accountRow);divider();
         navigation("Внешний вид","Темы, обложка и оформление","appearance");
-        navigation("Аккаунт","Номер телефона и профиль","account");
         navigation("Уведомления","Звуки и оповещения","notifications");
         navigation("Конфиденциальность","Последний визит и безопасность","privacy");
         navigation("Данные и память","Сеть и хранилище","storage");
