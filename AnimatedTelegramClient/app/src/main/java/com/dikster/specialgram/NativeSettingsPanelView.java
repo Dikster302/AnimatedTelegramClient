@@ -366,7 +366,7 @@ public final class NativeSettingsPanelView extends LinearLayout {
         actions.setBackground(round(panelColor,14));
         profileActionRow(actions,"Изменить фотографию профиля",
                 "Выбрать новое фото из галереи",()->{if(listener!=null)listener.onPickProfilePhoto();});
-        if(loaded&&!account.getPhotoPaths().isEmpty()){
+        if(loaded&&(!account.getPhotoPaths().isEmpty()||!empty(account.getAvatarPath()))){
             profileInfoDivider(actions);
             profileActionRow(actions,"Все фотографии","Открыть фотографии профиля",()->{
                 java.util.ArrayList<String> photos=new java.util.ArrayList<>();
