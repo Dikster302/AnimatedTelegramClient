@@ -645,6 +645,13 @@ public final class NativeSettingsPanelView extends LinearLayout {
             case "diagnostics":return "Диагностика";default:return "О приложении";
         }
     }
+    /** Handles Android system back for settings subpages when hosted by a plain Activity. */
+    public boolean handleBackPressed(){
+        if("main".equals(page))return false;
+        goBack();
+        return true;
+    }
+
     private void goBack(){
         if("cover".equals(page))page="appearance";else page="main";
         renderKey="";render();backCallback.setEnabled(!"main".equals(page));
