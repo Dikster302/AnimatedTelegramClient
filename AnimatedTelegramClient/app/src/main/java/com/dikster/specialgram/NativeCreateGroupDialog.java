@@ -19,8 +19,7 @@ import java.util.List;
 /** Native Telegram-style group creation sheet with live member selection. */
 public final class NativeCreateGroupDialog {
     public interface Listener { void onCreate(String title,long[] userIds); }
-    private static final int PANEL=0xFF17212B,ROW=0xFF202B36,TEXT=0xFFEAF2F8,
-            MUTED=0xFF8A9AA9,ACCENT=0xFF2AABEE,DANGER=0xFFFF6B6B;
+    private static final int DANGER=0xFFFF6B6B;
     private NativeCreateGroupDialog(){ }
 
     public static void show(Context context,List<TgContact> contacts,int panelColor,int panelLightColor,
@@ -71,6 +70,7 @@ public final class NativeCreateGroupDialog {
             check.setOnCheckedChangeListener((button,checked)->{
                 int selected=0;for(CheckBox item:checks)if(item.isChecked())selected++;
                 count.setText("Участники · "+selected+" выбрано");
+                count.setTextColor(uiMuted);
             });
             LinearLayout.LayoutParams rowParams=new LinearLayout.LayoutParams(-1,dp(context,50));
             rowParams.bottomMargin=dp(context,5);list.addView(row,rowParams);
@@ -95,10 +95,9 @@ public final class NativeCreateGroupDialog {
             String groupName=name.getText().toString().trim();
             if(groupName.isEmpty()){name.setError("Укажи название группы");name.requestFocus();return;}
             List<Long> ids=new ArrayList<>();
-            int selected=0;
             for(int i=0;i<checks.size();i++){
                 if(checks.get(i).isChecked()){
-                    ids.add(selectableContacts.get(i).getId());selected++;
+                    ids.add(selectableContacts.get(i).getId());
                 }
             }
             if(ids.isEmpty()){
