@@ -67,12 +67,11 @@ public final class NativeStoryViewerView extends LinearLayout {
         super(context);
         setOrientation(VERTICAL);
         this.ownerAvatarPath=ownerAvatarPath==null?"":ownerAvatarPath;
-        setPadding(dp(14), dp(24), dp(14), dp(12));
+        setPadding(dp(14), dp(10), dp(14), dp(12));
         setBackgroundColor(Color.BLACK);
 
         LinearLayout header = new LinearLayout(context);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        addView(header, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
         ownerAvatar = new NativeAvatarView(context,ownerAvatarPath,first(story.getOwnerName()),
                 story.getChatId(),36,false,false,false,Color.BLACK);
         header.addView(ownerAvatar,new LayoutParams(dp(36),dp(36)));
@@ -104,6 +103,9 @@ public final class NativeStoryViewerView extends LinearLayout {
         LayoutParams barsParams = new LayoutParams(LayoutParams.MATCH_PARENT, dp(3));
         barsParams.topMargin = dp(7);
         addView(progressBars, barsParams);
+        LayoutParams headerParams=new LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT);
+        headerParams.topMargin=dp(7);
+        addView(header,headerParams);
 
         mediaFrame = new FrameLayout(context);
         mediaFrame.setBackgroundColor(0xFF080B10);
