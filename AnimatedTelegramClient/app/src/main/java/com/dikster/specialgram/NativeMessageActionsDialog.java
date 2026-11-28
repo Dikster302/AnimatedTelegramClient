@@ -119,7 +119,7 @@ public final class NativeMessageActionsDialog {
             row.setMinimumHeight(dp(context,56));
             row.setBackground(SpecialgramUi.ripple(context,0x22FFFFFF,Color.TRANSPARENT,8f));
             NativeAvatarView avatar=new NativeAvatarView(context,chat.getAvatarPath(),first(chat.getTitle()),
-                    chat.getId(),40,false,chat.getHasStory(),!chat.getHasUnviewedStory(),SURFACE_ALT);
+                    chat.getId(),40,false,chat.getHasStory(),!chat.getHasUnviewedStory(),altSurfaceFor(textColor));
             row.addView(avatar,new LinearLayout.LayoutParams(dp(context,40),dp(context,40)));
             LinearLayout labels=vertical(context);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1f);
             lp.leftMargin=dp(context,11);labels.addView(label(context,chat.getTitle(),textColor,14,true));
@@ -139,7 +139,7 @@ public final class NativeMessageActionsDialog {
     private static void showEdit(Context context,TgMessage message,int textColor,int mutedColor,
                                  int accentColor,Listener listener){
         LinearLayout root=vertical(context);root.setPadding(dp(context,16),dp(context,10),dp(context,16),dp(context,14));
-        root.setBackground(background(SURFACE,dp(context,20)));
+        root.setBackground(background(surfaceFor(textColor),dp(context,20)));
         LinearLayout top=new LinearLayout(context);top.setGravity(Gravity.CENTER_VERTICAL);
         top.addView(label(context,"Изменить сообщение",textColor,17,true),new LinearLayout.LayoutParams(0,dp(context,42),1f));
         TextView close=label(context,"×",mutedColor,26,false);close.setGravity(Gravity.CENTER);
@@ -189,7 +189,7 @@ public final class NativeMessageActionsDialog {
         item.setBackground(SpecialgramUi.ripple(context,0x22FFFFFF,Color.TRANSPARENT,8f));
         item.setOnClickListener(v->{if(action!=null)action.run();});
         parent.addView(item,new LinearLayout.LayoutParams(-1,-2));
-        View divider=new View(context);divider.setBackgroundColor(DIVIDER);
+        View divider=new View(context);divider.setBackgroundColor(dividerFor(textColor));
         parent.addView(divider,new LinearLayout.LayoutParams(-1,dp(context,1)));
     }
     private static int surfaceFor(int textColor){
