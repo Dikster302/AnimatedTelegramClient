@@ -33,6 +33,7 @@ public final class NativeMessageBubbleView extends LinearLayout {
     private Bitmap bitmap;
     private VideoView video;
     private NativeShapeVideoView shapeVideo;
+    private boolean hasBeenAttached;
 
     public NativeMessageBubbleView(Context context, TgMessage message, int textColor,
                                    int mutedColor, int accentColor, int incomingColor,
@@ -291,7 +292,8 @@ public final class NativeMessageBubbleView extends LinearLayout {
 
     @Override protected void onAttachedToWindow() {
         super.onAttachedToWindow();
-        if (message != null) render();
+        if (hasBeenAttached && message != null) render();
+        hasBeenAttached = true;
     }
 
     @Override protected void onDetachedFromWindow() {
