@@ -125,13 +125,16 @@ public final class NativeProfileDialogHost extends FrameLayout {
         top.setPadding(dp(14),dp(8)+statusBarHeight(),dp(14),dp(8));
         TextView back=label("‹",textColor,32,true);
         back.setGravity(Gravity.CENTER);
-        top.addView(back,new LinearLayout.LayoutParams(dp(42),dp(48)));
+        back.setContentDescription("Закрыть профиль");
+        back.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,Color.TRANSPARENT,22f));
+        top.addView(back,new LinearLayout.LayoutParams(dp(48),dp(48)));
         back.setOnClickListener(v->dialog.dismiss());
         TextView title=label("Профиль",textColor,18,true);
         top.addView(title,new LinearLayout.LayoutParams(0,dp(48),1));
         TextView qr=label("▦",accentColor,25,true);
         qr.setGravity(Gravity.CENTER);
-        qr.setBackground(round(panelLayer(accentColor,0x20),dp(14)));
+        qr.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,panelLayer(accentColor,0x20),14f));
+        qr.setFocusable(true);qr.setClickable(true);
         top.addView(qr,new LinearLayout.LayoutParams(dp(44),dp(48)));
         qr.setContentDescription("Показать QR-код");
         qr.setOnClickListener(v->showQr());
@@ -341,6 +344,8 @@ public final class NativeProfileDialogHost extends FrameLayout {
         top.setPadding(dp(12),statusBarHeight()+dp(8),dp(12),dp(8));
         TextView back=label("‹",Color.WHITE,32,true);back.setGravity(Gravity.CENTER);
         top.addView(back,new LinearLayout.LayoutParams(dp(48),dp(48)));
+        back.setContentDescription("Вернуться к профилю");
+        back.setBackground(SpecialgramUi.ripple(getContext(),0x33FFFFFF,Color.TRANSPARENT,22f));
         back.setOnClickListener(v->closePhotoViewer());
         photoViewerCounter=label("",Color.WHITE,15,true);
         photoViewerCounter.setGravity(Gravity.CENTER);
@@ -422,6 +427,8 @@ public final class NativeProfileDialogHost extends FrameLayout {
         top.addView(scan,new LinearLayout.LayoutParams(0,dp(48),1));
         TextView close=label("×",Color.WHITE,28,false);close.setGravity(Gravity.CENTER);
         top.addView(close,new LinearLayout.LayoutParams(dp(42),dp(48)));
+        close.setContentDescription("Закрыть QR-код");
+        close.setBackground(SpecialgramUi.ripple(getContext(),0x33FFFFFF,Color.TRANSPARENT,22f));
         close.setOnClickListener(v->qrDialog.dismiss());page.addView(top);
 
         page.addView(new View(getContext()),new LinearLayout.LayoutParams(-1,0,1f));
@@ -443,6 +450,8 @@ public final class NativeProfileDialogHost extends FrameLayout {
         bottom.addView(share,new LinearLayout.LayoutParams(0,dp(54),1));
         bottom.addView(save,new LinearLayout.LayoutParams(0,dp(54),1));
         page.addView(bottom);
+        share.setBackground(SpecialgramUi.ripple(getContext(),0x33FFFFFF,0xFF202832,12f));
+        save.setBackground(SpecialgramUi.ripple(getContext(),0x33FFFFFF,0xFF202832,12f));
         share.setOnClickListener(v->shareQr(bitmap,address));
         save.setOnClickListener(v->saveQr(bitmap));
         Window w=qrDialog.getWindow();if(w!=null){w.setBackgroundDrawableResource(android.R.color.transparent);
