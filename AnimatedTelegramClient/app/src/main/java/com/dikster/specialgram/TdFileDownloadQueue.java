@@ -23,7 +23,7 @@ public final class TdFileDownloadQueue {
     }
 
     private static final long REQUEST_GAP_MS = 180L;
-    private static final long MAX_BACKOFF_MS = 30_000L;
+    private static final long MAX_BACKOFF_MS = 900_000L;
     private static final int MAX_RETRIES = 6;
     private static final Pattern RETRY_AFTER =
             Pattern.compile("retry after\\s+(\\d+)", Pattern.CASE_INSENSITIVE);
