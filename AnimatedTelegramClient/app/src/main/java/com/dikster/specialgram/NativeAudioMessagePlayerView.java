@@ -38,12 +38,12 @@ public final class NativeAudioMessagePlayerView extends LinearLayout {
         playButton.setTextSize(22);
         playButton.setGravity(Gravity.CENTER);
         playButton.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        playButton.setMinWidth(dp(42));
+        playButton.setMinWidth(dp(48));
         playButton.setMinHeight(dp(48));
         playButton.setContentDescription("Воспроизвести аудио");
         playButton.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,24f));
         playButton.setFocusable(true);
-        addView(playButton, new LayoutParams(dp(42), dp(42)));
+        addView(playButton, new LayoutParams(dp(48), dp(48)));
 
         LinearLayout labels = new LinearLayout(context);
         labels.setOrientation(VERTICAL);
