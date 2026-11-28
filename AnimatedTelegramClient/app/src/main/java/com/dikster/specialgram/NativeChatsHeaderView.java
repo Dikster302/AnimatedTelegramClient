@@ -80,7 +80,7 @@ public final class NativeChatsHeaderView extends LinearLayout {
         themeName=theme==null?"Telegram":theme;
         listener=callback;
         titleEmoji=getContext().getSharedPreferences("appearance",Context.MODE_PRIVATE).getString("chatTitleEmoji","");
-        title.setText(tab==0?("Specialgram"+(titleEmoji.isEmpty()?"":" "+titleEmoji)):tab==1?"Контакты":tab==2?"Настройки":tab==3?"Профиль":"Звонки");
+        title.setText(tab==0?(titleEmoji.isEmpty()?"Specialgram":titleEmoji+" Specialgram"):tab==1?"Контакты":tab==2?"Настройки":tab==3?"Профиль":"Звонки");
         title.setTextColor(textColor);
         title.setContentDescription(title.getText());
         overflowButton.setTextColor(0xFF8A9AA9);
@@ -184,7 +184,7 @@ public final class NativeChatsHeaderView extends LinearLayout {
                     getContext().getSharedPreferences("appearance",Context.MODE_PRIVATE)
                             .edit().putString("chatTitleEmoji",emoji).apply();
                     titleEmoji=emoji;
-                    if(selectedTab==0){title.setText("Specialgram "+titleEmoji);title.setContentDescription(title.getText());}
+                    if(selectedTab==0){title.setText(titleEmoji+" Specialgram");title.setContentDescription(title.getText());}
                     dialog.dismiss();
                 });
             }
