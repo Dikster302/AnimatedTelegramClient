@@ -18,8 +18,6 @@ public final class NativeVideoShapePickerDialog {
     private static final String[] SHAPES={"circle","square","rounded","heart","star","hexagon"};
     private static final String[] LABELS={"Круг","Квадрат","Скруглённый квадрат","Сердце","Звезда","Шестиугольник"};
     private static final String[] PREVIEWS={"●","■","▣","♥","★","⬡"};
-    private static final int PANEL=0xFF17212B,ROW=0xFF202B36,TEXT=0xFFEAF2F8,
-            MUTED=0xFF8A9AA9,ACCENT=0xFF2AABEE;
     private NativeVideoShapePickerDialog() { }
 
     public static void show(Context context,String selected,int panelColor,int surfaceColor,
