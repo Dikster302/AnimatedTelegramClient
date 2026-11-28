@@ -31,6 +31,7 @@ public final class NativeChatsHeaderView extends LinearLayout {
     }
 
     private final TextView title;
+    private final MenuButton menuButton;
     private final SearchButton searchButton;
     private final TextView overflowButton;
     private Listener listener;
@@ -47,6 +48,12 @@ public final class NativeChatsHeaderView extends LinearLayout {
         setPadding(dp(8),dp(3),dp(8),dp(3));
         this.themeName=themeName==null?"Telegram":themeName;
         titleEmoji=context.getSharedPreferences("appearance",Context.MODE_PRIVATE).getString("chatTitleEmoji","");
+
+        menuButton=new MenuButton(context,textColor);
+        menuButton.setContentDescription("Открыть меню Specialgram");
+        menuButton.setBackground(ripple());
+        menuButton.setOnClickListener(this::showMenu);
+        addView(menuButton,new LayoutParams(dp(48),dp(48)));
 
         title=text(context,"Specialgram",textColor,20,true);
         title.setSingleLine(true);
@@ -85,6 +92,8 @@ public final class NativeChatsHeaderView extends LinearLayout {
         title.setText(tab==0?(titleEmoji.isEmpty()?"Specialgram":titleEmoji+" Specialgram"):tab==1?"Контакты":tab==2?"Настройки":tab==3?"Профиль":"Звонки");
         title.setTextColor(textColor);
         title.setContentDescription(title.getText());
+        menuButton.setColor(textColor);
+        menuButton.setVisibility(tab==0?VISIBLE:GONE);
         overflowButton.setTextColor(Color.luminance(textColor)>.5f?0xFF8A9AA9:0xFF6B7A89);
         searchButton.setColor(textColor);
         searchButton.setVisibility(tab==0?VISIBLE:GONE);
@@ -225,6 +234,26 @@ public final class NativeChatsHeaderView extends LinearLayout {
         if(bold)view.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
         view.setBackground(ripple());
         return view;
+    }
+
+    private final class MenuButton extends View {
+        private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+        private int color;
+        MenuButton(Context context,int color){
+            super(context);this.color=color;setClickable(true);setFocusable(true);
+        }
+        void setColor(int value){color=value;invalidate();}
+        @Override protected void onDraw(Canvas canvas){
+            super.onDraw(canvas);
+            float cx=getWidth()/2f,cy=getHeight()/2f,half=dp(7);
+            paint.setColor(color);paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(dp(2));paint.setStrokeCap(Paint.Cap.ROUND);
+            for(int i=-1;i<=1;i++){
+                float y=cy+i*dp(6);
+                canvas.drawLine(cx-half,y,cx+half,y,paint);
+            }
+            paint.setStyle(Paint.Style.FILL);
+        }
     }
 
     private final class SearchButton extends View {
