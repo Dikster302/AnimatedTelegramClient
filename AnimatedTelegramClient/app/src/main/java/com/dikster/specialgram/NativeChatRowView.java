@@ -278,7 +278,8 @@ public final class NativeChatRowView extends LinearLayout {
         item.setBackground(SpecialgramUi.ripple(getContext(),light?0x18000000:0x22FFFFFF,
                 light?0xFFF0F2F5:0xFF2B3948,12f));
         TextView icon = new TextView(getContext());
-        icon.setText(glyph); icon.setTextColor(color); icon.setTextSize(19);\n        icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        icon.setText(glyph); icon.setTextColor(color); icon.setTextSize(19);
+        icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         icon.setGravity(Gravity.CENTER);
         item.addView(icon, new LayoutParams(dp(42), dp(48)));
         TextView label = new TextView(getContext());
@@ -288,7 +289,8 @@ public final class NativeChatRowView extends LinearLayout {
         labelParams.leftMargin = dp(8);
         item.addView(label, labelParams);
         TextView arrow = new TextView(getContext());
-        arrow.setText("›"); arrow.setTextColor(mutedColor); arrow.setTextSize(22);\n        arrow.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        arrow.setText("›"); arrow.setTextColor(mutedColor); arrow.setTextSize(22);
+        arrow.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         item.addView(arrow, new LayoutParams(dp(28), dp(48)));
         item.setContentDescription(title);
         item.setOnClickListener(v -> {
