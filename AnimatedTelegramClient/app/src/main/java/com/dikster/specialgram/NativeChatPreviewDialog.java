@@ -67,8 +67,9 @@ public final class NativeChatPreviewDialog {
                     (int)(context.getResources().getDisplayMetrics().heightPixels*.78f));
         }
         dialog.show();
-        if(window!=null)window.setLayout((int)(context.getResources().getDisplayMetrics().widthPixels*.94f),
+        if(window!=null){window.setLayout((int)(context.getResources().getDisplayMetrics().widthPixels*.94f),
                 (int)(context.getResources().getDisplayMetrics().heightPixels*.78f));
+            com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(root);}
     }
 
     private static int dp(Context context,int value){
