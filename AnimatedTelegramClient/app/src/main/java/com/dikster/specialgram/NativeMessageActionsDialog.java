@@ -41,7 +41,9 @@ public final class NativeMessageActionsDialog {
         TextView title=label(context,"Сообщение",textColor,17,true);
         header.addView(title,new LinearLayout.LayoutParams(0,dp(context,42),1f));
         TextView close=label(context,"×",mutedColor,26,false);close.setGravity(Gravity.CENTER);
-        header.addView(close,new LinearLayout.LayoutParams(dp(context,40),dp(context,42)));
+        close.setMinimumWidth(dp(context,48));close.setMinimumHeight(dp(context,48));
+        close.setBackground(SpecialgramUi.ripple(context,0x22FFFFFF,Color.TRANSPARENT,24f));
+        header.addView(close,new LinearLayout.LayoutParams(dp(context,48),dp(context,48)));
         root.addView(header);
         TextView hint=label(context,message.getOutgoing()?"Ваше сообщение":"Сообщение собеседника",mutedColor,12,false);
         root.addView(hint);
@@ -50,9 +52,12 @@ public final class NativeMessageActionsDialog {
         LinearLayout reactions=new LinearLayout(context);reactions.setGravity(Gravity.CENTER);
         for(String emoji:REACTIONS){
             TextView chip=label(context,emoji,textColor,22,false);
-            chip.setGravity(Gravity.CENTER);chip.setBackground(background(SURFACE_ALT,dp(context,14)));
+            chip.setGravity(Gravity.CENTER);
+            chip.setMinimumHeight(dp(context,48));
+            chip.setFocusable(true);chip.setClickable(true);
+            chip.setBackground(SpecialgramUi.ripple(context,0x22FFFFFF,SURFACE_ALT,14f));
             chip.setPadding(dp(context,4),dp(context,6),dp(context,4),dp(context,6));
-            LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(0,dp(context,44),1f);
+            LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(0,dp(context,48),1f);
             rp.setMargins(dp(context,2),dp(context,6),dp(context,2),dp(context,8));reactions.addView(chip,rp);
             chip.setOnClickListener(v->{if(listener!=null)listener.onReaction(message,emoji);});
         }
@@ -108,6 +113,8 @@ public final class NativeMessageActionsDialog {
             if(chat==null||chat.getId()==currentChatId)continue;
             LinearLayout row=new LinearLayout(context);row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(dp(context,4),dp(context,8),dp(context,4),dp(context,8));
+            row.setMinimumHeight(dp(context,56));
+            row.setBackground(SpecialgramUi.ripple(context,0x22FFFFFF,Color.TRANSPARENT,8f));
             NativeAvatarView avatar=new NativeAvatarView(context,chat.getAvatarPath(),first(chat.getTitle()),
                     chat.getId(),40,false,chat.getHasStory(),!chat.getHasUnviewedStory(),SURFACE_ALT);
             row.addView(avatar,new LinearLayout.LayoutParams(dp(context,40),dp(context,40)));
@@ -141,8 +148,12 @@ public final class NativeMessageActionsDialog {
         LinearLayout buttons=new LinearLayout(context);buttons.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
         TextView cancel=label(context,"Отмена",mutedColor,14,true);cancel.setGravity(Gravity.CENTER);
         cancel.setPadding(dp(context,14),dp(context,12),dp(context,14),dp(context,8));
+        cancel.setMinimumHeight(dp(context,48));
+        cancel.setBackground(SpecialgramUi.ripple(context,0x22FFFFFF,Color.TRANSPARENT,12f));
         TextView save=label(context,"Сохранить",accentColor,14,true);save.setGravity(Gravity.CENTER);
         save.setPadding(dp(context,14),dp(context,12),dp(context,8),dp(context,8));
+        save.setMinimumHeight(dp(context,48));
+        save.setBackground(SpecialgramUi.ripple(context,0x22FFFFFF,Color.TRANSPARENT,12f));
         buttons.addView(cancel);buttons.addView(save);root.addView(buttons);
         Dialog dialog=new Dialog(context);dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         dialog.setContentView(root);dialog.setCancelable(true);
@@ -164,7 +175,9 @@ public final class NativeMessageActionsDialog {
     private static void addAction(Context context,LinearLayout parent,String title,Runnable action,int color,int textColor){
         TextView item=label(context,title,color,15,true);item.setGravity(Gravity.CENTER_VERTICAL);
         item.setPadding(dp(context,6),dp(context,12),dp(context,6),dp(context,12));
-        item.setBackgroundResource(android.R.drawable.list_selector_background);
+        item.setMinimumHeight(dp(context,48));
+        item.setFocusable(true);item.setClickable(true);
+        item.setBackground(SpecialgramUi.ripple(context,0x22FFFFFF,Color.TRANSPARENT,8f));
         item.setOnClickListener(v->{if(action!=null)action.run();});
         parent.addView(item,new LinearLayout.LayoutParams(-1,-2));
         View divider=new View(context);divider.setBackgroundColor(DIVIDER);
