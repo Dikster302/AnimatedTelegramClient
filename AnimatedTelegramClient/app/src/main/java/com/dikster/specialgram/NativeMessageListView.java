@@ -40,6 +40,7 @@ public final class NativeMessageListView extends LinearLayout {
         list=new ListView(context);list.setDivider(null);list.setDividerHeight(0);
         list.setSelector(android.R.color.transparent);
         list.setCacheColorHint(Color.TRANSPARENT);
+        list.setBackgroundColor(Color.TRANSPARENT);
         list.setPadding(0,dp(8),0,dp(8));list.setClipToPadding(false);
         adapter=new MessageAdapter();
         list.setAdapter(adapter);
