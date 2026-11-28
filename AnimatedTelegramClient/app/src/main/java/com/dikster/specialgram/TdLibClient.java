@@ -209,6 +209,11 @@ public final class TdLibClient implements AutoCloseable {
                         appendProfilePhoto(userId,main);
                         appendProfilePhoto(userId,publicPhoto);
                     }
+                    @Override public void onProfileLoadError(TdApi.Error error) {
+                        if (error == null) return;
+                        operationError.setValue("Не удалось загрузить профиль (" + error.code + "): "
+                                + (error.message == null ? "ошибка Telegram" : error.message));
+                    }
                 });
 
         userUpdateStateController = new TdUserUpdateStateController(new TdUserUpdateStateController.State() {
