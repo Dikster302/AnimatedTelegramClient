@@ -459,6 +459,18 @@ public final class TdLibClient implements AutoCloseable {
             @Override public Long myUserId() { return myUserId; }
             @Override public boolean isAuthorized() { return auth.getValue() == Auth.Ready; }
             @Override public void sendAuthorization(TdApi.Function<?> function) { send(function); }
+            @Override public void sendPushNotification(TdApi.Function<?> function) {
+                send(function, null, error -> {
+                    if (error == null) return;
+                    if (error.code == 406 && error.message != null
+                            && error.message.toLowerCase(java.util.Locale.ROOT).contains("reaction")) {
+                        DiagnosticsJournal.record(app, "PushNotification", error.code,
+                                "Unsupported reaction notification ignored");
+                        return;
+                    }
+                    DiagnosticsJournal.record(app, "PushNotification", error.code, error.message);
+                }, false);
+            }
             @Override public boolean isReactionChosen(long messageId, String emoji) {
                 for (TgMessage item : messages.getValue()) if (item.getId() == messageId)
                     for (TgReaction reaction : item.getReactions())
