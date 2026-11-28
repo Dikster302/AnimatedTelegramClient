@@ -158,10 +158,18 @@ public final class NativeStoryViewerView extends LinearLayout {
         caption = new TextView(context);
         caption.setTextColor(Color.WHITE);
         caption.setTextSize(14);
-        caption.setPadding(dp(8), dp(8), dp(8), dp(8));
+        caption.setPadding(dp(10), dp(8), dp(10), dp(8));
         caption.setLineSpacing(dp(2), 1f);
         caption.setIncludeFontPadding(false);
-        addView(caption, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+        caption.setMaxLines(4);
+        GradientDrawable captionBackground=new GradientDrawable();
+        captionBackground.setColor(0x66000000);
+        captionBackground.setCornerRadius(dp(12));
+        caption.setBackground(captionBackground);
+        FrameLayout.LayoutParams captionParams=new FrameLayout.LayoutParams(
+                LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT,Gravity.BOTTOM);
+        captionParams.setMargins(dp(10),0,dp(10),dp(10));
+        mediaFrame.addView(caption,captionParams);
 
         react = button(context, "❤️");
         react.setContentDescription("Поставить реакцию на историю");
