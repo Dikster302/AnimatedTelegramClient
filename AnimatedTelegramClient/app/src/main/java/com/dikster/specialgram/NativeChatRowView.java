@@ -273,7 +273,7 @@ public final class NativeChatRowView extends LinearLayout {
         item.setMinimumHeight(dp(54));
         item.setFocusable(true);
         item.setClickable(true);
-        item.setBackground(SpecialgramUi.ripple(getContext(), 0x22FFFFFF, 0x221FFFFFFF, 12f));
+        item.setBackground(SpecialgramUi.ripple(getContext(), 0x22FFFFFF, 0x22FFFFFF, 12f));
         TextView icon = new TextView(getContext());
         icon.setText(glyph); icon.setTextColor(color); icon.setTextSize(19);
         icon.setGravity(Gravity.CENTER);
