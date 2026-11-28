@@ -91,6 +91,7 @@ public final class NativePhotoGalleryDialog {
         render[0].run();
         dialog.show();
         if(window!=null)window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,WindowManager.LayoutParams.MATCH_PARENT);
+        com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(root);
     }
 
     private static int dp(Context context,int value){
