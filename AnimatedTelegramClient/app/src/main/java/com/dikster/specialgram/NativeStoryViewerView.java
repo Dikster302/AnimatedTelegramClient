@@ -76,10 +76,14 @@ public final class NativeStoryViewerView extends LinearLayout {
         owner.setTextColor(Color.WHITE);
         owner.setTextSize(15);
         owner.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        owner.setIncludeFontPadding(false);
         header.addView(owner, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
         position = new TextView(context);
         position.setTextColor(0xBFFFFFFF);
         position.setTextSize(11);
+        position.setIncludeFontPadding(false);
+        position.setPadding(dp(8), dp(5), dp(8), dp(5));
+        position.setBackground(SpecialgramUi.ripple(context, 0x22FFFFFF, 0x332FFFFFF, 12f));
         header.addView(position);
         close = button(context, "×");
         close.setTextSize(26);
@@ -94,6 +98,8 @@ public final class NativeStoryViewerView extends LinearLayout {
         addView(progressBars, barsParams);
 
         mediaFrame = new FrameLayout(context);
+        mediaFrame.setBackgroundColor(0xFF080B10);
+        mediaFrame.setClipToPadding(true);
         LayoutParams mediaParams = new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1f);
         mediaParams.topMargin = dp(8);
         mediaParams.bottomMargin = dp(4);
@@ -142,11 +148,14 @@ public final class NativeStoryViewerView extends LinearLayout {
         caption = new TextView(context);
         caption.setTextColor(Color.WHITE);
         caption.setTextSize(14);
-        caption.setPadding(dp(2), dp(5), dp(2), dp(5));
+        caption.setPadding(dp(8), dp(8), dp(8), dp(8));
+        caption.setLineSpacing(dp(2), 1f);
+        caption.setIncludeFontPadding(false);
         addView(caption, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 
         LinearLayout navigation = new LinearLayout(context);
         navigation.setGravity(Gravity.CENTER_VERTICAL);
+        navigation.setPadding(dp(2), dp(4), dp(2), dp(4));
         addView(navigation, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
         previous = button(context, "‹");
         previous.setTextSize(28);
@@ -184,10 +193,12 @@ public final class NativeStoryViewerView extends LinearLayout {
         inputBackground.setStroke(dp(1), 0x59FFFFFF);
         reply.setBackground(inputBackground);
         reply.setMinHeight(dp(48));
+        reply.setIncludeFontPadding(false);
         reply.setPadding(dp(14), dp(8), dp(14), dp(8));
         replyRow.addView(reply, new LayoutParams(0, dp(48), 1f));
         send = button(context, "➤");
         send.setTextSize(19);
+        send.setBackground(SpecialgramUi.ripple(context, 0x44FFFFFF, 0xFF3390EC, 24f));
         send.setContentDescription("Отправить ответ на историю");
         send.setTextColor(0xFF42C7FF);
         replyRow.addView(send, new LayoutParams(dp(48), dp(48)));
@@ -376,11 +387,30 @@ public final class NativeStoryViewerView extends LinearLayout {
         button.setText(text);
         button.setAllCaps(false);
         button.setTextColor(Color.WHITE);
-        button.setTextSize(13);
-        button.setMinHeight(dp(48));
-        button.setPadding(dp(14),dp(8),dp(14),dp(8));
-        button.setBackground(SpecialgramUi.ripple(context,0x33FFFFFF,0xFF17212B,18f));
-        SpecialgramUi.ensureTouchTarget(button,48);
+        button.setTextSize("❤️".equals(text) ? 18 : 22);
+        button.setTypeface(Typeface.DEFAULT, Typeface.MEDIUM);
+        button.setGravity(Gravity.CENTER);
+        button.setIncludeFontPadding(false);
+        button.setMinWidth(dp(46));
+        button.setMinHeight(dp(46));
+        button.setPadding(dp(10), dp(8), dp(10), dp(8));
+        button.setInsetTop(0);
+        button.setInsetBottom(0);
+        GradientDrawable surface = new GradientDrawable();
+        surface.setShape(("‹".equals(text) || "›".equals(text) || "×".equals(text))
+                ? GradientDrawable.OVAL : GradientDrawable.RECTANGLE);
+        surface.setColor("➤".equals(text) ? 0xFF3390EC : 0x332FFFFFF);
+        if ("❤️".equals(text)) surface.setColor(0x332FFFFFF);
+        if ("‹".equals(text) || "›".equals(text) || "×".equals(text)) {
+            surface.setColor(0x332FFFFFF);
+        } else if (!"➤".equals(text)) {
+            surface.setCornerRadius(dp(24));
+        }
+        button.setBackground(SpecialgramUi.ripple(context, 0x44FFFFFF,
+                "➤".equals(text) ? 0xFF267FCF : 0xFF263442, 24f));
+        if ("➤".equals(text)) button.setTextColor(Color.WHITE);
+        button.setElevation(dp(1));
+        SpecialgramUi.ensureTouchTarget(button, 48);
         return button;
     }
 
