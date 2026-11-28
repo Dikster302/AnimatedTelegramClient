@@ -73,6 +73,7 @@ public final class NativeFeatureSelfTest {
         };
         for(String item:interactive){lines.add("• "+item);manual++;}
         lines.add("");
+        failed=COMPONENTS.length+12-(passed-(ready?1:0));
         lines.add("ИТОГО: "+passed+" пройдено · "+failed+" ошибок · "+manual+" ручных проверок");
         lines.add("Важно: проверка наличия класса не доказывает корректность его поведения. Для полного функционального прогона нужны реальные сценарии на устройстве.");
         String report="SPECIALGRAM · ОТЧЁТ АУДИТА\n"+String.join("\n",lines);
