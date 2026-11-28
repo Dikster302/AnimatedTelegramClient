@@ -624,11 +624,11 @@ public final class NativeChatsScreenView extends FrameLayout {
             item.setGravity(Gravity.CENTER);item.setPadding(0,dp(5),0,dp(4));
             NavIconView icon=new NavIconView(getContext(),iconKinds[i],active?state.accent:state.muted);
             item.addView(icon,new LinearLayout.LayoutParams(dp(24),dp(24)));
-            TextView label=new TextView(getContext());label.setText(labels[i]);label.setTextSize(10);
+            TextView label=new TextView(getContext());label.setText(labels[i]);label.setTextSize(11);
             label.setTextColor(active?state.accent:state.muted);label.setGravity(Gravity.CENTER);
+            label.setIncludeFontPadding(false);
             item.addView(label);
-            int itemBackground=active?(state.accent&0x00FFFFFF)|0x22000000:Color.TRANSPARENT;
-            item.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,itemBackground,14f));
+            item.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,Color.TRANSPARENT,14f));
             item.setMinimumHeight(dp(48));
             item.setFocusable(true);item.setClickable(true);
             item.setSelected(active);
