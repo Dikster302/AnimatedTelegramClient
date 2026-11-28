@@ -233,8 +233,12 @@ public final class NativeStoryViewerView extends LinearLayout {
         if (newStory) reply.setText("");
         owner.setText(value.getOwnerName());
         position.setText(positionValue + "/" + nextCount);
-        previous.setEnabled(positionValue > 1);
-        next.setEnabled(positionValue < countValue);
+        boolean hasPrevious=positionValue>1;
+        boolean hasNext=positionValue<nextCount;
+        previous.setEnabled(hasPrevious);
+        previous.setAlpha(hasPrevious?1f:0.42f);
+        next.setEnabled(hasNext);
+        next.setAlpha(hasNext?1f:0.42f);
         caption.setText(value.getCaption());
         caption.setVisibility(value.getCaption().isEmpty() ? GONE : VISIBLE);
         if (progressChanged) updateProgressBars();
