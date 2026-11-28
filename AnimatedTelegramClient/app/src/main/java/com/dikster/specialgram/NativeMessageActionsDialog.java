@@ -42,6 +42,7 @@ public final class NativeMessageActionsDialog {
         header.addView(title,new LinearLayout.LayoutParams(0,dp(context,42),1f));
         TextView close=label(context,"×",mutedColor,26,false);close.setGravity(Gravity.CENTER);
         close.setMinimumWidth(dp(context,48));close.setMinimumHeight(dp(context,48));
+        close.setContentDescription("Закрыть меню сообщения");
         close.setBackground(SpecialgramUi.ripple(context,0x22FFFFFF,Color.TRANSPARENT,24f));
         header.addView(close,new LinearLayout.LayoutParams(dp(context,48),dp(context,48)));
         root.addView(header);
@@ -104,7 +105,9 @@ public final class NativeMessageActionsDialog {
         top.addView(label(context,"Переслать сообщение",textColor,17,true),
                 new LinearLayout.LayoutParams(0,dp(context,42),1f));
         TextView close=label(context,"×",mutedColor,26,false);close.setGravity(Gravity.CENTER);
-        top.addView(close,new LinearLayout.LayoutParams(dp(context,40),dp(context,42)));root.addView(top);
+        close.setContentDescription("Закрыть пересылку");
+        close.setBackground(SpecialgramUi.ripple(context,0x22FFFFFF,Color.TRANSPARENT,20f));
+        top.addView(close,new LinearLayout.LayoutParams(dp(context,48),dp(context,48)));root.addView(top);
         TextView preview=label(context,message.getText(),mutedColor,13,false);
         preview.setMaxLines(2);preview.setEllipsize(android.text.TextUtils.TruncateAt.END);
         preview.setPadding(0,dp(context,4),0,dp(context,10));root.addView(preview);
@@ -140,7 +143,9 @@ public final class NativeMessageActionsDialog {
         LinearLayout top=new LinearLayout(context);top.setGravity(Gravity.CENTER_VERTICAL);
         top.addView(label(context,"Изменить сообщение",textColor,17,true),new LinearLayout.LayoutParams(0,dp(context,42),1f));
         TextView close=label(context,"×",mutedColor,26,false);close.setGravity(Gravity.CENTER);
-        top.addView(close,new LinearLayout.LayoutParams(dp(context,40),dp(context,42)));root.addView(top);
+        close.setContentDescription("Закрыть редактирование");
+        close.setBackground(SpecialgramUi.ripple(context,0x22FFFFFF,Color.TRANSPARENT,20f));
+        top.addView(close,new LinearLayout.LayoutParams(dp(context,48),dp(context,48)));root.addView(top);
         EditText input=new EditText(context);input.setText(message.getText());input.setTextColor(textColor);
         input.setTextSize(15);input.setMinLines(2);input.setMaxLines(6);input.setSelection(input.length());
         input.setHintTextColor(mutedColor);input.setHint("Текст сообщения");input.setPadding(dp(context,12),dp(context,10),dp(context,12),dp(context,10));
