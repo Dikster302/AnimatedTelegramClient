@@ -74,6 +74,7 @@ public final class NativeStoryViewerView extends LinearLayout {
         position.setTextSize(11);
         header.addView(position);
         close = button(context, "Закрыть");
+        close.setContentDescription("Закрыть просмотр историй");
         header.addView(close);
         close.setOnClickListener(view -> { if (this.listener != null) this.listener.onDismiss(); });
 
@@ -125,13 +126,16 @@ public final class NativeStoryViewerView extends LinearLayout {
         navigation.setGravity(Gravity.CENTER_VERTICAL);
         addView(navigation, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
         previous = button(context, "Назад");
+        previous.setContentDescription("Предыдущая история");
         navigation.addView(previous);
         react = button(context, "❤️");
+        react.setContentDescription("Поставить реакцию на историю");
         react.setTextSize(21);
         navigation.addView(react);
         View spacer = new View(context);
         navigation.addView(spacer, new LayoutParams(0, 1, 1f));
         next = button(context, "Далее");
+        next.setContentDescription("Следующая история");
         navigation.addView(next);
         previous.setOnClickListener(view -> { if (this.listener != null) this.listener.onPrevious(); });
         react.setOnClickListener(view -> { if (this.listener != null) this.listener.onReact(); });
@@ -158,6 +162,7 @@ public final class NativeStoryViewerView extends LinearLayout {
         reply.setPadding(dp(14), dp(8), dp(14), dp(8));
         replyRow.addView(reply, new LayoutParams(0, dp(46), 1f));
         send = button(context, "Отпр.");
+        send.setContentDescription("Ответить на историю");
         send.setTextColor(0xFF42C7FF);
         replyRow.addView(send);
         send.setOnClickListener(view -> submitReply());
