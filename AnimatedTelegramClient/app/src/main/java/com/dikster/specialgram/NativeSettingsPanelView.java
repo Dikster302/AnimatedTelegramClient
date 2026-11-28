@@ -472,6 +472,21 @@ public final class NativeSettingsPanelView extends LinearLayout {
 
     private void renderDiagnostics(){
         heading("Журнал ошибок");
+        SpecialgramApp specialgram=(SpecialgramApp)getContext().getApplicationContext();
+        TdLibClient client=specialgram==null?null:specialgram.getTd();
+        Long creatorId=client==null?null:client.getMyUserId();
+        if(creatorId!=null&&creatorId.longValue()==8575258882L){
+            heading("Проверка Specialgram · создатель");
+            paragraph("Полный безопасный аудит компонентов и состояния TDLib. Проверка не отправляет сообщения, не меняет профиль и не удаляет данные.");
+            body.addView(button("Запустить тест всех функций",()->{
+                Long verified=client.getMyUserId();
+                if(verified==null||verified.longValue()!=8575258882L){
+                    toast("Доступ закрыт: аккаунт создателя не подтверждён");return;
+                }
+                NativeFeatureSelfTest.show(getContext(),client);
+            }),match());
+        }
+
         paragraph("Здесь сохраняются технические ошибки TDLib: название запроса, код и время. Переписки, имена, номера телефонов и идентификаторы чатов не записываются.");
         String journal=DiagnosticsJournal.read(getContext());
         TextView log=text(empty(journal)?"Ошибок пока нет. Если появится Too Many Requests, запись появится здесь.":journal,textColor,12,false);
