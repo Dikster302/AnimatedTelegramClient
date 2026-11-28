@@ -128,6 +128,11 @@ public final class NativeContactsPanel extends LinearLayout {
         LinearLayout row = new LinearLayout(getContext());
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(dp(16), dp(9), dp(16), dp(9));
+        row.setMinimumHeight(dp(64));
+        row.setFocusable(true);row.setClickable(true);
+        row.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,Color.TRANSPARENT,8f));
+        row.setContentDescription("Контакт: "+contact.getName()
+                +(empty(contact.getUsername())?"":", @"+contact.getUsername()));
         NativeAvatarView avatar = new NativeAvatarView(getContext(), "",
                 first(contact.getName()), contact.getId(), 48, contact.isOnline(),
                 false, false, panelColor);
