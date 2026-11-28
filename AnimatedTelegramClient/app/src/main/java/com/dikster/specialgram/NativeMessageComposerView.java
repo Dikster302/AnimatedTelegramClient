@@ -87,7 +87,7 @@ public final class NativeMessageComposerView extends LinearLayout {
         SpecialgramUi.ensureTouchTarget(record,48);
         LayoutParams recordParams=new LayoutParams(dp(48),dp(49));recordParams.leftMargin=dp(5);
         row.addView(record,recordParams);
-        record.setBackground(SpecialgramUi.ripple(context,0x33FFFFFF,panelLight,24f));
+        record.setBackground(SpecialgramUi.ripple(context,Color.luminance(text)>.5f?0x22000000:0x33FFFFFF,panelLight,24f));
         record.setContentDescription("Записать видеосообщение");
         record.setFocusable(true);
         record.setOnClickListener(v->{if(this.listener!=null)this.listener.onRecordVideo();});
@@ -126,7 +126,7 @@ public final class NativeMessageComposerView extends LinearLayout {
         GradientDrawable inputBg=new GradientDrawable();inputBg.setColor(panelLightColor);inputBg.setCornerRadius(dp(23));
         input.setBackground(inputBg);
         record.setTextColor(accentColor);attachment.setTextColor(accentColor);
-        record.setBackground(SpecialgramUi.ripple(getContext(),0x33FFFFFF,panelLightColor,24f));
+        record.setBackground(SpecialgramUi.ripple(getContext(),Color.luminance(textColor)>.5f?0x33FFFFFF:0x22000000,panelLightColor,24f));
         GradientDrawable replyBg=new GradientDrawable();replyBg.setColor(panelLightColor);replyBg.setCornerRadius(dp(10));
         replyBox.setBackground(replyBg);replyTitle.setTextColor(accentColor);
         replyText.setTextColor(textColor);clearReply.setTextColor(mutedColor);
