@@ -56,7 +56,7 @@ public final class NativeMessageActionsDialog {
             chip.setGravity(Gravity.CENTER);
             chip.setMinimumHeight(dp(context,48));
             chip.setFocusable(true);chip.setClickable(true);
-            chip.setBackground(SpecialgramUi.ripple(context,0x22FFFFFF,altSurfaceFor(textColor),14f));
+            chip.setBackground(SpecialgramUi.ripple(context,dividerFor(textColor),altSurfaceFor(textColor),14f));
             chip.setPadding(dp(context,4),dp(context,6),dp(context,4),dp(context,6));
             LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(0,dp(context,48),1f);
             rp.setMargins(dp(context,2),dp(context,6),dp(context,2),dp(context,8));reactions.addView(chip,rp);
@@ -106,7 +106,7 @@ public final class NativeMessageActionsDialog {
                 new LinearLayout.LayoutParams(0,dp(context,42),1f));
         TextView close=label(context,"×",mutedColor,26,false);close.setGravity(Gravity.CENTER);
         close.setContentDescription("Закрыть пересылку");
-        close.setBackground(SpecialgramUi.ripple(context,0x22FFFFFF,Color.TRANSPARENT,20f));
+        close.setBackground(SpecialgramUi.ripple(context,dividerFor(textColor),Color.TRANSPARENT,20f));
         top.addView(close,new LinearLayout.LayoutParams(dp(context,48),dp(context,48)));root.addView(top);
         TextView preview=label(context,message.getText(),mutedColor,13,false);
         preview.setMaxLines(2);preview.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -117,7 +117,7 @@ public final class NativeMessageActionsDialog {
             LinearLayout row=new LinearLayout(context);row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(dp(context,4),dp(context,8),dp(context,4),dp(context,8));
             row.setMinimumHeight(dp(context,56));
-            row.setBackground(SpecialgramUi.ripple(context,0x22FFFFFF,Color.TRANSPARENT,8f));
+            row.setBackground(SpecialgramUi.ripple(context,dividerFor(textColor),Color.TRANSPARENT,8f));
             NativeAvatarView avatar=new NativeAvatarView(context,chat.getAvatarPath(),first(chat.getTitle()),
                     chat.getId(),40,false,chat.getHasStory(),!chat.getHasUnviewedStory(),altSurfaceFor(textColor));
             row.addView(avatar,new LinearLayout.LayoutParams(dp(context,40),dp(context,40)));
@@ -144,7 +144,7 @@ public final class NativeMessageActionsDialog {
         top.addView(label(context,"Изменить сообщение",textColor,17,true),new LinearLayout.LayoutParams(0,dp(context,42),1f));
         TextView close=label(context,"×",mutedColor,26,false);close.setGravity(Gravity.CENTER);
         close.setContentDescription("Закрыть редактирование");
-        close.setBackground(SpecialgramUi.ripple(context,0x22FFFFFF,Color.TRANSPARENT,20f));
+        close.setBackground(SpecialgramUi.ripple(context,dividerFor(textColor),Color.TRANSPARENT,20f));
         top.addView(close,new LinearLayout.LayoutParams(dp(context,48),dp(context,48)));root.addView(top);
         EditText input=new EditText(context);input.setText(message.getText());input.setTextColor(textColor);
         input.setTextSize(15);input.setMinLines(2);input.setMaxLines(6);input.setSelection(input.length());
@@ -154,11 +154,11 @@ public final class NativeMessageActionsDialog {
         TextView cancel=label(context,"Отмена",mutedColor,14,true);cancel.setGravity(Gravity.CENTER);
         cancel.setPadding(dp(context,14),dp(context,12),dp(context,14),dp(context,8));
         cancel.setMinimumHeight(dp(context,48));
-        cancel.setBackground(SpecialgramUi.ripple(context,0x22FFFFFF,Color.TRANSPARENT,12f));
+        cancel.setBackground(SpecialgramUi.ripple(context,dividerFor(textColor),Color.TRANSPARENT,12f));
         TextView save=label(context,"Сохранить",accentColor,14,true);save.setGravity(Gravity.CENTER);
         save.setPadding(dp(context,14),dp(context,12),dp(context,8),dp(context,8));
         save.setMinimumHeight(dp(context,48));
-        save.setBackground(SpecialgramUi.ripple(context,0x22FFFFFF,Color.TRANSPARENT,12f));
+        save.setBackground(SpecialgramUi.ripple(context,dividerFor(textColor),Color.TRANSPARENT,12f));
         buttons.addView(cancel);buttons.addView(save);root.addView(buttons);
         Dialog dialog=new Dialog(context);dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         dialog.setContentView(root);dialog.setCancelable(true);
@@ -186,7 +186,7 @@ public final class NativeMessageActionsDialog {
         item.setPadding(dp(context,6),dp(context,12),dp(context,6),dp(context,12));
         item.setMinimumHeight(dp(context,48));
         item.setFocusable(true);item.setClickable(true);
-        item.setBackground(SpecialgramUi.ripple(context,0x22FFFFFF,Color.TRANSPARENT,8f));
+        item.setBackground(SpecialgramUi.ripple(context,dividerFor(textColor),Color.TRANSPARENT,8f));
         item.setOnClickListener(v->{if(action!=null)action.run();});
         parent.addView(item,new LinearLayout.LayoutParams(-1,-2));
         View divider=new View(context);divider.setBackgroundColor(dividerFor(textColor));
