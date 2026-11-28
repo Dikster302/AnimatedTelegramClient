@@ -35,7 +35,6 @@ public final class NativeStoryViewerView extends LinearLayout {
     private final NativeAvatarView ownerAvatar;
     private final TextView owner;
     private final TextView ownerDate;
-    private final TextView position;
     private final Button close;
     private final LinearLayout progressBars;
     private final FrameLayout mediaFrame;
@@ -94,13 +93,6 @@ public final class NativeStoryViewerView extends LinearLayout {
         ownerDate.setTextSize(11);
         ownerDate.setIncludeFontPadding(false);
         ownerLabels.addView(ownerDate);
-        position = new TextView(context);
-        position.setTextColor(0xBFFFFFFF);
-        position.setTextSize(11);
-        position.setIncludeFontPadding(false);
-        position.setPadding(dp(8), dp(5), dp(8), dp(5));
-        position.setBackground(SpecialgramUi.ripple(context, 0x22FFFFFF, 0x33FFFFFF, 12f));
-        header.addView(position);
         close = button(context, "×");
         close.setTextSize(26);
         close.setContentDescription("Закрыть просмотр историй");
@@ -243,7 +235,6 @@ public final class NativeStoryViewerView extends LinearLayout {
         owner.setText(value.getOwnerName());
         ownerAvatar.update(ownerAvatarPath,first(value.getOwnerName()),value.getChatId(),36,false,false,false,Color.BLACK);
         ownerDate.setText(formatStoryDate(value.getDate()));
-        position.setText(positionValue + "/" + nextCount);
         caption.setText(value.getCaption());
         caption.setVisibility(value.getCaption().isEmpty() ? GONE : VISIBLE);
         if (progressChanged) updateProgressBars();
