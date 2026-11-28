@@ -505,9 +505,9 @@ public final class NativeSettingsPanelView extends LinearLayout {
         LinearLayout sheet=vertical();
         sheet.setPadding(dp(20),dp(18),dp(20),dp(16));
         boolean light=Color.luminance(textColor)>.5f;
-        int sheetColor=light?0xFFF5F7FA:0xF21B222B;
-        int secondary=light?0xFF687786:0xCCFFFFFF;
-        int neutral=light?0xFFE9EEF4:0xFF303943;
+        int sheetColor=light?0xF21B222B:0xFFF5F7FA;
+        int secondary=light?0xCCFFFFFF:0xFF687786;
+        int neutral=light?0xFF303943:0xFFE9EEF4;
         sheet.setBackground(round(sheetColor,24));
         sheet.addView(text("Сбросить журнал диагностики?",textColor,17,true));
         TextView message=text("Все сохранённые записи TDLib будут удалены. Новые ошибки начнут записываться заново.",secondary,13,false);
