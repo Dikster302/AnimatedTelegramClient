@@ -183,16 +183,19 @@ public final class NativeChatRowView extends LinearLayout {
                     : "Чат отмечен как непрочитанный");
             GradientDrawable badge = new GradientDrawable();
             badge.setColor(value.isMuted()?mutedColor:accentColor);
+            LayoutParams unreadLayout;
             if(hasCount){
                 badge.setShape(GradientDrawable.RECTANGLE);
                 badge.setCornerRadius(dp(20));
                 unread.setPadding(dp(6),0,dp(6),0);
-                unread.setLayoutParams(new LayoutParams(LayoutParams.WRAP_CONTENT,dp(21)));
+                unreadLayout=new LayoutParams(LayoutParams.WRAP_CONTENT,dp(21));
             }else{
                 badge.setShape(GradientDrawable.OVAL);
                 unread.setPadding(0,0,0,0);
-                unread.setLayoutParams(new LayoutParams(dp(8),dp(8)));
+                unreadLayout=new LayoutParams(dp(8),dp(8));
             }
+            unreadLayout.leftMargin=dp(8);
+            unread.setLayoutParams(unreadLayout);
             unread.setBackground(badge);
             if (appeared) SpecialgramAnimations.animateCounterIn(unread);
         } else {
