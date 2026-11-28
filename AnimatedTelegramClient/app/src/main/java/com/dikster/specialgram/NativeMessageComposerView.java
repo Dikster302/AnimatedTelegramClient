@@ -87,7 +87,7 @@ public final class NativeMessageComposerView extends LinearLayout {
         GradientDrawable inputBg=new GradientDrawable();inputBg.setColor(panelLight);inputBg.setCornerRadius(dp(23));
         input.setBackground(inputBg);
         row.addView(input,new LayoutParams(0,LayoutParams.WRAP_CONTENT,1f));
-        attachment=text(context,"＋",accent,25,false);attachment.setGravity(Gravity.CENTER);
+        attachment=text(context,"📎",muted,21,false);attachment.setGravity(Gravity.CENTER);
         SpecialgramUi.ensureTouchTarget(attachment,44);
         attachment.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,24f));
         LayoutParams attachmentParams=new LayoutParams(dp(44),dp(48));
@@ -141,7 +141,7 @@ public final class NativeMessageComposerView extends LinearLayout {
         input.setTextColor(textColor);input.setHintTextColor(mutedColor);
         GradientDrawable inputBg=new GradientDrawable();inputBg.setColor(panelLightColor);inputBg.setCornerRadius(dp(23));
         input.setBackground(inputBg);
-        record.setTextColor(accentColor);attachment.setTextColor(accentColor);
+        record.setTextColor(accentColor);attachment.setTextColor(mutedColor);
         emojiButton.setTextColor(mutedColor);
         record.setBackground(SpecialgramUi.ripple(getContext(),Color.luminance(textColor)>.5f?0x33FFFFFF:0x22000000,panelLightColor,24f));
         GradientDrawable replyBg=new GradientDrawable();replyBg.setColor(panelLightColor);replyBg.setCornerRadius(dp(10));
