@@ -34,6 +34,7 @@ public final class NativeChatsHeaderView extends LinearLayout {
     private Listener listener;
     private String themeName="Telegram";
     private int selectedTab;
+    private String titleEmoji="";
 
     public NativeChatsHeaderView(Context context,int tab,int count,boolean unread,
             boolean newest,int textColor,TgAccount account,String themeName,Listener listener) {
@@ -42,6 +43,7 @@ public final class NativeChatsHeaderView extends LinearLayout {
         setGravity(Gravity.CENTER_VERTICAL);
         setPadding(dp(8),dp(3),dp(8),dp(3));
         this.themeName=themeName==null?"Telegram":themeName;
+        titleEmoji=context.getSharedPreferences("appearance",Context.MODE_PRIVATE).getString("chatTitleEmoji","");
 
         title=text(context,"Specialgram",textColor,20,true);
         title.setSingleLine(true);
@@ -75,8 +77,10 @@ public final class NativeChatsHeaderView extends LinearLayout {
         selectedTab=tab;
         themeName=theme==null?"Telegram":theme;
         listener=callback;
-        title.setText(tab==0?"Specialgram":tab==1?"Контакты":tab==2?"Настройки":tab==3?"Профиль":"Звонки");
+        titleEmoji=getContext().getSharedPreferences("appearance",Context.MODE_PRIVATE).getString("chatTitleEmoji","");
+        title.setText(tab==0?("Specialgram"+(titleEmoji.isEmpty()?"":" "+titleEmoji)):tab==1?"Контакты":tab==2?"Настройки":tab==3?"Профиль":"Звонки");
         title.setTextColor(textColor);
+        title.setContentDescription(title.getText());
         overflowButton.setTextColor(0xFF8A9AA9);
         searchButton.setColor(textColor);
         searchButton.setVisibility(tab==0?VISIBLE:GONE);
@@ -116,6 +120,8 @@ public final class NativeChatsHeaderView extends LinearLayout {
                 .setItems(emojis,(dialog,which)->{
                     getContext().getSharedPreferences("appearance",Context.MODE_PRIVATE)
                             .edit().putString("chatTitleEmoji",emojis[which]).apply();
+                    titleEmoji=emojis[which];
+                    if(selectedTab==0){title.setText("Specialgram "+titleEmoji);title.setContentDescription(title.getText());}
                 }).show();
     }
 
