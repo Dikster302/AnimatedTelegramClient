@@ -176,6 +176,7 @@ public final class NativeMessageBubbleView extends LinearLayout {
         LinearLayout row = new LinearLayout(getContext());
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(dp(8), dp(6), dp(8), dp(6));
+        row.setMinimumHeight(dp(48));
         row.setFocusable(true);row.setClickable(true);
         row.setBackground(SpecialgramUi.ripple(getContext(),0x22FFFFFF,Color.TRANSPARENT,10f));
         row.setContentDescription("Открыть файл "+(empty(message.getMediaName())?"":message.getMediaName()));
