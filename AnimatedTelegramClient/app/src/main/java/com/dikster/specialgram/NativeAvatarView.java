@@ -49,6 +49,8 @@ public final class NativeAvatarView extends View {
     public void update(String path, String fallback, long id, int size,
                        boolean online, boolean hasStory, boolean storyViewed, int panelColor) {
         String safePath = path == null ? "" : path;
+        this.requestedSize = Math.max(1, size);
+        this.identity = id;
         if (!safePath.equals(photoPath)) {
             photoPath = safePath;
             if (bitmap != null && !bitmap.isRecycled()) bitmap.recycle();
@@ -77,8 +79,6 @@ public final class NativeAvatarView extends View {
             } catch (RuntimeException ignored) { bitmap = null; }
         }
         this.fallback = fallback == null ? "" : fallback;
-        this.identity = id;
-        this.requestedSize = Math.max(1, size);
         this.online = online;
         this.hasStory = hasStory;
         this.storyViewed = storyViewed;
