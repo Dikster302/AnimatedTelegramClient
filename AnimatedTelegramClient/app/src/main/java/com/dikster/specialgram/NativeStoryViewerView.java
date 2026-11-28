@@ -388,7 +388,7 @@ public final class NativeStoryViewerView extends LinearLayout {
         button.setAllCaps(false);
         button.setTextColor(Color.WHITE);
         button.setTextSize("❤️".equals(text) ? 18 : 22);
-        button.setTypeface(Typeface.DEFAULT, Typeface.MEDIUM);
+        button.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         button.setGravity(Gravity.CENTER);
         button.setIncludeFontPadding(false);
         button.setMinWidth(dp(46));
