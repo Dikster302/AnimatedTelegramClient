@@ -72,7 +72,8 @@ public final class NativeConversationHeaderView extends LinearLayout {
         status.setVisibility(empty(presence)?GONE:VISIBLE);
         status.setTextColor(online?0xFF35C759:mutedColor);
         title.setTextColor(textColor);back.setTextColor(accentColor);menu.setTextColor(textColor);
-        avatar.update(path,first(name),chat.getId(),42,online,false,false,panelColor);
+        avatar.update(path,first(name),chat.getId(),42,online,
+                chat.getHasStory(),!chat.getHasUnviewedStory(),panelColor);
         avatar.setContentDescription("Открыть профиль: "+name);
         setContentDescription("Открыть профиль: "+name+(empty(presence)?"":", "+presence));
     }
