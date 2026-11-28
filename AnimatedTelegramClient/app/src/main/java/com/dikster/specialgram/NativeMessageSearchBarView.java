@@ -36,7 +36,7 @@ public final class NativeMessageSearchBarView extends LinearLayout {
         addView(input,new LayoutParams(0,dp(44),1f));
         counter=text(context," ",muted,11);addView(counter,new LayoutParams(LayoutParams.WRAP_CONTENT,LayoutParams.WRAP_CONTENT));
         previous=text(context,"↑",text,20);previous.setGravity(Gravity.CENTER);previous.setContentDescription("Предыдущий результат");previous.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,20f));SpecialgramUi.ensureTouchTarget(previous,44);
-        addView(previous,new LayoutParams(dp(34),dp(42)));
+        addView(previous,new LayoutParams(dp(44),dp(44)));
         next=text(context,"↓",text,20);next.setGravity(Gravity.CENTER);next.setContentDescription("Следующий результат");next.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,20f));SpecialgramUi.ensureTouchTarget(next,44);
         addView(next,new LayoutParams(dp(34),dp(42)));
         close=text(context,"✕",text,17);close.setGravity(Gravity.CENTER);close.setContentDescription("Закрыть поиск");close.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,20f));SpecialgramUi.ensureTouchTarget(close,44);
