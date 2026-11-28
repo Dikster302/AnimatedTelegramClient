@@ -160,7 +160,7 @@ public final class NativeStoryViewerView extends LinearLayout {
         reply.setBackground(inputBackground);
         reply.setMinHeight(dp(48));
         reply.setPadding(dp(14), dp(8), dp(14), dp(8));
-        replyRow.addView(reply, new LayoutParams(0, dp(46), 1f));
+        replyRow.addView(reply, new LayoutParams(0, dp(48), 1f));
         send = button(context, "Отпр.");
         send.setContentDescription("Ответить на историю");
         send.setTextColor(0xFF42C7FF);
