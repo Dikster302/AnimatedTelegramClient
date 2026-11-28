@@ -572,6 +572,7 @@ public final class TdLibClient implements AutoCloseable {
         requestGateway.send(function, result, error, reportError);
     }
 
+    public Long getMyUserId() { return myUserId; }
     public TdLibClientState<Auth> getAuth() { return auth; }
     public TdLibClientState<List<TgChat>> getChats() { return chats; }
     public TdLibClientState<List<TgChatFolder>> getChatFolders() { return chatFolders; }
