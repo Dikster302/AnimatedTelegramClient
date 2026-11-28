@@ -96,7 +96,7 @@ public final class NativeConversationHeaderView extends LinearLayout {
         TextView close=text(getContext(),"×",mutedColor,25,false);
         close.setGravity(Gravity.CENTER);
         close.setContentDescription("Закрыть меню чата");
-        close.setBackground(SpecialgramUi.ripple(getContext(),0x22000000,Color.TRANSPARENT,22f));
+        close.setBackground(SpecialgramUi.ripple(getContext(),Color.luminance(textColor)>.5f?0x22FFFFFF:0x18000000,Color.TRANSPARENT,22f));
         heading.addView(close,new LayoutParams(dp(44),dp(44)));
         sheet.addView(heading);
         close.setOnClickListener(v->dialog.dismiss());
