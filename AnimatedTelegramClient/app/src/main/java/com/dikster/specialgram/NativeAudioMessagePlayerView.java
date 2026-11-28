@@ -39,7 +39,10 @@ public final class NativeAudioMessagePlayerView extends LinearLayout {
         playButton.setGravity(Gravity.CENTER);
         playButton.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         playButton.setMinWidth(dp(42));
-        playButton.setMinHeight(dp(42));
+        playButton.setMinHeight(dp(48));
+        playButton.setContentDescription("Воспроизвести аудио");
+        playButton.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,24f));
+        playButton.setFocusable(true);
         addView(playButton, new LayoutParams(dp(42), dp(42)));
 
         LinearLayout labels = new LinearLayout(context);
@@ -144,6 +147,7 @@ public final class NativeAudioMessagePlayerView extends LinearLayout {
 
     private void renderState() {
         playButton.setText(playing ? "Ⅱ" : "▶");
+        playButton.setContentDescription(playing ? "Приостановить аудио" : "Воспроизвести аудио");
         playButton.setTextColor(accentColor);
         playButton.setEnabled(!path.isEmpty());
         String detail;
