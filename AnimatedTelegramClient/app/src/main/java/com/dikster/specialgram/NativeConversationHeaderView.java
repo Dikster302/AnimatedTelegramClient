@@ -43,7 +43,11 @@ public final class NativeConversationHeaderView extends LinearLayout {
         LayoutParams lp=new LayoutParams(0,LayoutParams.WRAP_CONTENT,1f);lp.leftMargin=dp(11);
         addView(labels,lp);
         title=text(context,"",text,16,true);title.setSingleLine(true);
-        status=text(context,"",muted,15,true);status.setSingleLine(true);
+        title.setIncludeFontPadding(false);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        status=text(context,"",muted,13,false);status.setSingleLine(true);
+        status.setIncludeFontPadding(false);
+        status.setEllipsize(android.text.TextUtils.TruncateAt.END);
         labels.addView(title);labels.addView(status);
         menu=text(context,"⋮",text,24,false);menu.setGravity(Gravity.CENTER);
         SpecialgramUi.ensureTouchTarget(menu,48);
@@ -64,6 +68,7 @@ public final class NativeConversationHeaderView extends LinearLayout {
         boolean online=profile!=null&&profile.isOnline();
         String presence=profile!=null&&!empty(profile.getStatus())?profile.getStatus():chat.getStatus();
         title.setText(name);status.setText(presence==null?"":presence);
+        status.setVisibility(empty(presence)?GONE:VISIBLE);
         status.setTextColor(online?0xFF35C759:mutedColor);
         title.setTextColor(textColor);back.setTextColor(accentColor);menu.setTextColor(textColor);
         avatar.update(path,first(name),chat.getId(),44,online,false,false,panelColor);
