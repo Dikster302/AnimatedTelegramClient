@@ -20,13 +20,13 @@ public final class NativeStoryComposerDialog {
 
     private NativeStoryComposerDialog() { }
 
-    public static void show(Context context,Runnable onPhoto,Runnable onVideo){
+    public static void show(Context context,int panelColor,int surfaceColor,int textColor,int mutedColor,int accentColor,Runnable onPhoto,Runnable onVideo){
         Dialog dialog=new Dialog(context);
         LinearLayout sheet=new LinearLayout(context);
         sheet.setOrientation(LinearLayout.VERTICAL);
         sheet.setPadding(dp(context,20),dp(context,12),dp(context,20),dp(context,18));
         GradientDrawable background=new GradientDrawable();
-        background.setColor(PANEL);
+        background.setColor(panelColor);
         background.setCornerRadii(new float[]{dp(context,22),dp(context,22),dp(context,22),dp(context,22),
                 dp(context,8),dp(context,8),dp(context,8),dp(context,8)});
         sheet.setBackground(background);
@@ -38,23 +38,23 @@ public final class NativeStoryComposerDialog {
         handleParams.bottomMargin=dp(context,16);
         sheet.addView(handle,handleParams);
 
-        TextView title=label(context,"Добавить историю",TEXT,20,true);
+        TextView title=label(context,"Добавить историю",textColor,20,true);
         sheet.addView(title,new LinearLayout.LayoutParams(-1,dp(context,34)));
-        TextView subtitle=label(context,"Выберите, что хотите опубликовать",MUTED,13,false);
+        TextView subtitle=label(context,"Выберите, что хотите опубликовать",mutedColor,13,false);
         LinearLayout.LayoutParams subtitleParams=new LinearLayout.LayoutParams(-1,dp(context,28));
         subtitleParams.bottomMargin=dp(context,12);
         sheet.addView(subtitle,subtitleParams);
 
-        addChoice(context,sheet,"▧","Фото или изображение","Выбрать фотографию",()->{
+        addChoice(context,sheet,surfaceColor,textColor,mutedColor,accentColor,"▧","Фото или изображение","Выбрать фотографию",()->{
             dialog.dismiss();if(onPhoto!=null)onPhoto.run();
         });
-        addChoice(context,sheet,"▶","Видео","Выбрать видеофайл",()->{
+        addChoice(context,sheet,surfaceColor,textColor,mutedColor,accentColor,"▶","Видео","Выбрать видеофайл",()->{
             dialog.dismiss();if(onVideo!=null)onVideo.run();
         });
 
-        TextView cancel=label(context,"Отмена",ACCENT,15,true);
+        TextView cancel=label(context,"Отмена",accentColor,15,true);
         cancel.setGravity(Gravity.CENTER);
-        cancel.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,SURFACE,dp(context,14)));
+        cancel.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,surfaceColor,dp(context,14)));
         cancel.setFocusable(true);cancel.setClickable(true);
         LinearLayout.LayoutParams cancelParams=new LinearLayout.LayoutParams(-1,dp(context,50));
         cancelParams.topMargin=dp(context,8);
@@ -81,26 +81,27 @@ public final class NativeStoryComposerDialog {
                 .setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f)).start();
     }
 
-    private static void addChoice(Context context,LinearLayout parent,String icon,String title,
+    private static void addChoice(Context context,LinearLayout parent,int surfaceColor,int textColor,
+                                  int mutedColor,int accentColor,String icon,String title,
                                   String subtitle,Runnable action){
         LinearLayout row=new LinearLayout(context);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(dp(context,12),dp(context,8),dp(context,12),dp(context,8));
-        row.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,SURFACE,dp(context,14)));
+        row.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,surfaceColor,dp(context,14)));
         row.setFocusable(true);row.setClickable(true);
-        TextView symbol=label(context,icon,ACCENT,24,true);
+        TextView symbol=label(context,icon,accentColor,24,true);
         symbol.setGravity(Gravity.CENTER);
         row.addView(symbol,new LinearLayout.LayoutParams(dp(context,48),dp(context,48)));
         LinearLayout texts=new LinearLayout(context);texts.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams textParams=new LinearLayout.LayoutParams(0,-2,1f);
         textParams.leftMargin=dp(context,10);
         row.addView(texts,textParams);
-        texts.addView(label(context,title,TEXT,15,true));
-        TextView hint=label(context,subtitle,MUTED,12,false);
+        texts.addView(label(context,title,textColor,15,true));
+        TextView hint=label(context,subtitle,mutedColor,12,false);
         LinearLayout.LayoutParams hintParams=new LinearLayout.LayoutParams(-1,-2);
         hintParams.topMargin=dp(context,3);
         texts.addView(hint,hintParams);
-        TextView arrow=label(context,"›",MUTED,26,false);
+        TextView arrow=label(context,"›",mutedColor,26,false);
         arrow.setGravity(Gravity.CENTER);
         row.addView(arrow,new LinearLayout.LayoutParams(dp(context,28),dp(context,48)));
         LinearLayout.LayoutParams rowParams=new LinearLayout.LayoutParams(-1,dp(context,66));
