@@ -74,7 +74,12 @@ public final class NativeStoryStripView extends HorizontalScrollView {
             label.setMaxWidth(dp(70));
             label.setEllipsize(android.text.TextUtils.TruncateAt.END);
             itemView.addView(label,new LinearLayout.LayoutParams(dp(70),LayoutParams.WRAP_CONTENT));
+            itemView.setFocusable(true);
+            itemView.setClickable(true);
+            itemView.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,Color.TRANSPARENT,12f));
+            itemView.setContentDescription("История: "+name);
             itemView.setOnClickListener(v->{
+                com.dikster.specialgram.anim.SpecialgramAnimations.animateTabSelection(itemView);
                 TgStory first=null;
                 for(TgStory candidate:group) if(!candidate.isViewed()){first=candidate;break;}
                 if(first==null&&!group.isEmpty())first=group.get(0);
@@ -130,7 +135,11 @@ public final class NativeStoryStripView extends HorizontalScrollView {
         label.setSingleLine(true); label.setMaxWidth(dp(70));
         label.setEllipsize(android.text.TextUtils.TruncateAt.END);
         item.addView(label);
+        item.setFocusable(true);
+        item.setClickable(true);
+        item.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,Color.TRANSPARENT,12f));
         item.setOnClickListener(v->{
+            com.dikster.specialgram.anim.SpecialgramAnimations.animateTabSelection(item);
             if (listener == null) return;
             if (existingStory != null) listener.onOpenStory(existingStory);
             else listener.onPostStory();
