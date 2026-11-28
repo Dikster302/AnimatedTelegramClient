@@ -8,6 +8,10 @@ import android.graphics.Outline;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
+import android.os.Handler;
+import android.os.Looper;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import android.view.View;
 import android.view.ViewOutlineProvider;
 import android.widget.ImageView;
@@ -34,6 +38,10 @@ public final class NativeMessageBubbleView extends LinearLayout {
     private VideoView video;
     private NativeShapeVideoView shapeVideo;
     private boolean hasBeenAttached;
+    private ImageView mediaImage;
+    private String mediaImagePath="";
+    private static final ExecutorService MESSAGE_IMAGE_LOADER=Executors.newFixedThreadPool(2);
+    private static final Handler MAIN_HANDLER=new Handler(Looper.getMainLooper());
 
     public NativeMessageBubbleView(Context context, TgMessage message, int textColor,
                                    int mutedColor, int accentColor, int incomingColor,
@@ -198,28 +206,41 @@ public final class NativeMessageBubbleView extends LinearLayout {
     }
 
     private void addImage(LinearLayout parent, String path, int width, int maxHeight, boolean open) {
-        try { bitmap = decodeSampledBitmap(path, dp(width) * 2, dp(maxHeight) * 2); }
-        catch (RuntimeException ignored) { bitmap = null; }
-        if (bitmap == null) {
-            parent.addView(text("Медиафайл загружается…", mutedColor, 13, false));
-            return;
-        }
         ImageView image = new ImageView(getContext());
-        image.setImageBitmap(bitmap);
+        mediaImage=image;
+        mediaImagePath=path;
         image.setScaleType(ImageView.ScaleType.CENTER_CROP);
         image.setAdjustViewBounds(true);
         image.setMaxHeight(dp(maxHeight));
         image.setMaxWidth(dp(width));
-        image.setBackground(roundBackground(0x00000000, 12));
+        image.setBackground(roundBackground(withAlpha(mutedColor,0.12f),12));
         image.setClipToOutline(true);
         image.setContentDescription(open?"Открыть фотографию":"Медиафайл");
         if (open) {
             image.setFocusable(true);
-            image.setBackground(SpecialgramUi.ripple(getContext(),0x22FFFFFF,Color.TRANSPARENT,12f));
+            image.setClickable(true);
             image.setOnClickListener(v -> MediaPreparation.openDownloadedMedia(getContext(),
                 empty(message.getMediaPath()) ? path : message.getMediaPath(), "image/*"));
         }
         parent.addView(image, new LayoutParams(dp(width), LayoutParams.WRAP_CONTENT));
+        final int targetWidth=dp(width)*2,targetHeight=dp(maxHeight)*2;
+        MESSAGE_IMAGE_LOADER.execute(()->{
+            Bitmap decoded=null;
+            try{decoded=decodeSampledBitmap(path,targetWidth,targetHeight);}
+            catch(RuntimeException ignored){decoded=null;}
+            final Bitmap result=decoded;
+            MAIN_HANDLER.post(()->{
+                if(mediaImage==image&&path.equals(mediaImagePath)){
+                    if(result!=null&&!result.isRecycled()){
+                        bitmap=result;
+                        image.setImageBitmap(result);
+                    }else{
+                        image.setContentDescription("Не удалось загрузить изображение");
+                        image.setBackground(roundBackground(withAlpha(mutedColor,0.22f),12));
+                    }
+                }else if(result!=null&&!result.isRecycled())result.recycle();
+            });
+        });
     }
 
     private Bitmap decodeSampledBitmap(String path,int targetWidth,int targetHeight) {
@@ -255,6 +276,8 @@ public final class NativeMessageBubbleView extends LinearLayout {
         if (shapeVideo != null) { shapeVideo.stop(); shapeVideo = null; }
         if (bitmap != null && !bitmap.isRecycled()) bitmap.recycle();
         bitmap = null;
+        mediaImage=null;
+        mediaImagePath="";
     }
 
     private GradientDrawable roundBackground(int color, int radiusDp) {
