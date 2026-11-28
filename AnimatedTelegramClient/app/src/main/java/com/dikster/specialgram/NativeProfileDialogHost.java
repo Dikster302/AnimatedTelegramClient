@@ -215,6 +215,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
                     // Voice calls stay disabled until the TDLib call/audio pipeline is integrated.
                 }else{if(listener!=null)listener.onOpenGiftCatalog(currentProfile);}
             });
+            if(index==2)action.setEnabled(false);
         }
         body.addView(actions);
 
