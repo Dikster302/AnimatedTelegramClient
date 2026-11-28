@@ -36,7 +36,7 @@ public final class NativePhotoGalleryDialog {
         LinearLayout top=new LinearLayout(context);
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.setPadding(dp(context,12),dp(context,28),dp(context,12),dp(context,8));
-        TextView back=new TextView(context);back.setText("‹");back.setTextSize(34);
+        TextView back=new TextView(context);back.setText("‹");back.setTextSize(34);back.setContentDescription("Закрыть галерею");back.setBackground(SpecialgramUi.ripple(context,0x33FFFFFF,Color.TRANSPARENT,24f));
         back.setTextColor(Color.WHITE);back.setGravity(Gravity.CENTER);
         top.addView(back,new LinearLayout.LayoutParams(dp(context,48),dp(context,48)));
         TextView counter=new TextView(context);counter.setTextColor(Color.WHITE);
