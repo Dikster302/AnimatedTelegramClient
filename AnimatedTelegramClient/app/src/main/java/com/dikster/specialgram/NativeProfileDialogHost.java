@@ -250,7 +250,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
             TextView chip=label(tab,selected?Color.WHITE:textColor,13,true);
             chip.setGravity(Gravity.CENTER);
             chip.setPadding(dp(14),dp(10),dp(14),dp(10));
-            chip.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,selected?accentColor:0x18000000,18f));
+            chip.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,selected?accentColor:(isLightColor(textColor)?0x10000000:0x22FFFFFF),18f));
             chip.setFocusable(true);chip.setClickable(true);
             chip.setContentDescription("Раздел профиля: "+tab+(selected?", выбран":""));
             LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-2,dp(48));
@@ -487,7 +487,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
         save.setOnClickListener(v->saveQr(bitmap));
         Window w=qrDialog.getWindow();if(w!=null){w.setBackgroundDrawableResource(android.R.color.transparent);
             w.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
-            w.setStatusBarColor(Color.TRANSPARENT);w.setNavigationBarColor(0xF2171C22);
+            w.setStatusBarColor(Color.TRANSPARENT);w.setNavigationBarColor(panelLayer(isLightColor(panelColor)?0xFFF4F6F8:0xFF171C22,0xE8));
             w.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE|View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);}
         qrDialog.show();
         if(w!=null)w.setLayout(WindowManager.LayoutParams.MATCH_PARENT,WindowManager.LayoutParams.MATCH_PARENT);
