@@ -1,17 +1,20 @@
 package com.dikster.specialgram;
 
 import android.content.Context;
+import android.app.Dialog;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.Gravity;
+import android.view.Window;
+import android.view.WindowManager;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
 import android.widget.LinearLayout;
-import android.widget.PopupMenu;
+
 import android.widget.TextView;
 
 /** Native message composer with reply preview, attachments and video-note actions. */
@@ -151,10 +154,57 @@ public final class NativeMessageComposerView extends LinearLayout {
     }
 
     private void showAttachments(View anchor){
-        PopupMenu popup=new PopupMenu(getContext(),anchor);
-        popup.getMenu().add("Фото или изображение").setOnMenuItemClickListener(item->{if(listener!=null)listener.onSendPhoto();return true;});
-        popup.getMenu().add("Файл или документ").setOnMenuItemClickListener(item->{if(listener!=null)listener.onSendDocument();return true;});
-        popup.show();
+        Dialog dialog=new Dialog(getContext());
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        LinearLayout sheet=new LinearLayout(getContext());
+        sheet.setOrientation(VERTICAL);
+        sheet.setPadding(dp(18),dp(12),dp(18),dp(18));
+        GradientDrawable surface=new GradientDrawable();
+        surface.setColor(0xF21D2732);
+        surface.setCornerRadii(new float[]{dp(22),dp(22),dp(22),dp(22),0,0,0,0});
+        sheet.setBackground(surface);
+        TextView handle=text(getContext(),"",0x66FFFFFF,4,false);
+        GradientDrawable handleBg=new GradientDrawable();handleBg.setColor(0x66FFFFFF);handleBg.setCornerRadius(dp(3));
+        handle.setBackground(handleBg);
+        LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(dp(38),dp(5));
+        hp.gravity=Gravity.CENTER_HORIZONTAL;hp.bottomMargin=dp(12);sheet.addView(handle,hp);
+        TextView title=text(getContext(),"Прикрепить",textColor,18,true);
+        sheet.addView(title,new LayoutParams(LayoutParams.MATCH_PARENT,dp(42)));
+        addAttachmentOption(sheet,"▧","Фото или изображение","Выбрать из галереи",
+                ()->{if(listener!=null)listener.onSendPhoto();},dialog);
+        addAttachmentOption(sheet,"▤","Файл или документ","Отправить файл без сжатия",
+                ()->{if(listener!=null)listener.onSendDocument();},dialog);
+        dialog.setContentView(sheet);dialog.setCancelable(true);
+        Window window=dialog.getWindow();
+        if(window!=null)window.setBackgroundDrawableResource(android.R.color.transparent);
+        dialog.show();
+        if(window!=null){
+            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            WindowManager.LayoutParams params=window.getAttributes();
+            params.dimAmount=.32f;params.width=WindowManager.LayoutParams.MATCH_PARENT;
+            params.height=WindowManager.LayoutParams.WRAP_CONTENT;params.gravity=Gravity.BOTTOM;
+            window.setAttributes(params);
+            window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,WindowManager.LayoutParams.WRAP_CONTENT);
+        }
+        com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(sheet);
+    }
+
+    private void addAttachmentOption(LinearLayout parent,String glyph,String title,String subtitle,
+                                     Runnable action,Dialog dialog){
+        LinearLayout item=new LinearLayout(getContext());item.setGravity(Gravity.CENTER_VERTICAL);
+        item.setPadding(dp(8),dp(5),dp(8),dp(5));item.setMinimumHeight(dp(64));
+        item.setFocusable(true);item.setClickable(true);
+        item.setBackground(SpecialgramUi.ripple(getContext(),0x22FFFFFF,0x22FFFFFF,12f));
+        TextView icon=text(getContext(),glyph,accentColor,23,true);icon.setGravity(Gravity.CENTER);
+        item.addView(icon,new LayoutParams(dp(48),dp(52)));
+        LinearLayout labels=new LinearLayout(getContext());labels.setOrientation(VERTICAL);
+        LayoutParams lp=new LayoutParams(0,LayoutParams.WRAP_CONTENT,1f);lp.leftMargin=dp(8);
+        item.addView(labels,lp);
+        labels.addView(text(getContext(),title,textColor,15,true));
+        labels.addView(text(getContext(),subtitle,mutedColor,12,false));
+        item.setContentDescription(title+". "+subtitle);
+        item.setOnClickListener(v->{dialog.dismiss();if(action!=null)action.run();});
+        parent.addView(item,new LayoutParams(LayoutParams.MATCH_PARENT,dp(64)));
     }
 
     private GradientDrawable round(int color){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setShape(GradientDrawable.OVAL);return d;}
