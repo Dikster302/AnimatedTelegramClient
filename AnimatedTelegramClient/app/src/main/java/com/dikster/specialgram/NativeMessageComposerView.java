@@ -106,8 +106,10 @@ public final class NativeMessageComposerView extends LinearLayout {
                 send.setEnabled(!value.trim().isEmpty());
                 send.setAlpha(value.trim().isEmpty()?0.55f:1f);
                 boolean hasText=!value.trim().isEmpty();
-                send.setBackground(SpecialgramUi.ripple(getContext(),0x33FFFFFF,
+                send.setBackground(SpecialgramUi.ripple(getContext(),
+                        Color.luminance(textColor)>.5f?0x33FFFFFF:0x22000000,
                         hasText?accentColor:panelLightColor,24f));
+                send.setTextColor(hasText?Color.WHITE:mutedColor);
                 send.setContentDescription(hasText?"Отправить сообщение":"Введите сообщение для отправки");
                 if(!changing&&NativeMessageComposerView.this.listener!=null)
                     NativeMessageComposerView.this.listener.onDraftChanged(value);
@@ -140,8 +142,10 @@ public final class NativeMessageComposerView extends LinearLayout {
             changing=true;input.setText(draft);input.setSelection(input.length());changing=false;
         }
         boolean enabled=!draft.trim().isEmpty();send.setEnabled(enabled);send.setAlpha(enabled?1f:0.55f);
-        send.setBackground(SpecialgramUi.ripple(getContext(), 0x33FFFFFF,
+        send.setBackground(SpecialgramUi.ripple(getContext(),
+                Color.luminance(textColor)>.5f?0x33FFFFFF:0x22000000,
                 enabled ? accentColor : panelLightColor, 24f));
+        send.setTextColor(enabled?Color.WHITE:mutedColor);
         send.setContentDescription(enabled ? "Отправить сообщение" : "Введите сообщение для отправки");
     }
 
