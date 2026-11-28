@@ -124,14 +124,14 @@ public final class NativeFeatureSelfTest {
         "TgProfile",
         "TgReaction",
         "TgStory",
-        "SpecialgramAnimations",
-        "ChatCacheRepository",
-        "ChatDao",
-        "ChatEntity",
-        "MessageEntity",
-        "SpecialgramDatabase",
-        "TgClient",
-        "SpecialgramTheme"
+        "anim.SpecialgramAnimations",
+        "data.ChatCacheRepository",
+        "data.ChatDao",
+        "data.ChatEntity",
+        "data.MessageEntity",
+        "data.SpecialgramDatabase",
+        "td.TgClient",
+        "theme.SpecialgramTheme"
     };
     private NativeFeatureSelfTest(){}
 
@@ -141,7 +141,7 @@ public final class NativeFeatureSelfTest {
         int passed=0,failed=0,manual=0;
         for(String name:COMPONENTS){
             try{
-                Class.forName("com.dikster.specialgram."+name);
+                Class.forName("com.dikster.specialgram."+name,false,NativeFeatureSelfTest.class.getClassLoader());
                 lines.add("✓ Компонент: "+name);
                 passed++;
             }catch(Throwable error){
