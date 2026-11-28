@@ -53,6 +53,7 @@ public final class NativeStoryViewerView extends LinearLayout {
     private int storyCount;
     private Listener listener;
     private String mediaKey = "";
+    private String ownerAvatarPath="";
     private Bitmap bitmap;
     private View currentProgressBar;
 
@@ -68,6 +69,7 @@ public final class NativeStoryViewerView extends LinearLayout {
                                  int storyPosition, int storyCount, Listener listener) {
         super(context);
         setOrientation(VERTICAL);
+        this.ownerAvatarPath=ownerAvatarPath==null?"":ownerAvatarPath;
         setPadding(dp(14), dp(24), dp(14), dp(12));
         setBackgroundColor(Color.BLACK);
 
@@ -250,7 +252,7 @@ public final class NativeStoryViewerView extends LinearLayout {
         this.listener = listener;
         if (newStory) reply.setText("");
         owner.setText(value.getOwnerName());
-        ownerAvatar.update("",first(value.getOwnerName()),value.getChatId(),36,false,false,false,Color.BLACK);
+        ownerAvatar.update(ownerAvatarPath,first(value.getOwnerName()),value.getChatId(),36,false,false,false,Color.BLACK);
         ownerDate.setText(formatStoryDate(value.getDate()));
         position.setText(positionValue + "/" + nextCount);
         boolean hasPrevious=positionValue>1;
