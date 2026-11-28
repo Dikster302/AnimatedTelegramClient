@@ -369,19 +369,23 @@ public final class NativeSettingsPanelView extends LinearLayout {
         actionParams.bottomMargin=dp(12);
         body.addView(actions,actionParams);
 
+        TextView infoHeading=text("ИНФОРМАЦИЯ",mutedColor,11,true);
+        infoHeading.setLetterSpacing(0.09f);
+        LinearLayout.LayoutParams infoHeadingParams=match();
+        infoHeadingParams.leftMargin=dp(4);
+        infoHeadingParams.topMargin=dp(4);
+        infoHeadingParams.bottomMargin=dp(7);
+        body.addView(infoHeading,infoHeadingParams);
+
         LinearLayout details=vertical();
         details.setPadding(dp(16),dp(2),dp(16),dp(2));
         details.setBackground(round(panelColor,14));
-        profileInfoRow(details,"Имя",loaded?name:"—");
-        profileInfoDivider(details);
         profileCopyRow(details,"Имя пользователя",empty(username)?"Не задано":"@"+username,
                 empty(username)?"":username);
         profileInfoDivider(details);
         profileCopyRow(details,"Номер телефона",empty(phone)?"Не указан":phone,phone);
-        if(!empty(bio)){
-            profileInfoDivider(details);
-            profileInfoRow(details,"О себе",bio);
-        }
+        profileInfoDivider(details);
+        profileInfoRow(details,"О себе",empty(bio)?"Добавьте информацию о себе":bio);
         LinearLayout.LayoutParams detailsParams=match();
         detailsParams.topMargin=dp(2);
         body.addView(details,detailsParams);
