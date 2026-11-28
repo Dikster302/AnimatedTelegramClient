@@ -191,13 +191,13 @@ public final class NativeChatRowView extends LinearLayout {
         sheet.setOrientation(VERTICAL);
         sheet.setPadding(dp(18), dp(10), dp(18), dp(18));
         GradientDrawable surface = new GradientDrawable();
-        surface.setColor(0xF21D2732);
+        surface.setColor(Color.luminance(textColor)>.5f?0xF21D2732:0xF2FFFFFF);
         surface.setCornerRadii(new float[]{dp(22),dp(22),dp(22),dp(22),0,0,0,0});
         sheet.setBackground(surface);
 
         View handle = new View(getContext());
         GradientDrawable handleBg = new GradientDrawable();
-        handleBg.setColor(0x66FFFFFF);
+        handleBg.setColor(Color.luminance(textColor)>.5f?0x66FFFFFF:0x55000000);
         handleBg.setCornerRadius(dp(3));
         handle.setBackground(handleBg);
         LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(dp(38), dp(5));
@@ -209,7 +209,8 @@ public final class NativeChatRowView extends LinearLayout {
         heading.setGravity(Gravity.CENTER_VERTICAL);
         NativeAvatarView menuAvatar = new NativeAvatarView(getContext(), chat.getAvatarPath(),
                 initials(chat.getTitle()), chat.getId(), 42, chat.isOnline(),
-                chat.getHasStory(), !chat.getHasUnviewedStory(), 0xFF1D2732);
+                chat.getHasStory(), !chat.getHasUnviewedStory(),
+                Color.luminance(textColor)>.5f?0xFF1D2732:0xFFF0F2F5);
         heading.addView(menuAvatar, new LinearLayout.LayoutParams(dp(42), dp(42)));
         LinearLayout labels = new LinearLayout(getContext());
         labels.setOrientation(VERTICAL);
@@ -228,7 +229,7 @@ public final class NativeChatRowView extends LinearLayout {
         labels.addView(subtitle);
         sheet.addView(heading);
         View divider = new View(getContext());
-        divider.setBackgroundColor(0x22FFFFFF);
+        divider.setBackgroundColor(Color.luminance(textColor)>.5f?0x22FFFFFF:0x22000000);
         LinearLayout.LayoutParams dpLine = new LinearLayout.LayoutParams(-1, dp(1));
         dpLine.topMargin = dp(14); dpLine.bottomMargin = dp(8);
         sheet.addView(divider, dpLine);
