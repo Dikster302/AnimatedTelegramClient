@@ -309,7 +309,7 @@ public final class NativeSettingsPanelView extends LinearLayout {
         FrameLayout avatarFrame=new FrameLayout(getContext());
         FrameLayout.LayoutParams avatarParams=new FrameLayout.LayoutParams(dp(112),dp(112),Gravity.CENTER);
         avatarFrame.addView(avatar,avatarParams);
-        TextView cameraAction=text("✎",Color.WHITE,16,true);
+        TextView cameraAction=text("📷",Color.WHITE,15,true);
         cameraAction.setGravity(Gravity.CENTER);
         cameraAction.setBackground(round(accentColor,20));
         cameraAction.setElevation(dp(3));
