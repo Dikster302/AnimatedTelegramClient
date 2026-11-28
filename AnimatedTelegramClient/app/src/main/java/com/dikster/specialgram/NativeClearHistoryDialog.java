@@ -15,8 +15,7 @@ import android.widget.TextView;
 /** Native confirmation sheet for clearing a Telegram conversation. */
 public final class NativeClearHistoryDialog {
     public interface Listener { void onConfirm(boolean forEveryone); }
-    private static final int PANEL=0xFF17212B,ROW=0xFF202B36,TEXT=0xFFEAF2F8,
-            MUTED=0xFF9AAAB8,ACCENT=0xFF2AABEE,DANGER=0xFFE45B5B;
+    private static final int DANGER=0xFFE45B5B;
     private NativeClearHistoryDialog() { }
 
     public static void show(Context context,String chatTitle,int panelColor,int surfaceColor,
