@@ -361,10 +361,8 @@ public final class NativeChatsScreenView extends FrameLayout {
             composeButton.setClickable(true);
             composeButton.setOnClickListener(v->{selectedTab=1;update(state,listener);});
         }
-        GradientDrawable shape=new GradientDrawable();
-        shape.setShape(GradientDrawable.OVAL);
-        shape.setColor(state.accent);
-        composeButton.setBackground(shape);
+        composeButton.setBackground(SpecialgramUi.ripple(getContext(),0x33FFFFFF,state.accent,28f));
+        SpecialgramUi.ensureTouchTarget(composeButton,56);
         composeButton.setElevation(dp(8));
         if(composeButton.getParent()!=contentHost){
             FrameLayout.LayoutParams params=new FrameLayout.LayoutParams(dp(56),dp(56),
@@ -606,9 +604,14 @@ public final class NativeChatsScreenView extends FrameLayout {
             TextView label=new TextView(getContext());label.setText(labels[i]);label.setTextSize(10);
             label.setTextColor(active?state.accent:state.muted);label.setGravity(Gravity.CENTER);
             item.addView(label);
-            if(active){GradientDrawable selected=new GradientDrawable();selected.setColor((state.accent&0x00FFFFFF)|0x22000000);
-                selected.setCornerRadius(dp(14));item.setBackground(selected);
-                if(lastAnimatedTab!=tab){SpecialgramAnimations.animateTabSelection(icon);lastAnimatedTab=tab;}}
+            int itemBackground=active?(state.accent&0x00FFFFFF)|0x22000000:Color.TRANSPARENT;
+            item.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,itemBackground,14f));
+            item.setMinimumHeight(dp(48));
+            item.setFocusable(true);item.setClickable(true);
+            item.setContentDescription(labels[i]);
+            if(active&&lastAnimatedTab!=tab){
+                SpecialgramAnimations.animateTabSelection(icon);lastAnimatedTab=tab;
+            }
             item.setOnClickListener(v->{selectedTab=tab;update(state,listener);});
             bottomNavigation.addView(item,new LinearLayout.LayoutParams(0,LayoutParams.MATCH_PARENT,1f));
         }
