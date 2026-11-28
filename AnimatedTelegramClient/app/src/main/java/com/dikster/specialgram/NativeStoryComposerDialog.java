@@ -12,12 +12,6 @@ import android.widget.TextView;
 
 /** Telegram-style media source chooser for creating a story. */
 public final class NativeStoryComposerDialog {
-    private static final int PANEL=0xFF17212B;
-    private static final int SURFACE=0xFF202B36;
-    private static final int TEXT=0xFFEAF2F8;
-    private static final int MUTED=0xFF8A9AA9;
-    private static final int ACCENT=0xFF2AABEE;
-
     private NativeStoryComposerDialog() { }
 
     public static void show(Context context,int panelColor,int surfaceColor,int textColor,int mutedColor,int accentColor,Runnable onPhoto,Runnable onVideo){
