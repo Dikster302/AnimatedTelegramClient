@@ -83,6 +83,7 @@ public final class NativeGiftCatalogDialog {
         if(window!=null)window.setBackgroundDrawableResource(android.R.color.transparent);
         dialog.show();
         if(window!=null)window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,WindowManager.LayoutParams.MATCH_PARENT);
+        com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(page);
     }
 
     private static void confirm(Context context,Dialog dialog,TgGiftOption gift,Listener listener){
