@@ -78,6 +78,7 @@ public final class NativeChatRowView extends LinearLayout {
         title.setTextSize(16);
         title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         title.setSingleLine(true);
+        title.setIncludeFontPadding(false);
         title.setEllipsize(TextUtils.TruncateAt.END);
         top.addView(title, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
 
@@ -93,6 +94,7 @@ public final class NativeChatRowView extends LinearLayout {
         top.addView(mute, muteParams);
 
         time = smallLabel(context, 12);
+        time.setIncludeFontPadding(false);
         LayoutParams timeParams = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
         timeParams.leftMargin = dp(5);
         top.addView(time, timeParams);
@@ -106,6 +108,7 @@ public final class NativeChatRowView extends LinearLayout {
         preview = new TextView(context);
         preview.setTextSize(14);
         preview.setSingleLine(true);
+        preview.setIncludeFontPadding(false);
         preview.setEllipsize(TextUtils.TruncateAt.END);
         bottom.addView(preview, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
 
