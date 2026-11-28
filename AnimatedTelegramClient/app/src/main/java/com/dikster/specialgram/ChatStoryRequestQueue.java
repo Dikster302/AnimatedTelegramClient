@@ -108,12 +108,14 @@ public final class ChatStoryRequestQueue implements AutoCloseable {
                         finish(Math.max(delay, TdStoryRateLimit.remainingDelayMs()));
                     } else {
                         pending.remove(chatId);
+                        lastRequestedAt.remove(chatId);
                         finish(NORMAL_DELAY_MS);
                     }
                 }
             });
         } catch (RuntimeException failure) {
             pending.remove(chatId);
+            lastRequestedAt.remove(chatId);
             finish(NORMAL_DELAY_MS);
         }
     }
