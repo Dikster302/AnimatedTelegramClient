@@ -260,7 +260,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
                 activeTab=tab;render();requestSection(tab);
             });
         }
-        body.addView(tabsScroll,new LinearLayout.LayoutParams(-1,dp(44)));
+        body.addView(tabsScroll,new LinearLayout.LayoutParams(-1,dp(48)));
         LinearLayout contentCard=cardColumn();
         List<TgMessage> sectionMessages=messagesForTab(activeTab);
         if(loadingTabs.contains(activeTab)){
