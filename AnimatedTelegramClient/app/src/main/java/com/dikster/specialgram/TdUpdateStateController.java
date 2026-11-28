@@ -21,7 +21,8 @@ public final class TdUpdateStateController {
                                    TdChatRegistrationController chatRegistration,
                                    TdStoryStateController stories,
                                    TdChatSessionController chatSession,
-                                   TdUserUpdateRouter users) {
+                                   TdUserUpdateRouter users,
+                                   TdChatFolderStateController folders) {
         this.state = state;
         this.router = new TdUpdateRouter(new TdUpdateRouter.Listener() {
             @Override public void onAuthorizationState(TdApi.AuthorizationState value) {
@@ -61,6 +62,10 @@ public final class TdUpdateStateController {
             }
             @Override public void onChatPosition(long chatId, TdApi.ChatPosition position) {
                 state.setChats(TdChatStateController.updatePinned(state.chats(), chatId, position));
+                folders.updatePosition(chatId, position);
+            }
+            @Override public void onChatFolders(TdApi.ChatFolderInfo[] value) {
+                folders.updateFolders(value);
             }
             @Override public void onChatMarkedUnread(long chatId, boolean markedUnread) {
                 state.setChats(TdChatStateController.updateMarkedUnread(state.chats(), chatId, markedUnread));
