@@ -55,6 +55,7 @@ public final class NativeMessageComposerView extends LinearLayout {
         SpecialgramUi.ensureTouchTarget(clearReply,48);
         clearReply.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,24f));
         replyBox.addView(clearReply,new LayoutParams(dp(48),dp(44)));
+        clearReply.setContentDescription("Убрать ответ");
         clearReply.setOnClickListener(v->{if(this.listener!=null)this.listener.onClearReply();});
         addView(replyBox,new LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
 
@@ -65,6 +66,7 @@ public final class NativeMessageComposerView extends LinearLayout {
         SpecialgramUi.ensureTouchTarget(attachment,48);
         attachment.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,24f));
         row.addView(attachment,new LayoutParams(dp(48),dp(48)));
+        attachment.setContentDescription("Прикрепить файл, фото или видео");
         attachment.setOnClickListener(this::showAttachments);
 
         input=new EditText(context);input.setTextSize(16);input.setTextColor(text);
@@ -82,7 +84,9 @@ public final class NativeMessageComposerView extends LinearLayout {
         SpecialgramUi.ensureTouchTarget(record,48);
         LayoutParams recordParams=new LayoutParams(dp(48),dp(49));recordParams.leftMargin=dp(5);
         row.addView(record,recordParams);
-        GradientDrawable recordBg=new GradientDrawable();recordBg.setColor(panelLight);recordBg.setShape(GradientDrawable.OVAL);record.setBackground(recordBg);
+        record.setBackground(SpecialgramUi.ripple(context,0x33FFFFFF,panelLight,24f));
+        record.setContentDescription("Записать видеосообщение");
+        record.setFocusable(true);
         record.setOnClickListener(v->{if(this.listener!=null)this.listener.onRecordVideo();});
         record.setOnLongClickListener(v->{if(this.listener!=null)this.listener.onChooseVideoShape();return true;});
         send=text(context,"➤",Color.WHITE,21,true);send.setGravity(Gravity.CENTER);
@@ -90,6 +94,7 @@ public final class NativeMessageComposerView extends LinearLayout {
         LayoutParams sendParams=new LayoutParams(dp(48),dp(49));sendParams.leftMargin=dp(5);
         row.addView(send,sendParams);
         send.setBackground(SpecialgramUi.ripple(context, 0x33FFFFFF, panelLight, 24f));
+        send.setContentDescription("Отправить сообщение");
         send.setOnClickListener(v->submit());
         input.addTextChangedListener(new TextWatcher(){
             @Override public void beforeTextChanged(CharSequence s,int start,int count,int after){}
