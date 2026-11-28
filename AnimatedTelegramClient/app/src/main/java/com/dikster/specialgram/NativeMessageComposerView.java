@@ -160,11 +160,11 @@ public final class NativeMessageComposerView extends LinearLayout {
         sheet.setOrientation(VERTICAL);
         sheet.setPadding(dp(18),dp(12),dp(18),dp(18));
         GradientDrawable surface=new GradientDrawable();
-        surface.setColor(0xF21D2732);
+        surface.setColor(Color.luminance(textColor)>.5f?0xF21D2732:0xF2FFFFFF);
         surface.setCornerRadii(new float[]{dp(22),dp(22),dp(22),dp(22),0,0,0,0});
         sheet.setBackground(surface);
         TextView handle=text(getContext(),"",0x66FFFFFF,4,false);
-        GradientDrawable handleBg=new GradientDrawable();handleBg.setColor(0x66FFFFFF);handleBg.setCornerRadius(dp(3));
+        GradientDrawable handleBg=new GradientDrawable();handleBg.setColor(Color.luminance(textColor)>.5f?0x66FFFFFF:0x55000000);handleBg.setCornerRadius(dp(3));
         handle.setBackground(handleBg);
         LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(dp(38),dp(5));
         hp.gravity=Gravity.CENTER_HORIZONTAL;hp.bottomMargin=dp(12);sheet.addView(handle,hp);
@@ -194,7 +194,8 @@ public final class NativeMessageComposerView extends LinearLayout {
         LinearLayout item=new LinearLayout(getContext());item.setGravity(Gravity.CENTER_VERTICAL);
         item.setPadding(dp(8),dp(5),dp(8),dp(5));item.setMinimumHeight(dp(64));
         item.setFocusable(true);item.setClickable(true);
-        item.setBackground(SpecialgramUi.ripple(getContext(),0x22FFFFFF,0x22FFFFFF,12f));
+        item.setBackground(SpecialgramUi.ripple(getContext(),0x22FFFFFF,
+                Color.luminance(textColor)>.5f?0xFF2B3948:0xFFF0F2F5,12f));
         TextView icon=text(getContext(),glyph,accentColor,23,true);icon.setGravity(Gravity.CENTER);
         item.addView(icon,new LayoutParams(dp(48),dp(52)));
         LinearLayout labels=new LinearLayout(getContext());labels.setOrientation(VERTICAL);
