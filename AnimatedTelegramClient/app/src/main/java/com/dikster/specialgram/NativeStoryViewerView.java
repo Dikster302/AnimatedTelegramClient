@@ -83,7 +83,7 @@ public final class NativeStoryViewerView extends LinearLayout {
         position.setTextSize(11);
         position.setIncludeFontPadding(false);
         position.setPadding(dp(8), dp(5), dp(8), dp(5));
-        position.setBackground(SpecialgramUi.ripple(context, 0x22FFFFFF, 0x332FFFFFF, 12f));
+        position.setBackground(SpecialgramUi.ripple(context, 0x22FFFFFF, 0x33FFFFFF, 12f));
         header.addView(position);
         close = button(context, "×");
         close.setTextSize(26);
@@ -394,18 +394,6 @@ public final class NativeStoryViewerView extends LinearLayout {
         button.setMinWidth(dp(46));
         button.setMinHeight(dp(46));
         button.setPadding(dp(10), dp(8), dp(10), dp(8));
-        button.setInsetTop(0);
-        button.setInsetBottom(0);
-        GradientDrawable surface = new GradientDrawable();
-        surface.setShape(("‹".equals(text) || "›".equals(text) || "×".equals(text))
-                ? GradientDrawable.OVAL : GradientDrawable.RECTANGLE);
-        surface.setColor("➤".equals(text) ? 0xFF3390EC : 0x332FFFFFF);
-        if ("❤️".equals(text)) surface.setColor(0x332FFFFFF);
-        if ("‹".equals(text) || "›".equals(text) || "×".equals(text)) {
-            surface.setColor(0x332FFFFFF);
-        } else if (!"➤".equals(text)) {
-            surface.setCornerRadius(dp(24));
-        }
         button.setBackground(SpecialgramUi.ripple(context, 0x44FFFFFF,
                 "➤".equals(text) ? 0xFF267FCF : 0xFF263442, 24f));
         if ("➤".equals(text)) button.setTextColor(Color.WHITE);
