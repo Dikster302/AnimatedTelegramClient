@@ -56,8 +56,7 @@ public final class NativePhotoGalleryDialog {
         render[0]=()->{
             String path=paths.get(index[0]);
             try{
-                BitmapFactory.Options options=new BitmapFactory.Options();options.inSampleSize=2;
-                image.setImageBitmap(BitmapFactory.decodeFile(path,options));
+                image.setImageBitmap(decodeGalleryImage(context,path));
             }catch(RuntimeException ignored){image.setImageDrawable(null);}
             counter.setText((index[0]+1)+"/"+paths.size());
         };
@@ -92,6 +91,20 @@ public final class NativePhotoGalleryDialog {
         dialog.show();
         if(window!=null)window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,WindowManager.LayoutParams.MATCH_PARENT);
         com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(root);
+    }
+
+    private static android.graphics.Bitmap decodeGalleryImage(Context context,String path){
+        BitmapFactory.Options bounds=new BitmapFactory.Options();
+        bounds.inJustDecodeBounds=true;
+        BitmapFactory.decodeFile(path,bounds);
+        if(bounds.outWidth<=0||bounds.outHeight<=0)return null;
+        int displayMax=Math.max(context.getResources().getDisplayMetrics().widthPixels,
+                context.getResources().getDisplayMetrics().heightPixels)*2;
+        int sample=1;
+        while(Math.max(bounds.outWidth/sample,bounds.outHeight/sample)>displayMax)sample*=2;
+        BitmapFactory.Options options=new BitmapFactory.Options();
+        options.inSampleSize=sample;
+        return BitmapFactory.decodeFile(path,options);
     }
 
     private static int dp(Context context,int value){
