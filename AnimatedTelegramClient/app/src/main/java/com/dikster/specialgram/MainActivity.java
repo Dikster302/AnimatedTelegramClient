@@ -169,10 +169,10 @@ public final class MainActivity extends Activity {
             if(conversationView==null){
                 conversationView=new NativeConversationScreenView(this,selectedChat,chats,messages,search,
                         profile,videoNoteShape,error,screenBackground(),chatBackground(),panel,panelLight,screenText(),screenMuted(),
-                        accentColor(),INCOMING,OUTGOING,bubbleRadius,conversationListener());
+                        accentColor(),INCOMING,outgoingBubbleColor(),bubbleRadius,conversationListener());
                 setScreenWithTransition(conversationView, true);
             }else conversationView.update(selectedChat,chats,messages,search,profile,videoNoteShape,error,
-                    screenBackground(),chatBackground(),panel,panelLight,screenText(),screenMuted(),accentColor(),INCOMING,OUTGOING,
+                    screenBackground(),chatBackground(),panel,panelLight,screenText(),screenMuted(),accentColor(),INCOMING,outgoingBubbleColor(),
                     bubbleRadius,conversationListener());
         }
     }
@@ -237,6 +237,19 @@ public final class MainActivity extends Activity {
     private int chatBackground(){
         switch(wallpaperName){case "Глубокая ночь":return 0xFF080F1A;case "Океан":return 0xFF0A2028;
             case "Сумерки":return 0xFF211629;default:return screenBackground();}
+    }
+
+    private int outgoingBubbleColor(){
+        switch(accentName){
+            case "Фиолетовый":return 0xFF573D8C;
+            case "Мятный":return 0xFF245F58;
+            case "Розовый":return 0xFF743E5A;
+            default:
+                if("Космос".equalsIgnoreCase(themeName))return 0xFF51457F;
+                if("Rose".equalsIgnoreCase(themeName))return 0xFF704054;
+                if("Aurora".equalsIgnoreCase(themeName))return 0xFF245D55;
+                return OUTGOING;
+        }
     }
     private TgChat findChat(List<TgChat> chats,long id){
         for(TgChat c:chats)if(c.getId()==id)return c;return null;
