@@ -122,7 +122,8 @@ public final class NativeChatListView extends LinearLayout {
             }
             if(event.getActionMasked()==MotionEvent.ACTION_UP&&swipeActive){
                 float dx=event.getX()-swipeStartX;
-                setTranslationX(0f);
+                animate().translationX(0f).setDuration(150L)
+                        .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
                 if(Math.abs(dx)>=dp(72)&&listener!=null){
                     performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
                     TgChat current=(TgChat)getTag();
@@ -134,7 +135,8 @@ public final class NativeChatListView extends LinearLayout {
                 swipeActive=false;return true;
             }
             if(event.getActionMasked()==MotionEvent.ACTION_CANCEL){
-                animate().translationX(0f).setDuration(120).start();
+                animate().translationX(0f).setDuration(150L)
+                        .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
                 swipeActive=false;return true;
             }
             return swipeActive||super.onTouchEvent(event);
