@@ -652,6 +652,8 @@ public final class NativeSettingsPanelView extends LinearLayout {
         Button button=new Button(getContext());button.setText(value);
         button.setAllCaps(false);
         button.setTextSize(14);
+        button.setIncludeFontPadding(false);
+        button.setGravity(Gravity.CENTER);
         button.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
         button.setTextColor(Color.WHITE);
         button.setMinHeight(dp(48));
@@ -662,12 +664,15 @@ public final class NativeSettingsPanelView extends LinearLayout {
     private EditText edit(String value,String hint,boolean single){
         EditText input=new EditText(getContext());input.setText(value);input.setHint(hint);
         input.setTextColor(textColor);input.setHintTextColor(mutedColor);input.setTextSize(15);
+        input.setIncludeFontPadding(false);
+        input.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);
         input.setBackgroundTintList(android.content.res.ColorStateList.valueOf(mutedColor));
         input.setSingleLine(single);return input;
     }
     private LinearLayout vertical(){LinearLayout v=new LinearLayout(getContext());v.setOrientation(VERTICAL);return v;}
     private TextView text(String value,int color,int size,boolean bold){
         TextView v=new TextView(getContext());v.setText(value==null?"":value);v.setTextColor(color);v.setTextSize(size);
+        v.setIncludeFontPadding(false);
         if(bold)v.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return v;
     }
     private GradientDrawable round(int color,int radius){
