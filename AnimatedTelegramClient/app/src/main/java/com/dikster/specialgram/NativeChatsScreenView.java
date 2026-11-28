@@ -197,7 +197,10 @@ public final class NativeChatsScreenView extends FrameLayout {
         top.addView(title,new LinearLayout.LayoutParams(0,LayoutParams.WRAP_CONTENT,1f));
         TextView close=new TextView(getContext());close.setText("×");close.setTextSize(28);
         close.setTextColor(state.muted);close.setGravity(Gravity.CENTER);
-        top.addView(close,new LinearLayout.LayoutParams(dp(40),dp(40)));
+        close.setContentDescription("Закрыть архив");
+        close.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,Color.TRANSPARENT,22f));
+        SpecialgramUi.ensureTouchTarget(close,48);
+        top.addView(close,new LinearLayout.LayoutParams(dp(48),dp(48)));
         close.setOnClickListener(v->closeArchiveDrawer());
         column.addView(top);
         View divider=new View(getContext());divider.setBackgroundColor((state.muted&0x00FFFFFF)|0x30000000);
@@ -518,7 +521,9 @@ public final class NativeChatsScreenView extends FrameLayout {
         TextView edit=new TextView(getContext());edit.setText("Редактировать профиль");
         edit.setTextColor(Color.WHITE);edit.setTextSize(15);edit.setGravity(Gravity.CENTER);
         GradientDrawable action=new GradientDrawable();action.setColor(state.accent);action.setCornerRadius(dp(14));
-        edit.setBackground(action);
+        edit.setBackground(SpecialgramUi.ripple(getContext(),0x33FFFFFF,state.accent,14f));
+        edit.setContentDescription("Редактировать профиль");
+        edit.setFocusable(true);edit.setClickable(true);
         LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,dp(48));
         ep.topMargin=dp(22);profilePanel.addView(edit,ep);
         edit.setOnClickListener(v->{selectedTab=2;update(state,listener);if(settingsPanel!=null)settingsPanel.openAccountPage();});
