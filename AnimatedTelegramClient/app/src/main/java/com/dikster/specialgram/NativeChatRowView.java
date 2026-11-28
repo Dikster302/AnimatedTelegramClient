@@ -1,13 +1,17 @@
 package com.dikster.specialgram;
 
 import android.content.Context;
+import android.app.Dialog;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.text.TextUtils;
 import android.view.Gravity;
+import android.view.Window;
+import android.view.WindowManager;
 import android.view.View;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.PopupMenu;
 import android.widget.TextView;
 import com.dikster.specialgram.anim.SpecialgramAnimations;
@@ -55,7 +59,7 @@ public final class NativeChatRowView extends LinearLayout {
         setBackground(SpecialgramUi.ripple(context, 0x2233B5E5, Color.TRANSPARENT, 0f));
         setClickable(true);
         setFocusable(true);
-        setContentDescription("Чат. Откройте двойным касанием; удерживайте для действий");
+        setContentDescription("Открыть чат. Удерживайте для дополнительных действий");
         avatar = new NativeAvatarView(context, "", "", 0L, 52, false, false, false, panelColor);
         LayoutParams avatarParams = new LayoutParams(dp(52), dp(52));
         addView(avatar, avatarParams);
@@ -180,24 +184,115 @@ public final class NativeChatRowView extends LinearLayout {
 
     private void showMenu() {
         if (chat == null) return;
-        PopupMenu menu = new PopupMenu(getContext(), this);
-        menu.getMenu().add(0, ACTION_PIN, 0, chat.isPinned() ? "Открепить чат" : "Закрепить чат");
-        menu.getMenu().add(0, ACTION_UNREAD, 1,
-                chat.isMarkedAsUnread() ? "Отметить прочитанным" : "Отметить непрочитанным");
-        menu.getMenu().add(0, ACTION_MUTE, 2,
-                chat.isMuted() ? "Включить уведомления" : "Отключить уведомления");
-        menu.getMenu().add(0, ACTION_ARCHIVE, 3,
-                chat.getArchived() ? "Вернуть из архива" : "В архив");
-        menu.setOnMenuItemClickListener(item -> {
-            switch (item.getItemId()) {
-                case ACTION_PIN: if (pinAction != null) pinAction.run(); return true;
-                case ACTION_UNREAD: if (unreadAction != null) unreadAction.run(); return true;
-                case ACTION_MUTE: if (muteAction != null) muteAction.run(); return true;
-                case ACTION_ARCHIVE: if (archiveAction != null) archiveAction.run(); return true;
-                default: return false;
-            }
+        Dialog dialog = new Dialog(getContext());
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+
+        LinearLayout sheet = new LinearLayout(getContext());
+        sheet.setOrientation(VERTICAL);
+        sheet.setPadding(dp(18), dp(10), dp(18), dp(18));
+        GradientDrawable surface = new GradientDrawable();
+        surface.setColor(0xF21D2732);
+        surface.setCornerRadii(new float[]{dp(22),dp(22),dp(22),dp(22),0,0,0,0});
+        sheet.setBackground(surface);
+
+        View handle = new View(getContext());
+        GradientDrawable handleBg = new GradientDrawable();
+        handleBg.setColor(0x66FFFFFF);
+        handleBg.setCornerRadius(dp(3));
+        handle.setBackground(handleBg);
+        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(dp(38), dp(5));
+        hp.gravity = Gravity.CENTER_HORIZONTAL;
+        hp.bottomMargin = dp(12);
+        sheet.addView(handle, hp);
+
+        LinearLayout heading = new LinearLayout(getContext());
+        heading.setGravity(Gravity.CENTER_VERTICAL);
+        NativeAvatarView menuAvatar = new NativeAvatarView(getContext(), chat.getAvatarPath(),
+                initials(chat.getTitle()), chat.getId(), 42, chat.isOnline(),
+                chat.getHasStory(), !chat.getHasUnviewedStory(), 0xFF1D2732);
+        heading.addView(menuAvatar, new LinearLayout.LayoutParams(dp(42), dp(42)));
+        LinearLayout labels = new LinearLayout(getContext());
+        labels.setOrientation(VERTICAL);
+        LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(0, -2, 1f);
+        labelParams.leftMargin = dp(12);
+        heading.addView(labels, labelParams);
+        TextView name = new TextView(getContext());
+        name.setText(chat.getTitle()); name.setTextColor(textColor);
+        name.setTextSize(16); name.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        name.setSingleLine(true); name.setEllipsize(TextUtils.TruncateAt.END);
+        labels.addView(name);
+        TextView subtitle = new TextView(getContext());
+        subtitle.setText(chat.getPreview().isEmpty() ? chat.getStatus() : chat.getPreview());
+        subtitle.setTextColor(mutedColor); subtitle.setTextSize(12);
+        subtitle.setSingleLine(true); subtitle.setEllipsize(TextUtils.TruncateAt.END);
+        labels.addView(subtitle);
+        sheet.addView(heading);
+        View divider = new View(getContext());
+        divider.setBackgroundColor(0x22FFFFFF);
+        LinearLayout.LayoutParams dpLine = new LinearLayout.LayoutParams(-1, dp(1));
+        dpLine.topMargin = dp(14); dpLine.bottomMargin = dp(8);
+        sheet.addView(divider, dpLine);
+
+        addMenuAction(sheet, chat.isPinned() ? "Открепить чат" : "Закрепить чат",
+                chat.isPinned() ? "📌" : "⌖", () -> { if(pinAction!=null)pinAction.run(); },
+                textColor, dialog);
+        addMenuAction(sheet, chat.isMarkedAsUnread() ? "Отметить прочитанным" : "Отметить непрочитанным",
+                "●", () -> { if(unreadAction!=null)unreadAction.run(); },
+                textColor, dialog);
+        addMenuAction(sheet, chat.isMuted() ? "Включить уведомления" : "Отключить уведомления",
+                chat.isMuted() ? "♫" : "🔕", () -> { if(muteAction!=null)muteAction.run(); },
+                textColor, dialog);
+        addMenuAction(sheet, chat.getArchived() ? "Вернуть из архива" : "В архив",
+                "▣", () -> { if(archiveAction!=null)archiveAction.run(); },
+                textColor, dialog);
+
+        dialog.setContentView(sheet);
+        dialog.setCancelable(true);
+        Window window = dialog.getWindow();
+        if (window != null) window.setBackgroundDrawableResource(android.R.color.transparent);
+        dialog.show();
+        if (window != null) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            WindowManager.LayoutParams params = window.getAttributes();
+            params.dimAmount = .32f;
+            params.width = WindowManager.LayoutParams.MATCH_PARENT;
+            params.height = WindowManager.LayoutParams.WRAP_CONTENT;
+            params.gravity = Gravity.BOTTOM;
+            window.setAttributes(params);
+            window.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT);
+            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        }
+        SpecialgramAnimations.animateDialogIn(sheet);
+    }
+
+    private void addMenuAction(LinearLayout parent, String title, String glyph,
+                               Runnable action, int color, Dialog dialog) {
+        LinearLayout item = new LinearLayout(getContext());
+        item.setGravity(Gravity.CENTER_VERTICAL);
+        item.setPadding(dp(8), 0, dp(10), 0);
+        item.setMinimumHeight(dp(54));
+        item.setFocusable(true);
+        item.setClickable(true);
+        item.setBackground(SpecialgramUi.ripple(getContext(), 0x22FFFFFF, 0x221FFFFFFF, 12f));
+        TextView icon = new TextView(getContext());
+        icon.setText(glyph); icon.setTextColor(color); icon.setTextSize(19);
+        icon.setGravity(Gravity.CENTER);
+        item.addView(icon, new LayoutParams(dp(42), dp(48)));
+        TextView label = new TextView(getContext());
+        label.setText(title); label.setTextColor(color); label.setTextSize(15);
+        label.setTypeface(Typeface.DEFAULT, Typeface.NORMAL);
+        LayoutParams labelParams = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
+        labelParams.leftMargin = dp(8);
+        item.addView(label, labelParams);
+        TextView arrow = new TextView(getContext());
+        arrow.setText("›"); arrow.setTextColor(mutedColor); arrow.setTextSize(22);
+        item.addView(arrow, new LayoutParams(dp(28), dp(48)));
+        item.setContentDescription(title);
+        item.setOnClickListener(v -> {
+            dialog.dismiss();
+            if (action != null) action.run();
         });
-        menu.show();
+        parent.addView(item, new LayoutParams(LayoutParams.MATCH_PARENT, dp(54)));
     }
 
     private TextView smallLabel(Context context, int size) {
