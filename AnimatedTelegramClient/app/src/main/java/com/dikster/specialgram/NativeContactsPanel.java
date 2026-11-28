@@ -57,6 +57,7 @@ public final class NativeContactsPanel extends LinearLayout {
         search.setTextColor(textColor);
         search.setHintTextColor(mutedColor);
         search.setHint("Поиск контактов");
+        search.setContentDescription("Поиск по контактам");
         search.setPadding(dp(16), dp(10), dp(16), dp(10));
         GradientDrawable input = new GradientDrawable();
         input.setColor(panelColor);
@@ -117,6 +118,7 @@ public final class NativeContactsPanel extends LinearLayout {
         }
         List<TgContact> next = values == null ? new ArrayList<>() : new ArrayList<>(values);
         count.setText(String.valueOf(next.size()));
+        count.setContentDescription("Контактов: "+next.size());
         if (styleChanged || !next.equals(contacts)) {
             contacts=next;
             adapter.notifyDataSetChanged();
