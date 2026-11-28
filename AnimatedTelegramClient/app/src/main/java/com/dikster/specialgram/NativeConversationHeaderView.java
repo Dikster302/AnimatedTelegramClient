@@ -133,7 +133,7 @@ public final class NativeConversationHeaderView extends LinearLayout {
         item.setPadding(dp(8),0,dp(10),0);
         item.setMinimumHeight(dp(54));
         item.setFocusable(true);item.setClickable(true);
-        item.setBackground(SpecialgramUi.ripple(getContext(),0x22FFFFFF,
+        item.setBackground(SpecialgramUi.ripple(getContext(),Color.luminance(textColor)>.5f?0x22FFFFFF:0x18000000,
                 Color.luminance(textColor)>.5f?0xFF2B3948:0xFFF0F2F5,12f));
         TextView icon=text(getContext(),glyph,accentColor,21,true);
         icon.setGravity(Gravity.CENTER);
