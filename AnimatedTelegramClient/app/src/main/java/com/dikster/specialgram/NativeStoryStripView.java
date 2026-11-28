@@ -34,7 +34,7 @@ public final class NativeStoryStripView extends HorizontalScrollView {
         this.textColor=text; this.accentColor=accent; this.panelColor=panel;this.account=account;
         content = new LinearLayout(context);
         content.setOrientation(LinearLayout.HORIZONTAL);
-        content.setPadding(dp(12), dp(8), dp(12), dp(8));
+        content.setPadding(dp(12), dp(6), dp(12), dp(6));
         addView(content, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
         update(stories,chats,text,accent,panel,account,listener);
     }
@@ -118,8 +118,8 @@ public final class NativeStoryStripView extends HorizontalScrollView {
         circle.setBackground(ring);
         String ownName=account==null?"Мой аккаунт":account.getName();
         NativeAvatarView ownAvatar=new NativeAvatarView(getContext(),
-                account==null?"":account.getAvatarPath(),first(ownName),0L,62,false,false,false,panelColor);
-        circle.addView(ownAvatar,new FrameLayout.LayoutParams(dp(62),dp(62),Gravity.CENTER));
+                account==null?"":account.getAvatarPath(),first(ownName),0L,54,false,false,false,panelColor);
+        circle.addView(ownAvatar,new FrameLayout.LayoutParams(dp(54),dp(54),Gravity.CENTER));
         TextView plus=text("+",Color.WHITE,14,true);
         plus.setGravity(Gravity.CENTER);
         GradientDrawable plusBadge=new GradientDrawable();
