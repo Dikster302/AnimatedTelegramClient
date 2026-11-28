@@ -16,6 +16,7 @@ public final class TdUserActionsController {
         void onUser(TdApi.User user);
         void onFullInfo(long userId, TdApi.UserFullInfo info);
         void onPhotos(long userId,TdApi.ChatPhotos photos);
+        default void onError(TdApi.Error error) { }
     }
     public interface GiftsListener {
         void onGifts(TdApi.ReceivedGifts gifts);
@@ -52,7 +53,7 @@ public final class TdUserActionsController {
                             });
                         }
                     }
-                    @Override public void onError(TdApi.Error error) { }
+                    @Override public void onError(TdApi.Error error) { listener.onError(error); }
                 });
                 requester.send(new TdApi.GetUserFullInfo(userId), new Callback() {
                     @Override public void onResult(TdApi.Object info) {
@@ -62,7 +63,7 @@ public final class TdUserActionsController {
                     @Override public void onError(TdApi.Error error) { }
                 });
             }
-            @Override public void onError(TdApi.Error error) { }
+            @Override public void onError(TdApi.Error error) { listener.onError(error); }
         });
     }
 
