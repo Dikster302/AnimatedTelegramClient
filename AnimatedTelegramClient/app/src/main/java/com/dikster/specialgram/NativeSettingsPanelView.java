@@ -517,8 +517,14 @@ public final class NativeSettingsPanelView extends LinearLayout {
         HorizontalScrollView horizontal=new HorizontalScrollView(getContext());horizontal.setHorizontalScrollBarEnabled(false);
         LinearLayout row=new LinearLayout(getContext());row.setGravity(Gravity.CENTER_VERTICAL);
         for(String value:values){
-            TextView chip=text(value,textColor,13,true);chip.setPadding(dp(13),dp(9),dp(13),dp(9));
-            chip.setBackground(round(value.equals(selected)?withAlpha(accentColor,0.24f):panelColor,22));
+            TextView chip=text(value,textColor,13,true);
+            chip.setGravity(Gravity.CENTER);
+            chip.setPadding(dp(16),dp(8),dp(16),dp(8));
+            chip.setMinHeight(dp(48));
+            chip.setFocusable(true);
+            chip.setClickable(true);
+            chip.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,
+                    value.equals(selected)?withAlpha(accentColor,0.24f):panelColor,22f));
             LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT,LayoutParams.WRAP_CONTENT);
             p.rightMargin=dp(7);row.addView(chip,p);chip.setOnClickListener(v->action.accept(value));
         }
@@ -533,6 +539,8 @@ public final class NativeSettingsPanelView extends LinearLayout {
         labels.addView(texts,new LayoutParams(0,LayoutParams.WRAP_CONTENT,1f));
         labels.addView(text(formatValue(value,min,max,suffix),accentColor,13,true));body.addView(labels);
         SeekBar seek=new SeekBar(getContext());seek.setMax(1000);
+        seek.setMinimumHeight(dp(48));
+        seek.setContentDescription(title);
         seek.setProgressTintList(android.content.res.ColorStateList.valueOf(accentColor));
         seek.setThumbTintList(android.content.res.ColorStateList.valueOf(accentColor));
         seek.setProgress(Math.round((value-min)/(max-min)*1000f));
@@ -553,10 +561,18 @@ public final class NativeSettingsPanelView extends LinearLayout {
         labels.addView(text(subtitle,mutedColor,12,false));
         row.addView(labels,new LayoutParams(0,LayoutParams.WRAP_CONTENT,1f));
         Switch sw=new Switch(getContext());sw.setChecked(checked);
+        sw.setMinimumWidth(dp(48));
+        sw.setMinimumHeight(dp(48));
+        sw.setContentDescription(title);
         sw.setThumbTintList(android.content.res.ColorStateList.valueOf(accentColor));
         sw.setTrackTintList(android.content.res.ColorStateList.valueOf(withAlpha(accentColor,0.42f)));
         sw.setOnCheckedChangeListener((v,c)->action.accept(c));
-        row.addView(sw);body.addView(row,new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,dp(58)));
+        row.setMinimumHeight(dp(64));
+        row.setFocusable(true);
+        row.setClickable(true);
+        row.setOnClickListener(v->sw.setChecked(!sw.isChecked()));
+        row.setContentDescription(title+". "+subtitle);
+        row.addView(sw);body.addView(row,new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,dp(64)));
     }
 
     private void navigation(String title,String subtitle,String target){
@@ -588,8 +604,13 @@ public final class NativeSettingsPanelView extends LinearLayout {
     }
     private Button button(String value,Runnable action){
         Button button=new Button(getContext());button.setText(value);
+        button.setAllCaps(false);
+        button.setTextSize(14);
+        button.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
         button.setTextColor(Color.WHITE);
-        button.setBackgroundTintList(android.content.res.ColorStateList.valueOf(accentColor));
+        button.setMinHeight(dp(48));
+        button.setPadding(dp(20),dp(10),dp(20),dp(10));
+        button.setBackground(SpecialgramUi.ripple(getContext(),0x33FFFFFF,accentColor,14f));
         button.setOnClickListener(v->{if(action!=null)action.run();});return button;
     }
     private EditText edit(String value,String hint,boolean single){
