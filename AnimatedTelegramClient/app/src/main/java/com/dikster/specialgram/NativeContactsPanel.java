@@ -169,7 +169,7 @@ public final class NativeContactsPanel extends LinearLayout {
         void bind(TgContact value){
             contact=value;
             String displayName=value.getName();
-            avatar.update("",first(displayName),value.getId(),48,value.isOnline(),false,false,panelColor);
+            avatar.update(value.getAvatarPath(),first(displayName),value.getId(),48,value.isOnline(),false,false,panelColor);
             name.setText(displayName);
             premium.setVisibility(value.isPremium()?VISIBLE:GONE);
             String status=value.isOnline()?"в сети":
