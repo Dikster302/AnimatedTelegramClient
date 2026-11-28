@@ -77,9 +77,10 @@ public final class NativeAvatarView extends View {
                         bounds.inJustDecodeBounds=true;
                         BitmapFactory.decodeFile(requestedPath,bounds);
                         if(bounds.outWidth>0&&bounds.outHeight>0){
+                            // Keep enough pixels on the shorter side for the square center-crop.
+                            int sourceShortSide=Math.min(bounds.outWidth,bounds.outHeight);
                             int sample=1;
-                            int sourceLongestSide=Math.max(bounds.outWidth,bounds.outHeight);
-                            while(sourceLongestSide/(sample*2)>=target)sample*=2;
+                            while(sourceShortSide/(sample*2)>=target)sample*=2;
                             BitmapFactory.Options options=new BitmapFactory.Options();
                             options.inSampleSize=sample;
                             decoded=BitmapFactory.decodeFile(requestedPath,options);
