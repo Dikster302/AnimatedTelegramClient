@@ -634,7 +634,8 @@ public final class NativeChatsScreenView extends FrameLayout {
             item.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,itemBackground,14f));
             item.setMinimumHeight(dp(48));
             item.setFocusable(true);item.setClickable(true);
-            item.setContentDescription(labels[i]);
+            item.setSelected(active);
+            item.setContentDescription(labels[i]+(active?", выбрана":""));
             if(active&&lastAnimatedTab!=tab){
                 SpecialgramAnimations.animateTabSelection(icon);lastAnimatedTab=tab;
             }
