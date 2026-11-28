@@ -189,5 +189,6 @@ public final class NativeConversationHeaderView extends LinearLayout {
     }
     private String first(String value){return value==null||value.isEmpty()?"?":value.substring(0,1).toUpperCase();}
     private boolean empty(String value){return value==null||value.trim().isEmpty();}
+    private float dp(float value){return value*getResources().getDisplayMetrics().density;}
     private int dp(int value){return Math.round(value*getResources().getDisplayMetrics().density);}
 }
