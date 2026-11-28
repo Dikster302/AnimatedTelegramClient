@@ -1,6 +1,5 @@
 package com.dikster.specialgram;
 
-import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.Context;
 import android.graphics.Color;
@@ -86,13 +85,48 @@ public final class NativeGiftCatalogDialog {
         com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(page);
     }
 
-    private static void confirm(Context context,Dialog dialog,TgGiftOption gift,Listener listener){
-        String message="Отправить "+gift.getEmoji()+" за "+gift.getStarCount()+" Telegram Stars?";
-        new AlertDialog.Builder(context).setTitle("Подтверждение подарка").setMessage(message)
-                .setNegativeButton("Отмена",(d,w)->d.dismiss())
-                .setPositiveButton("Отправить",(d,w)->{
-                    dialog.dismiss();if(listener!=null)listener.onSelect(gift);
-                }).show();
+    private static void confirm(Context context,Dialog catalog,TgGiftOption gift,Listener listener){
+        Dialog confirmation=new Dialog(context);
+        confirmation.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        LinearLayout sheet=new LinearLayout(context);sheet.setOrientation(LinearLayout.VERTICAL);
+        sheet.setPadding(dp(context,20),dp(context,18),dp(context,20),dp(context,18));
+        sheet.setBackground(round(0xF21B222B,dp(context,24)));
+        TextView title=label(context,"Отправить подарок?",Color.WHITE,18,true);
+        sheet.addView(title,wrap());
+        TextView message=label(context,gift.getEmoji()+"  Подарок за "+gift.getStarCount()+" Telegram Stars",0xCCFFFFFF,14,false);
+        LinearLayout.LayoutParams mp=wrap();mp.topMargin=dp(context,10);sheet.addView(message,mp);
+        LinearLayout buttons=new LinearLayout(context);buttons.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams bp=wrap();bp.topMargin=dp(context,18);sheet.addView(buttons,bp);
+        TextView cancel=label(context,"Отмена",0xCCFFFFFF,14,true);
+        cancel.setGravity(Gravity.CENTER);cancel.setMinHeight(dp(context,48));
+        cancel.setBackground(SpecialgramUi.ripple(context,0x22FFFFFF,0xFF303943,14f));
+        TextView send=label(context,"Отправить",Color.WHITE,14,true);
+        send.setGravity(Gravity.CENTER);send.setMinHeight(dp(context,48));
+        send.setBackground(SpecialgramUi.ripple(context,0x33FFFFFF,0xFF248BCB,14f));
+        LinearLayout.LayoutParams action=new LinearLayout.LayoutParams(0,dp(context,48),1f);
+        action.rightMargin=dp(context,6);buttons.addView(cancel,action);
+        LinearLayout.LayoutParams sendParams=new LinearLayout.LayoutParams(0,dp(context,48),1f);
+        sendParams.leftMargin=dp(context,6);buttons.addView(send,sendParams);
+        cancel.setOnClickListener(v->confirmation.dismiss());
+        send.setOnClickListener(v->{
+            confirmation.dismiss();catalog.dismiss();
+            if(listener!=null)listener.onSelect(gift);
+        });
+        confirmation.setContentView(sheet);
+        Window window=confirmation.getWindow();
+        if(window!=null)window.setBackgroundDrawableResource(android.R.color.transparent);
+        confirmation.show();
+        if(window!=null){
+            window.setBackgroundDrawableResource(android.R.color.transparent);
+            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            WindowManager.LayoutParams params=window.getAttributes();
+            params.width=WindowManager.LayoutParams.MATCH_PARENT;
+            params.height=WindowManager.LayoutParams.WRAP_CONTENT;
+            params.gravity=Gravity.BOTTOM;params.dimAmount=.38f;
+            window.setAttributes(params);
+            window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,WindowManager.LayoutParams.WRAP_CONTENT);
+        }
+        com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(sheet);
     }
     private static TextView label(Context context,String value,int color,int size,boolean bold){
         TextView v=new TextView(context);v.setText(value);v.setTextColor(color);v.setTextSize(size);
