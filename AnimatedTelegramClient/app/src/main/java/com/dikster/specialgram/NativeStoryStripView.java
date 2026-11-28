@@ -118,7 +118,7 @@ public final class NativeStoryStripView extends HorizontalScrollView {
         circle.setBackground(ring);
         String ownName=account==null?"Мой аккаунт":account.getName();
         NativeAvatarView ownAvatar=new NativeAvatarView(getContext(),
-                account==null?"":account.getAvatarPath(),first(ownName),0L,62,false,true,false,panelColor);
+                account==null?"":account.getAvatarPath(),first(ownName),0L,62,false,false,false,panelColor);
         circle.addView(ownAvatar,new FrameLayout.LayoutParams(dp(62),dp(62),Gravity.CENTER));
         TextView plus=text("+",Color.WHITE,14,true);
         plus.setGravity(Gravity.CENTER);
