@@ -198,8 +198,14 @@ public final class NativeSettingsPanelView extends LinearLayout {
         lp.leftMargin=dp(14);accountRow.addView(labels,lp);
         labels.addView(text(name,textColor,18,true));
         String username=account==null?"":account.getUsername();
-        labels.addView(text(empty(username)?"Подключён через TDLib":"@"+username,mutedColor,13,false));
+        String phone=account==null?"":account.getPhone();
+        labels.addView(text(!empty(username)?"@"+username:!empty(phone)?phone:"Профиль Telegram",mutedColor,13,false));
         if(account!=null&&account.isPremium())labels.addView(text("✦ Telegram Premium",0xFFB58CFF,12,true));
+        accountRow.setFocusable(true);
+        accountRow.setClickable(true);
+        accountRow.setContentDescription("Открыть мой профиль");
+        accountRow.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,Color.TRANSPARENT,12f));
+        accountRow.setOnClickListener(v->openAccountPage());
         body.addView(accountRow);divider();
         navigation("Внешний вид","Темы, обложка и оформление","appearance");
         navigation("Аккаунт","Номер телефона и профиль","account");
