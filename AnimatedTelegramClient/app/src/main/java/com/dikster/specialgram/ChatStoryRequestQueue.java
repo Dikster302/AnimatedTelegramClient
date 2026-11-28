@@ -82,7 +82,7 @@ public final class ChatStoryRequestQueue implements AutoCloseable {
             return;
         }
         long waitMs = Math.max(Math.max(0L, backoffUntil.get() - System.currentTimeMillis()),
-                TdStoryRateLimit.remainingDelayMs());
+                TdStoryRateLimit.requestDelayMs());
         if (waitMs > 0L) {
             queue.offer(chatId);
             inFlight.set(false);
@@ -90,6 +90,7 @@ public final class ChatStoryRequestQueue implements AutoCloseable {
             return;
         }
         try {
+            TdStoryRateLimit.markRequestSent();
             lastRequestedAt.put(chatId, System.currentTimeMillis());
             requester.request(chatId, new Callback() {
                 @Override public void onResult(TdApi.Object result) {
