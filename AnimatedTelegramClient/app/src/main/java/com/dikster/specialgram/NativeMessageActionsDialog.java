@@ -76,19 +76,19 @@ public final class NativeMessageActionsDialog {
             addActionChip(context,actions,"✎","Изменить",textColor,textColor,
                     ()->{afterDismiss[0]=()->showEdit(context,message,textColor,mutedColor,accentColor,listener);dialog.dismiss();});
         }
-        addActionChip(context,actions,"▤","Удалить",0xFFFF7185,textColor,
+        addActionChip(context,actions,"🗑","Удалить",0xFFFF7185,textColor,
                 ()->{if(listener!=null)listener.onDelete(message,false);dialog.dismiss();});
         root.addView(actions,new LinearLayout.LayoutParams(-1,dp(context,68)));
 
         if(message.isPinned()){
-            addActionRow(context,root,"📌","Открепить",textColor,
+            addActionRow(context,root,"📌","Открепить",textColor,"›",mutedColor,
                     ()->{if(listener!=null)listener.onPin(message);dialog.dismiss();});
         }else{
-            addActionRow(context,root,"📌","Закрепить",textColor,
+            addActionRow(context,root,"📌","Закрепить",textColor,"›",mutedColor,
                     ()->{if(listener!=null)listener.onPin(message);dialog.dismiss();});
         }
         if(message.getOutgoing()){
-            addActionRow(context,root,"▤","Удалить у всех",0xFFFF6478,
+            addActionRow(context,root,"🗑","Удалить у всех",0xFFFF6478,"✓",accentColor,
                     ()->{if(listener!=null)listener.onDelete(message,true);dialog.dismiss();});
         }
         dialog.setContentView(root);
@@ -192,7 +192,7 @@ public final class NativeMessageActionsDialog {
     }
 
     private static void addActionRow(Context context,LinearLayout parent,String glyph,String title,
-                                     int color,Runnable action){
+                                     int color,String trailingGlyph,int trailingColor,Runnable action){
         LinearLayout row=new LinearLayout(context);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(dp(context,8),0,dp(context,8),0);
@@ -203,7 +203,7 @@ public final class NativeMessageActionsDialog {
         row.addView(icon,new LinearLayout.LayoutParams(dp(context,34),dp(context,44)));
         TextView caption=label(context,title,color,14,true);
         row.addView(caption,new LinearLayout.LayoutParams(0,dp(context,44),1f));
-        TextView arrow=label(context,"›",mutedFor(color),22,false);arrow.setGravity(Gravity.CENTER);
+        TextView arrow=label(context,trailingGlyph,trailingColor,22,true);arrow.setGravity(Gravity.CENTER);
         row.addView(arrow,new LinearLayout.LayoutParams(dp(context,28),dp(context,44)));
         row.setOnClickListener(v->{if(action!=null)action.run();});
         parent.addView(row,new LinearLayout.LayoutParams(-1,dp(context,46)));
