@@ -308,8 +308,11 @@ public final class NativeSettingsPanelView extends LinearLayout {
         FrameLayout avatarFrame=new FrameLayout(getContext());
         FrameLayout.LayoutParams avatarParams=new FrameLayout.LayoutParams(dp(112),dp(112),Gravity.CENTER);
         avatarFrame.addView(avatar,avatarParams);
-        TextView cameraAction=text("📷",Color.WHITE,15,true);
-        cameraAction.setGravity(Gravity.CENTER);
+        android.widget.ImageView cameraAction=new android.widget.ImageView(getContext());
+        cameraAction.setImageResource(android.R.drawable.ic_menu_camera);
+        cameraAction.setColorFilter(Color.WHITE);
+        cameraAction.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
+        cameraAction.setPadding(dp(8),dp(8),dp(8),dp(8));
         cameraAction.setBackground(round(accentColor,20));
         cameraAction.setElevation(dp(3));
         cameraAction.setFocusable(true);
