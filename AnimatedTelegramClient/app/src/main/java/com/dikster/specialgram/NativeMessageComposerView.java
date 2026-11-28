@@ -52,7 +52,9 @@ public final class NativeMessageComposerView extends LinearLayout {
         replyLabels.addView(replyTitle);replyLabels.addView(replyText);
         replyBox.addView(replyLabels,new LayoutParams(0,LayoutParams.WRAP_CONTENT,1f));
         clearReply=text(context,"✕",muted,18,false);clearReply.setGravity(Gravity.CENTER);
-        replyBox.addView(clearReply,new LayoutParams(dp(38),dp(34)));
+        SpecialgramUi.ensureTouchTarget(clearReply,48);
+        clearReply.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,24f));
+        replyBox.addView(clearReply,new LayoutParams(dp(48),dp(44)));
         clearReply.setOnClickListener(v->{if(this.listener!=null)this.listener.onClearReply();});
         addView(replyBox,new LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
 
@@ -60,7 +62,9 @@ public final class NativeMessageComposerView extends LinearLayout {
         LayoutParams rowParams=new LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT);
         rowParams.topMargin=dp(5);addView(row,rowParams);
         attachment=text(context,"＋",accent,27,false);attachment.setGravity(Gravity.CENTER);
-        row.addView(attachment,new LayoutParams(dp(40),dp(48)));
+        SpecialgramUi.ensureTouchTarget(attachment,48);
+        attachment.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,24f));
+        row.addView(attachment,new LayoutParams(dp(48),dp(48)));
         attachment.setOnClickListener(this::showAttachments);
 
         input=new EditText(context);input.setTextSize(16);input.setTextColor(text);
@@ -75,12 +79,14 @@ public final class NativeMessageComposerView extends LinearLayout {
         input.setBackground(inputBg);
         row.addView(input,new LayoutParams(0,LayoutParams.WRAP_CONTENT,1f));
         record=text(context,"◎",accent,25,false);record.setGravity(Gravity.CENTER);
+        SpecialgramUi.ensureTouchTarget(record,48);
         LayoutParams recordParams=new LayoutParams(dp(48),dp(49));recordParams.leftMargin=dp(5);
         row.addView(record,recordParams);
         GradientDrawable recordBg=new GradientDrawable();recordBg.setColor(panelLight);recordBg.setShape(GradientDrawable.OVAL);record.setBackground(recordBg);
         record.setOnClickListener(v->{if(this.listener!=null)this.listener.onRecordVideo();});
         record.setOnLongClickListener(v->{if(this.listener!=null)this.listener.onChooseVideoShape();return true;});
         send=text(context,"➤",Color.WHITE,21,true);send.setGravity(Gravity.CENTER);
+        SpecialgramUi.ensureTouchTarget(send,48);
         LayoutParams sendParams=new LayoutParams(dp(48),dp(49));sendParams.leftMargin=dp(5);
         row.addView(send,sendParams);
         send.setBackground(round(panelLight));
