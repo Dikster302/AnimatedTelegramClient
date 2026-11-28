@@ -1,10 +1,8 @@
 package com.dikster.specialgram;
 
 import android.content.Context;
-import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
-import android.graphics.drawable.RippleDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.HorizontalScrollView;
@@ -64,8 +62,8 @@ public final class NativeChatFoldersView extends HorizontalScrollView {
             item.setGravity(Gravity.CENTER_HORIZONTAL);
             item.setMinimumWidth(dp(112));
             item.setPadding(dp(10),dp(7),dp(10),dp(7));
-            item.setBackground(new RippleDrawable(
-                    ColorStateList.valueOf(0x2233B5E5),rounded(0x00000000,dp(12)),null));
+            SpecialgramUi.ensureTouchTarget(item,48);
+            item.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,0x00000000,12f));
             item.setFocusable(true);
             item.setClickable(true);
             item.setContentDescription(folder+" — папка чатов");
