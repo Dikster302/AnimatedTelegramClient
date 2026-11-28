@@ -205,7 +205,7 @@ public final class NativeConversationScreenView extends FrameLayout {
         else if(!operationError.equals(lastShownError)){
             lastShownError=operationError;
             NativeOperationErrorDialog.show(getContext(),operationError,
-                    ()->{if(listener!=null)listener.onDismissOperationError();});
+                    ()->{if(listener!=null)listener.onDismissOperationError();},textColor,mutedColor,accentColor);
         }
     }
 
