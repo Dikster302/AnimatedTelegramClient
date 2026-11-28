@@ -412,10 +412,13 @@ public final class NativeProfileDialogHost extends FrameLayout {
                         }catch(RuntimeException ignored){decoded=null;}
                         final Bitmap result=decoded;
                         MAIN_HANDLER.post(()->{
-                            if(token==photoLoadToken&&photoViewer!=null&&photoViewerImage!=null
-                                    &&result!=null&&!result.isRecycled()){
-                                photoViewerBitmap=result;
-                                photoViewerImage.setImageBitmap(result);
+                            if(token==photoLoadToken&&photoViewer!=null&&photoViewerImage!=null){
+                                if(result!=null&&!result.isRecycled()){
+                                    photoViewerBitmap=result;
+                                    photoViewerImage.setImageBitmap(result);
+                                }else{
+                                    photoViewerImage.setContentDescription("Не удалось загрузить фотографию");
+                                }
                                 photoViewerImage.setTranslationX(-direction*dp(24));
                                 photoViewerImage.animate().translationX(0f).alpha(1f).setDuration(190L)
                                         .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
