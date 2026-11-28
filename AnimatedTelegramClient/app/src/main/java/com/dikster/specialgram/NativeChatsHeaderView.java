@@ -65,7 +65,7 @@ public final class NativeChatsHeaderView extends LinearLayout {
         overflowButton.setBackground(ripple());
         overflowButton.setGravity(Gravity.CENTER);
         overflowButton.setContentDescription("Дополнительные действия");
-        addView(overflowButton,new LayoutParams(dp(38),dp(46)));
+        addView(overflowButton,new LayoutParams(dp(48),dp(48)));
         overflowButton.setOnClickListener(this::showMenu);
         update(tab,count,unread,newest,textColor,account,this.themeName,listener);
     }
