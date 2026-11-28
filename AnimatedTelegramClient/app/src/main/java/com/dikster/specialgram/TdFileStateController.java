@@ -25,6 +25,7 @@ public final class TdFileStateController {
         boolean isMyPhotoFile(int fileId);
         String persistAvatar(int fileId, String sourcePath);
         void onProfilePhotoDownloaded(long userId,int photoIndex,String path);
+        void onContactPhotoDownloaded(long userId,String path);
     }
 
     private final Listener listener;
@@ -33,19 +34,22 @@ public final class TdFileStateController {
     private final Map<Integer, TdPair<Long, Long>> mediaFileToMessage;
     private final Map<Integer, TdPair<Long, Integer>> storyFileToKey;
     private final Map<Integer,TdPair<Long,Integer>> profilePhotoFileToIndex;
+    private final Map<Integer,Long> contactPhotoFileToUser;
 
     public TdFileStateController(Listener listener,
                                  Map<Integer, Long> fileToChat,
                                  Map<Integer, TdPair<Long, Long>> videoFileToMessage,
                                  Map<Integer, TdPair<Long, Long>> mediaFileToMessage,
                                  Map<Integer, TdPair<Long, Integer>> storyFileToKey,
-                                 Map<Integer,TdPair<Long,Integer>> profilePhotoFileToIndex) {
+                                 Map<Integer,TdPair<Long,Integer>> profilePhotoFileToIndex,
+                                 Map<Integer,Long> contactPhotoFileToUser) {
         this.listener = listener;
         this.fileToChat = fileToChat;
         this.videoFileToMessage = videoFileToMessage;
         this.mediaFileToMessage = mediaFileToMessage;
         this.storyFileToKey = storyFileToKey;
         this.profilePhotoFileToIndex=profilePhotoFileToIndex;
+        this.contactPhotoFileToUser=contactPhotoFileToUser;
     }
 
     public boolean handle(TdApi.Object update) {
@@ -89,6 +93,13 @@ public final class TdFileStateController {
         if(profilePhoto!=null){
             String stored=listener.persistAvatar(file.id,file.local.path);
             listener.onProfilePhotoDownloaded(profilePhoto.getFirst(),profilePhoto.getSecond(),
+                    stored==null||stored.isEmpty()?file.local.path:stored);
+        }
+
+        Long contactUserId=contactPhotoFileToUser.remove(file.id);
+        if(contactUserId!=null){
+            String stored=listener.persistAvatar(file.id,file.local.path);
+            listener.onContactPhotoDownloaded(contactUserId,
                     stored==null||stored.isEmpty()?file.local.path:stored);
         }
 
