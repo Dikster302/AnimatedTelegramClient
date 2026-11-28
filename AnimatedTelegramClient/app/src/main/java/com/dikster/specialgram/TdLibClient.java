@@ -39,6 +39,7 @@ public final class TdLibClient implements AutoCloseable {
     private final Map<Integer, TdPair<Long, Long>> mediaFileToMessage = new ConcurrentHashMap<>();
     private final Map<Integer, TdPair<Long, Integer>> storyFileToKey = new ConcurrentHashMap<>();
     private final Map<Integer,TdPair<Long,Integer>> profilePhotoFileToIndex = new ConcurrentHashMap<>();
+    private final Map<Integer,Long> contactPhotoFileToUser = new ConcurrentHashMap<>();
     private final Map<Long,java.util.Set<Long>> profilePhotoIds = new ConcurrentHashMap<>();
     private final Map<Long, Long> userToChat = new ConcurrentHashMap<>();
     private final Map<Long, Long> confirmedIds = new ConcurrentHashMap<>();
@@ -396,7 +397,17 @@ public final class TdLibClient implements AutoCloseable {
                 if(myUserId!=null&&myUserId==userId&&own!=null)
                     account.setValue(own.withPhotoPath(photoIndex,path));
             }
-        }, fileToChat, videoFileToMessage, mediaFileToMessage, storyFileToKey,profilePhotoFileToIndex);
+            @Override public void onContactPhotoDownloaded(long userId,String path){
+                List<TgContact> current=contacts.getValue();
+                List<TgContact> updated=new ArrayList<>(current.size());
+                for(TgContact contact:current)updated.add(contact.getId()==userId
+                        ?new TgContact(contact.getId(),contact.getName(),contact.getUsername(),
+                            contact.getPhone(),contact.getStatus(),contact.isOnline(),
+                            contact.isPremium(),path):contact);
+                contacts.setValue(updated);
+            }
+        }, fileToChat, videoFileToMessage, mediaFileToMessage, storyFileToKey,
+                profilePhotoFileToIndex,contactPhotoFileToUser);
 
         pushRegistrationController = new TdPushRegistrationController(app, (function, callback) ->
                 send(function, callback::onResult, callback::onError, false));
@@ -414,6 +425,13 @@ public final class TdLibClient implements AutoCloseable {
                 user -> {
                     contacts.setValue(TdUserStateController.updateContact(contacts.getValue(), user));
                     setChats(TdUserStateController.updateChatUser(chats.getValue(), userToChat, user));
+                    TdApi.ProfilePhoto photo=user.profilePhoto;
+                    TdApi.File small=photo==null?null:photo.small;
+                    if(small!=null&&small.id>0
+                            &&(small.local==null||!small.local.isDownloadingCompleted)){
+                        contactPhotoFileToUser.put(small.id,user.id);
+                        fileDownloadQueue.enqueue(small.id);
+                    }
                 });
 
         chatRegistrationController = new TdChatRegistrationController(new TdChatRegistrationController.Listener() {
