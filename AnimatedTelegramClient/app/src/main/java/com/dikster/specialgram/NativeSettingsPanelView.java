@@ -19,6 +19,7 @@ import android.view.WindowManager;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -294,7 +295,23 @@ public final class NativeSettingsPanelView extends LinearLayout {
                 if(listener!=null)listener.onPickProfilePhoto();
             }else NativePhotoGalleryDialog.show(getContext(),photos,0);
         });
-        identity.addView(avatar,new LayoutParams(dp(112),dp(112)));
+        FrameLayout avatarFrame=new FrameLayout(getContext());
+        FrameLayout.LayoutParams avatarParams=new FrameLayout.LayoutParams(dp(112),dp(112),Gravity.CENTER);
+        avatarFrame.addView(avatar,avatarParams);
+        TextView cameraAction=text("✎",Color.WHITE,16,true);
+        cameraAction.setGravity(Gravity.CENTER);
+        cameraAction.setBackground(round(accentColor,20));
+        cameraAction.setElevation(dp(3));
+        cameraAction.setFocusable(true);
+        cameraAction.setClickable(true);
+        cameraAction.setContentDescription("Изменить фотографию профиля");
+        cameraAction.setOnClickListener(v->{if(listener!=null)listener.onPickProfilePhoto();});
+        FrameLayout.LayoutParams cameraParams=new FrameLayout.LayoutParams(dp(34),dp(34),
+                Gravity.BOTTOM|Gravity.RIGHT);
+        cameraParams.rightMargin=dp(1);
+        cameraParams.bottomMargin=dp(1);
+        avatarFrame.addView(cameraAction,cameraParams);
+        identity.addView(avatarFrame,new LayoutParams(dp(120),dp(120)));
 
         TextView displayName=text(name,textColor,22,true);
         displayName.setGravity(Gravity.CENTER);
@@ -357,9 +374,10 @@ public final class NativeSettingsPanelView extends LinearLayout {
         details.setBackground(round(panelColor,14));
         profileInfoRow(details,"Имя",loaded?name:"—");
         profileInfoDivider(details);
-        profileInfoRow(details,"Имя пользователя",empty(username)?"Не задано":"@"+username);
+        profileCopyRow(details,"Имя пользователя",empty(username)?"Не задано":"@"+username,
+                empty(username)?"":username);
         profileInfoDivider(details);
-        profileInfoRow(details,"Номер телефона",empty(phone)?"Не указан":phone);
+        profileCopyRow(details,"Номер телефона",empty(phone)?"Не указан":phone,phone);
         if(!empty(bio)){
             profileInfoDivider(details);
             profileInfoRow(details,"О себе",bio);
@@ -488,6 +506,39 @@ public final class NativeSettingsPanelView extends LinearLayout {
         TextView caption=text(title,mutedColor,10,true);
         caption.setLetterSpacing(0.08f);
         row.addView(caption);
+        TextView content=text(value,textColor,14,false);
+        content.setLineSpacing(dp(2),1f);
+        LinearLayout.LayoutParams valueParams=match();
+        valueParams.topMargin=dp(4);
+        row.addView(content,valueParams);
+        parent.addView(row,match());
+    }
+
+    private void profileCopyRow(LinearLayout parent,String title,String value,String copyValue){
+        LinearLayout row=vertical();
+        row.setPadding(dp(2),dp(11),dp(2),dp(11));
+        LinearLayout line=new LinearLayout(getContext());
+        line.setGravity(Gravity.CENTER_VERTICAL);
+        TextView caption=text(title,mutedColor,10,true);
+        caption.setLetterSpacing(0.08f);
+        line.addView(caption,new LayoutParams(0,LayoutParams.WRAP_CONTENT,1f));
+        if(!empty(copyValue)){
+            TextView copy=text("Копировать",accentColor,11,true);
+            copy.setPadding(dp(8),dp(5),dp(2),dp(5));
+            copy.setFocusable(true);
+            copy.setClickable(true);
+            copy.setContentDescription("Скопировать "+title.toLowerCase());
+            copy.setOnClickListener(v->{
+                android.content.ClipboardManager clipboard=(android.content.ClipboardManager)
+                        getContext().getSystemService(Context.CLIPBOARD_SERVICE);
+                if(clipboard!=null){
+                    clipboard.setPrimaryClip(ClipData.newPlainText(title,copyValue));
+                    Toast.makeText(getContext(),"Скопировано",Toast.LENGTH_SHORT).show();
+                }
+            });
+            line.addView(copy,wrap());
+        }
+        row.addView(line,match());
         TextView content=text(value,textColor,14,false);
         content.setLineSpacing(dp(2),1f);
         LinearLayout.LayoutParams valueParams=match();
