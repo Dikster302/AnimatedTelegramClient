@@ -166,8 +166,17 @@ public final class NativeSettingsPanelView extends LinearLayout {
         String name=account==null?"Мой аккаунт Telegram":account.getName();
         NativeAvatarView avatar=new NativeAvatarView(getContext(),account==null?"":account.getAvatarPath(),
                 first(name),0,60,false,false,false,panelLightColor);
-        avatar.setContentDescription("Фотография профиля. Нажмите, чтобы изменить");
-        avatar.setOnClickListener(v->{if(listener!=null)listener.onPickProfilePhoto();});
+        avatar.setContentDescription("Открыть фотографии профиля");
+        avatar.setOnClickListener(v->{
+            java.util.ArrayList<String> photos=new java.util.ArrayList<>();
+            if(account!=null){
+                String primary=account.getAvatarPath();
+                if(primary!=null&&!primary.trim().isEmpty())photos.add(primary);
+                for(String path:account.getPhotoPaths())
+                    if(path!=null&&!path.trim().isEmpty()&&!photos.contains(path))photos.add(path);
+            }
+            NativePhotoGalleryDialog.show(getContext(),photos,0);
+        });
         accountRow.addView(avatar,new LayoutParams(dp(60),dp(60)));
         LinearLayout labels=vertical();LinearLayout.LayoutParams lp=new LayoutParams(0,LayoutParams.WRAP_CONTENT,1f);
         lp.leftMargin=dp(14);accountRow.addView(labels,lp);
