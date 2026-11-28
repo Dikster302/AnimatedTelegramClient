@@ -1,12 +1,15 @@
 package com.dikster.specialgram;
 
 import android.content.Context;
+import android.app.Dialog;
+import android.graphics.drawable.GradientDrawable;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.LinearLayout;
-import android.widget.PopupMenu;
+import android.view.Window;
+import android.view.WindowManager;
 import android.widget.TextView;
 
 /** Native conversation header with profile access and chat actions. */
@@ -69,12 +72,81 @@ public final class NativeConversationHeaderView extends LinearLayout {
     }
 
     private void showMenu(View anchor) {
-        PopupMenu popup=new PopupMenu(getContext(),anchor);
-        popup.getMenu().add("Поиск").setOnMenuItemClickListener(item->{if(listener!=null)listener.onSearch();return true;});
-        popup.getMenu().add("Очистить переписку").setOnMenuItemClickListener(item->{if(listener!=null)listener.onClearHistory();return true;});
-        popup.getMenu().add((animatedMode?"✓ ":"")+"Постепенная отправка").setOnMenuItemClickListener(item->{if(listener!=null)listener.onToggleAnimated();return true;});
-        popup.show();
+        Dialog dialog=new Dialog(getContext());
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        LinearLayout sheet=new LinearLayout(getContext());
+        sheet.setOrientation(VERTICAL);
+        sheet.setPadding(dp(18),dp(10),dp(18),dp(18));
+        GradientDrawable surface=new GradientDrawable();
+        surface.setColor(0xF21D2732);
+        surface.setCornerRadii(new float[]{dp(22),dp(22),dp(22),dp(22),0,0,0,0});
+        sheet.setBackground(surface);
+        View handle=new View(getContext());
+        GradientDrawable handleBg=new GradientDrawable();
+        handleBg.setColor(0x66FFFFFF);handleBg.setCornerRadius(dp(3));
+        handle.setBackground(handleBg);
+        LayoutParams hp=new LayoutParams(dp(38),dp(5));
+        hp.gravity=Gravity.CENTER_HORIZONTAL;hp.bottomMargin=dp(12);
+        sheet.addView(handle,hp);
+
+        LinearLayout heading=new LinearLayout(getContext());
+        heading.setGravity(Gravity.CENTER_VERTICAL);
+        TextView headingTitle=text(getContext(),"Действия чата",textColor,18,true);
+        heading.addView(headingTitle,new LayoutParams(0,dp(44),1f));
+        TextView close=text(getContext(),"×",mutedColor,25,false);
+        close.setGravity(Gravity.CENTER);
+        close.setContentDescription("Закрыть меню чата");
+        close.setBackground(SpecialgramUi.ripple(getContext(),0x22FFFFFF,Color.TRANSPARENT,22f));
+        heading.addView(close,new LayoutParams(dp(44),dp(44)));
+        sheet.addView(heading);
+        close.setOnClickListener(v->dialog.dismiss());
+
+        addMenuAction(sheet,"⌕","Поиск по переписке",()->{
+            dialog.dismiss();if(listener!=null)listener.onSearch();
+        });
+        addMenuAction(sheet,"▤","Очистить историю",()->{
+            dialog.dismiss();if(listener!=null)listener.onClearHistory();
+        });
+        addMenuAction(sheet,animatedMode?"✓":"◷",
+                animatedMode?"Отключить постепенную отправку":"Включить постепенную отправку",()->{
+            dialog.dismiss();if(listener!=null)listener.onToggleAnimated();
+        });
+
+        dialog.setContentView(sheet);dialog.setCancelable(true);
+        Window window=dialog.getWindow();
+        if(window!=null)window.setBackgroundDrawableResource(android.R.color.transparent);
+        dialog.show();
+        if(window!=null){
+            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            WindowManager.LayoutParams params=window.getAttributes();
+            params.dimAmount=.34f;params.width=WindowManager.LayoutParams.MATCH_PARENT;
+            params.height=WindowManager.LayoutParams.WRAP_CONTENT;params.gravity=Gravity.BOTTOM;
+            window.setAttributes(params);
+            window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,WindowManager.LayoutParams.WRAP_CONTENT);
+        }
+        com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(sheet);
     }
+
+    private void addMenuAction(LinearLayout parent,String glyph,String title,Runnable action){
+        LinearLayout item=new LinearLayout(getContext());
+        item.setGravity(Gravity.CENTER_VERTICAL);
+        item.setPadding(dp(8),0,dp(10),0);
+        item.setMinimumHeight(dp(54));
+        item.setFocusable(true);item.setClickable(true);
+        item.setBackground(SpecialgramUi.ripple(getContext(),0x22FFFFFF,0x22FFFFFF,12f));
+        TextView icon=text(getContext(),glyph,accentColor,21,true);
+        icon.setGravity(Gravity.CENTER);
+        item.addView(icon,new LayoutParams(dp(42),dp(50)));
+        TextView label=text(getContext(),title,textColor,15,false);
+        LayoutParams lp=new LayoutParams(0,LayoutParams.WRAP_CONTENT,1f);
+        lp.leftMargin=dp(10);item.addView(label,lp);
+        TextView arrow=text(getContext(),"›",mutedColor,22,false);
+        item.addView(arrow,new LayoutParams(dp(26),dp(50)));
+        item.setContentDescription(title);
+        item.setOnClickListener(v->{if(action!=null)action.run();});
+        parent.addView(item,new LayoutParams(LayoutParams.MATCH_PARENT,dp(54)));
+    }
+
     private TextView text(Context c,String value,int color,int size,boolean bold){
         TextView v=new TextView(c);v.setText(value);v.setTextColor(color);v.setTextSize(size);
         if(bold)v.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return v;
