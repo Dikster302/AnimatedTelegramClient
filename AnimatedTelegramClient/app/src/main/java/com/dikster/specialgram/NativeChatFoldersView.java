@@ -10,19 +10,21 @@ import android.view.View;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import java.util.ArrayList;
+import java.util.List;
 
 /** Native selectable, horizontally scrollable chat-folder tabs. */
 public final class NativeChatFoldersView extends HorizontalScrollView {
     public interface Listener { void onSelect(String folder); }
 
-    private static final String[] FOLDERS={"Все чаты"};
+    private final List<String> folderNames = new ArrayList<>();
     private String selected="Все";
     private int textColor,mutedColor,accentColor;
     private Listener listener;
     private final LinearLayout content;
 
-    public NativeChatFoldersView(Context context,String selected,int text,int muted,int accent,
-            Listener listener){
+    public NativeChatFoldersView(Context context,String selected,List<TgChatFolder> folders,
+            int text,int muted,int accent,Listener listener){
         super(context);
         setHorizontalScrollBarEnabled(false);
         setFillViewport(true);
@@ -34,11 +36,15 @@ public final class NativeChatFoldersView extends HorizontalScrollView {
         content.setPadding(dp(8),dp(2),dp(8),dp(2));
         content.setGravity(Gravity.CENTER);
         addView(content,new LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
-        update(selected,text,muted,accent,listener);
+        update(selected,folders,text,muted,accent,listener);
     }
 
-    public void update(String value,int text,int muted,int accent,Listener callback){
+    public void update(String value,List<TgChatFolder> folders,int text,int muted,int accent,Listener callback){
         listener=callback;
+        folderNames.clear();
+        folderNames.add("Все чаты");
+        if(folders!=null)for(TgChatFolder folder:folders)
+            if(folder!=null&&!folder.getTitle().trim().isEmpty())folderNames.add(folder.getTitle());
         String next=value==null||value.trim().isEmpty()?"Все чаты":value;
         if(selected.equals(next)&&textColor==text&&mutedColor==muted&&accentColor==accent){
             revealSelected();
@@ -49,7 +55,7 @@ public final class NativeChatFoldersView extends HorizontalScrollView {
         mutedColor=muted;
         accentColor=accent;
         content.removeAllViews();
-        for(String folder:FOLDERS){
+        for(String folder:folderNames){
             boolean active=folder.equals(selected);
             LinearLayout item=new LinearLayout(getContext());
             item.setOrientation(LinearLayout.VERTICAL);
@@ -94,7 +100,7 @@ public final class NativeChatFoldersView extends HorizontalScrollView {
         post(()->{
             for(int i=0;i<content.getChildCount();i++){
                 View child=content.getChildAt(i);
-                if(FOLDERS[i].equals(selected)){
+                if(i<folderNames.size()&&folderNames.get(i).equals(selected)){
                     int left=child.getLeft();
                     int right=child.getRight();
                     int visibleLeft=getScrollX();
