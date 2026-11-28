@@ -32,7 +32,6 @@ public final class TdChatFolderStateController {
             next.add(new TgChatFolder(item.getKey(), item.getValue(), ids));
         }
         membership.keySet().retainAll(titles.keySet());
-        next.sort((a, b) -> Integer.compare(a.getId(), b.getId()));
         listener.setFolders(next);
         for (TgChatFolder folder : next) listener.loadFolder(folder.getId());
     }
