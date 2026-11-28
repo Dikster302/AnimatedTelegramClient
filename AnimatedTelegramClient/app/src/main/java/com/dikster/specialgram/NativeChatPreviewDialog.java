@@ -45,7 +45,7 @@ public final class NativeChatPreviewDialog {
         close.setTextColor(muted);close.setGravity(Gravity.CENTER);
         header.addView(close,new LinearLayout.LayoutParams(dp(context,48),dp(context,48)));
         root.addView(header);
-        View divider=new View(context);divider.setBackgroundColor(0x2AFFFFFF);
+        View divider=new View(context);divider.setBackgroundColor(android.graphics.Color.luminance(text)>.5f?0x22000000:0x2AFFFFFF);
         root.addView(divider,new LinearLayout.LayoutParams(-1,dp(context,1)));
         NativeMessageListView history=new NativeMessageListView(context,chat.getId(),
                 messages==null?Collections.emptyList():messages,false,-1,text,muted,accent,
