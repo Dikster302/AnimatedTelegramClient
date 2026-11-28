@@ -113,6 +113,10 @@ public final class NativeSettingsPanelView extends LinearLayout {
         }
         if(error==null||error.isEmpty())lastShownError="";
         backCallback.setEnabled(!"main".equals(page));
+        scroll.setAlpha(0f);scroll.setTranslationX(dp(10));
+        scroll.animate().cancel();
+        scroll.animate().alpha(1f).translationX(0f).setDuration(170L)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator(1.4f)).start();
     }
 
     @Override protected void onAttachedToWindow(){
@@ -138,8 +142,11 @@ public final class NativeSettingsPanelView extends LinearLayout {
         root.removeAllViews();body.removeAllViews();
         if(!"main".equals(page)){
             LinearLayout header=new LinearLayout(getContext());header.setGravity(Gravity.CENTER_VERTICAL);
-            header.setPadding(dp(14),dp(11),dp(14),dp(11));header.setBackgroundColor(panelColor);
-            TextView back=text("‹",accentColor,30,false);header.addView(back);
+            header.setPadding(dp(14),dp(4),dp(14),dp(4));header.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,panelColor,10f));
+            header.setMinimumHeight(dp(52));header.setFocusable(true);header.setClickable(true);
+            header.setContentDescription("Назад к предыдущему разделу настроек");
+            TextView back=text("‹",accentColor,30,false);back.setGravity(Gravity.CENTER);
+            header.addView(back,new LinearLayout.LayoutParams(dp(44),dp(48)));
             TextView title=text(pageTitle(),textColor,18,true);
             LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(0,LayoutParams.WRAP_CONTENT,1f);
             tp.leftMargin=dp(12);header.addView(title,tp);
