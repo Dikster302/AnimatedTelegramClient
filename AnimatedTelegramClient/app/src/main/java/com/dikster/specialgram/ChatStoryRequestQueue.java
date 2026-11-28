@@ -27,7 +27,8 @@ public final class ChatStoryRequestQueue implements AutoCloseable {
     private static final Pattern RETRY_AFTER =
             Pattern.compile("retry after\\s+(\\d+)", Pattern.CASE_INSENSITIVE);
     // Story lookups are deliberately paced to avoid flooding Telegram while a large chat list loads.
-    private static final long NORMAL_DELAY_MS = 2_500L;
+    private static final long NORMAL_DELAY_MS = 4_000L;
+    private static final long CHAT_REFRESH_COOLDOWN_MS = 10 * 60_000L;
     private static final long DEFAULT_BACKOFF_MS = 60_000L;
     private static final long MAX_BACKOFF_MS = 900_000L;
 
@@ -35,6 +36,7 @@ public final class ChatStoryRequestQueue implements AutoCloseable {
     private final ResultListener resultListener;
     private final ConcurrentLinkedQueue<Long> queue = new ConcurrentLinkedQueue<>();
     private final java.util.Set<Long> pending = ConcurrentHashMap.newKeySet();
+    private final ConcurrentHashMap<Long, Long> lastRequestedAt = new ConcurrentHashMap<>();
     private final AtomicBoolean scheduled = new AtomicBoolean(false);
     private final AtomicBoolean inFlight = new AtomicBoolean(false);
     private final AtomicLong backoffUntil = new AtomicLong(0L);
@@ -50,6 +52,10 @@ public final class ChatStoryRequestQueue implements AutoCloseable {
     }
 
     public void enqueue(long chatId) {
+        if (chatId == 0L) return;
+        long now = System.currentTimeMillis();
+        Long last = lastRequestedAt.get(chatId);
+        if (last != null && now - last < CHAT_REFRESH_COOLDOWN_MS) return;
         if (pending.add(chatId)) {
             queue.offer(chatId);
             schedule(0L);
@@ -84,6 +90,7 @@ public final class ChatStoryRequestQueue implements AutoCloseable {
             return;
         }
         try {
+            lastRequestedAt.put(chatId, System.currentTimeMillis());
             requester.request(chatId, new Callback() {
                 @Override public void onResult(TdApi.Object result) {
                     pending.remove(chatId);
@@ -131,5 +138,6 @@ public final class ChatStoryRequestQueue implements AutoCloseable {
         executor.shutdownNow();
         queue.clear();
         pending.clear();
+        lastRequestedAt.clear();
     }
 }
