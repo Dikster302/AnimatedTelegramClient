@@ -575,6 +575,7 @@ public final class NativeSettingsPanelView extends LinearLayout {
         sw.setTrackTintList(android.content.res.ColorStateList.valueOf(withAlpha(accentColor,0.42f)));
         sw.setOnCheckedChangeListener((v,c)->action.accept(c));
         row.setMinimumHeight(dp(64));
+        row.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,Color.TRANSPARENT,10f));
         row.setFocusable(true);
         row.setClickable(true);
         row.setOnClickListener(v->sw.setChecked(!sw.isChecked()));
