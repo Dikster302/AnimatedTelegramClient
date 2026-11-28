@@ -555,7 +555,8 @@ public final class NativeChatsScreenView extends FrameLayout {
 
 
     private void showCreateGroupDialog(){
-        NativeCreateGroupDialog.show(getContext(),state.contacts,state.text,state.muted,state.accent,
+        NativeCreateGroupDialog.show(getContext(),state.contacts,state.panel,state.panelLight,
+                state.text,state.muted,state.accent,
                 (title,userIds)->{
                     if(listener!=null)listener.onCreateGroup(title,userIds);
                 });
