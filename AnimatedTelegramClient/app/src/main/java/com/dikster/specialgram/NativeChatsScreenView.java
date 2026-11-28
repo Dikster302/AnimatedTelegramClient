@@ -86,6 +86,7 @@ public final class NativeChatsScreenView extends FrameLayout {
 
     private final LinearLayout root;
     private final FrameLayout headerHost,contentHost;
+    private NativeHeaderWallpaperView headerWallpaperView;
     private final LinearLayout headerColumn,bottomNavigation;
     private State state;
     private Listener listener;
@@ -249,9 +250,23 @@ public final class NativeChatsScreenView extends FrameLayout {
     }
 
     private void renderHeader(){
-        // Header artwork is intentionally not rendered on the chat list.
-        // Custom cover images are previewed and selected only in Settings → Appearance.
         headerHost.setBackgroundColor(state.background);
+        if(selectedTab==0 && state.headerWallpaper!=null && !state.headerWallpaper.trim().isEmpty()){
+            if(headerWallpaperView==null){
+                headerWallpaperView=new NativeHeaderWallpaperView(getContext(),state.headerWallpaper,state.background);
+                headerHost.addView(headerWallpaperView,0,new FrameLayout.LayoutParams(
+                        LayoutParams.MATCH_PARENT,dp(58),Gravity.TOP));
+            }else{
+                headerWallpaperView.update(state.headerWallpaper,state.background);
+                if(headerWallpaperView.getParent()!=headerHost)
+                    headerHost.addView(headerWallpaperView,0,new FrameLayout.LayoutParams(
+                            LayoutParams.MATCH_PARENT,dp(58),Gravity.TOP));
+            }
+            headerWallpaperView.setVisibility(View.VISIBLE);
+        }else if(headerWallpaperView!=null){
+            headerWallpaperView.setVisibility(View.GONE);
+        }
+        headerColumn.setElevation(dp(1));
         if(toolbar==null){
             toolbar=new NativeChatsHeaderView(getContext(),selectedTab,mainChatCount(),unreadOnly,
                     state.sortNewest,state.text,state.account,state.themeName,toolbarListener());
