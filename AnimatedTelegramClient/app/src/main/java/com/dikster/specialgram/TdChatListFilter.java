@@ -50,7 +50,7 @@ public final class TdChatListFilter {
                 matches = false;
                 if (folders != null) for (TgChatFolder item : folders) {
                     if (item != null && selected.equals(item.getTitle())) {
-                        matches = item.containsChat(chat.getId()) && !archived;
+                        matches = item.containsChat(chat.getId());
                         break;
                     }
                 }
