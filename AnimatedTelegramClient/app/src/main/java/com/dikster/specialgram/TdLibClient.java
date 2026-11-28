@@ -19,6 +19,7 @@ public final class TdLibClient implements AutoCloseable {
     private final Object chatStateLock = new Object();
     private final TdLibClientState<Auth> auth = new TdLibClientState<>(Auth.Loading);
     private final TdLibClientState<List<TgChat>> chats = new TdLibClientState<>(Collections.emptyList());
+    private final TdLibClientState<List<TgChatFolder>> chatFolders = new TdLibClientState<>(Collections.emptyList());
     private final TdLibClientState<List<TgMessage>> messages = new TdLibClientState<>(Collections.emptyList());
     private final TdLibClientState<List<TgMessage>> searchResults = new TdLibClientState<>(Collections.emptyList());
     private final TdLibClientState<List<TgStory>> stories = new TdLibClientState<>(Collections.emptyList());
@@ -71,6 +72,7 @@ public final class TdLibClient implements AutoCloseable {
     private final TdContactsController contactsController;
     private final TdChatRegistrationController chatRegistrationController;
     private final TdChatListLoader chatListLoader;
+    private final TdChatFolderStateController chatFolderStateController;
     private final TdAuthorizationStateRouter authorizationStateRouter;
     private final TdUpdateStateController updateStateController;
     private final TdUpdateDispatchQueue updateDispatchQueue;
@@ -423,6 +425,14 @@ public final class TdLibClient implements AutoCloseable {
         chatListLoader = new TdChatListLoader((function, callback) ->
                 send(function, callback::onResult, callback::onError, false),
                 () -> chatCacheRepository.replaceAll(chats.getValue()));
+        chatFolderStateController = new TdChatFolderStateController(
+                new TdChatFolderStateController.Listener() {
+                    @Override public List<TgChatFolder> folders() { return chatFolders.getValue(); }
+                    @Override public void setFolders(List<TgChatFolder> value) {
+                        chatFolders.setValue(value == null ? Collections.emptyList() : value);
+                    }
+                    @Override public void loadFolder(int folderId) { chatListLoader.loadFolder(folderId); }
+                });
 
         if (BuildConfig.TELEGRAM_API_ID.isBlank() || BuildConfig.TELEGRAM_API_HASH.isBlank())
             auth.setValue(new Auth.Error("Set TELEGRAM_API_ID and TELEGRAM_API_HASH in GitHub Actions secrets."));
@@ -449,7 +459,7 @@ public final class TdLibClient implements AutoCloseable {
                 chatCacheRepository.markOutgoingMessagesRead(chatId, lastReadMessageId);
             }
         }, authorizationStateRouter, chatRegistrationController, storyStateController,
-                chatSession, userUpdateRouter);
+                chatSession, userUpdateRouter, chatFolderStateController);
         lifecycleController = new TdClientLifecycleController(client,
                 animatedMessageController::close, messageViewQueue::close, userFullInfoQueue::close,
                 pushRegistrationController::close, fileDownloadQueue::close, contactsController::close,
@@ -541,6 +551,7 @@ public final class TdLibClient implements AutoCloseable {
 
     public TdLibClientState<Auth> getAuth() { return auth; }
     public TdLibClientState<List<TgChat>> getChats() { return chats; }
+    public TdLibClientState<List<TgChatFolder>> getChatFolders() { return chatFolders; }
     public TdLibClientState<List<TgMessage>> getMessages() { return messages; }
     public TdLibClientState<List<TgMessage>> getSearchResults() { return searchResults; }
     public TdLibClientState<List<TgStory>> getStories() { return stories; }
