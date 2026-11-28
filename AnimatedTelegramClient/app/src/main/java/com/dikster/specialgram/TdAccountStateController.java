@@ -21,20 +21,24 @@ public final class TdAccountStateController {
 
     public void updateAccount(TdApi.User user) {
         listener.setMyUserId(user.id);
-        listener.setAccount(TdUserMapper.toAccount(user, listener.account()));
+        TgAccount previous = listener.account();
+        TgAccount mapped = TdUserMapper.toAccount(user, previous);
         listener.enqueueUserFullInfo(user.id);
 
-        int photoId = user.profilePhoto == null || user.profilePhoto.small == null
-                ? 0 : user.profilePhoto.small.id;
+        TdApi.File photo = user.profilePhoto == null ? null : user.profilePhoto.small;
+        int photoId = photo == null ? 0 : photo.id;
         listener.setMyPhotoFileId(photoId > 0 ? photoId : null);
-        if (photoId > 0) {
+        String avatarPath = previous == null ? "" : previous.getAvatarPath();
+        if (photo != null && photo.local != null && photo.local.isDownloadingCompleted
+                && photo.local.path != null && !photo.local.path.trim().isEmpty()) {
+            avatarPath = photo.local.path;
+        } else if (photoId > 0) {
             listener.enqueueFileDownload(photoId);
         } else {
-            TgAccount account = listener.account();
-            if (account != null) listener.setAccount(new TgAccount(account.getName(),
-                    account.getUsername(), account.getPhone(), account.isPremium(),
-                    account.isVerified(), account.getBio(), "", account.getFirstName(),
-                    account.getLastName()));
+            avatarPath = "";
         }
+        listener.setAccount(new TgAccount(mapped.getName(), mapped.getUsername(), mapped.getPhone(),
+                mapped.isPremium(), mapped.isVerified(), mapped.getBio(), avatarPath,
+                mapped.getFirstName(), mapped.getLastName(), mapped.getPhotoPaths()));
     }
 }
