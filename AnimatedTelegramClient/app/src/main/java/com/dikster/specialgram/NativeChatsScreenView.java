@@ -19,6 +19,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         public final List<TgChat> chats;
         public final List<TgContact> contacts;
         public final List<TgStory> stories;
+        public final List<TgChatFolder> folders;
         public final String query,contactsQuery,privacyLastSeen,privacyPhone,privacyPhoto;
         public final boolean sortNewest,compactChats;
         public final TgAccount account;
@@ -31,8 +32,9 @@ public final class NativeChatsScreenView extends FrameLayout {
                 String operationError,String privacyLastSeen,String privacyPhone,String privacyPhoto,
                 String themeName,float glass,float fontScale,String accentName,float bubbleRadius,
                 String wallpaperName,String headerWallpaper,int background,int panel,int text,
-                int muted,int accent,int panelLight){
+                int muted,int accent,int panelLight,List<TgChatFolder> folders){
             this.chats=copy(chats);this.contacts=copy(contacts);this.stories=copy(stories);
+            this.folders=copy(folders);
             this.query=safe(query);this.contactsQuery=safe(contactsQuery);this.sortNewest=sortNewest;
             this.compactChats=compactChats;this.account=account;this.operationError=operationError;
             this.privacyLastSeen=safe(privacyLastSeen);this.privacyPhone=safe(privacyPhone);
@@ -319,15 +321,15 @@ public final class NativeChatsScreenView extends FrameLayout {
             }else storyStrip.update(state.stories,state.chats,state.text,state.accent,state.panelLight,state.account,storyStripListener());
         }else if(storyStrip!=null){listColumn.removeView(storyStrip);storyStrip=null;}
         if(folders==null){
-            folders=new NativeChatFoldersView(getContext(),folder,state.text,state.muted,state.accent,
+            folders=new NativeChatFoldersView(getContext(),folder,state.folders,state.text,state.muted,state.accent,
                     value->{folder=value;update(state,listener);});
             listColumn.addView(folders,new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,dp(48)));
-        }else folders.update(folder,state.text,state.muted,state.accent,value->{folder=value;update(state,listener);});
-        List<TgChat> filtered=TdChatListFilter.filter(state.chats,state.query,state.sortNewest,unreadOnly,folder);
+        }else folders.update(folder,state.folders,state.text,state.muted,state.accent,value->{folder=value;update(state,listener);});
+        List<TgChat> filtered=TdChatListFilter.filter(state.chats,state.query,state.sortNewest,unreadOnly,folder,state.folders);
         if(filtered.isEmpty()){
             if(chatList!=null){listColumn.removeView(chatList);chatList=null;}
             NativeChatEmptyStateView.ListState emptyState=new NativeChatEmptyStateView.ListState(
-                    state.chats.isEmpty()&&state.query.trim().isEmpty()&&unreadOnly==false&&"Все".equals(folder),
+                    state.chats.isEmpty()&&state.query.trim().isEmpty()&&unreadOnly==false&&"Все чаты".equals(folder),
                     !state.query.trim().isEmpty()||unreadOnly||!"Все".equals(folder));
             if(chatEmpty==null){
                 chatEmpty=new NativeChatEmptyStateView(getContext(),emptyState,state.text,state.muted);
