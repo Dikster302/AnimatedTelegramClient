@@ -85,7 +85,7 @@ public final class NativeChatsHeaderView extends LinearLayout {
         title.setText(tab==0?(titleEmoji.isEmpty()?"Specialgram":titleEmoji+" Specialgram"):tab==1?"Контакты":tab==2?"Настройки":tab==3?"Профиль":"Звонки");
         title.setTextColor(textColor);
         title.setContentDescription(title.getText());
-        overflowButton.setTextColor(0xFF8A9AA9);
+        overflowButton.setTextColor(Color.luminance(textColor)>.5f?0xFF8A9AA9:0xFF6B7A89);
         searchButton.setColor(textColor);
         searchButton.setVisibility(tab==0?VISIBLE:GONE);
         overflowButton.setVisibility(tab==0?VISIBLE:GONE);
