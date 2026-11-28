@@ -76,6 +76,17 @@ public final class NativeChatSearchBarView extends LinearLayout {
             input.setText("");
             input.requestFocus();
         });
+        input.setOnEditorActionListener((view,actionId,event)->{
+            boolean submit=actionId==android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
+                    ||(event!=null&&event.getKeyCode()==android.view.KeyEvent.KEYCODE_ENTER
+                    &&event.getAction()==android.view.KeyEvent.ACTION_UP);
+            if(!submit)return false;
+            InputMethodManager manager=(InputMethodManager)getContext()
+                    .getSystemService(Context.INPUT_METHOD_SERVICE);
+            if(manager!=null)manager.hideSoftInputFromWindow(input.getWindowToken(),0);
+            input.clearFocus();
+            return true;
+        });
 
         input.addTextChangedListener(new TextWatcher(){
             @Override public void beforeTextChanged(CharSequence s,int start,int count,int after){}
