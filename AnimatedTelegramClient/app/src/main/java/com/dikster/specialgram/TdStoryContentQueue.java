@@ -73,14 +73,13 @@ public final class TdStoryContentQueue implements AutoCloseable {
         final Item item;
         synchronized (this) {
             if (closed) { inFlight = false; return; }
-            long waitMs = TdStoryRateLimit.requestDelayMs();
+            long waitMs = TdStoryRateLimit.reserveRequestSlot();
             if (waitMs > 0L) {
                 scheduler.schedule(this::requestNext, waitMs, TimeUnit.MILLISECONDS);
                 return;
             }
             item = pending.pollFirst();
             if (item == null) { inFlight = false; return; }
-            TdStoryRateLimit.markRequestSent();
         }
         try {
             requester.send(new TdApi.GetStory(item.chatId, item.storyId, false), new Callback() {
