@@ -608,7 +608,7 @@ public final class TdLibClient implements AutoCloseable {
     public void loadMyProfilePhotos(){
         Long userId=myUserId;
         if(userId==null||userId==0L)return;
-        profilePhotoIds.put(userId,java.util.concurrent.ConcurrentHashMap.newKeySet());
+        profilePhotoIds.computeIfAbsent(userId,key->java.util.concurrent.ConcurrentHashMap.newKeySet());
         send(new TdApi.GetUserProfilePhotos(userId,0,100),result->{
             if(!(result instanceof TdApi.ChatPhotos))return;
             TdApi.ChatPhotos photos=(TdApi.ChatPhotos)result;
