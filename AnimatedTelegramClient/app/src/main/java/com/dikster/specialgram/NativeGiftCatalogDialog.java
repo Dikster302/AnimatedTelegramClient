@@ -70,8 +70,8 @@ public final class NativeGiftCatalogDialog {
                 send.setContentDescription("Отправить подарок");
                 row.addView(send,new LinearLayout.LayoutParams(-2,dp(context,38)));
                 row.setFocusable(true);row.setClickable(true);
-                row.setBackground(SpecialgramUi.ripple(context,0x22FFFFFF,Color.TRANSPARENT,14f));
-                row.setContentDescription("Подарок: "+gift.getName());
+                row.setBackground(SpecialgramUi.ripple(context,0x22FFFFFF,0x33FFFFFF,14f));
+                row.setContentDescription("Подарок: "+gift.getEmoji());
                 row.setOnClickListener(v->confirm(context,dialog,gift,listener));
                 send.setOnClickListener(v->confirm(context,dialog,gift,listener));
             }
