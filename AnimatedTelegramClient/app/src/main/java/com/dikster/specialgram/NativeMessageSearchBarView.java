@@ -31,6 +31,7 @@ public final class NativeMessageSearchBarView extends LinearLayout {
         setPadding(dp(8),dp(5),dp(6),dp(5));
         input=new EditText(context);input.setSingleLine(true);input.setTextSize(14);input.setTextColor(text);input.setHintTextColor(muted);input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
         input.setPadding(dp(12),dp(7),dp(12),dp(7));input.setHint("Поиск в переписке");
+        input.setContentDescription("Поиск по сообщениям в чате");
         GradientDrawable bg=new GradientDrawable();bg.setColor(panel);bg.setCornerRadius(dp(18));
         input.setBackground(bg);
         addView(input,new LayoutParams(0,dp(44),1f));
@@ -64,9 +65,15 @@ public final class NativeMessageSearchBarView extends LinearLayout {
         if(!query.equals(input.getText().toString())){
             changing=true;input.setText(query);input.setSelection(input.length());changing=false;
         }
-        counter.setText(query.trim().isEmpty()?" ":((total==0?0:index+1)+"/"+total));
-        previous.setEnabled(total>0);next.setEnabled(total>0);
-        previous.setAlpha(total>0?1f:0.35f);next.setAlpha(total>0?1f:0.35f);
+        int safeTotal=Math.max(0,total);
+        int safeIndex=safeTotal==0?0:Math.max(0,Math.min(index,safeTotal-1));
+        counter.setText(query.trim().isEmpty()?" ":(safeTotal==0?"0/0":(safeIndex+1)+"/"+safeTotal));
+        counter.setContentDescription(safeTotal==0?"Нет результатов поиска":
+                "Результат "+(safeIndex+1)+" из "+safeTotal);
+        boolean canGoPrevious=safeTotal>0&&safeIndex>0;
+        boolean canGoNext=safeTotal>0&&safeIndex<safeTotal-1;
+        previous.setEnabled(canGoPrevious);next.setEnabled(canGoNext);
+        previous.setAlpha(canGoPrevious?1f:0.35f);next.setAlpha(canGoNext?1f:0.35f);
     }
 
     private TextView text(Context c,String value,int color,int size){
