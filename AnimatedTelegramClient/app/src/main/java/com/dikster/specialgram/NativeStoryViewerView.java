@@ -206,7 +206,9 @@ public final class NativeStoryViewerView extends LinearLayout {
         reply.addTextChangedListener(new android.text.TextWatcher() {
             @Override public void beforeTextChanged(CharSequence value, int start, int count, int after) { }
             @Override public void onTextChanged(CharSequence value, int start, int before, int count) {
-                send.setEnabled(value != null && value.toString().trim().length() > 0);
+                boolean hasText=value!=null&&!value.toString().trim().isEmpty();
+                send.setEnabled(hasText);
+                send.setAlpha(hasText?1f:0.48f);
             }
             @Override public void afterTextChanged(android.text.Editable value) { }
         });
@@ -243,7 +245,9 @@ public final class NativeStoryViewerView extends LinearLayout {
         caption.setVisibility(value.getCaption().isEmpty() ? GONE : VISIBLE);
         if (progressChanged) updateProgressBars();
         updateMedia(value);
-        send.setEnabled(!reply.getText().toString().trim().isEmpty());
+        boolean hasReplyText=!reply.getText().toString().trim().isEmpty();
+        send.setEnabled(hasReplyText);
+        send.setAlpha(hasReplyText?1f:0.48f);
         reply.setOnEditorActionListener((textView, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_SEND
                     || (event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER)) {
