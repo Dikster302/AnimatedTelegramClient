@@ -64,7 +64,7 @@ public final class NativeSettingsPanelView extends LinearLayout {
     private float glass,fontScale,bubbleRadius;
     private boolean compactChats;
     private int backgroundColor,panelColor,textColor,mutedColor,accentColor,panelLightColor;
-    private String page="main",renderKey="",lastShownError="";
+    private String page="main",renderKey="",lastShownError="",lastAnimatedPage="";
 
     public NativeSettingsPanelView(Context context,TgAccount account,String operationError,
             String privacyLastSeen,String privacyPhone,String privacyPhoto,String themeName,
@@ -103,7 +103,12 @@ public final class NativeSettingsPanelView extends LinearLayout {
                 +"|"+theme+"|"+glass+"|"+fontScale+"|"+accentName+"|"+radius+"|"+wallpaper
                 +"|"+compact+"|"+headerWallpaper+"|"+background+"|"+panel+"|"+text+"|"+muted
                 +"|"+accent+"|"+panelLight;
-        if(!key.equals(renderKey)){renderKey=key;render();}
+        if(!key.equals(renderKey)){
+            int previousScrollY=scroll.getScrollY();
+            String previousPage=page;
+            renderKey=key;render();
+            if(previousPage.equals(page))scroll.post(()->scroll.scrollTo(0,previousScrollY));
+        }
         if(error!=null&&!error.isEmpty()&&!error.equals(lastShownError)){
             lastShownError=error;
             new AlertDialog.Builder(getContext()).setTitle("Не удалось выполнить действие")
@@ -113,10 +118,6 @@ public final class NativeSettingsPanelView extends LinearLayout {
         }
         if(error==null||error.isEmpty())lastShownError="";
         backCallback.setEnabled(!"main".equals(page));
-        scroll.setAlpha(0f);scroll.setTranslationX(dp(10));
-        scroll.animate().cancel();
-        scroll.animate().alpha(1f).translationX(0f).setDuration(170L)
-                .setInterpolator(new android.view.animation.DecelerateInterpolator(1.4f)).start();
     }
 
     @Override protected void onAttachedToWindow(){
@@ -165,6 +166,13 @@ public final class NativeSettingsPanelView extends LinearLayout {
             default:renderAbout();break;
         }
         backCallback.setEnabled(!"main".equals(page));
+        if(!page.equals(lastAnimatedPage)){
+            lastAnimatedPage=page;
+            scroll.setAlpha(0f);scroll.setTranslationX(dp(10));
+            scroll.animate().cancel();
+            scroll.animate().alpha(1f).translationX(0f).setDuration(170L)
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator(1.4f)).start();
+        }
     }
 
     private void renderMain(){
@@ -530,6 +538,8 @@ public final class NativeSettingsPanelView extends LinearLayout {
             chip.setMinHeight(dp(48));
             chip.setFocusable(true);
             chip.setClickable(true);
+            chip.setSelected(value.equals(selected));
+            chip.setContentDescription(value+(value.equals(selected)?", выбрано":""));
             chip.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,
                     value.equals(selected)?withAlpha(accentColor,0.24f):panelColor,22f));
             LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT,LayoutParams.WRAP_CONTENT);
