@@ -11,17 +11,127 @@ import java.util.List;
 /** Safe, read-only feature audit. It never sends messages or mutates Telegram data. */
 public final class NativeFeatureSelfTest {
     private static final String[] COMPONENTS={
-        "NativeChatsScreenView","NativeChatListView","NativeChatRowView","NativeChatFoldersView",
-        "NativeChatsHeaderView","NativeChatSearchBarView","NativeConversationScreenView",
-        "NativeConversationHeaderView","NativeMessageComposerView","NativeMessageActionsDialog",
-        "NativeContactsPanel","NativeCreateGroupDialog","NativeProfileDialogHost",
-        "NativePhotoGalleryDialog","NativeAvatarView","NativeStoryStripView",
-        "NativeStoryViewerDialogHost","NativeSettingsPanelView","NativeSettingsRows",
-        "NativeGiftCatalogDialog","NativeChatPreviewDialog","NativeOperationErrorDialog",
-        "TdLibClient","TdChatSessionController","TdMessageController","TdProfileController",
-        "TdAccountStateController","TdFileStateController","TdStoryController",
-        "TdUserActionsController","TdChatMapper","TdMessageMapper","TdUserMapper",
-        "DiagnosticsJournal","PersistentAvatarStore","SpecialgramAnimations"
+        "Auth",
+        "ChatStoryRequestQueue",
+        "DiagnosticsJournal",
+        "MainActivity",
+        "MediaPreparation",
+        "NativeAudioMessagePlayerView",
+        "NativeAvatarView",
+        "NativeChatEmptyStateView",
+        "NativeChatFoldersView",
+        "NativeChatListView",
+        "NativeChatPreviewDialog",
+        "NativeChatRowView",
+        "NativeChatSearchBarView",
+        "NativeChatsHeaderView",
+        "NativeChatsScreenView",
+        "NativeClearHistoryDialog",
+        "NativeContactsPanel",
+        "NativeConversationHeaderView",
+        "NativeConversationScreenView",
+        "NativeCore",
+        "NativeCreateGroupDialog",
+        "NativeEmptyMessagesView",
+        "NativeEntryPanel",
+        "NativeFeatureSelfTest",
+        "NativeGiftCatalogDialog",
+        "NativeHeaderWallpaperView",
+        "NativeMessageActionsDialog",
+        "NativeMessageBubbleView",
+        "NativeMessageComposerView",
+        "NativeMessageListView",
+        "NativeMessageSearchBarView",
+        "NativeOperationErrorDialog",
+        "NativePhotoGalleryDialog",
+        "NativeProfileDialogHost",
+        "NativeSettingsPanelView",
+        "NativeSettingsRows",
+        "NativeShapeVideoView",
+        "NativeStoryComposerDialog",
+        "NativeStoryStripView",
+        "NativeStoryViewerDialogHost",
+        "NativeStoryViewerView",
+        "NativeTextRows",
+        "NativeVideoShapePickerDialog",
+        "PersistentAvatarStore",
+        "SpecialgramApp",
+        "SpecialgramMessagingService",
+        "SpecialgramUi",
+        "TdAccountActionsController",
+        "TdAccountStateController",
+        "TdAnimatedMessageController",
+        "TdAnimatedMessageSendController",
+        "TdAuthorizationController",
+        "TdAuthorizationStateRouter",
+        "TdChatActions",
+        "TdChatConversationController",
+        "TdChatFolderStateController",
+        "TdChatHistoryController",
+        "TdChatListFilter",
+        "TdChatListLoader",
+        "TdChatMapper",
+        "TdChatRegistrationController",
+        "TdChatSessionController",
+        "TdChatStateController",
+        "TdClientFactory",
+        "TdClientLifecycleController",
+        "TdClientOperationsController",
+        "TdContactReadyListener",
+        "TdContactsController",
+        "TdDatabaseKeyStore",
+        "TdFileDownloadQueue",
+        "TdFileStateController",
+        "TdLibClient",
+        "TdLibClientState",
+        "TdMessageActionsController",
+        "TdMessageMapper",
+        "TdMessageMappingController",
+        "TdMessageStateController",
+        "TdMessageTextFormatter",
+        "TdMessageViewQueue",
+        "TdOperationErrorController",
+        "TdPair",
+        "TdPrivacyController",
+        "TdProfileController",
+        "TdProfileSessionController",
+        "TdPushRegistrationController",
+        "TdRequestDispatcher",
+        "TdRequestGateway",
+        "TdStoryActionsController",
+        "TdStoryContentQueue",
+        "TdStoryListFilter",
+        "TdStoryMapper",
+        "TdStoryRateLimit",
+        "TdStoryStateController",
+        "TdUpdateDispatchQueue",
+        "TdUpdateRouter",
+        "TdUpdateStateController",
+        "TdUserActionsController",
+        "TdUserFullInfoQueue",
+        "TdUserMapper",
+        "TdUserStateController",
+        "TdUserStatusFormatter",
+        "TdUserUpdateRouter",
+        "TdUserUpdateStateController",
+        "TgAccount",
+        "TgChat",
+        "TgChatFolder",
+        "TgContact",
+        "TgGiftOption",
+        "TgMessage",
+        "TgModelStateController",
+        "TgProfile",
+        "TgReaction",
+        "TgStory",
+        "SpecialgramAnimations",
+        "ChatCacheRepository",
+        "ChatDao",
+        "ChatEntity",
+        "MessageEntity",
+        "SpecialgramDatabase",
+        "TgClient",
+        "SpecialgramTheme"
     };
     private NativeFeatureSelfTest(){}
 
@@ -39,19 +149,21 @@ public final class NativeFeatureSelfTest {
                 failed++;
             }
         }
-        passed+=check(lines,"TDLib-клиент создан",td!=null);
+        int[] stateCounts={0,0};
+        check(lines,stateCounts,"TDLib-клиент создан",td!=null);
         Auth auth=td.getAuth()==null?null:td.getAuth().getValue();
-        passed+=check(lines,"Состояние авторизации доступно",auth!=null);
-        passed+=check(lines,"Telegram ID текущего аккаунта получен",td.getMyUserId()!=null);
-        passed+=check(lines,"Список чатов инициализирован",td.getChats()!=null&&td.getChats().getValue()!=null);
-        passed+=check(lines,"Список контактов инициализирован",td.getContacts()!=null&&td.getContacts().getValue()!=null);
-        passed+=check(lines,"Список историй инициализирован",td.getStories()!=null&&td.getStories().getValue()!=null);
-        passed+=check(lines,"Список сообщений инициализирован",td.getMessages()!=null&&td.getMessages().getValue()!=null);
-        passed+=check(lines,"Результаты поиска инициализированы",td.getSearchResults()!=null&&td.getSearchResults().getValue()!=null);
-        passed+=check(lines,"Папки чатов инициализированы",td.getChatFolders()!=null&&td.getChatFolders().getValue()!=null);
-        passed+=check(lines,"Состояние профиля доступно",td.getProfile()!=null);
-        passed+=check(lines,"Состояние аккаунта доступно",td.getAccount()!=null);
-        passed+=check(lines,"Журнал диагностики доступен",true);
+        check(lines,stateCounts,"Состояние авторизации доступно",auth!=null);
+        check(lines,stateCounts,"Telegram ID текущего аккаунта получен",td.getMyUserId()!=null);
+        check(lines,stateCounts,"Список чатов инициализирован",td.getChats()!=null&&td.getChats().getValue()!=null);
+        check(lines,stateCounts,"Список контактов инициализирован",td.getContacts()!=null&&td.getContacts().getValue()!=null);
+        check(lines,stateCounts,"Список историй инициализирован",td.getStories()!=null&&td.getStories().getValue()!=null);
+        check(lines,stateCounts,"Список сообщений инициализирован",td.getMessages()!=null&&td.getMessages().getValue()!=null);
+        check(lines,stateCounts,"Результаты поиска инициализированы",td.getSearchResults()!=null&&td.getSearchResults().getValue()!=null);
+        check(lines,stateCounts,"Папки чатов инициализированы",td.getChatFolders()!=null&&td.getChatFolders().getValue()!=null);
+        check(lines,stateCounts,"Состояние профиля доступно",td.getProfile()!=null);
+        check(lines,stateCounts,"Состояние аккаунта доступно",td.getAccount()!=null);
+        check(lines,stateCounts,"Журнал диагностики доступен",true);
+        passed+=stateCounts[0]; failed+=stateCounts[1];
         boolean ready=auth==Auth.Ready;
         lines.add((ready?"✓":"! ")+"Telegram авторизация: "+(ready?"активна":auth==null?"нет состояния":auth.getClass().getSimpleName()));
         if(ready)passed++;else manual++;
@@ -73,7 +185,6 @@ public final class NativeFeatureSelfTest {
         };
         for(String item:interactive){lines.add("• "+item);manual++;}
         lines.add("");
-        failed=COMPONENTS.length+12-(passed-(ready?1:0));
         lines.add("ИТОГО: "+passed+" пройдено · "+failed+" ошибок · "+manual+" ручных проверок");
         lines.add("Важно: проверка наличия класса не доказывает корректность его поведения. Для полного функционального прогона нужны реальные сценарии на устройстве.");
         String report="SPECIALGRAM · ОТЧЁТ АУДИТА\n"+String.join("\n",lines);
@@ -89,8 +200,8 @@ public final class NativeFeatureSelfTest {
             .show();
     }
 
-    private static int check(List<String> lines,String label,boolean ok){
+    private static void check(List<String> lines,int[] counts,String label,boolean ok){
         lines.add((ok?"✓ ":"✗ ")+label);
-        return ok?1:0;
+        counts[ok?0:1]++;
     }
 }
