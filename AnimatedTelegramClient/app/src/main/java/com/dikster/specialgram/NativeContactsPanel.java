@@ -24,7 +24,7 @@ public final class NativeContactsPanel extends LinearLayout {
         void onOpen(TgContact contact);
     }
 
-    private final TextView count;
+    private final TextView title,count;
     private final EditText search;
     private final ListView list;
     private final BaseAdapter adapter;
@@ -44,7 +44,7 @@ public final class NativeContactsPanel extends LinearLayout {
         LinearLayout header = new LinearLayout(context);
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setPadding(dp(18), dp(12), dp(18), dp(12));
-        TextView title = text("Контакты", textColor, 18, true);
+        title = text("Контакты", textColor, 18, true);
         header.addView(title, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
         count = text("0", mutedColor, 13, false);
         header.addView(count);
@@ -110,6 +110,11 @@ public final class NativeContactsPanel extends LinearLayout {
                 || accentColor != accent || panelColor != panel;
         this.textColor=text; this.mutedColor=muted; this.accentColor=accent; this.panelColor=panel;
         setBackgroundColor(background);
+        title.setTextColor(textColor);count.setTextColor(mutedColor);empty.setTextColor(mutedColor);
+        search.setTextColor(textColor);search.setHintTextColor(mutedColor);
+        GradientDrawable searchBackground=new GradientDrawable();
+        searchBackground.setColor(panelColor);searchBackground.setCornerRadius(dp(24));
+        search.setBackground(searchBackground);
         if (!query.equals(search.getText().toString())) {
             changingText=true;
             search.setText(query);
