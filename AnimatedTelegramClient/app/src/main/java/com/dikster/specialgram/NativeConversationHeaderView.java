@@ -4,6 +4,8 @@ import android.content.Context;
 import android.app.Dialog;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.Color;
+import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.view.Gravity;
 import android.view.View;
@@ -22,6 +24,7 @@ public final class NativeConversationHeaderView extends LinearLayout {
         void onToggleAnimated();
     }
     private final TextView back, title, status, menu;
+    private final SearchGlyph search;
     private final NativeAvatarView avatar;
     private Listener listener;
     private boolean animatedMode;
@@ -49,6 +52,12 @@ public final class NativeConversationHeaderView extends LinearLayout {
         status.setIncludeFontPadding(false);
         status.setEllipsize(android.text.TextUtils.TruncateAt.END);
         labels.addView(title);labels.addView(status);
+        search=new SearchGlyph(context,text);
+        search.setContentDescription("Поиск по переписке");
+        SpecialgramUi.ensureTouchTarget(search,48);
+        search.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,24f));
+        addView(search,new LayoutParams(dp(48),dp(56)));
+        search.setOnClickListener(v->{if(this.listener!=null)this.listener.onSearch();});
         menu=text(context,"⋮",text,24,false);menu.setGravity(Gravity.CENTER);
         SpecialgramUi.ensureTouchTarget(menu,48);
         menu.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,24f));
@@ -72,6 +81,7 @@ public final class NativeConversationHeaderView extends LinearLayout {
         status.setVisibility(empty(presence)?GONE:VISIBLE);
         status.setTextColor(online?0xFF35C759:mutedColor);
         title.setTextColor(textColor);back.setTextColor(accentColor);menu.setTextColor(textColor);
+        search.setColor(textColor);
         avatar.update(path,first(name),chat.getId(),42,online,
                 chat.getHasStory(),!chat.getHasUnviewedStory(),panelColor);
         avatar.setContentDescription("Открыть профиль: "+name);
@@ -153,6 +163,24 @@ public final class NativeConversationHeaderView extends LinearLayout {
         item.setContentDescription(title);
         item.setOnClickListener(v->{if(action!=null)action.run();});
         parent.addView(item,new LayoutParams(LayoutParams.MATCH_PARENT,dp(54)));
+    }
+
+    private final class SearchGlyph extends View {
+        private final Paint searchPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
+        private int color;
+        SearchGlyph(Context context,int color){super(context);this.color=color;}
+        void setColor(int value){color=value;invalidate();}
+        @Override protected void onDraw(Canvas canvas){
+            super.onDraw(canvas);
+            float cx=getWidth()/2f,cy=getHeight()/2f;
+            searchPaint.setColor(color);
+            searchPaint.setStyle(Paint.Style.STROKE);
+            searchPaint.setStrokeWidth(dp(2));
+            searchPaint.setStrokeCap(Paint.Cap.ROUND);
+            canvas.drawCircle(cx-dp(2),cy-dp(2),dp(6.5f),searchPaint);
+            canvas.drawLine(cx+dp(3),cy+dp(3),cx+dp(8),cy+dp(8),searchPaint);
+            searchPaint.setStyle(Paint.Style.FILL);
+        }
     }
 
     private TextView text(Context c,String value,int color,int size,boolean bold){
