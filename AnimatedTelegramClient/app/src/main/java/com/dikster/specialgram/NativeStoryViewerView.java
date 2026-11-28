@@ -7,6 +7,10 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
+import android.os.Handler;
+import android.os.Looper;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
@@ -49,6 +53,9 @@ public final class NativeStoryViewerView extends LinearLayout {
     private String mediaKey = "";
     private Bitmap bitmap;
     private View currentProgressBar;
+
+    private static final ExecutorService STORY_IMAGE_LOADER=Executors.newFixedThreadPool(2);
+    private static final Handler MAIN_HANDLER=new Handler(Looper.getMainLooper());
 
     private static final class VideoViewHolder {
         final android.widget.VideoView view;
@@ -308,15 +315,38 @@ public final class NativeStoryViewerView extends LinearLayout {
             mediaFrame.addView(videoHolder.view, 0, new FrameLayout.LayoutParams(
                     LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         } else {
-            try { bitmap = BitmapFactory.decodeFile(value.getPath()); }
-            catch (RuntimeException ignored) { bitmap = null; }
-            if (bitmap != null) {
-                image.setImageBitmap(bitmap);
-                image.setVisibility(VISIBLE);
-                startProgress(5000L, true);
-            } else {
-                loading.setVisibility(VISIBLE);
-            }
+            loading.setVisibility(VISIBLE);
+            final String requestedKey=key;
+            final String path=value.getPath();
+            final int targetWidth=Math.max(1,getResources().getDisplayMetrics().widthPixels);
+            final int targetHeight=Math.max(1,getResources().getDisplayMetrics().heightPixels);
+            STORY_IMAGE_LOADER.execute(()->{
+                Bitmap decoded=null;
+                try {
+                    BitmapFactory.Options bounds=new BitmapFactory.Options();
+                    bounds.inJustDecodeBounds=true;
+                    BitmapFactory.decodeFile(path,bounds);
+                    if(bounds.outWidth>0&&bounds.outHeight>0){
+                        int sample=1;
+                        while(bounds.outWidth/(sample*2)>=targetWidth
+                                &&bounds.outHeight/(sample*2)>=targetHeight)sample*=2;
+                        BitmapFactory.Options options=new BitmapFactory.Options();
+                        options.inSampleSize=sample;
+                        decoded=BitmapFactory.decodeFile(path,options);
+                    }
+                }catch(RuntimeException ignored){decoded=null;}
+                final Bitmap result=decoded;
+                MAIN_HANDLER.post(()->{
+                    if(requestedKey.equals(mediaKey)&&isAttachedToWindow()
+                            &&result!=null&&!result.isRecycled()){
+                        bitmap=result;
+                        image.setImageBitmap(result);
+                        image.setVisibility(VISIBLE);
+                        loading.setVisibility(GONE);
+                        startProgress(5000L,true);
+                    }else if(result!=null&&!result.isRecycled())result.recycle();
+                });
+            });
         }
         mediaFrame.animate().cancel();
         mediaFrame.setAlpha(0f);
