@@ -206,18 +206,20 @@ public final class NativeStoryViewerView extends LinearLayout {
     public void update(TgStory value, int positionValue, int countValue, Listener listener) {
         boolean newStory = story == null || story.getChatId() != value.getChatId()
                 || story.getStoryId() != value.getStoryId();
+        int nextCount = Math.max(1, countValue);
+        boolean progressChanged = newStory || storyPosition != positionValue || storyCount != nextCount;
         this.story = value;
         this.storyPosition = positionValue;
-        this.storyCount = Math.max(1, countValue);
+        this.storyCount = nextCount;
         this.listener = listener;
         if (newStory) reply.setText("");
         owner.setText(value.getOwnerName());
-        position.setText(positionValue + "/" + Math.max(1, countValue));
+        position.setText(positionValue + "/" + nextCount);
         previous.setEnabled(positionValue > 1);
         next.setEnabled(positionValue < countValue);
         caption.setText(value.getCaption());
         caption.setVisibility(value.getCaption().isEmpty() ? GONE : VISIBLE);
-        updateProgressBars();
+        if (progressChanged) updateProgressBars();
         updateMedia(value);
         send.setEnabled(!reply.getText().toString().trim().isEmpty());
         reply.setOnEditorActionListener((textView, actionId, event) -> {
