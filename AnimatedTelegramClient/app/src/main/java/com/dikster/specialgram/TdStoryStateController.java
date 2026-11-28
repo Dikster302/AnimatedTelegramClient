@@ -23,10 +23,13 @@ public final class TdStoryStateController {
     }
 
     public void updateChatStories(TdApi.ChatActiveStories update) {
-        boolean hasStory = update.stories != null && update.stories.length > 0;
+        if (update == null) return;
+        TdApi.StoryInfo[] active = update.stories == null
+                ? new TdApi.StoryInfo[0] : update.stories;
+        boolean hasStory = active.length > 0;
         boolean hasUnviewed = false;
-        for (TdApi.StoryInfo story : update.stories) {
-            if (story.storyId > update.maxReadStoryId) hasUnviewed = true;
+        for (TdApi.StoryInfo story : active) {
+            if (story != null && story.storyId > update.maxReadStoryId) hasUnviewed = true;
         }
         List<TgChat> chats = new ArrayList<>();
         for (TgChat chat : listener.chats()) {
@@ -42,7 +45,8 @@ public final class TdStoryStateController {
             }
             listener.setStories(stories);
         } else {
-            for (TdApi.StoryInfo story : update.stories) {
+            for (TdApi.StoryInfo story : active) {
+                if (story == null || story.storyId <= 0) continue;
                 listener.enqueueStoryContent(update.chatId, story.storyId,
                         story.storyId <= update.maxReadStoryId);
             }
