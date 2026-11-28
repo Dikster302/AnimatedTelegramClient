@@ -29,17 +29,17 @@ public final class NativeMessageSearchBarView extends LinearLayout {
         super(context);
         setOrientation(HORIZONTAL);setGravity(Gravity.CENTER_VERTICAL);
         setPadding(dp(8),dp(5),dp(6),dp(5));
-        input=new EditText(context);input.setSingleLine(true);input.setTextSize(14);
+        input=new EditText(context);input.setSingleLine(true);input.setTextSize(14);input.setTextColor(text);input.setHintTextColor(muted);input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
         input.setPadding(dp(12),dp(7),dp(12),dp(7));input.setHint("Поиск в переписке");
         GradientDrawable bg=new GradientDrawable();bg.setColor(panel);bg.setCornerRadius(dp(18));
         input.setBackground(bg);
         addView(input,new LayoutParams(0,dp(44),1f));
         counter=text(context," ",muted,11);addView(counter,new LayoutParams(LayoutParams.WRAP_CONTENT,LayoutParams.WRAP_CONTENT));
-        previous=text(context,"↑",text,20);previous.setGravity(Gravity.CENTER);
+        previous=text(context,"↑",text,20);previous.setGravity(Gravity.CENTER);previous.setContentDescription("Предыдущий результат");previous.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,20f));SpecialgramUi.ensureTouchTarget(previous,44);
         addView(previous,new LayoutParams(dp(34),dp(42)));
-        next=text(context,"↓",text,20);next.setGravity(Gravity.CENTER);
+        next=text(context,"↓",text,20);next.setGravity(Gravity.CENTER);next.setContentDescription("Следующий результат");next.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,20f));SpecialgramUi.ensureTouchTarget(next,44);
         addView(next,new LayoutParams(dp(34),dp(42)));
-        close=text(context,"✕",text,17);close.setGravity(Gravity.CENTER);
+        close=text(context,"✕",text,17);close.setGravity(Gravity.CENTER);close.setContentDescription("Закрыть поиск");close.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,20f));SpecialgramUi.ensureTouchTarget(close,44);
         addView(close,new LayoutParams(dp(34),dp(42)));
         input.addTextChangedListener(new TextWatcher(){
             @Override public void beforeTextChanged(CharSequence s,int start,int count,int after){}
