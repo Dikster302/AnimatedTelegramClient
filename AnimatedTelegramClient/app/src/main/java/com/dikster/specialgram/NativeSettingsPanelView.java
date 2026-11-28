@@ -161,6 +161,7 @@ public final class NativeSettingsPanelView extends LinearLayout {
             case "cover":renderCover();break;
             case "privacy":renderPrivacy();break;
             case "account":renderAccount();break;
+            case "account-edit":renderAccountEdit();break;
             case "notifications":renderNotifications();break;
             case "storage":renderStorage();break;
             case "diagnostics":renderDiagnostics();break;
@@ -272,23 +273,33 @@ public final class NativeSettingsPanelView extends LinearLayout {
         String phone=loaded?account.getPhone():"";
         String bio=loaded?account.getBio():"";
 
-        // Telegram-style account identity: neutral surface, avatar first, no branded cover.
         LinearLayout identity=vertical();
         identity.setGravity(Gravity.CENTER_HORIZONTAL);
-        identity.setPadding(dp(8),dp(18),dp(8),dp(16));
+        identity.setPadding(dp(8),dp(22),dp(8),dp(18));
         NativeAvatarView avatar=new NativeAvatarView(getContext(),
-                loaded?account.getAvatarPath():"",first(name),0,104,
+                loaded?account.getAvatarPath():"",first(name),0,112,
                 false,false,false,panelLightColor);
-        avatar.setContentDescription("Фотография профиля. Нажмите, чтобы изменить");
+        avatar.setContentDescription("Фотографии профиля");
         avatar.setFocusable(true);
         avatar.setClickable(true);
-        avatar.setOnClickListener(v->{if(listener!=null)listener.onPickProfilePhoto();});
-        identity.addView(avatar,new LayoutParams(dp(104),dp(104)));
+        avatar.setOnClickListener(v->{
+            java.util.ArrayList<String> photos=new java.util.ArrayList<>();
+            if(loaded){
+                String primary=account.getAvatarPath();
+                if(!empty(primary))photos.add(primary);
+                for(String path:account.getPhotoPaths())
+                    if(!empty(path)&&!photos.contains(path))photos.add(path);
+            }
+            if(photos.isEmpty()){
+                if(listener!=null)listener.onPickProfilePhoto();
+            }else NativePhotoGalleryDialog.show(getContext(),photos,0);
+        });
+        identity.addView(avatar,new LayoutParams(dp(112),dp(112)));
 
-        TextView displayName=text(name,textColor,21,true);
+        TextView displayName=text(name,textColor,22,true);
         displayName.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams nameParams=wrap();
-        nameParams.topMargin=dp(12);
+        nameParams.topMargin=dp(13);
         identity.addView(displayName,nameParams);
 
         if(!empty(username)){
@@ -302,7 +313,7 @@ public final class NativeSettingsPanelView extends LinearLayout {
             LinearLayout badges=new LinearLayout(getContext());
             badges.setGravity(Gravity.CENTER);
             if(account.isPremium()){
-                TextView premium=text("✦ Premium",0xFFFFD477,12,true);
+                TextView premium=text("✦ Telegram Premium",0xFFFFD477,12,true);
                 premium.setPadding(dp(9),dp(5),dp(9),dp(5));
                 premium.setBackground(round(withAlpha(0xFFFFC857,0.16f),18));
                 badges.addView(premium);
@@ -320,10 +331,27 @@ public final class NativeSettingsPanelView extends LinearLayout {
             identity.addView(badges,badgesParams);
         }
         LinearLayout.LayoutParams identityParams=match();
-        identityParams.bottomMargin=dp(8);
+        identityParams.bottomMargin=dp(7);
         body.addView(identity,identityParams);
 
-        // Account fields follow Telegram's grouped, flat settings-card hierarchy.
+        LinearLayout actions=vertical();
+        actions.setBackground(round(panelColor,14));
+        profileActionRow(actions,"Изменить фотографию профиля",
+                "Выбрать новое фото из галереи",()->{if(listener!=null)listener.onPickProfilePhoto();});
+        if(loaded&&!account.getPhotoPaths().isEmpty()){
+            profileInfoDivider(actions);
+            profileActionRow(actions,"Все фотографии","Открыть фотографии профиля",()->{
+                java.util.ArrayList<String> photos=new java.util.ArrayList<>();
+                if(!empty(account.getAvatarPath()))photos.add(account.getAvatarPath());
+                for(String path:account.getPhotoPaths())
+                    if(!empty(path)&&!photos.contains(path))photos.add(path);
+                NativePhotoGalleryDialog.show(getContext(),photos,0);
+            });
+        }
+        LinearLayout.LayoutParams actionParams=match();
+        actionParams.bottomMargin=dp(12);
+        body.addView(actions,actionParams);
+
         LinearLayout details=vertical();
         details.setPadding(dp(16),dp(2),dp(16),dp(2));
         details.setBackground(round(panelColor,14));
@@ -337,29 +365,35 @@ public final class NativeSettingsPanelView extends LinearLayout {
             profileInfoRow(details,"О себе",bio);
         }
         LinearLayout.LayoutParams detailsParams=match();
-        detailsParams.topMargin=dp(4);
+        detailsParams.topMargin=dp(2);
         body.addView(details,detailsParams);
 
-        TextView photoAction=text("Изменить фотографию профиля",accentColor,14,true);
-        photoAction.setGravity(Gravity.CENTER);
-        photoAction.setMinimumHeight(dp(52));
-        photoAction.setFocusable(true);
-        photoAction.setClickable(true);
-        photoAction.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,Color.TRANSPARENT,12f));
-        photoAction.setOnClickListener(v->{if(listener!=null)listener.onPickProfilePhoto();});
-        LinearLayout.LayoutParams photoParams=match();
-        photoParams.topMargin=dp(8);
-        body.addView(photoAction,photoParams);
+        TextView editAction=text("Изменить",accentColor,15,true);
+        editAction.setGravity(Gravity.CENTER);
+        editAction.setMinimumHeight(dp(52));
+        editAction.setFocusable(true);
+        editAction.setClickable(true);
+        editAction.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,Color.TRANSPARENT,12f));
+        editAction.setOnClickListener(v->{page="account-edit";render();});
+        LinearLayout.LayoutParams editParams=match();
+        editParams.topMargin=dp(8);
+        body.addView(editAction,editParams);
+    }
 
-        heading("Редактировать профиль");
-        paragraph("Изменения имени и информации «О себе» сохраняются в аккаунте Telegram.");
+    private void renderAccountEdit(){
+        final boolean loaded=account!=null;
+        if(!loaded){
+            paragraph("Загружаем данные аккаунта Telegram…");
+            return;
+        }
+        paragraph("Измените имя, фамилию и информацию «О себе». Изменения сохраняются в вашем аккаунте Telegram.");
         LinearLayout editCard=vertical();
-        editCard.setPadding(dp(16),dp(8),dp(16),dp(14));
+        editCard.setPadding(dp(16),dp(10),dp(16),dp(14));
         editCard.setBackground(round(panelColor,14));
 
-        EditText first=edit(loaded?account.getFirstName():"","Имя",true);
-        EditText last=edit(loaded?account.getLastName():"","Фамилия",true);
-        EditText bioInput=edit(bio,"О себе",false);
+        EditText first=edit(account.getFirstName(),"Имя",true);
+        EditText last=edit(account.getLastName(),"Фамилия",true);
+        EditText bioInput=edit(account.getBio(),"О себе",false);
         first.setSingleLine(true);
         last.setSingleLine(true);
         bioInput.setSingleLine(false);
@@ -373,38 +407,68 @@ public final class NativeSettingsPanelView extends LinearLayout {
         styleProfileInput(last);
         styleProfileInput(bioInput);
 
+        TextView bioCounter=text(account.getBio().length()+"/70",mutedColor,11,false);
+        bioCounter.setGravity(Gravity.END);
+        bioInput.addTextChangedListener(new android.text.TextWatcher(){
+            @Override public void beforeTextChanged(CharSequence value,int start,int count,int after){}
+            @Override public void onTextChanged(CharSequence value,int start,int before,int count){
+                bioCounter.setText(value.length()+"/70");
+            }
+            @Override public void afterTextChanged(android.text.Editable value){}
+        });
+
         LinearLayout.LayoutParams fieldParams=match();
         fieldParams.topMargin=dp(7);
         editCard.addView(first,fieldParams);
         LinearLayout.LayoutParams lastParams=match();
-        lastParams.topMargin=dp(5);
+        lastParams.topMargin=dp(6);
         editCard.addView(last,lastParams);
         LinearLayout.LayoutParams bioParams=match();
-        bioParams.topMargin=dp(5);
+        bioParams.topMargin=dp(6);
         editCard.addView(bioInput,bioParams);
+        LinearLayout.LayoutParams counterParams=match();
+        counterParams.topMargin=dp(4);
+        editCard.addView(bioCounter,counterParams);
 
         Button save=button("Сохранить",()->{
             String firstName=first.getText().toString().trim();
             if(firstName.isEmpty()){
-                first.setError("Укажи имя");
+                first.setError("Имя не может быть пустым");
                 first.requestFocus();
                 return;
             }
             if(listener!=null){
                 listener.onSaveMyProfile(firstName,last.getText().toString().trim(),
-                        bioInput.getText().toString().replace("\n"," ").trim());
+                        bioInput.getText().toString().replace("\\n"," ").trim());
                 saveKeyboardDismiss(first);
+                page="account";
+                render();
             }
         });
-        save.setEnabled(loaded);
-        save.setAlpha(loaded?1f:0.55f);
+        save.setEnabled(true);
         LinearLayout.LayoutParams saveParams=match();
         saveParams.topMargin=dp(12);
         editCard.addView(save,saveParams);
         LinearLayout.LayoutParams editParams=match();
-        editParams.topMargin=dp(2);
+        editParams.topMargin=dp(4);
         editParams.bottomMargin=dp(20);
         body.addView(editCard,editParams);
+    }
+
+    private void profileActionRow(LinearLayout parent,String title,String subtitle,Runnable action){
+        LinearLayout row=vertical();
+        row.setPadding(dp(14),dp(12),dp(14),dp(12));
+        row.setFocusable(true);
+        row.setClickable(true);
+        row.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,Color.TRANSPARENT,10f));
+        row.setContentDescription(title+". "+subtitle);
+        row.addView(text(title,textColor,14,true));
+        TextView hint=text(subtitle,mutedColor,12,false);
+        LinearLayout.LayoutParams hintParams=match();
+        hintParams.topMargin=dp(3);
+        row.addView(hint,hintParams);
+        row.setOnClickListener(v->action.run());
+        parent.addView(row,match());
     }
 
     private void saveKeyboardDismiss(View view){
@@ -708,7 +772,7 @@ public final class NativeSettingsPanelView extends LinearLayout {
     private String pageTitle(){
         switch(page){
             case "cover":return "Обложка Specialgram";case "appearance":return "Внешний вид";
-            case "account":return "Мой профиль";case "notifications":return "Уведомления";
+            case "account":return "Мой профиль";case "account-edit":return "Редактировать профиль";case "notifications":return "Уведомления";
             case "privacy":return "Конфиденциальность";case "storage":return "Данные и память";
             case "diagnostics":return "Диагностика";default:return "О приложении";
         }
