@@ -10,6 +10,7 @@ public final class TdClientOperationsController {
         Long myUserId();
         boolean isAuthorized();
         void sendAuthorization(TdApi.Function<?> function);
+        void sendPushNotification(TdApi.Function<?> function);
         boolean isReactionChosen(long messageId, String emoji);
         void clearOperationError();
         void reportOperationError(String message);
@@ -65,7 +66,7 @@ public final class TdClientOperationsController {
 
     public void processPushPayload(String payload) {
         if (payload != null && !payload.trim().isEmpty())
-            sendAuthorization(TdAuthorizationController.processPushNotification(payload));
+            listener.sendPushNotification(TdAuthorizationController.processPushNotification(payload));
     }
 
     public void phone(String value) { sendAuthorization(TdAuthorizationController.setPhoneNumber(value)); }
