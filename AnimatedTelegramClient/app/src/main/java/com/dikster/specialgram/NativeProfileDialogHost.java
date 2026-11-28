@@ -57,6 +57,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
     private List<TgMessage> currentMessages=Collections.emptyList();
     private final Map<String,List<TgMessage>> sectionCache=new HashMap<>();
     private final Set<String> loadingTabs=new HashSet<>();
+    private ScrollView profileScroll;
     private int textColor,mutedColor,accentColor,panelColor;
     private String activeTab="Медиа";
     private FrameLayout photoViewer;
@@ -114,6 +115,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
     }
 
     private void render(){
+        int previousScrollY=profileScroll==null?0:profileScroll.getScrollY();
         removeAllViews();
         setBackgroundColor(panelColor | 0xFF000000);
         LinearLayout page=new LinearLayout(getContext());
@@ -142,6 +144,8 @@ public final class NativeProfileDialogHost extends FrameLayout {
 
         ScrollView scroll=new ScrollView(getContext());
         scroll.setFillViewport(true);
+        scroll.setClipToPadding(false);
+        profileScroll=scroll;
         page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout body=new LinearLayout(getContext());
         body.setOrientation(LinearLayout.VERTICAL);
@@ -304,6 +308,8 @@ public final class NativeProfileDialogHost extends FrameLayout {
         }
         LinearLayout.LayoutParams emptyParams=wrap();emptyParams.topMargin=dp(10);
         body.addView(contentCard,emptyParams);
+        final int restoreScrollY=previousScrollY;
+        scroll.post(()->scroll.scrollTo(0,restoreScrollY));
     }
 
     private List<String> availableProfilePhotos(){
