@@ -19,7 +19,11 @@ public final class NativeSettingsRows {
         LinearLayout root = vertical(c);
         LinearLayout row = new LinearLayout(c);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(0, dp(c, 15), 0, dp(c, 15));
+        row.setPadding(0, dp(c, 12), 0, dp(c, 12));
+        row.setMinimumHeight(dp(c, 56));
+        row.setFocusable(true);row.setClickable(true);
+        row.setBackground(SpecialgramUi.ripple(c,0x2233B5E5,Color.TRANSPARENT,10f));
+        row.setContentDescription(title+". "+subtitle);
         TextView heading = text(c, title, textColor, 15, true);
         TextView detail = text(c, subtitle, mutedColor, 12, false);
         LinearLayout labels = vertical(c);
@@ -40,7 +44,11 @@ public final class NativeSettingsRows {
         LinearLayout root = vertical(c);
         LinearLayout row = new LinearLayout(c);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(0, dp(c, 16), 0, dp(c, 16));
+        row.setPadding(0, dp(c, 12), 0, dp(c, 12));
+        row.setMinimumHeight(dp(c, 56));
+        row.setFocusable(true);row.setClickable(true);
+        row.setBackground(SpecialgramUi.ripple(c,0x2233B5E5,Color.TRANSPARENT,10f));
+        row.setContentDescription(title+". "+subtitle);
         LinearLayout labels = vertical(c);
         labels.addView(text(c, title, textColor, 16, true));
         labels.addView(text(c, subtitle, mutedColor, 12, false));
@@ -82,7 +90,11 @@ public final class NativeSettingsRows {
         for (String choice : choices) {
             LinearLayout row = new LinearLayout(c);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(0, dp(c, 9), 0, dp(c, 9));
+            row.setPadding(0, dp(c, 8), 0, dp(c, 8));
+            row.setMinimumHeight(dp(c, 48));
+            row.setFocusable(true);row.setClickable(true);
+            row.setBackground(SpecialgramUi.ripple(c,0x2233B5E5,Color.TRANSPARENT,8f));
+            row.setContentDescription(choice);
             row.addView(text(c, choice, textColor, 14, false),
                     new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
             RadioButton radio = new RadioButton(c);
