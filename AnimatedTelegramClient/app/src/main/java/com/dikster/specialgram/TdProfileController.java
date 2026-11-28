@@ -17,6 +17,7 @@ public final class TdProfileController {
         void onProfileUser(TdApi.User user, long chatId);
         void onProfilePhotos(long userId,TdApi.ChatPhotos photos);
         void onProfileExtraPhotos(long userId,TdApi.ChatPhoto personal,TdApi.ChatPhoto main,TdApi.ChatPhoto publicPhoto);
+        default void onProfileLoadError(TdApi.Error error) { }
     }
 
     private final TdUserActionsController userActions;
@@ -58,6 +59,10 @@ public final class TdProfileController {
             @Override public void onPhotos(long userId,TdApi.ChatPhotos photos){
                 if(session.isCurrent(generation)&&session.isActiveUser(userId))
                     listener.onProfilePhotos(userId,photos);
+            }
+
+            @Override public void onError(TdApi.Error error) {
+                if (session.isCurrent(generation)) listener.onProfileLoadError(error);
             }
 
             @Override public void onFullInfo(long userId, TdApi.UserFullInfo info) {
