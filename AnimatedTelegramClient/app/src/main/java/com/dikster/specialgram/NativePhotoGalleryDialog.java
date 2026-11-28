@@ -3,6 +3,9 @@ package com.dikster.specialgram;
 import android.app.Dialog;
 import android.content.Context;
 import android.graphics.BitmapFactory;
+import android.graphics.Bitmap;
+import android.os.Handler;
+import android.os.Looper;
 import android.graphics.Color;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -16,9 +19,13 @@ import android.widget.TextView;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /** Full-screen, swipeable Telegram-style profile photo gallery. */
 public final class NativePhotoGalleryDialog {
+    private static final ExecutorService IMAGE_LOADER=Executors.newFixedThreadPool(2);
+    private static final Handler MAIN_HANDLER=new Handler(Looper.getMainLooper());
     private NativePhotoGalleryDialog(){ }
 
     public static void show(Context context,List<String> source,int initialIndex){
@@ -52,14 +59,42 @@ public final class NativePhotoGalleryDialog {
             window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,WindowManager.LayoutParams.MATCH_PARENT);
         }
         final int[] index={Math.max(0,Math.min(initialIndex,paths.size()-1))};
+        final int[] requestToken={0};
+        final Bitmap[] displayedBitmap={null};
         Runnable[] render=new Runnable[1];
         render[0]=()->{
             String path=paths.get(index[0]);
-            try{
-                image.setImageBitmap(decodeGalleryImage(context,path));
-            }catch(RuntimeException ignored){image.setImageDrawable(null);}
+            int token=++requestToken[0];
             counter.setText((index[0]+1)+"/"+paths.size());
+            image.setImageDrawable(null);
+            if(displayedBitmap[0]!=null&&!displayedBitmap[0].isRecycled())
+                displayedBitmap[0].recycle();
+            displayedBitmap[0]=null;
+            int maxDimension=Math.max(context.getResources().getDisplayMetrics().widthPixels,
+                    context.getResources().getDisplayMetrics().heightPixels)*2;
+            IMAGE_LOADER.execute(()->{
+                Bitmap decoded=null;
+                try{decoded=decodeGalleryImage(path,maxDimension);}
+                catch(RuntimeException ignored){decoded=null;}
+                final Bitmap result=decoded;
+                MAIN_HANDLER.post(()->{
+                    if(token==requestToken[0]&&dialog.isShowing()){
+                        if(result!=null&&!result.isRecycled()){
+                            displayedBitmap[0]=result;
+                            image.setImageBitmap(result);
+                        }else image.setContentDescription("Не удалось загрузить фотографию");
+                        image.setAlpha(1f);
+                    }else if(result!=null&&!result.isRecycled())result.recycle();
+                });
+            });
         };
+        dialog.setOnDismissListener(ignored->{
+            requestToken[0]++;
+            if(displayedBitmap[0]!=null&&!displayedBitmap[0].isRecycled())
+                displayedBitmap[0].recycle();
+            displayedBitmap[0]=null;
+            image.setImageDrawable(null);
+        });
         back.setOnClickListener(v->dialog.dismiss());
         float[] start={0f,0f};
         root.setOnTouchListener((v,event)->{
@@ -87,19 +122,17 @@ public final class NativePhotoGalleryDialog {
             }
             return true;
         });
-        render[0].run();
         dialog.show();
         if(window!=null)window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,WindowManager.LayoutParams.MATCH_PARENT);
+        render[0].run();
         com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(root);
     }
 
-    private static android.graphics.Bitmap decodeGalleryImage(Context context,String path){
+    private static android.graphics.Bitmap decodeGalleryImage(String path,int displayMax){
         BitmapFactory.Options bounds=new BitmapFactory.Options();
         bounds.inJustDecodeBounds=true;
         BitmapFactory.decodeFile(path,bounds);
         if(bounds.outWidth<=0||bounds.outHeight<=0)return null;
-        int displayMax=Math.max(context.getResources().getDisplayMetrics().widthPixels,
-                context.getResources().getDisplayMetrics().heightPixels)*2;
         int sample=1;
         while(Math.max(bounds.outWidth/sample,bounds.outHeight/sample)>displayMax)sample*=2;
         BitmapFactory.Options options=new BitmapFactory.Options();
