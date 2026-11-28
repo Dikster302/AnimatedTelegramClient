@@ -263,7 +263,7 @@ public final class MainActivity extends Activity {
             @Override public void onOpenStory(TgStory story){td.openStory(story.getChatId(),story.getStoryId());}
             @Override public void onCloseStory(TgStory story){td.closeStory(story.getChatId(),story.getStoryId());}
             @Override public void onReactToStory(TgStory story){td.reactToStory(story.getChatId(),story.getStoryId(),"❤️");}
-            @Override public void onPostStory(){pick(PICK_STORY_PHOTO,"image/*");}
+            @Override public void onPostStory(){NativeStoryComposerDialog.show(MainActivity.this,()->pick(PICK_STORY_PHOTO,"image/*"),()->pick(PICK_STORY_VIDEO,"video/*"));}
             @Override public void onPostVideoStory(){pick(PICK_STORY_VIDEO,"video/*");}
             @Override public void onReplyToStory(TgStory story,String text){td.replyToStory(story.getChatId(),story.getStoryId(),text);}
             @Override public void onQuery(String value){query=value;refreshNow();}
