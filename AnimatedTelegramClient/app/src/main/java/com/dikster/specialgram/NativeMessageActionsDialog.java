@@ -43,7 +43,7 @@ public final class NativeMessageActionsDialog {
         TextView close=label(context,"×",mutedColor,26,false);close.setGravity(Gravity.CENTER);
         close.setMinimumWidth(dp(context,48));close.setMinimumHeight(dp(context,48));
         close.setContentDescription("Закрыть меню сообщения");
-        close.setBackground(SpecialgramUi.ripple(context,0x22FFFFFF,Color.TRANSPARENT,24f));
+        close.setBackground(SpecialgramUi.ripple(context,dividerFor(textColor),Color.TRANSPARENT,24f));
         header.addView(close,new LinearLayout.LayoutParams(dp(context,48),dp(context,48)));
         root.addView(header);
         TextView hint=label(context,message.getOutgoing()?"Ваше сообщение":"Сообщение собеседника",mutedColor,12,false);
