@@ -245,22 +245,27 @@ public final class NativeStoryViewerView extends LinearLayout {
             progressBars.addView(bar, params);
             if (i == storyPosition - 1) currentProgressBar = bar;
         }
-        if (currentProgressBar != null && !story.isVideo()) {
-            View active = currentProgressBar;
-            active.setPivotX(0f);
-            active.setScaleX(0f);
-            active.post(() -> {
-                if (active != currentProgressBar || listener == null) return;
-                active.animate().scaleX(1f).setDuration(5000L)
-                        .setInterpolator(new android.view.animation.LinearInterpolator())
-                        .withEndAction(() -> {
-                            if (active == currentProgressBar && listener != null) listener.onNext();
-                        }).start();
-            });
-        } else if (currentProgressBar != null) {
+        if (currentProgressBar != null) {
             currentProgressBar.setPivotX(0f);
             currentProgressBar.setScaleX(0f);
         }
+    }
+
+    private void startProgress(long duration, boolean advanceWhenComplete) {
+        if (currentProgressBar == null) return;
+        View active = currentProgressBar;
+        active.animate().cancel();
+        active.setPivotX(0f);
+        active.setScaleX(0f);
+        active.post(() -> {
+            if (active != currentProgressBar || listener == null) return;
+            active.animate().scaleX(1f).setDuration(Math.max(1000L, duration))
+                    .setInterpolator(new android.view.animation.LinearInterpolator())
+                    .withEndAction(() -> {
+                        if (advanceWhenComplete && active == currentProgressBar && listener != null)
+                            listener.onNext();
+                    }).start();
+        });
     }
 
     private void updateMedia(TgStory value) {
@@ -284,13 +289,7 @@ public final class NativeStoryViewerView extends LinearLayout {
             videoHolder.view.setOnPreparedListener(player -> {
                 loading.setVisibility(GONE);
                 player.setLooping(false);
-                if (currentProgressBar != null) {
-                    View active = currentProgressBar;
-                    active.setPivotX(0f);
-                    active.setScaleX(0f);
-                    active.animate().scaleX(1f).setDuration(Math.max(1000L, player.getDuration()))
-                            .setInterpolator(new android.view.animation.LinearInterpolator()).start();
-                }
+                startProgress(player.getDuration(), false);
                 videoHolder.view.start();
             });
             videoHolder.view.setOnCompletionListener(player -> {
@@ -312,6 +311,7 @@ public final class NativeStoryViewerView extends LinearLayout {
             if (bitmap != null) {
                 image.setImageBitmap(bitmap);
                 image.setVisibility(VISIBLE);
+                startProgress(5000L, true);
             } else {
                 loading.setVisibility(VISIBLE);
             }
