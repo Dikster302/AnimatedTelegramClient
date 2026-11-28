@@ -209,7 +209,7 @@ public final class NativeMessageBubbleView extends LinearLayout {
         ImageView image = new ImageView(getContext());
         mediaImage=image;
         mediaImagePath=path;
-        image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        image.setScaleType(ImageView.ScaleType.FIT_CENTER);
         image.setAdjustViewBounds(true);
         image.setMaxHeight(dp(maxHeight));
         image.setMaxWidth(dp(width));
