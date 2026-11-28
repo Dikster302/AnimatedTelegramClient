@@ -147,7 +147,7 @@ public final class NativeChatSearchBarView extends LinearLayout {
     private final class SearchGlyph extends View {
         private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
         private int color=Color.GRAY;
-        SearchGlyph(Context context){super(context);setLayerType(View.LAYER_TYPE_SOFTWARE,null);}
+        SearchGlyph(Context context){super(context);}
         void setColor(int value){color=value;invalidate();}
         @Override protected void onDraw(Canvas canvas){
             super.onDraw(canvas);
