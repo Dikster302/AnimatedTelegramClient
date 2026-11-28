@@ -3,6 +3,10 @@ package com.dikster.specialgram;
 import android.content.Context;
 import android.app.Dialog;
 import android.graphics.Color;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.text.Editable;
@@ -31,7 +35,8 @@ public final class NativeMessageComposerView extends LinearLayout {
 
     private final LinearLayout replyBox, replyLabels;
     private final TextView replyTitle, replyText, clearReply;
-    private final TextView emojiButton, attachment, record, send;
+    private final TextView emojiButton, record, send;
+    private final AttachmentGlyph attachment;
     private final EditText input;
     private Listener listener;
     private boolean changing;
@@ -87,7 +92,7 @@ public final class NativeMessageComposerView extends LinearLayout {
         GradientDrawable inputBg=new GradientDrawable();inputBg.setColor(panelLight);inputBg.setCornerRadius(dp(23));
         input.setBackground(inputBg);
         row.addView(input,new LayoutParams(0,LayoutParams.WRAP_CONTENT,1f));
-        attachment=text(context,"📎",muted,21,false);attachment.setGravity(Gravity.CENTER);
+        attachment=new AttachmentGlyph(context,muted);
         SpecialgramUi.ensureTouchTarget(attachment,44);
         attachment.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,24f));
         LayoutParams attachmentParams=new LayoutParams(dp(44),dp(48));
@@ -143,7 +148,7 @@ public final class NativeMessageComposerView extends LinearLayout {
         input.setTextColor(textColor);input.setHintTextColor(mutedColor);
         GradientDrawable inputBg=new GradientDrawable();inputBg.setColor(panelLightColor);inputBg.setCornerRadius(dp(23));
         input.setBackground(inputBg);
-        record.setTextColor(accentColor);attachment.setTextColor(mutedColor);
+        record.setTextColor(accentColor);attachment.setColor(mutedColor);
         emojiButton.setTextColor(mutedColor);
         record.setBackground(SpecialgramUi.ripple(getContext(),Color.luminance(textColor)>.5f?0x33FFFFFF:0x22000000,panelLightColor,24f));
         GradientDrawable replyBg=new GradientDrawable();replyBg.setColor(panelLightColor);replyBg.setCornerRadius(dp(10));
@@ -287,6 +292,33 @@ public final class NativeMessageComposerView extends LinearLayout {
         item.setContentDescription(title+". "+subtitle);
         item.setOnClickListener(v->{dialog.dismiss();if(action!=null)action.run();});
         parent.addView(item,new LayoutParams(LayoutParams.MATCH_PARENT,dp(64)));
+    }
+
+    private final class AttachmentGlyph extends View {
+        private final Paint glyphPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path path=new Path();
+        private int color;
+        AttachmentGlyph(Context context,int color){super(context);this.color=color;}
+        void setColor(int value){color=value;invalidate();}
+        @Override protected void onDraw(Canvas canvas){
+            super.onDraw(canvas);
+            float cx=getWidth()/2f,cy=getHeight()/2f,d=getResources().getDisplayMetrics().density;
+            glyphPaint.setColor(color);
+            glyphPaint.setStyle(Paint.Style.STROKE);
+            glyphPaint.setStrokeWidth(2f*d);
+            glyphPaint.setStrokeCap(Paint.Cap.ROUND);
+            glyphPaint.setStrokeJoin(Paint.Join.ROUND);
+            path.reset();
+            path.moveTo(cx+5*d,cy-7*d);
+            path.cubicTo(cx+10*d,cy-3*d,cx+8*d,cy+1*d,cx+5*d,cy+4*d);
+            path.lineTo(cx-2*d,cy+11*d);
+            path.cubicTo(cx-7*d,cy+15*d,cx-13*d,cy+9*d,cx-8*d,cy+4*d);
+            path.lineTo(cx+1*d,cy-5*d);
+            path.cubicTo(cx+4*d,cy-8*d,cx+8*d,cy-4*d,cx+5*d,cy-1*d);
+            path.lineTo(cx-3*d,cy+7*d);
+            canvas.drawPath(path,glyphPaint);
+            glyphPaint.setStyle(Paint.Style.FILL);
+        }
     }
 
     private GradientDrawable round(int color){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setShape(GradientDrawable.OVAL);return d;}
