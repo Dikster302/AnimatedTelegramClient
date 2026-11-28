@@ -102,7 +102,8 @@ public final class NativeConversationScreenView extends FrameLayout {
         @Override public void onSendDocument(){if(listener!=null)listener.onSendDocument();}
         @Override public void onRecordVideo(){if(listener!=null)listener.onRecordVideo();}
         @Override public void onChooseVideoShape(){
-            NativeVideoShapePickerDialog.show(getContext(),videoNoteShape,
+            NativeVideoShapePickerDialog.show(getContext(),videoNoteShape,panelColor,panelLightColor,
+                    textColor,mutedColor,accentColor,
                     shape->{if(listener!=null)listener.onVideoNoteShape(shape);});
         }
         @Override public void onClearReply(){replyingTo=null;render();}
