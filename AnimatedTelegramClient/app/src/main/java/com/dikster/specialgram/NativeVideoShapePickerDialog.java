@@ -75,7 +75,7 @@ public final class NativeVideoShapePickerDialog {
 
         TextView cancel=label(context,"Отмена",accentColor,15,true);
         cancel.setGravity(Gravity.CENTER);
-        cancel.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,ROW,dp(context,13)));
+        cancel.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,surfaceColor,dp(context,13)));
         LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-1,dp(context,48));
         cp.topMargin=dp(context,5);
         sheet.addView(cancel,cp);
