@@ -36,6 +36,7 @@ public final class NativeChatsHeaderView extends LinearLayout {
     private Listener listener;
     private String themeName="Telegram";
     private int selectedTab;
+    private int textColor=Color.WHITE;
     private String titleEmoji="";
 
     public NativeChatsHeaderView(Context context,int tab,int count,boolean unread,
@@ -77,6 +78,7 @@ public final class NativeChatsHeaderView extends LinearLayout {
     public void update(int tab,int count,boolean unread,boolean newest,int textColor,
             TgAccount account,String theme,Listener callback) {
         selectedTab=tab;
+        this.textColor=textColor;
         themeName=theme==null?"Telegram":theme;
         listener=callback;
         titleEmoji=getContext().getSharedPreferences("appearance",Context.MODE_PRIVATE).getString("chatTitleEmoji","");
@@ -96,18 +98,18 @@ public final class NativeChatsHeaderView extends LinearLayout {
         sheet.setOrientation(VERTICAL);
         sheet.setPadding(dp(18),dp(10),dp(18),dp(18));
         GradientDrawable surface=new GradientDrawable();
-        surface.setColor(0xF21D2732);
+        surface.setColor(sheetSurface());
         surface.setCornerRadii(new float[]{dp(22),dp(22),dp(22),dp(22),0,0,0,0});
         sheet.setBackground(surface);
         View handle=new View(getContext());
-        GradientDrawable handleBg=new GradientDrawable();handleBg.setColor(0x66FFFFFF);handleBg.setCornerRadius(dp(3));
+        GradientDrawable handleBg=new GradientDrawable();handleBg.setColor(sheetHandle());handleBg.setCornerRadius(dp(3));
         handle.setBackground(handleBg);
         LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(dp(38),dp(5));
         hp.gravity=Gravity.CENTER_HORIZONTAL;hp.bottomMargin=dp(12);sheet.addView(handle,hp);
         LinearLayout heading=new LinearLayout(getContext());heading.setGravity(Gravity.CENTER_VERTICAL);
-        TextView headingTitle=text(getContext(),"Дополнительно",Color.WHITE,18,true);
+        TextView headingTitle=text(getContext(),"Дополнительно",textColor,18,true);
         heading.addView(headingTitle,new LayoutParams(0,dp(44),1f));
-        TextView close=text(getContext(),"×",0xFFB8C4CE,25,false);close.setGravity(Gravity.CENTER);
+        TextView close=text(getContext(),"×",sheetMuted(),25,false);close.setGravity(Gravity.CENTER);
         close.setBackground(ripple());close.setContentDescription("Закрыть меню");
         heading.addView(close,new LayoutParams(dp(44),dp(44)));sheet.addView(heading);
         close.setOnClickListener(v->dialog.dismiss());
@@ -147,11 +149,11 @@ public final class NativeChatsHeaderView extends LinearLayout {
     }
 
     private void addMenuItem(LinearLayout parent,String value,Runnable action,boolean disabled){
-        TextView item=text(getContext(),value,disabled?0xFF778491:Color.WHITE,15,true);
+        TextView item=text(getContext(),value,disabled?sheetMuted():textColor,15,true);
         item.setGravity(Gravity.CENTER_VERTICAL);item.setPadding(dp(10),0,dp(10),0);
         item.setMinHeight(dp(50));item.setEnabled(!disabled);
         item.setFocusable(!disabled);item.setClickable(!disabled);
-        item.setBackground(SpecialgramUi.ripple(getContext(),0x22FFFFFF,0x00FFFFFF,10f));
+        item.setBackground(SpecialgramUi.ripple(getContext(),0x22FFFFFF,sheetAlt(),10f));
         if(!disabled)item.setOnClickListener(v->{if(action!=null)action.run();});
         parent.addView(item,new LayoutParams(LayoutParams.MATCH_PARENT,dp(50)));
     }
@@ -162,21 +164,21 @@ public final class NativeChatsHeaderView extends LinearLayout {
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout sheet=new LinearLayout(getContext());sheet.setOrientation(VERTICAL);
         sheet.setPadding(dp(18),dp(14),dp(18),dp(18));
-        GradientDrawable bg=new GradientDrawable();bg.setColor(0xF21D2732);bg.setCornerRadius(dp(22));
+        GradientDrawable bg=new GradientDrawable();bg.setColor(sheetSurface());bg.setCornerRadius(dp(22));
         sheet.setBackground(bg);
         LinearLayout header=new LinearLayout(getContext());header.setGravity(Gravity.CENTER_VERTICAL);
-        header.addView(text(getContext(),"Эмодзи Specialgram",Color.WHITE,18,true),
+        header.addView(text(getContext(),"Эмодзи Specialgram",textColor,18,true),
                 new LayoutParams(0,dp(46),1f));
-        TextView close=text(getContext(),"×",0xFFB8C4CE,25,false);close.setGravity(Gravity.CENTER);
+        TextView close=text(getContext(),"×",sheetMuted(),25,false);close.setGravity(Gravity.CENTER);
         close.setBackground(ripple());header.addView(close,new LayoutParams(dp(44),dp(44)));
         close.setOnClickListener(v->dialog.dismiss());sheet.addView(header);
         for(int row=0;row<3;row++){
             LinearLayout line=new LinearLayout(getContext());line.setGravity(Gravity.CENTER);
             for(int col=0;col<4;col++){
                 String emoji=emojis[row*4+col];
-                TextView choice=text(getContext(),emoji,Color.WHITE,27,false);
+                TextView choice=text(getContext(),emoji,textColor,27,false);
                 choice.setGravity(Gravity.CENTER);choice.setBackground(SpecialgramUi.ripple(
-                        getContext(),0x33FFFFFF,0x22FFFFFF,14f));
+                        getContext(),0x22FFFFFF,sheetAlt(),14f));
                 choice.setContentDescription("Выбрать эмодзи "+emoji);
                 LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,dp(56),1f);
                 cp.setMargins(dp(3),dp(3),dp(3),dp(3));line.addView(choice,cp);
@@ -211,6 +213,11 @@ public final class NativeChatsHeaderView extends LinearLayout {
         return new RippleDrawable(
                 android.content.res.ColorStateList.valueOf(0x2233B5E5), null, mask);
     }
+
+    private int sheetSurface(){return Color.luminance(textColor)>.5f?0xF21D2732:0xF2FFFFFF;}
+    private int sheetAlt(){return Color.luminance(textColor)>.5f?0xFF2B3948:0xFFF0F2F5;}
+    private int sheetMuted(){return Color.luminance(textColor)>.5f?0xFFB8C4CE:0xFF687786;}
+    private int sheetHandle(){return Color.luminance(textColor)>.5f?0x66FFFFFF:0x55000000;}
 
     private TextView text(Context context,String value,int color,int size,boolean bold) {
         TextView view=new TextView(context);view.setText(value);view.setTextColor(color);
