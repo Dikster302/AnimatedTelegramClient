@@ -1,6 +1,6 @@
 package com.dikster.specialgram;
 
-import android.app.AlertDialog;
+import android.app.Dialog;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
@@ -9,9 +9,11 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.view.Gravity;
+import android.view.Window;
+import android.view.WindowManager;
 import android.view.View;
 import android.widget.LinearLayout;
-import android.widget.PopupMenu;
+
 import android.widget.TextView;
 
 /** Compact Specialgram title bar following Telegram's familiar Android layout. */
@@ -88,39 +90,118 @@ public final class NativeChatsHeaderView extends LinearLayout {
     }
 
     private void showMenu(View anchor) {
-        PopupMenu menu=new PopupMenu(getContext(),anchor);
-        menu.getMenu().add(themeName.equalsIgnoreCase("Midnight")||themeName.equalsIgnoreCase("Чёрная")
-                ?"☀ Дневной режим":"☾ Ночной режим").setOnMenuItemClickListener(item->{
-            if(listener!=null)listener.onToggleTheme();return true;
-        });
-        menu.getMenu().add("♙ Контакты").setOnMenuItemClickListener(item->{
-            if(listener!=null)listener.onSelectTab(1);return true;
-        });
-        menu.getMenu().add("☎ Звонки (недоступны)").setEnabled(false);
-        menu.getMenu().add("＋ Создать группу").setOnMenuItemClickListener(item->{
-            if(listener!=null)listener.onCreateGroup();return true;
-        });
-        menu.getMenu().add("▤ Архив").setOnMenuItemClickListener(item->{
-            if(listener!=null)listener.onOpenArchive();return true;
-        });
-        menu.getMenu().add("★ Избранное").setOnMenuItemClickListener(item->{
-            if(listener!=null)listener.onSavedMessages();return true;
-        });
-        menu.getMenu().add("Изменить эмодзи заголовка").setOnMenuItemClickListener(item->{
-            chooseEmoji();return true;
-        });
-        menu.show();
+        Dialog dialog=new Dialog(getContext());
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        LinearLayout sheet=new LinearLayout(getContext());
+        sheet.setOrientation(VERTICAL);
+        sheet.setPadding(dp(18),dp(10),dp(18),dp(18));
+        GradientDrawable surface=new GradientDrawable();
+        surface.setColor(0xF21D2732);
+        surface.setCornerRadii(new float[]{dp(22),dp(22),dp(22),dp(22),0,0,0,0});
+        sheet.setBackground(surface);
+        View handle=new View(getContext());
+        GradientDrawable handleBg=new GradientDrawable();handleBg.setColor(0x66FFFFFF);handleBg.setCornerRadius(dp(3));
+        handle.setBackground(handleBg);
+        LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(dp(38),dp(5));
+        hp.gravity=Gravity.CENTER_HORIZONTAL;hp.bottomMargin=dp(12);sheet.addView(handle,hp);
+        LinearLayout heading=new LinearLayout(getContext());heading.setGravity(Gravity.CENTER_VERTICAL);
+        TextView headingTitle=text(getContext(),"Дополнительно",Color.WHITE,18,true);
+        heading.addView(headingTitle,new LayoutParams(0,dp(44),1f));
+        TextView close=text(getContext(),"×",0xFFB8C4CE,25,false);close.setGravity(Gravity.CENTER);
+        close.setBackground(ripple());close.setContentDescription("Закрыть меню");
+        heading.addView(close,new LayoutParams(dp(44),dp(44)));sheet.addView(heading);
+        close.setOnClickListener(v->dialog.dismiss());
+        addMenuItem(sheet,themeName.equalsIgnoreCase("Midnight")||themeName.equalsIgnoreCase("Чёрная")
+                ?"☀  Дневной режим":"☾  Ночной режим",()->{
+            dialog.dismiss();if(listener!=null)listener.onToggleTheme();
+        },false);
+        addMenuItem(sheet,"♙  Контакты",()->{
+            dialog.dismiss();if(listener!=null)listener.onSelectTab(1);
+        },false);
+        addMenuItem(sheet,"☎  Звонки",null,true);
+        addMenuItem(sheet,"＋  Создать группу",()->{
+            dialog.dismiss();if(listener!=null)listener.onCreateGroup();
+        },false);
+        addMenuItem(sheet,"▣  Архив",()->{
+            dialog.dismiss();if(listener!=null)listener.onOpenArchive();
+        },false);
+        addMenuItem(sheet,"★  Избранное",()->{
+            dialog.dismiss();if(listener!=null)listener.onSavedMessages();
+        },false);
+        addMenuItem(sheet,"✦  Эмодзи заголовка",()->{
+            dialog.dismiss();chooseEmoji();
+        },false);
+        dialog.setContentView(sheet);dialog.setCancelable(true);
+        Window window=dialog.getWindow();
+        if(window!=null)window.setBackgroundDrawableResource(android.R.color.transparent);
+        dialog.show();
+        if(window!=null){
+            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            WindowManager.LayoutParams params=window.getAttributes();
+            params.dimAmount=.34f;params.width=WindowManager.LayoutParams.MATCH_PARENT;
+            params.height=WindowManager.LayoutParams.WRAP_CONTENT;params.gravity=Gravity.BOTTOM;
+            window.setAttributes(params);
+            window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,WindowManager.LayoutParams.WRAP_CONTENT);
+        }
+        com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(sheet);
+    }
+
+    private void addMenuItem(LinearLayout parent,String value,Runnable action,boolean disabled){
+        TextView item=text(getContext(),value,disabled?0xFF778491:Color.WHITE,15,true);
+        item.setGravity(Gravity.CENTER_VERTICAL);item.setPadding(dp(10),0,dp(10),0);
+        item.setMinHeight(dp(50));item.setEnabled(!disabled);
+        item.setFocusable(!disabled);item.setClickable(!disabled);
+        item.setBackground(SpecialgramUi.ripple(getContext(),0x22FFFFFF,0x00FFFFFF,10f));
+        if(!disabled)item.setOnClickListener(v->{if(action!=null)action.run();});
+        parent.addView(item,new LayoutParams(LayoutParams.MATCH_PARENT,dp(50)));
     }
 
     private void chooseEmoji() {
         String[] emojis={"⭐","✨","🔥","💎","🚀","🌙","❤️","🦋","⚡","☀️","🎯","👑"};
-        new AlertDialog.Builder(getContext()).setTitle("Эмодзи Specialgram")
-                .setItems(emojis,(dialog,which)->{
+        Dialog dialog=new Dialog(getContext());
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        LinearLayout sheet=new LinearLayout(getContext());sheet.setOrientation(VERTICAL);
+        sheet.setPadding(dp(18),dp(14),dp(18),dp(18));
+        GradientDrawable bg=new GradientDrawable();bg.setColor(0xF21D2732);bg.setCornerRadius(dp(22));
+        sheet.setBackground(bg);
+        LinearLayout header=new LinearLayout(getContext());header.setGravity(Gravity.CENTER_VERTICAL);
+        header.addView(text(getContext(),"Эмодзи Specialgram",Color.WHITE,18,true),
+                new LayoutParams(0,dp(46),1f));
+        TextView close=text(getContext(),"×",0xFFB8C4CE,25,false);close.setGravity(Gravity.CENTER);
+        close.setBackground(ripple());header.addView(close,new LayoutParams(dp(44),dp(44)));
+        close.setOnClickListener(v->dialog.dismiss());sheet.addView(header);
+        for(int row=0;row<3;row++){
+            LinearLayout line=new LinearLayout(getContext());line.setGravity(Gravity.CENTER);
+            for(int col=0;col<4;col++){
+                String emoji=emojis[row*4+col];
+                TextView choice=text(getContext(),emoji,Color.WHITE,27,false);
+                choice.setGravity(Gravity.CENTER);choice.setBackground(SpecialgramUi.ripple(
+                        getContext(),0x33FFFFFF,0x22FFFFFF,14f));
+                choice.setContentDescription("Выбрать эмодзи "+emoji);
+                LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,dp(56),1f);
+                cp.setMargins(dp(3),dp(3),dp(3),dp(3));line.addView(choice,cp);
+                choice.setOnClickListener(v->{
                     getContext().getSharedPreferences("appearance",Context.MODE_PRIVATE)
-                            .edit().putString("chatTitleEmoji",emojis[which]).apply();
-                    titleEmoji=emojis[which];
+                            .edit().putString("chatTitleEmoji",emoji).apply();
+                    titleEmoji=emoji;
                     if(selectedTab==0){title.setText("Specialgram "+titleEmoji);title.setContentDescription(title.getText());}
-                }).show();
+                    dialog.dismiss();
+                });
+            }
+            sheet.addView(line,new LayoutParams(LayoutParams.MATCH_PARENT,dp(62)));
+        }
+        dialog.setContentView(sheet);
+        Window window=dialog.getWindow();
+        if(window!=null)window.setBackgroundDrawableResource(android.R.color.transparent);
+        dialog.show();
+        if(window!=null){
+            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            WindowManager.LayoutParams params=window.getAttributes();params.dimAmount=.38f;
+            params.width=Math.min(dp(360),getResources().getDisplayMetrics().widthPixels-dp(32));
+            params.height=WindowManager.LayoutParams.WRAP_CONTENT;params.gravity=Gravity.CENTER;
+            window.setAttributes(params);window.setLayout(params.width,params.height);
+        }
+        com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(sheet);
     }
 
     private RippleDrawable ripple() {
