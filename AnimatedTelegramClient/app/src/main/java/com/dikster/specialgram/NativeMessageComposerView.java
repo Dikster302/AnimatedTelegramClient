@@ -35,7 +35,8 @@ public final class NativeMessageComposerView extends LinearLayout {
 
     private final LinearLayout replyBox, replyLabels;
     private final TextView replyTitle, replyText, clearReply;
-    private final TextView emojiButton, record, send;
+    private final TextView emojiButton, send;
+    private final RecordGlyph record;
     private final AttachmentGlyph attachment;
     private final EditText input;
     private Listener listener;
@@ -100,7 +101,7 @@ public final class NativeMessageComposerView extends LinearLayout {
         row.addView(attachment,attachmentParams);
         attachment.setContentDescription("Прикрепить файл, фото или видео");
         attachment.setOnClickListener(this::showAttachments);
-        record=text(context,"◎",accent,25,false);record.setGravity(Gravity.CENTER);
+        record=new RecordGlyph(context,accent);
         SpecialgramUi.ensureTouchTarget(record,48);
         LayoutParams recordParams=new LayoutParams(dp(48),dp(49));recordParams.leftMargin=dp(5);
         row.addView(record,recordParams);
@@ -148,7 +149,7 @@ public final class NativeMessageComposerView extends LinearLayout {
         input.setTextColor(textColor);input.setHintTextColor(mutedColor);
         GradientDrawable inputBg=new GradientDrawable();inputBg.setColor(panelLightColor);inputBg.setCornerRadius(dp(23));
         input.setBackground(inputBg);
-        record.setTextColor(accentColor);attachment.setColor(mutedColor);
+        record.setColor(accentColor);attachment.setColor(mutedColor);
         emojiButton.setTextColor(mutedColor);
         record.setBackground(SpecialgramUi.ripple(getContext(),Color.luminance(textColor)>.5f?0x33FFFFFF:0x22000000,panelLightColor,24f));
         GradientDrawable replyBg=new GradientDrawable();replyBg.setColor(panelLightColor);replyBg.setCornerRadius(dp(10));
@@ -292,6 +293,32 @@ public final class NativeMessageComposerView extends LinearLayout {
         item.setContentDescription(title+". "+subtitle);
         item.setOnClickListener(v->{dialog.dismiss();if(action!=null)action.run();});
         parent.addView(item,new LayoutParams(LayoutParams.MATCH_PARENT,dp(64)));
+    }
+
+    private final class RecordGlyph extends View {
+        private final Paint glyphPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
+        private int color;
+        RecordGlyph(Context context,int color){super(context);this.color=color;}
+        void setColor(int value){color=value;invalidate();}
+        @Override protected void onDraw(Canvas canvas){
+            super.onDraw(canvas);
+            float cx=getWidth()/2f,cy=getHeight()/2f,d=getResources().getDisplayMetrics().density;
+            glyphPaint.setColor(color);
+            glyphPaint.setStyle(Paint.Style.STROKE);
+            glyphPaint.setStrokeWidth(1.8f*d);
+            glyphPaint.setStrokeCap(Paint.Cap.ROUND);
+            glyphPaint.setStrokeJoin(Paint.Join.ROUND);
+            RectF body=new RectF(cx-6*d,cy-4.5f*d,cx+3.5f*d,cy+4.5f*d);
+            canvas.drawRoundRect(body,2*d,2*d,glyphPaint);
+            Path lens=new Path();
+            lens.moveTo(cx+3.5f*d,cy-2.5f*d);
+            lens.lineTo(cx+7*d,cy-4.5f*d);
+            lens.lineTo(cx+7*d,cy+4.5f*d);
+            lens.lineTo(cx+3.5f*d,cy+2.5f*d);
+            lens.close();
+            canvas.drawPath(lens,glyphPaint);
+            glyphPaint.setStyle(Paint.Style.FILL);
+        }
     }
 
     private final class AttachmentGlyph extends View {
