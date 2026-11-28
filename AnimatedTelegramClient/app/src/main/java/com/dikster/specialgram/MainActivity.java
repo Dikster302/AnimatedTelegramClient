@@ -156,9 +156,11 @@ public final class MainActivity extends Activity {
             if(chatsView==null){
                 chatsView=new NativeChatsScreenView(this,state,chatListener());
                 setScreenWithTransition(chatsView, false);
-            }else chatsView.update(state,chatListener());
+            }else{
+                chatsView.update(state,chatListener());
+                if(chatsView.getParent()!=root)setScreenWithTransition(chatsView,false);
+            }
         }else{
-            chatsView=null;
             TgChat current=findChat(chats,selectedChat.getId());
             if(current!=null)selectedChat=current;
             int basePanel=screenPanel(),basePanelLight=screenPanelLight();
