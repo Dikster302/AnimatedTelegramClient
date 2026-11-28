@@ -17,7 +17,9 @@ import android.widget.TextView;
 public final class NativeOperationErrorDialog {
     private NativeOperationErrorDialog() { }
 
-    public static void show(Context context,String message,Runnable onDismiss,int textColor,int mutedColor,int accentColor){\n        boolean light=Color.luminance(textColor)>.5f;\n        int sheetColor=light?0xF2FFFFFF:0xF21B222B;
+    public static void show(Context context,String message,Runnable onDismiss,int textColor,int mutedColor,int accentColor){
+        boolean light=Color.luminance(textColor)>.5f;
+        int sheetColor=light?0xF2FFFFFF:0xF21B222B;
         Dialog dialog=new Dialog(context);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout sheet=new LinearLayout(context);
