@@ -21,7 +21,7 @@ public final class TgContact {
     public boolean isPremium(){return premium;} public String getAvatarPath(){return avatarPath;}
     @Override public boolean equals(Object o){if(this==o)return true;if(!(o instanceof TgContact))return false;
         TgContact v=(TgContact)o;return id==v.id&&online==v.online&&premium==v.premium&&name.equals(v.name)
-                &&username.equals(v.username)&&phone.equals(v.phone)&&status.equals(v.status);}
+                &&username.equals(v.username)&&phone.equals(v.phone)&&status.equals(v.status)&&avatarPath.equals(v.avatarPath);}
     @Override public int hashCode(){return Objects.hash(id,name,username,phone,status,online,premium,avatarPath);}
     private static String safe(String v){return v==null?"":v;}
 }
