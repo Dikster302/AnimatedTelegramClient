@@ -19,6 +19,7 @@ public final class NativeChatWallpaperView extends View {
         setBackgroundColor(Color.TRANSPARENT);
         update(background,accent);
         setContentDescription("Ненавязчивый узор фона переписки");
+        setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
     }
 
     public void update(int background,int accent){
@@ -42,7 +43,8 @@ public final class NativeChatWallpaperView extends View {
         int rows=Math.max(1,(int)(getHeight()/(104f*unit))+2);
         for(int row=-1;row<rows;row++){
             for(int col=-1;col<columns;col++){
-                int kind=Math.floorMod(row*3+col*5,4);
+                int kind=(row*3+col*5)%4;
+                if(kind<0)kind+=4;
                 float x=col*104f*unit+(row%2==0?0:52f*unit)+22f*unit;
                 float y=row*104f*unit+26f*unit;
                 canvas.save();
