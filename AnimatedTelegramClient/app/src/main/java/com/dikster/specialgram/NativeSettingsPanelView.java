@@ -708,7 +708,7 @@ public final class NativeSettingsPanelView extends LinearLayout {
     private String pageTitle(){
         switch(page){
             case "cover":return "Обложка Specialgram";case "appearance":return "Внешний вид";
-            case "account":return "Аккаунт";case "notifications":return "Уведомления";
+            case "account":return "Мой профиль";case "notifications":return "Уведомления";
             case "privacy":return "Конфиденциальность";case "storage":return "Данные и память";
             case "diagnostics":return "Диагностика";default:return "О приложении";
         }
