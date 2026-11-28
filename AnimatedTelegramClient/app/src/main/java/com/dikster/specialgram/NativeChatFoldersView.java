@@ -30,9 +30,8 @@ public final class NativeChatFoldersView extends HorizontalScrollView {
         setClipToPadding(false);
         content=new LinearLayout(context);
         content.setOrientation(LinearLayout.HORIZONTAL);
-        content.setGravity(Gravity.CENTER_VERTICAL);
         content.setPadding(dp(8),dp(2),dp(8),dp(2));
-        content.setGravity(Gravity.CENTER);
+        content.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         addView(content,new LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
         update(selected,folders,text,muted,accent,listener);
     }
