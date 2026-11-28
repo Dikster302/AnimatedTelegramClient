@@ -72,6 +72,8 @@ public final class NativeStoryStripView extends HorizontalScrollView {
             itemView.addView(avatar,new LinearLayout.LayoutParams(dp(62),dp(62)));
             TextView label=text(shortName(name),textColor,11,false);
             label.setGravity(Gravity.CENTER);
+            label.setIncludeFontPadding(false);
+            label.setPadding(0, dp(4), 0, 0);
             label.setSingleLine(true);
             label.setMaxWidth(dp(70));
             label.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -134,6 +136,9 @@ public final class NativeStoryStripView extends HorizontalScrollView {
                 ? "Моя история — добавить фото или видео" : "Открыть мою историю");
         item.addView(circle,new LinearLayout.LayoutParams(dp(62),dp(62)));
         TextView label=text("Моя история",textColor,11,false);
+        label.setIncludeFontPadding(false);
+        label.setPadding(0, dp(4), 0, 0);
+        label.setGravity(Gravity.CENTER);
         label.setSingleLine(true); label.setMaxWidth(dp(70));
         label.setEllipsize(android.text.TextUtils.TruncateAt.END);
         item.addView(label);
@@ -155,7 +160,7 @@ public final class NativeStoryStripView extends HorizontalScrollView {
     }
     private TextView text(String value,int color,int size,boolean bold) {
         TextView v=new TextView(getContext());v.setText(value==null?"":value);
-        v.setTextColor(color);v.setTextSize(size);
+        v.setTextColor(color);v.setTextSize(size);v.setIncludeFontPadding(false);
         if(bold)v.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
         return v;
     }
