@@ -3,6 +3,7 @@ package com.dikster.specialgram;
 import org.drinkless.tdlib.TdApi;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -21,7 +22,7 @@ public final class TdChatFolderStateController {
     public TdChatFolderStateController(Listener listener) { this.listener = listener; }
 
     public synchronized void updateFolders(TdApi.ChatFolderInfo[] source) {
-        Map<Integer, String> titles = new HashMap<>();
+        Map<Integer, String> titles = new LinkedHashMap<>();
         if (source != null) for (TdApi.ChatFolderInfo item : source) {
             if (item != null && item.id > 0 && item.title != null && !item.title.trim().isEmpty())
                 titles.put(item.id, item.title.trim());
