@@ -32,7 +32,9 @@ public final class NativeStoryViewerView extends LinearLayout {
         void onReply(String text);
     }
 
+    private final NativeAvatarView ownerAvatar;
     private final TextView owner;
+    private final TextView ownerDate;
     private final TextView position;
     private final Button close;
     private final LinearLayout progressBars;
@@ -62,8 +64,8 @@ public final class NativeStoryViewerView extends LinearLayout {
         VideoViewHolder(Context context) { view = new android.widget.VideoView(context); }
     }
 
-    public NativeStoryViewerView(Context context, TgStory story, int storyPosition,
-                                 int storyCount, Listener listener) {
+    public NativeStoryViewerView(Context context, TgStory story, String ownerAvatarPath,
+                                 int storyPosition, int storyCount, Listener listener) {
         super(context);
         setOrientation(VERTICAL);
         setPadding(dp(14), dp(24), dp(14), dp(12));
@@ -72,12 +74,26 @@ public final class NativeStoryViewerView extends LinearLayout {
         LinearLayout header = new LinearLayout(context);
         header.setGravity(Gravity.CENTER_VERTICAL);
         addView(header, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+        ownerAvatar = new NativeAvatarView(context,ownerAvatarPath,first(story.getOwnerName()),
+                story.getChatId(),36,false,false,false,Color.BLACK);
+        header.addView(ownerAvatar,new LayoutParams(dp(36),dp(36)));
+        LinearLayout ownerLabels=new LinearLayout(context);
+        ownerLabels.setOrientation(VERTICAL);
+        LayoutParams ownerLabelsParams=new LayoutParams(0,LayoutParams.WRAP_CONTENT,1f);
+        ownerLabelsParams.leftMargin=dp(9);
+        header.addView(ownerLabels,ownerLabelsParams);
         owner = new TextView(context);
         owner.setTextColor(Color.WHITE);
         owner.setTextSize(15);
         owner.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         owner.setIncludeFontPadding(false);
-        header.addView(owner, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
+        owner.setSingleLine(true);
+        ownerLabels.addView(owner);
+        ownerDate=new TextView(context);
+        ownerDate.setTextColor(0xBFFFFFFF);
+        ownerDate.setTextSize(11);
+        ownerDate.setIncludeFontPadding(false);
+        ownerLabels.addView(ownerDate);
         position = new TextView(context);
         position.setTextColor(0xBFFFFFFF);
         position.setTextSize(11);
@@ -234,6 +250,8 @@ public final class NativeStoryViewerView extends LinearLayout {
         this.listener = listener;
         if (newStory) reply.setText("");
         owner.setText(value.getOwnerName());
+        ownerAvatar.update("",first(value.getOwnerName()),value.getChatId(),36,false,false,false,Color.BLACK);
+        ownerDate.setText(formatStoryDate(value.getDate()));
         position.setText(positionValue + "/" + nextCount);
         boolean hasPrevious=positionValue>1;
         boolean hasNext=positionValue<nextCount;
@@ -408,6 +426,21 @@ public final class NativeStoryViewerView extends LinearLayout {
         button.setElevation(dp(1));
         SpecialgramUi.ensureTouchTarget(button, 48);
         return button;
+    }
+
+    private String first(String value){
+        return value==null||value.trim().isEmpty()?"?":value.trim().substring(0,1).toUpperCase(java.util.Locale.ROOT);
+    }
+
+    private String formatStoryDate(int timestamp){
+        if(timestamp<=0)return "";
+        long seconds=Math.max(0L,System.currentTimeMillis()/1000L-timestamp);
+        if(seconds<60)return "только что";
+        if(seconds<3600)return (seconds/60)+" мин. назад";
+        if(seconds<86400)return (seconds/3600)+" ч. назад";
+        if(seconds<604800)return (seconds/86400)+" дн. назад";
+        return new java.text.SimpleDateFormat("d MMM",new java.util.Locale("ru")).format(
+                new java.util.Date(timestamp*1000L));
     }
 
     private int dp(int value) {
