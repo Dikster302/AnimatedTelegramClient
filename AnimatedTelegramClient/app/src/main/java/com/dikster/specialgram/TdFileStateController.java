@@ -51,7 +51,7 @@ public final class TdFileStateController {
     public boolean handle(TdApi.Object update) {
         if (!(update instanceof TdApi.UpdateFile)) return false;
         TdApi.File file = ((TdApi.UpdateFile) update).file;
-        if (!file.local.isDownloadingCompleted) return true;
+        if (file.local == null || !file.local.isDownloadingCompleted) return true;
 
         listener.markDownloadCompleted(file.id);
         Long chatId = fileToChat.remove(file.id);
