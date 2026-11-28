@@ -104,6 +104,10 @@ public final class NativeCreateGroupDialog {
                 count.setText("Выбери хотя бы одного участника");
                 count.setTextColor(DANGER);return;
             }
+            if(ids.size()>200){
+                count.setText("В базовой группе может быть не более 200 участников");
+                count.setTextColor(DANGER);return;
+            }
             long[] userIds=new long[ids.size()];
             for(int i=0;i<ids.size();i++)userIds[i]=ids.get(i);
             dialog.dismiss();
@@ -120,6 +124,7 @@ public final class NativeCreateGroupDialog {
             params.height=Math.min(dp(context,620),(int)(context.getResources().getDisplayMetrics().heightPixels*.82f));
             params.gravity=Gravity.BOTTOM;params.dimAmount=.4f;
             window.setAttributes(params);
+            window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         }
         dialog.show();
         if(window!=null)window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,
