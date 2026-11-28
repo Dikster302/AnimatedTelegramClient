@@ -410,6 +410,10 @@ public final class NativeChatRowView extends LinearLayout {
         }
     }
 
+    private float dp(float value) {
+        return value * getResources().getDisplayMetrics().density;
+    }
+
     private int dp(int value) {
         return Math.round(value * getResources().getDisplayMetrics().density);
     }
