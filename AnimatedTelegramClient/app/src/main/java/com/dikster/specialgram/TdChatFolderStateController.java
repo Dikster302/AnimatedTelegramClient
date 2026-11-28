@@ -24,8 +24,10 @@ public final class TdChatFolderStateController {
     public synchronized void updateFolders(TdApi.ChatFolderInfo[] source) {
         Map<Integer, String> titles = new LinkedHashMap<>();
         if (source != null) for (TdApi.ChatFolderInfo item : source) {
-            if (item != null && item.id > 0 && item.title != null && !item.title.trim().isEmpty())
-                titles.put(item.id, item.title.trim());
+            String title = item == null || item.name == null || item.name.text == null
+                    ? "" : item.name.text.text;
+            if (item != null && item.id > 0 && title != null && !title.trim().isEmpty())
+                titles.put(item.id, title.trim());
         }
         List<TgChatFolder> next = new ArrayList<>();
         for (Map.Entry<Integer, String> item : titles.entrySet()) {
