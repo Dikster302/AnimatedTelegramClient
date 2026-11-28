@@ -25,6 +25,7 @@ public final class NativeVideoShapePickerDialog {
         int checked=0;
         for(int i=0;i<SHAPES.length;i++)if(SHAPES[i].equals(selected)){checked=i;break;}
         Dialog dialog=new Dialog(context);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout sheet=new LinearLayout(context);
         sheet.setOrientation(LinearLayout.VERTICAL);
         sheet.setPadding(dp(context,20),dp(context,16),dp(context,20),dp(context,18));
