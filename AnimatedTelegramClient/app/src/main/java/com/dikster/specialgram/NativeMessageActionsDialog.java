@@ -29,7 +29,7 @@ public final class NativeMessageActionsDialog {
         void onDelete(TgMessage message,boolean forEveryone);
     }
     private static final String[] REACTIONS={"👍","❤️","😂","😮","😢","🔥"};
-    private static final int SURFACE=0xF0222C38, SURFACE_ALT=0xFF17212B, DIVIDER=0x332FFFFFFF;
+    private static final int SURFACE=0xF0222C38, SURFACE_ALT=0xFF17212B, DIVIDER=0x33FFFFFF;
     private NativeMessageActionsDialog() { }
 
     public static void show(Context context,TgMessage message,List<TgChat> chats,long currentChatId,
