@@ -238,10 +238,11 @@ public final class NativeStoryViewerView extends LinearLayout {
             }
             return false;
         });
-        update(story, storyPosition, storyCount, listener);
+        update(story,ownerAvatarPath,storyPosition,storyCount,listener);
     }
 
-    public void update(TgStory value, int positionValue, int countValue, Listener listener) {
+    public void update(TgStory value,String avatarPath,int positionValue,int countValue,Listener listener) {
+        ownerAvatarPath=avatarPath==null?"":avatarPath;
         boolean newStory = story == null || story.getChatId() != value.getChatId()
                 || story.getStoryId() != value.getStoryId();
         int nextCount = Math.max(1, countValue);
