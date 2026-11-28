@@ -437,6 +437,7 @@ public final class MainActivity extends Activity {
 
     @Override public void onBackPressed(){
         if(selectedChat!=null){closeConversation();return;}
+        if(chatsView!=null&&chatsView.handleBackPressed())return;
         super.onBackPressed();
     }
     @Override protected void onDestroy(){
