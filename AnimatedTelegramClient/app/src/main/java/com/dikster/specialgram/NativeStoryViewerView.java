@@ -260,9 +260,17 @@ public final class NativeStoryViewerView extends LinearLayout {
         } else if (value.isVideo()) {
             videoHolder.view.setVideoPath(value.getPath());
             videoHolder.view.setOnPreparedListener(player -> {
+                loading.setVisibility(GONE);
                 player.setLooping(true);
                 videoHolder.view.start();
             });
+            videoHolder.view.setOnErrorListener((player, what, extra) -> {
+                loading.setVisibility(GONE);
+                View fallback = mediaFrame.findViewWithTag("unsupported");
+                if (fallback != null) fallback.setVisibility(VISIBLE);
+                return true;
+            });
+            loading.setVisibility(VISIBLE);
             videoHolder.view.setVisibility(VISIBLE);
             mediaFrame.addView(videoHolder.view, 0, new FrameLayout.LayoutParams(
                     LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
