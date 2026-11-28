@@ -165,6 +165,9 @@ public final class NativeMessageActionsDialog {
         close.setOnClickListener(v->dialog.dismiss());cancel.setOnClickListener(v->dialog.dismiss());
         save.setOnClickListener(v->{if(listener!=null)listener.onEdit(message,input.getText().toString());dialog.dismiss();});
         showCentered(dialog,context,dp(context,360));
+        Window editWindow=dialog.getWindow();
+        if(editWindow!=null)editWindow.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+                |WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
         input.requestFocus();
     }
 
