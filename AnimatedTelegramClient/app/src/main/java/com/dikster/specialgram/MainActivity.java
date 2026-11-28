@@ -78,12 +78,10 @@ public final class MainActivity extends Activity {
             int top=insets.getInsets(WindowInsetsCompat.Type.statusBars()).top;
             int navigationBottom=insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom;
             int imeBottom=insets.getInsets(WindowInsetsCompat.Type.ime()).bottom;
-            // При открытой клавиатуре поднимаем весь экран чата вместе с composer.
-            // Учитываем нижнюю системную панель, когда клавиатура закрыта.
-            // adjustResize already reduces the available content height for the IME.
-            // Keep only the system navigation inset here; adding the full IME inset
-            // as padding a second time pushes the conversation and composer too far up.
-            view.setPadding(0,top,navigationBottom==0?0:0,navigationBottom);
+            // Edge-to-edge is enabled, so resize the app content using the IME inset.
+            // When the keyboard is hidden, reserve only the navigation-bar area.
+            int bottomInset=Math.max(navigationBottom,imeBottom);
+            view.setPadding(0,top,0,bottomInset);
             return insets;
         });
         setContentView(root);
