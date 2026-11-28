@@ -228,7 +228,7 @@ public final class NativeSettingsPanelView extends LinearLayout {
     }
 
     private void renderCover(){
-        paragraph("Обложка используется только как предпросмотр. На главном экране список чатов остаётся со стандартным тёмным фоном.");
+        paragraph("Обложка отображается в верхней панели списка чатов. Фон переписки и остальные экраны остаются без изменений.");
         NativeHeaderWallpaperView coverPreview=new NativeHeaderWallpaperView(getContext(),headerWallpaper,panelColor);
         coverPreview.setContentDescription("Предпросмотр выбранной обложки Specialgram");
         LinearLayout.LayoutParams previewParams=match();
