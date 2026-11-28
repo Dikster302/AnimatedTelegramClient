@@ -242,7 +242,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
         tabsScroll.setHorizontalScrollBarEnabled(false);
         LinearLayout tabs=new LinearLayout(getContext());tabs.setGravity(Gravity.CENTER_VERTICAL);
         tabsScroll.addView(tabs);
-        String[] names={"Подарки","Медиа","Избранное","Файлы","Ссылки","Голосовые","GIF"};
+        String[] names={"Подарки","Медиа","Файлы","Ссылки","Музыка","Голосовые","GIF"};
         for(String tab:names){
             boolean selected=tab.equals(activeTab);
             TextView chip=label(tab,selected?Color.WHITE:textColor,13,true);
@@ -534,11 +534,11 @@ public final class NativeProfileDialogHost extends FrameLayout {
             String text=message.getText().toLowerCase(java.util.Locale.ROOT);
             boolean match=false;
             switch(tab){
-                case "Медиа": match=kind.contains("photo")||kind.contains("video")||kind.contains("animation")||kind.contains("gif");break;
-                case "Избранное": match=message.isPinned();break;
+                case "Медиа": match=kind.contains("photo")||kind.contains("video");break;
                 case "Файлы": match=kind.contains("document")||kind.contains("file");break;
                 case "Ссылки": match=text.contains("https://")||text.contains("http://")||text.contains("t.me/");break;
-                case "Голосовые": match=kind.contains("voice")||kind.contains("audio");break;
+                case "Музыка": match=kind.contains("audio")&&!kind.contains("voice");break;
+                case "Голосовые": match=kind.contains("voice");break;
                 case "GIF": match=kind.contains("animation")||kind.contains("gif");break;
                 default: break;
             }
@@ -576,8 +576,8 @@ public final class NativeProfileDialogHost extends FrameLayout {
     }
     private String emptyTextFor(String tab){
         switch(tab){case "Подарки":return "Подарков пока нет";case "Медиа":return "Здесь будут фото и видео";
-            case "Избранное":return "Избранные материалы";case "Файлы":return "Файлов пока нет";
-            case "Ссылки":return "Ссылок пока нет";case "Голосовые":return "Голосовых сообщений пока нет";
+            case "Файлы":return "Файлов пока нет";
+            case "Ссылки":return "Ссылок пока нет";case "Музыка":return "Музыки пока нет";case "Голосовые":return "Голосовых сообщений пока нет";
             default:return "GIF пока нет";}
     }
     private String profileName(){return currentProfile!=null&&!empty(currentProfile.getName())?currentProfile.getName():currentChat.getTitle();}
