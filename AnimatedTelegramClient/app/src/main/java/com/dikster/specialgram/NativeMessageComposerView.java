@@ -102,7 +102,10 @@ public final class NativeMessageComposerView extends LinearLayout {
                 String value=s==null?"":s.toString();
                 send.setEnabled(!value.trim().isEmpty());
                 send.setAlpha(value.trim().isEmpty()?0.55f:1f);
-                send.setBackground(round(value.trim().isEmpty()?panelLightColor:accentColor));
+                boolean hasText=!value.trim().isEmpty();
+                send.setBackground(SpecialgramUi.ripple(getContext(),0x33FFFFFF,
+                        hasText?accentColor:panelLightColor,24f));
+                send.setContentDescription(hasText?"Отправить сообщение":"Введите сообщение для отправки");
                 if(!changing&&NativeMessageComposerView.this.listener!=null)
                     NativeMessageComposerView.this.listener.onDraftChanged(value);
             }
