@@ -144,7 +144,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         }
         renderHeader();
         if(selectedTab!=renderedTab||(selectedTab==0&&!folder.equals(renderedFolder))){
-            contentHost.removeAllViews();listColumn=null;storyStrip=null;folders=null;heading=null;
+            contentHost.removeAllViews();listColumn=null;folders=null;heading=null;
             chatList=null;chatEmpty=null;contactsPanel=null;settingsPanel=null;profilePanel=null;
             profileRenderKey="";callsPanel=null;
             renderedTab=selectedTab;renderedFolder=folder;
