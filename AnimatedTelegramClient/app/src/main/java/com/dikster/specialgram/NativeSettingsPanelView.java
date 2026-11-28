@@ -516,7 +516,7 @@ public final class NativeSettingsPanelView extends LinearLayout {
         LinearLayout actions=new LinearLayout(getContext());actions.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams ap=match();ap.topMargin=dp(16);sheet.addView(actions,ap);
         TextView cancel=text("Отмена",textColor,14,true);cancel.setGravity(Gravity.CENTER);
-        cancel.setMinHeight(dp(48));cancel.setBackground(SpecialgramUi.ripple(getContext(),light?0x18000000:0x22FFFFFF,neutral,14f));
+        cancel.setMinHeight(dp(48));cancel.setBackground(SpecialgramUi.ripple(getContext(),light?0x22FFFFFF:0x18000000,neutral,14f));
         TextView clear=text("Сбросить",Color.WHITE,14,true);clear.setGravity(Gravity.CENTER);
         clear.setMinHeight(dp(48));clear.setBackground(SpecialgramUi.ripple(getContext(),0x33FFFFFF,0xFFB94B5C,14f));
         LinearLayout.LayoutParams half=new LinearLayout.LayoutParams(0,dp(48),1f);half.rightMargin=dp(6);actions.addView(cancel,half);
