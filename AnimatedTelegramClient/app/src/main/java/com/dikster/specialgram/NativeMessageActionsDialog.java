@@ -1,10 +1,15 @@
 package com.dikster.specialgram;
 
-import android.app.AlertDialog;
+import android.app.Dialog;
 import android.content.Context;
+import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.content.res.ColorStateList;
 import android.view.Gravity;
 import android.view.View;
+import android.view.Window;
+import android.view.WindowManager;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -12,7 +17,7 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import java.util.List;
 
-/** Native Telegram-style message context actions, forwarding and editing dialogs. */
+/** Telegram-like dark context menu for message actions. */
 public final class NativeMessageActionsDialog {
     public interface Listener {
         void onDismiss();
@@ -24,119 +29,149 @@ public final class NativeMessageActionsDialog {
         void onDelete(TgMessage message,boolean forEveryone);
     }
     private static final String[] REACTIONS={"👍","❤️","😂","😮","😢","🔥"};
+    private static final int SURFACE=0xF0222C38, SURFACE_ALT=0xFF17212B, DIVIDER=0x332FFFFFFF;
     private NativeMessageActionsDialog() { }
 
     public static void show(Context context,TgMessage message,List<TgChat> chats,long currentChatId,
                             int textColor,int mutedColor,int accentColor,Listener listener) {
         LinearLayout root=vertical(context);
-        root.setPadding(dp(context,18),dp(context,8),dp(context,18),dp(context,4));
-        root.addView(label(context,message.getOutgoing()
-                ?"Выберите действие для своего сообщения"
-                :"Действия с сообщением",mutedColor,13,false));
+        root.setPadding(dp(context,16),dp(context,8),dp(context,16),dp(context,10));
+        root.setBackground(background(SURFACE,dp(context,20)));
+        LinearLayout header=new LinearLayout(context);header.setGravity(Gravity.CENTER_VERTICAL);
+        TextView title=label(context,"Сообщение",textColor,17,true);
+        header.addView(title,new LinearLayout.LayoutParams(0,dp(context,42),1f));
+        TextView close=label(context,"×",mutedColor,26,false);close.setGravity(Gravity.CENTER);
+        header.addView(close,new LinearLayout.LayoutParams(dp(context,40),dp(context,42)));
+        root.addView(header);
+        TextView hint=label(context,message.getOutgoing()?"Ваше сообщение":"Сообщение собеседника",mutedColor,12,false);
+        root.addView(hint);
         TextView reactionTitle=label(context,"Быстрая реакция",mutedColor,12,true);
-        LinearLayout.LayoutParams titleParams=wrap();
-        titleParams.topMargin=dp(context,12);root.addView(reactionTitle,titleParams);
+        LinearLayout.LayoutParams titleParams=wrap();titleParams.topMargin=dp(context,12);root.addView(reactionTitle,titleParams);
         LinearLayout reactions=new LinearLayout(context);reactions.setGravity(Gravity.CENTER);
         for(String emoji:REACTIONS){
             TextView chip=label(context,emoji,textColor,22,false);
-            chip.setGravity(Gravity.CENTER);
-            chip.setPadding(dp(context,5),dp(context,8),dp(context,5),dp(context,8));
+            chip.setGravity(Gravity.CENTER);chip.setBackground(background(SURFACE_ALT,dp(context,14)));
+            chip.setPadding(dp(context,4),dp(context,6),dp(context,4),dp(context,6));
+            LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(0,dp(context,44),1f);
+            rp.setMargins(dp(context,2),dp(context,6),dp(context,2),dp(context,8));reactions.addView(chip,rp);
             chip.setOnClickListener(v->{if(listener!=null)listener.onReaction(message,emoji);});
-            reactions.addView(chip,new LinearLayout.LayoutParams(0,dp(context,46),1f));
         }
         root.addView(reactions);
         CheckBox deleteForAll=new CheckBox(context);deleteForAll.setText("Удалить у всех");
         deleteForAll.setTextColor(textColor);deleteForAll.setTextSize(13);
+        deleteForAll.setButtonTintList(new ColorStateList(
+                new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},
+                new int[]{accentColor,mutedColor}));
         deleteForAll.setVisibility(message.getOutgoing()?View.VISIBLE:View.GONE);
         root.addView(deleteForAll);
-        AlertDialog dialog=new AlertDialog.Builder(context).setTitle("Сообщение")
-                .setView(root).setNegativeButton("Отмена",null).create();
+        Dialog dialog=new Dialog(context);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setContentView(root);dialog.setCancelable(true);
         final Runnable[] afterDismiss={null};
         dialog.setOnDismissListener(d->{
             if(listener!=null)listener.onDismiss();
             if(afterDismiss[0]!=null)afterDismiss[0].run();
         });
-        addAction(context,root,"Ответить",()->{
-            if(listener!=null)listener.onReply(message);dialog.dismiss();
-        },accentColor);
+        close.setOnClickListener(v->dialog.dismiss());
+        addAction(context,root,"Ответить",()->{if(listener!=null)listener.onReply(message);dialog.dismiss();},accentColor,textColor);
         addAction(context,root,"Переслать",()->{
-            afterDismiss[0]=()->showForward(context,message,chats,currentChatId,textColor,mutedColor,listener);
+            afterDismiss[0]=()->showForward(context,message,chats,currentChatId,textColor,mutedColor,accentColor,listener);
             dialog.dismiss();
-        },textColor);
+        },textColor,textColor);
         addAction(context,root,message.isPinned()?"Открепить":"Закрепить",()->{
             if(listener!=null)listener.onPin(message);dialog.dismiss();
-        },textColor);
+        },textColor,textColor);
         if(message.getOutgoing())addAction(context,root,"Изменить",()->{
-            afterDismiss[0]=()->showEdit(context,message,textColor,mutedColor,listener);
+            afterDismiss[0]=()->showEdit(context,message,textColor,mutedColor,accentColor,listener);
             dialog.dismiss();
-        },textColor);
+        },textColor,textColor);
         addAction(context,root,"Удалить",()->{
-            if(listener!=null)listener.onDelete(message,deleteForAll.isChecked());
-            dialog.dismiss();
-        },0xFFFF6B6B);
-        dialog.show();
+            if(listener!=null)listener.onDelete(message,deleteForAll.isChecked());dialog.dismiss();
+        },0xFFFF7185,textColor);
+        showCentered(dialog,context,dp(context,360));
     }
 
     private static void showForward(Context context,TgMessage message,List<TgChat> chats,
-                                    long currentChatId,int textColor,int mutedColor,Listener listener){
-        LinearLayout root=vertical(context);
-        root.setPadding(dp(context,14),dp(context,4),dp(context,14),dp(context,4));
+                                    long currentChatId,int textColor,int mutedColor,int accentColor,Listener listener){
+        LinearLayout root=vertical(context);root.setPadding(dp(context,16),dp(context,10),dp(context,16),dp(context,12));
+        root.setBackground(background(SURFACE,dp(context,20)));
+        LinearLayout top=new LinearLayout(context);top.setGravity(Gravity.CENTER_VERTICAL);
+        top.addView(label(context,"Переслать сообщение",textColor,17,true),
+                new LinearLayout.LayoutParams(0,dp(context,42),1f));
+        TextView close=label(context,"×",mutedColor,26,false);close.setGravity(Gravity.CENTER);
+        top.addView(close,new LinearLayout.LayoutParams(dp(context,40),dp(context,42)));root.addView(top);
         TextView preview=label(context,message.getText(),mutedColor,13,false);
         preview.setMaxLines(2);preview.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        root.addView(preview);
-        ScrollView scroll=new ScrollView(context);
-        LinearLayout rows=vertical(context);
+        preview.setPadding(0,dp(context,4),0,dp(context,10));root.addView(preview);
+        ScrollView scroll=new ScrollView(context);LinearLayout rows=vertical(context);
         if(chats!=null)for(TgChat chat:chats){
             if(chat==null||chat.getId()==currentChatId)continue;
             LinearLayout row=new LinearLayout(context);row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(0,dp(context,8),0,dp(context,8));
-            NativeAvatarView avatar=new NativeAvatarView(context,chat.getAvatarPath(),
-                    first(chat.getTitle()),chat.getId(),40,false,chat.getHasStory(),
-                    !chat.getHasUnviewedStory(),0xFF333333);
+            row.setPadding(dp(context,4),dp(context,8),dp(context,4),dp(context,8));
+            NativeAvatarView avatar=new NativeAvatarView(context,chat.getAvatarPath(),first(chat.getTitle()),
+                    chat.getId(),40,false,chat.getHasStory(),!chat.getHasUnviewedStory(),SURFACE_ALT);
             row.addView(avatar,new LinearLayout.LayoutParams(dp(context,40),dp(context,40)));
-            LinearLayout labels=vertical(context);
-            LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,
-                    LinearLayout.LayoutParams.WRAP_CONTENT,1f);lp.leftMargin=dp(context,11);
-            labels.addView(label(context,chat.getTitle(),textColor,14,true));
-            labels.addView(label(context,chat.getKind(),mutedColor,11,false));
-            row.addView(labels,lp);
-            row.setOnClickListener(v->{
-                AlertDialog current=(AlertDialog)v.getTag();
-                if(current!=null)current.dismiss();
-                if(listener!=null)listener.onForward(message,chat);
-            });
-            rows.addView(row);
+            LinearLayout labels=vertical(context);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1f);
+            lp.leftMargin=dp(context,11);labels.addView(label(context,chat.getTitle(),textColor,14,true));
+            labels.addView(label(context,chat.getKind(),mutedColor,11,false));row.addView(labels,lp);
+            row.setOnClickListener(v->{Dialog current=(Dialog)v.getTag();if(current!=null)current.dismiss();
+                if(listener!=null)listener.onForward(message,chat);});
+            rows.addView(row);View divider=new View(context);divider.setBackgroundColor(DIVIDER);
+            rows.addView(divider,new LinearLayout.LayoutParams(-1,dp(context,1)));
         }
-        scroll.addView(rows);
-        root.addView(scroll,new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,dp(context,330)));
-        AlertDialog dialog=new AlertDialog.Builder(context).setTitle("Переслать сообщение")
-                .setView(root).setNegativeButton("Отмена",null).create();
-        for(int i=0;i<rows.getChildCount();i++){
-            View row=rows.getChildAt(i);row.setTag(dialog);
-        }
-        dialog.show();
+        scroll.addView(rows);root.addView(scroll,new LinearLayout.LayoutParams(-1,dp(context,330)));
+        Dialog dialog=new Dialog(context);dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setContentView(root);dialog.setCancelable(true);close.setOnClickListener(v->dialog.dismiss());
+        for(int i=0;i<rows.getChildCount();i++)rows.getChildAt(i).setTag(dialog);
+        showCentered(dialog,context,dp(context,360));
     }
 
     private static void showEdit(Context context,TgMessage message,int textColor,int mutedColor,
-                                 Listener listener){
-        EditText input=new EditText(context);input.setText(message.getText());
-        input.setTextColor(textColor);input.setTextSize(15);input.setMinLines(2);input.setMaxLines(6);
-        input.setSelection(input.length());
-        input.setHintTextColor(mutedColor);input.setHint("Текст сообщения");
-        int pad=dp(context,16);input.setPadding(pad,pad,pad,pad);
-        new AlertDialog.Builder(context).setTitle("Изменить сообщение").setView(input)
-                .setPositiveButton("Сохранить",(d,w)->{
-                    if(listener!=null)listener.onEdit(message,input.getText().toString());
-                }).setNegativeButton("Отмена",null).show();
+                                 int accentColor,Listener listener){
+        LinearLayout root=vertical(context);root.setPadding(dp(context,16),dp(context,10),dp(context,16),dp(context,14));
+        root.setBackground(background(SURFACE,dp(context,20)));
+        LinearLayout top=new LinearLayout(context);top.setGravity(Gravity.CENTER_VERTICAL);
+        top.addView(label(context,"Изменить сообщение",textColor,17,true),new LinearLayout.LayoutParams(0,dp(context,42),1f));
+        TextView close=label(context,"×",mutedColor,26,false);close.setGravity(Gravity.CENTER);
+        top.addView(close,new LinearLayout.LayoutParams(dp(context,40),dp(context,42)));root.addView(top);
+        EditText input=new EditText(context);input.setText(message.getText());input.setTextColor(textColor);
+        input.setTextSize(15);input.setMinLines(2);input.setMaxLines(6);input.setSelection(input.length());
+        input.setHintTextColor(mutedColor);input.setHint("Текст сообщения");input.setPadding(dp(context,12),dp(context,10),dp(context,12),dp(context,10));
+        input.setBackground(background(SURFACE_ALT,dp(context,12)));root.addView(input,new LinearLayout.LayoutParams(-1,-2));
+        LinearLayout buttons=new LinearLayout(context);buttons.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+        TextView cancel=label(context,"Отмена",mutedColor,14,true);cancel.setGravity(Gravity.CENTER);
+        cancel.setPadding(dp(context,14),dp(context,12),dp(context,14),dp(context,8));
+        TextView save=label(context,"Сохранить",accentColor,14,true);save.setGravity(Gravity.CENTER);
+        save.setPadding(dp(context,14),dp(context,12),dp(context,8),dp(context,8));
+        buttons.addView(cancel);buttons.addView(save);root.addView(buttons);
+        Dialog dialog=new Dialog(context);dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setContentView(root);dialog.setCancelable(true);
+        close.setOnClickListener(v->dialog.dismiss());cancel.setOnClickListener(v->dialog.dismiss());
+        save.setOnClickListener(v->{if(listener!=null)listener.onEdit(message,input.getText().toString());dialog.dismiss();});
+        showCentered(dialog,context,dp(context,360));
+        input.requestFocus();
     }
 
-    private static void addAction(Context context,LinearLayout parent,String title,Runnable action,int color){
-        TextView item=label(context,title,color,15,true);
-        item.setGravity(Gravity.CENTER_VERTICAL);item.setPadding(dp(context,4),dp(context,11),dp(context,4),dp(context,11));
+    private static void showCentered(Dialog dialog,Context context,int maxWidth){
+        dialog.show();Window window=dialog.getWindow();if(window==null)return;
+        window.setBackgroundDrawableResource(android.R.color.transparent);
+        window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        WindowManager.LayoutParams params=window.getAttributes();params.dimAmount=.42f;
+        params.width=Math.min(maxWidth,context.getResources().getDisplayMetrics().widthPixels-dp(context,32));
+        params.height=WindowManager.LayoutParams.WRAP_CONTENT;params.gravity=Gravity.CENTER;
+        window.setAttributes(params);window.setLayout(params.width,params.height);
+    }
+    private static void addAction(Context context,LinearLayout parent,String title,Runnable action,int color,int textColor){
+        TextView item=label(context,title,color,15,true);item.setGravity(Gravity.CENTER_VERTICAL);
+        item.setPadding(dp(context,6),dp(context,12),dp(context,6),dp(context,12));
+        item.setBackgroundResource(android.R.drawable.list_selector_background);
         item.setOnClickListener(v->{if(action!=null)action.run();});
-        parent.addView(item,new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,LinearLayout.LayoutParams.WRAP_CONTENT));
+        parent.addView(item,new LinearLayout.LayoutParams(-1,-2));
+        View divider=new View(context);divider.setBackgroundColor(DIVIDER);
+        parent.addView(divider,new LinearLayout.LayoutParams(-1,dp(context,1)));
+    }
+    private static GradientDrawable background(int color,int radius){
+        GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(radius);return d;
     }
     private static LinearLayout vertical(Context c){LinearLayout v=new LinearLayout(c);v.setOrientation(LinearLayout.VERTICAL);return v;}
     private static TextView label(Context c,String value,int color,int size,boolean bold){
