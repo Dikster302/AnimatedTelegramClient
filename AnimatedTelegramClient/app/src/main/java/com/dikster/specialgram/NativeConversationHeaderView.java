@@ -1,6 +1,7 @@
 package com.dikster.specialgram;
 
 import android.content.Context;
+import android.graphics.Color;
 import android.graphics.Typeface;
 import android.view.Gravity;
 import android.view.View;
@@ -28,7 +29,9 @@ public final class NativeConversationHeaderView extends LinearLayout {
         super(context);
         setOrientation(HORIZONTAL);setGravity(Gravity.CENTER_VERTICAL);
         back=text(context,"‹",accent,32,true);back.setGravity(Gravity.CENTER);
-        addView(back,new LayoutParams(dp(42),dp(52)));
+        SpecialgramUi.ensureTouchTarget(back,48);
+        back.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,24f));
+        addView(back,new LayoutParams(dp(48),dp(52)));
         avatar=new NativeAvatarView(context,"","",chat.getId(),44,false,false,false,panel);
         addView(avatar,new LayoutParams(dp(44),dp(44)));
         LinearLayout labels=new LinearLayout(context);labels.setOrientation(VERTICAL);
@@ -38,7 +41,9 @@ public final class NativeConversationHeaderView extends LinearLayout {
         status=text(context,"",muted,15,true);status.setSingleLine(true);
         labels.addView(title);labels.addView(status);
         menu=text(context,"⋮",text,24,false);menu.setGravity(Gravity.CENTER);
-        addView(menu,new LayoutParams(dp(44),dp(52)));
+        SpecialgramUi.ensureTouchTarget(menu,48);
+        menu.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,24f));
+        addView(menu,new LayoutParams(dp(48),dp(52)));
         back.setOnClickListener(v->{if(this.listener!=null)this.listener.onBack();});
         setOnClickListener(v->{if(this.listener!=null)this.listener.onOpenProfile();});
         menu.setOnClickListener(this::showMenu);
