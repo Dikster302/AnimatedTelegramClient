@@ -249,8 +249,9 @@ public final class NativeMessageBubbleView extends LinearLayout {
         BitmapFactory.decodeFile(path,bounds);
         if(bounds.outWidth<=0||bounds.outHeight<=0)return null;
         int sample=1;
-        while(bounds.outWidth/(sample*2)>=targetWidth
-                &&bounds.outHeight/(sample*2)>=targetHeight)sample*=2;
+        int targetLongestSide=Math.max(targetWidth,targetHeight);
+        int sourceLongestSide=Math.max(bounds.outWidth,bounds.outHeight);
+        while(sourceLongestSide/(sample*2)>=targetLongestSide)sample*=2;
         BitmapFactory.Options options=new BitmapFactory.Options();
         options.inSampleSize=sample;
         return BitmapFactory.decodeFile(path,options);
