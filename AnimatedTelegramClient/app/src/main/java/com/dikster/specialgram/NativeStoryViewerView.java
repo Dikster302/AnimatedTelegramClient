@@ -258,7 +258,8 @@ public final class NativeStoryViewerView extends LinearLayout {
                         }).start();
             });
         } else if (currentProgressBar != null) {
-            currentProgressBar.setScaleX(1f);
+            currentProgressBar.setPivotX(0f);
+            currentProgressBar.setScaleX(0f);
         }
     }
 
@@ -283,6 +284,13 @@ public final class NativeStoryViewerView extends LinearLayout {
             videoHolder.view.setOnPreparedListener(player -> {
                 loading.setVisibility(GONE);
                 player.setLooping(false);
+                if (currentProgressBar != null) {
+                    View active = currentProgressBar;
+                    active.setPivotX(0f);
+                    active.setScaleX(0f);
+                    active.animate().scaleX(1f).setDuration(Math.max(1000L, player.getDuration()))
+                            .setInterpolator(new android.view.animation.LinearInterpolator()).start();
+                }
                 videoHolder.view.start();
             });
             videoHolder.view.setOnCompletionListener(player -> {
