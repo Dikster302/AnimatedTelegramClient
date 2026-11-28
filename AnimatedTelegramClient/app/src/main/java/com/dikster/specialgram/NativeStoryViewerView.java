@@ -258,6 +258,10 @@ public final class NativeStoryViewerView extends LinearLayout {
                 loading.setVisibility(VISIBLE);
             }
         }
+        mediaFrame.animate().cancel();
+        mediaFrame.setAlpha(0f);
+        mediaFrame.animate().alpha(1f).setDuration(180L)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator(1.4f)).start();
     }
 
     private void submitReply() {
