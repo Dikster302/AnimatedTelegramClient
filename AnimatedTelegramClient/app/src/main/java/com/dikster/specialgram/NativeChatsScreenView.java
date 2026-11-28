@@ -274,11 +274,6 @@ public final class NativeChatsScreenView extends FrameLayout {
                 state.account,state.themeName,toolbarListener());
 
         if(selectedTab==0){
-            if(chatSearch==null){
-                chatSearch=new NativeChatSearchBarView(getContext(),state.query,state.text,state.muted,
-                        state.panelLight,value->{if(listener!=null)listener.onQuery(value);});
-            }else chatSearch.update(state.query,state.text,state.muted,state.panelLight,
-                    value->{if(listener!=null)listener.onQuery(value);});
             if(toolbar.getParent()!=headerColumn){
                 if(toolbar.getParent() instanceof android.view.ViewGroup)
                     ((android.view.ViewGroup)toolbar.getParent()).removeView(toolbar);
@@ -286,6 +281,32 @@ public final class NativeChatsScreenView extends FrameLayout {
                 headerColumn.addView(toolbar,new LinearLayout.LayoutParams(
                         LayoutParams.MATCH_PARENT,dp(56)));
             }
+            if(!"Архив".equals(folder)){
+                if(storyStrip==null){
+                    storyStrip=new NativeStoryStripView(getContext(),state.stories,state.chats,state.text,state.accent,
+                            state.panelLight,state.account,storyStripListener());
+                }else storyStrip.update(state.stories,state.chats,state.text,state.accent,
+                        state.panelLight,state.account,storyStripListener());
+                if(storyStrip.getParent()!=headerColumn){
+                    if(storyStrip.getParent() instanceof android.view.ViewGroup)
+                        ((android.view.ViewGroup)storyStrip.getParent()).removeView(storyStrip);
+                    headerColumn.addView(storyStrip,1,new LinearLayout.LayoutParams(
+                            LayoutParams.MATCH_PARENT,dp(92)));
+                }else if(headerColumn.indexOfChild(storyStrip)!=1){
+                    headerColumn.removeView(storyStrip);
+                    headerColumn.addView(storyStrip,1,new LinearLayout.LayoutParams(
+                            LayoutParams.MATCH_PARENT,dp(92)));
+                }
+            }else if(storyStrip!=null){
+                if(storyStrip.getParent() instanceof android.view.ViewGroup)
+                    ((android.view.ViewGroup)storyStrip.getParent()).removeView(storyStrip);
+                storyStrip=null;
+            }
+            if(chatSearch==null){
+                chatSearch=new NativeChatSearchBarView(getContext(),state.query,state.text,state.muted,
+                        state.panelLight,value->{if(listener!=null)listener.onQuery(value);});
+            }else chatSearch.update(state.query,state.text,state.muted,state.panelLight,
+                    value->{if(listener!=null)listener.onQuery(value);});
             if(chatSearch.getParent()!=headerColumn){
                 LinearLayout.LayoutParams searchParams=new LinearLayout.LayoutParams(
                         LayoutParams.MATCH_PARENT,dp(46));
@@ -297,6 +318,11 @@ public final class NativeChatsScreenView extends FrameLayout {
         }else{
             searchExpanded=false;
             if(chatSearch!=null&&chatSearch.getParent()==headerColumn)headerColumn.removeView(chatSearch);
+            if(storyStrip!=null){
+                if(storyStrip.getParent() instanceof android.view.ViewGroup)
+                    ((android.view.ViewGroup)storyStrip.getParent()).removeView(storyStrip);
+                storyStrip=null;
+            }
             if(toolbar.getParent()!=headerColumn){
                 if(toolbar.getParent() instanceof android.view.ViewGroup)
                     ((android.view.ViewGroup)toolbar.getParent()).removeView(toolbar);
@@ -353,20 +379,6 @@ public final class NativeChatsScreenView extends FrameLayout {
             folders.update(folder,state.folders,state.text,state.muted,state.accent,
                     value->{folder=value;update(state,listener);});
         }
-        if(!"Архив".equals(folder)){
-            if(storyStrip==null){
-                storyStrip=new NativeStoryStripView(getContext(),state.stories,state.chats,state.text,state.accent,
-                        state.panelLight,state.account,storyStripListener());
-                listColumn.addView(storyStrip,new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,dp(92)));
-            }else{
-                if(storyStrip.getParent()!=listColumn){
-                    if(storyStrip.getParent() instanceof android.view.ViewGroup)
-                        ((android.view.ViewGroup)storyStrip.getParent()).removeView(storyStrip);
-                    listColumn.addView(storyStrip,new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,dp(92)));
-                }
-                storyStrip.update(state.stories,state.chats,state.text,state.accent,state.panelLight,state.account,storyStripListener());
-            }
-        }else if(storyStrip!=null){listColumn.removeView(storyStrip);storyStrip=null;}
         List<TgChat> filtered=TdChatListFilter.filter(state.chats,state.query,state.sortNewest,unreadOnly,folder,state.folders);
         if(filtered.isEmpty()){
             if(chatList!=null){listColumn.removeView(chatList);chatList=null;}
