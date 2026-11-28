@@ -66,7 +66,7 @@ public final class NativeConversationHeaderView extends LinearLayout {
         setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,panelColor,0f));
         String name=profile!=null&&!empty(profile.getName())?profile.getName():chat.getTitle();
         String path=profile!=null&&!empty(profile.getAvatarPath())?profile.getAvatarPath():chat.getAvatarPath();
-        boolean online=profile!=null&&profile.isOnline();
+        boolean online=profile!=null?profile.isOnline():chat.isOnline();
         String presence=profile!=null&&!empty(profile.getStatus())?profile.getStatus():chat.getStatus();
         title.setText(name);status.setText(presence==null?"":presence);
         status.setVisibility(empty(presence)?GONE:VISIBLE);
