@@ -47,7 +47,7 @@ public final class NativeChatSearchBarView extends LinearLayout {
 
         input=new EditText(context);
         input.setSingleLine(true);
-        input.setTextSize(15);
+        input.setTextSize(16);
         input.setTextColor(textColor);
         input.setHintTextColor(mutedColor);
         input.setHint("Поиск");
