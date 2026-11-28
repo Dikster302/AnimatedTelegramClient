@@ -73,7 +73,8 @@ public final class NativeStoryViewerView extends LinearLayout {
         position.setTextColor(0xBFFFFFFF);
         position.setTextSize(11);
         header.addView(position);
-        close = button(context, "Закрыть");
+        close = button(context, "×");
+        close.setTextSize(26);
         close.setContentDescription("Закрыть просмотр историй");
         header.addView(close);
         close.setOnClickListener(view -> { if (this.listener != null) this.listener.onDismiss(); });
@@ -108,10 +109,24 @@ public final class NativeStoryViewerView extends LinearLayout {
         mediaFrame.addView(unsupported, unsupportedParams);
         unsupported.setVisibility(GONE);
 
+        final float[] storyTouchStart = new float[2];
         mediaFrame.setOnTouchListener((view, event) -> {
-            if (event.getAction() == android.view.MotionEvent.ACTION_UP && this.listener != null) {
-                if (event.getX() < view.getWidth() / 2f) this.listener.onPrevious();
-                else this.listener.onNext();
+            if (event.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
+                storyTouchStart[0] = event.getX();
+                storyTouchStart[1] = event.getY();
+                return true;
+            }
+            if (event.getActionMasked() == android.view.MotionEvent.ACTION_UP && this.listener != null) {
+                float dx = event.getX() - storyTouchStart[0];
+                float dy = event.getY() - storyTouchStart[1];
+                if (dy > dp(90) && Math.abs(dy) > Math.abs(dx) * 1.25f) {
+                    this.listener.onDismiss();
+                } else if (Math.abs(dx) > dp(55) && Math.abs(dx) > Math.abs(dy)) {
+                    if (dx < 0) this.listener.onNext(); else this.listener.onPrevious();
+                } else if (Math.abs(dx) < dp(24) && Math.abs(dy) < dp(24)) {
+                    if (event.getX() < view.getWidth() / 2f) this.listener.onPrevious();
+                    else this.listener.onNext();
+                }
             }
             return true;
         });
@@ -125,7 +140,8 @@ public final class NativeStoryViewerView extends LinearLayout {
         LinearLayout navigation = new LinearLayout(context);
         navigation.setGravity(Gravity.CENTER_VERTICAL);
         addView(navigation, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
-        previous = button(context, "Назад");
+        previous = button(context, "‹");
+        previous.setTextSize(28);
         previous.setContentDescription("Предыдущая история");
         navigation.addView(previous);
         react = button(context, "❤️");
@@ -134,7 +150,8 @@ public final class NativeStoryViewerView extends LinearLayout {
         navigation.addView(react);
         View spacer = new View(context);
         navigation.addView(spacer, new LayoutParams(0, 1, 1f));
-        next = button(context, "Далее");
+        next = button(context, "›");
+        next.setTextSize(28);
         next.setContentDescription("Следующая история");
         navigation.addView(next);
         previous.setOnClickListener(view -> { if (this.listener != null) this.listener.onPrevious(); });
@@ -161,10 +178,11 @@ public final class NativeStoryViewerView extends LinearLayout {
         reply.setMinHeight(dp(48));
         reply.setPadding(dp(14), dp(8), dp(14), dp(8));
         replyRow.addView(reply, new LayoutParams(0, dp(48), 1f));
-        send = button(context, "Отпр.");
-        send.setContentDescription("Ответить на историю");
+        send = button(context, "➤");
+        send.setTextSize(19);
+        send.setContentDescription("Отправить ответ на историю");
         send.setTextColor(0xFF42C7FF);
-        replyRow.addView(send);
+        replyRow.addView(send, new LayoutParams(dp(48), dp(48)));
         send.setOnClickListener(view -> submitReply());
         reply.addTextChangedListener(new android.text.TextWatcher() {
             @Override public void beforeTextChanged(CharSequence value, int start, int count, int after) { }
