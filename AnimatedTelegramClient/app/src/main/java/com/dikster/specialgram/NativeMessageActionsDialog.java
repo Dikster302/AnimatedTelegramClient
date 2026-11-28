@@ -176,6 +176,7 @@ public final class NativeMessageActionsDialog {
         params.width=Math.min(maxWidth,context.getResources().getDisplayMetrics().widthPixels-dp(context,32));
         params.height=WindowManager.LayoutParams.WRAP_CONTENT;params.gravity=Gravity.CENTER;
         window.setAttributes(params);window.setLayout(params.width,params.height);
+        com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(window.getDecorView());
     }
     private static void addAction(Context context,LinearLayout parent,String title,Runnable action,int color,int textColor){
         TextView item=label(context,title,color,15,true);item.setGravity(Gravity.CENTER_VERTICAL);
