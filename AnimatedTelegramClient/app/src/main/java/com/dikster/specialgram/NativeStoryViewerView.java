@@ -273,7 +273,10 @@ public final class NativeStoryViewerView extends LinearLayout {
         int count = Math.max(1, storyCount);
         for (int i = 0; i < count; i++) {
             View bar = new View(getContext());
-            bar.setBackgroundColor(i < storyPosition ? Color.WHITE : 0x38FFFFFF);
+            GradientDrawable progressShape=new GradientDrawable();
+            progressShape.setColor(i<storyPosition?Color.WHITE:0x38FFFFFF);
+            progressShape.setCornerRadius(dp(3));
+            bar.setBackground(progressShape);
             LayoutParams params = new LayoutParams(0, dp(3), 1f);
             if (i > 0) params.leftMargin = dp(3);
             progressBars.addView(bar, params);
