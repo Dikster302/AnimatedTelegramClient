@@ -21,10 +21,10 @@ public final class NativeGiftCatalogDialog {
 
     public static void show(Context context,List<TgGiftOption> gifts,int textColor,int mutedColor,
                             int accentColor,Listener listener){
-        boolean light=Color.luminance(textColor)>.5f;
-        int surface=light?0xFFF5F7FA:0xF2171C22;
-        int card=light?0xFFE9EEF4:0x33FFFFFF;
-        int secondary=light?0xFF687786:mutedColor;
+        boolean dark=Color.luminance(textColor)>.5f;
+        int surface=dark?0xF2171C22:0xFFF5F7FA;
+        int card=dark?0x33FFFFFF:0xFFE9EEF4;
+        int secondary=dark?mutedColor:0xFF687786;
         Dialog dialog=new Dialog(context);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout page=new LinearLayout(context);page.setOrientation(LinearLayout.VERTICAL);
@@ -35,7 +35,7 @@ public final class NativeGiftCatalogDialog {
         header.addView(title,new LinearLayout.LayoutParams(0,dp(context,48),1));
         TextView close=label(context,"×",textColor,28,false);close.setGravity(Gravity.CENTER);
         close.setContentDescription("Закрыть каталог подарков");
-        close.setBackground(SpecialgramUi.ripple(context,light?0x18000000:0x33FFFFFF,Color.TRANSPARENT,22f));
+        close.setBackground(SpecialgramUi.ripple(context,dark?0x33FFFFFF:0x18000000,Color.TRANSPARENT,22f));
         close.setMinimumWidth(dp(context,48));
         header.addView(close,new LinearLayout.LayoutParams(dp(context,48),dp(context,48)));
         close.setOnClickListener(v->dialog.dismiss());page.addView(header);
@@ -90,9 +90,9 @@ public final class NativeGiftCatalogDialog {
     }
 
     private static void confirm(Context context,Dialog catalog,TgGiftOption gift,int textColor,int mutedColor,int accentColor,Listener listener){
-        boolean light=Color.luminance(textColor)>.5f;
-        int surface=light?0xFFF5F7FA:0xF21B222B;
-        int secondary=light?0xFF687786:mutedColor;
+        boolean dark=Color.luminance(textColor)>.5f;
+        int surface=dark?0xF21B222B:0xFFF5F7FA;
+        int secondary=dark?mutedColor:0xFF687786;
         Dialog confirmation=new Dialog(context);
         confirmation.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout sheet=new LinearLayout(context);sheet.setOrientation(LinearLayout.VERTICAL);
@@ -106,7 +106,7 @@ public final class NativeGiftCatalogDialog {
         LinearLayout.LayoutParams bp=wrap();bp.topMargin=dp(context,18);sheet.addView(buttons,bp);
         TextView cancel=label(context,"Отмена",textColor,14,true);
         cancel.setGravity(Gravity.CENTER);cancel.setMinHeight(dp(context,48));
-        cancel.setBackground(SpecialgramUi.ripple(context,0x22FFFFFF,(light?0xFFE9EEF4:0xFF303943),14f));
+        cancel.setBackground(SpecialgramUi.ripple(context,dark?0x33FFFFFF:0x18000000,(dark?0xFF303943:0xFFE9EEF4),14f));
         TextView send=label(context,"Отправить",Color.WHITE,14,true);
         send.setGravity(Gravity.CENTER);send.setMinHeight(dp(context,48));
         send.setBackground(SpecialgramUi.ripple(context,0x33FFFFFF,accentColor,14f));
