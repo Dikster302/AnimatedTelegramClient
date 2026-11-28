@@ -78,12 +78,12 @@ public final class NativeConversationHeaderView extends LinearLayout {
         sheet.setOrientation(VERTICAL);
         sheet.setPadding(dp(18),dp(10),dp(18),dp(18));
         GradientDrawable surface=new GradientDrawable();
-        surface.setColor(0xF21D2732);
+        surface.setColor(Color.luminance(textColor)>.5f?0xF21D2732:0xF2FFFFFF);
         surface.setCornerRadii(new float[]{dp(22),dp(22),dp(22),dp(22),0,0,0,0});
         sheet.setBackground(surface);
         View handle=new View(getContext());
         GradientDrawable handleBg=new GradientDrawable();
-        handleBg.setColor(0x66FFFFFF);handleBg.setCornerRadius(dp(3));
+        handleBg.setColor(Color.luminance(textColor)>.5f?0x66FFFFFF:0x55000000);handleBg.setCornerRadius(dp(3));
         handle.setBackground(handleBg);
         LayoutParams hp=new LayoutParams(dp(38),dp(5));
         hp.gravity=Gravity.CENTER_HORIZONTAL;hp.bottomMargin=dp(12);
@@ -96,7 +96,7 @@ public final class NativeConversationHeaderView extends LinearLayout {
         TextView close=text(getContext(),"×",mutedColor,25,false);
         close.setGravity(Gravity.CENTER);
         close.setContentDescription("Закрыть меню чата");
-        close.setBackground(SpecialgramUi.ripple(getContext(),0x22FFFFFF,Color.TRANSPARENT,22f));
+        close.setBackground(SpecialgramUi.ripple(getContext(),0x22000000,Color.TRANSPARENT,22f));
         heading.addView(close,new LayoutParams(dp(44),dp(44)));
         sheet.addView(heading);
         close.setOnClickListener(v->dialog.dismiss());
@@ -133,7 +133,8 @@ public final class NativeConversationHeaderView extends LinearLayout {
         item.setPadding(dp(8),0,dp(10),0);
         item.setMinimumHeight(dp(54));
         item.setFocusable(true);item.setClickable(true);
-        item.setBackground(SpecialgramUi.ripple(getContext(),0x22FFFFFF,0x22FFFFFF,12f));
+        item.setBackground(SpecialgramUi.ripple(getContext(),0x22FFFFFF,
+                Color.luminance(textColor)>.5f?0xFF2B3948:0xFFF0F2F5,12f));
         TextView icon=text(getContext(),glyph,accentColor,21,true);
         icon.setGravity(Gravity.CENTER);
         item.addView(icon,new LayoutParams(dp(42),dp(50)));
