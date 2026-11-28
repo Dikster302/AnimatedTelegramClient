@@ -105,6 +105,7 @@ public final class NativeChatsScreenView extends FrameLayout {
     private NativeContactsPanel contactsPanel;
     private NativeSettingsPanelView settingsPanel;
     private LinearLayout profilePanel,callsPanel;
+    private String profileRenderKey="";
     private NativeStoryViewerDialogHost storyViewer;
     private TextView composeButton;
     private TgStory viewingStory;
@@ -144,7 +145,8 @@ public final class NativeChatsScreenView extends FrameLayout {
         renderHeader();
         if(selectedTab!=renderedTab||(selectedTab==0&&!folder.equals(renderedFolder))){
             contentHost.removeAllViews();listColumn=null;storyStrip=null;folders=null;heading=null;
-            chatList=null;chatEmpty=null;contactsPanel=null;settingsPanel=null;profilePanel=null;callsPanel=null;
+            chatList=null;chatEmpty=null;contactsPanel=null;settingsPanel=null;profilePanel=null;
+            profileRenderKey="";callsPanel=null;
             renderedTab=selectedTab;renderedFolder=folder;
         }
         if(selectedTab==1)renderContacts();
@@ -469,6 +471,17 @@ public final class NativeChatsScreenView extends FrameLayout {
             myProfilePhotosRequested=true;
             if(listener!=null)listener.onLoadMyProfilePhotos();
         }
+        TgAccount account=state.account;
+        String profileKey=state.background+"|"+state.panelLight+"|"+state.text+"|"+state.muted
+                +"|"+state.accent+"|"+(account==null?"":account.getName())
+                +"|"+(account==null?"":account.getUsername())
+                +"|"+(account==null?"":account.getPhone())
+                +"|"+(account==null?"":account.getBio())
+                +"|"+(account==null?"":account.getAvatarPath())
+                +"|"+(account==null?"":account.getPhotoPaths().toString())
+                +"|"+(account!=null&&account.isPremium());
+        if(profilePanel!=null&&profileKey.equals(profileRenderKey))return;
+        profileRenderKey=profileKey;
         contentHost.removeAllViews();
         profilePanel=new LinearLayout(getContext());
         profilePanel.setOrientation(LinearLayout.VERTICAL);
