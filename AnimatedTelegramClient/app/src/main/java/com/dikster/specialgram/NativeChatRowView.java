@@ -3,6 +3,9 @@ package com.dikster.specialgram;
 import android.content.Context;
 import android.app.Dialog;
 import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.Canvas;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.text.TextUtils;
@@ -32,8 +35,8 @@ public final class NativeChatRowView extends LinearLayout {
     private final TextView preview;
     private final TextView time;
     private final TextView premium;
-    private final TextView pin;
-    private final TextView mute;
+    private final StatusGlyph pin;
+    private final StatusGlyph mute;
     private final TextView unread;
     private TgChat chat;
     private Runnable openAction;
@@ -84,14 +87,14 @@ public final class NativeChatRowView extends LinearLayout {
 
         premium = smallLabel(context, 13);
         top.addView(premium);
-        pin = smallLabel(context, 11);
-        LayoutParams pinParams = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
-        pinParams.leftMargin = dp(3);
-        top.addView(pin, pinParams);
-        mute = smallLabel(context, 11);
-        LayoutParams muteParams = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
-        muteParams.leftMargin = dp(2);
-        top.addView(mute, muteParams);
+        pin = new StatusGlyph(context,true);
+        LayoutParams pinParams = new LayoutParams(dp(14),dp(14));
+        pinParams.leftMargin = dp(4);
+        top.addView(pin,pinParams);
+        mute = new StatusGlyph(context,false);
+        LayoutParams muteParams = new LayoutParams(dp(14),dp(14));
+        muteParams.leftMargin = dp(3);
+        top.addView(mute,muteParams);
 
         time = smallLabel(context, 12);
         time.setIncludeFontPadding(false);
@@ -164,8 +167,10 @@ public final class NativeChatRowView extends LinearLayout {
         preview.setTextColor(mutedColor);
         premium.setText(value.isPremium() ? "✦" : "");
         premium.setTextColor(Color.rgb(181, 140, 255));
-        pin.setText(value.isPinned() ? "📌" : "");
-        mute.setText(value.isMuted() ? "🔕" : "");
+        pin.setVisibility(value.isPinned()?VISIBLE:GONE);
+        pin.setColor(mutedColor);
+        mute.setVisibility(value.isMuted()?VISIBLE:GONE);
+        mute.setColor(mutedColor);
         String timestamp = formatTime(value.getLastDate());
         time.setText(timestamp);
         time.setTextColor(value.getUnreadCount() > 0 || value.isMarkedAsUnread()
@@ -320,6 +325,47 @@ public final class NativeChatRowView extends LinearLayout {
             if (action != null) action.run();
         });
         parent.addView(item, new LayoutParams(LayoutParams.MATCH_PARENT, dp(54)));
+    }
+
+    private final class StatusGlyph extends View {
+        private final Paint glyphPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final boolean pinned;
+        private int color=Color.GRAY;
+        StatusGlyph(Context context,boolean pinned){super(context);this.pinned=pinned;}
+        void setColor(int value){color=value;invalidate();}
+        @Override protected void onDraw(Canvas canvas){
+            super.onDraw(canvas);
+            float cx=getWidth()/2f,cy=getHeight()/2f;
+            glyphPaint.setColor(color);
+            glyphPaint.setStrokeWidth(dp(1.45f));
+            glyphPaint.setStrokeCap(Paint.Cap.ROUND);
+            glyphPaint.setStrokeJoin(Paint.Join.ROUND);
+            if(pinned){
+                canvas.save();
+                canvas.rotate(38f,cx,cy);
+                glyphPaint.setStyle(Paint.Style.STROKE);
+                canvas.drawRoundRect(cx-dp(3),cy-dp(6),cx+dp(3),cy+dp(1),
+                        dp(2.2f),dp(2.2f),glyphPaint);
+                canvas.drawLine(cx,cy+dp(1),cx,cy+dp(7),glyphPaint);
+                canvas.drawLine(cx-dp(3),cy+dp(1),cx+dp(3),cy+dp(1),glyphPaint);
+                canvas.restore();
+            }else{
+                glyphPaint.setStyle(Paint.Style.FILL);
+                Path speaker=new Path();
+                speaker.moveTo(cx-dp(6),cy-dp(2));
+                speaker.lineTo(cx-dp(3),cy-dp(2));
+                speaker.lineTo(cx+dp(1),cy-dp(5));
+                speaker.lineTo(cx+dp(1),cy+dp(5));
+                speaker.lineTo(cx-dp(3),cy+dp(2));
+                speaker.lineTo(cx-dp(6),cy+dp(2));
+                speaker.close();
+                canvas.drawPath(speaker,glyphPaint);
+                glyphPaint.setStyle(Paint.Style.STROKE);
+                canvas.drawLine(cx+dp(3),cy-dp(3),cx+dp(6),cy+dp(3),glyphPaint);
+                canvas.drawLine(cx+dp(6),cy-dp(3),cx+dp(3),cy+dp(3),glyphPaint);
+            }
+            glyphPaint.setStyle(Paint.Style.FILL);
+        }
     }
 
     private TextView smallLabel(Context context, int size) {
