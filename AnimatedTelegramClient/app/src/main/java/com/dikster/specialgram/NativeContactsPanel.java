@@ -78,7 +78,9 @@ public final class NativeContactsPanel extends LinearLayout {
             @Override public long getItemId(int position) { return contacts.get(position).getId(); }
             @Override public boolean hasStableIds() { return true; }
             @Override public View getView(int position, View convertView, android.view.ViewGroup parent) {
-                return createContactRow(contacts.get(position));
+                ContactRow row=convertView instanceof ContactRow?(ContactRow)convertView:new ContactRow(getContext());
+                row.bind(contacts.get(position));
+                return row;
             }
         };
         list.setAdapter(adapter);
@@ -122,46 +124,57 @@ public final class NativeContactsPanel extends LinearLayout {
         empty.setVisibility(contacts.isEmpty() ? VISIBLE : GONE);
     }
 
-    private View createContactRow(TgContact contact) {
-        LinearLayout container = new LinearLayout(getContext());
-        container.setOrientation(VERTICAL);
-        LinearLayout row = new LinearLayout(getContext());
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(16), dp(9), dp(16), dp(9));
-        row.setMinimumHeight(dp(64));
-        row.setFocusable(true);row.setClickable(true);
-        row.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,Color.TRANSPARENT,8f));
-        row.setContentDescription("Контакт: "+contact.getName()
-                +(empty(contact.getUsername())?"":", @"+contact.getUsername()));
-        NativeAvatarView avatar = new NativeAvatarView(getContext(), "",
-                first(contact.getName()), contact.getId(), 48, contact.isOnline(),
-                false, false, panelColor);
-        row.addView(avatar, new LayoutParams(dp(48), dp(48)));
-        LinearLayout details = new LinearLayout(getContext());
-        details.setOrientation(VERTICAL);
-        LayoutParams detailsParams = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
-        detailsParams.leftMargin=dp(13);
-        row.addView(details, detailsParams);
-        LinearLayout titleRow = new LinearLayout(getContext());
-        titleRow.setGravity(Gravity.CENTER_VERTICAL);
-        TextView name = text(contact.getName(), textColor, 15, true);
-        name.setSingleLine(true);
-        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        titleRow.addView(name);
-        if (contact.isPremium()) titleRow.addView(text("  ✦", 0xFFB58CFF, 12, false));
-        details.addView(titleRow);
-        String subtitle = contact.isOnline() ? "в сети" :
-                !empty(contact.getStatus()) ? contact.getStatus() :
-                !empty(contact.getUsername()) ? "@" + contact.getUsername() : contact.getPhone();
-        details.addView(text(subtitle, contact.isOnline() ? 0xFF35C759 : mutedColor, 12, false));
-        row.setOnClickListener(v -> { if (listener != null) listener.onOpen(contact); });
-        container.addView(row);
-        View divider = new View(getContext());
-        divider.setBackgroundColor(0x99253341);
-        LayoutParams dividerParams = new LayoutParams(LayoutParams.MATCH_PARENT, dp(1));
-        dividerParams.leftMargin=dp(76);
-        container.addView(divider, dividerParams);
-        return container;
+    /** Recycled contact row; rebinding updates the avatar and text without rebuilding the view tree. */
+    private final class ContactRow extends LinearLayout {
+        private final LinearLayout row,titleRow,details;
+        private final NativeAvatarView avatar;
+        private final TextView name,premium,subtitle;
+        private final View divider;
+        private TgContact contact;
+
+        ContactRow(Context context){
+            super(context);
+            setOrientation(VERTICAL);
+            row=new LinearLayout(context);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(16),dp(9),dp(16),dp(9));
+            row.setMinimumHeight(dp(64));
+            row.setFocusable(true);row.setClickable(true);
+            row.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,8f));
+            avatar=new NativeAvatarView(context,"","?",0,48,false,false,false,panelColor);
+            row.addView(avatar,new LayoutParams(dp(48),dp(48)));
+            details=new LinearLayout(context);details.setOrientation(VERTICAL);
+            LayoutParams detailsParams=new LayoutParams(0,LayoutParams.WRAP_CONTENT,1f);
+            detailsParams.leftMargin=dp(13);row.addView(details,detailsParams);
+            titleRow=new LinearLayout(context);titleRow.setGravity(Gravity.CENTER_VERTICAL);
+            name=text("",textColor,15,true);name.setSingleLine(true);
+            name.setEllipsize(android.text.TextUtils.TruncateAt.END);titleRow.addView(name);
+            premium=text("  ✦",0xFFB58CFF,12,false);titleRow.addView(premium);
+            details.addView(titleRow);
+            subtitle=text("",mutedColor,12,false);details.addView(subtitle);
+            row.setOnClickListener(v->{if(listener!=null&&contact!=null)listener.onOpen(contact);});
+            addView(row);
+            divider=new View(context);divider.setBackgroundColor(0x99253341);
+            LayoutParams dividerParams=new LayoutParams(LayoutParams.MATCH_PARENT,dp(1));
+            dividerParams.leftMargin=dp(76);addView(divider,dividerParams);
+        }
+
+        void bind(TgContact value){
+            contact=value;
+            String displayName=value.getName();
+            avatar.update("",first(displayName),value.getId(),48,value.isOnline(),false,false,panelColor);
+            name.setText(displayName);
+            premium.setVisibility(value.isPremium()?VISIBLE:GONE);
+            String status=value.isOnline()?"в сети":
+                    !empty(value.getStatus())?value.getStatus():
+                    !empty(value.getUsername())?"@"+value.getUsername():value.getPhone();
+            subtitle.setText(status);
+            subtitle.setTextColor(value.isOnline()?0xFF35C759:mutedColor);
+            row.setContentDescription("Контакт: "+displayName
+                    +(empty(value.getUsername())?"":", @"+value.getUsername()));
+            name.setTextColor(textColor);
+            divider.setBackgroundColor((mutedColor&0x00FFFFFF)|0x29000000);
+        }
     }
 
     private TextView text(String value,int color,int size,boolean bold) {
