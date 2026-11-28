@@ -38,11 +38,19 @@ public final class TdChatListFilter {
             boolean matches;
             if ("Все".equals(selected) || "Все чаты".equals(selected)) {
                 matches = !archived;
+            } else if ("Личные".equals(selected)) {
+                matches = !archived && isPrivate;
+            } else if ("Группы".equals(selected)) {
+                matches = !archived && isGroup;
+            } else if ("Каналы".equals(selected)) {
+                matches = !archived && isChannel;
+            } else if ("Архив".equals(selected)) {
+                matches = archived;
             } else {
                 matches = false;
                 if (folders != null) for (TgChatFolder item : folders) {
                     if (item != null && selected.equals(item.getTitle())) {
-                        matches = item.containsChat(chat.getId());
+                        matches = item.containsChat(chat.getId()) && !archived;
                         break;
                     }
                 }
