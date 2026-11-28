@@ -253,7 +253,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
             chip.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,selected?accentColor:0x18000000,18f));
             chip.setFocusable(true);chip.setClickable(true);
             chip.setContentDescription("Раздел профиля: "+tab+(selected?", выбран":""));
-            LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-2,dp(40));
+            LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(-2,dp(48));
             cp.rightMargin=dp(7);tabs.addView(chip,cp);
             chip.setOnClickListener(v->{
                 com.dikster.specialgram.anim.SpecialgramAnimations.animateTabSelection(chip);
