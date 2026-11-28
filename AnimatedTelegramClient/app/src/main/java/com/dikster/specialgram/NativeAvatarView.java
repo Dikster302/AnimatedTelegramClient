@@ -72,7 +72,6 @@ public final class NativeAvatarView extends View {
                     }
                     BitmapFactory.Options options = new BitmapFactory.Options();
                     options.inSampleSize = sample;
-                    options.inPreferredConfig = Bitmap.Config.RGB_565;
                     bitmap = BitmapFactory.decodeFile(photoPath, options);
                 }
             } catch (RuntimeException ignored) { bitmap = null; }
