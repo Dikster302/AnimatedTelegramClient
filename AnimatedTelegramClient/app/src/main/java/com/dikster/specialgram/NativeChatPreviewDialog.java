@@ -39,7 +39,7 @@ public final class NativeChatPreviewDialog {
         hint.setTextColor(muted);hint.setTextSize(11);
         titles.addView(hint);
         header.addView(titles,new LinearLayout.LayoutParams(0,-2,1f));
-        TextView close=new TextView(context);close.setText("×");close.setTextSize(26);
+        TextView close=new TextView(context);close.setText("×");close.setTextSize(26);close.setContentDescription("Закрыть предпросмотр");close.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,android.graphics.Color.TRANSPARENT,20f));
         close.setTextColor(muted);close.setGravity(Gravity.CENTER);
         header.addView(close,new LinearLayout.LayoutParams(dp(context,40),dp(context,42)));
         root.addView(header);
