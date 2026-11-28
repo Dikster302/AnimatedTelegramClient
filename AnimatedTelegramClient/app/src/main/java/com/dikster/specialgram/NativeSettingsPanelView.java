@@ -115,7 +115,7 @@ public final class NativeSettingsPanelView extends LinearLayout {
             lastShownError=error;
             NativeOperationErrorDialog.show(getContext(),error,()->{
                 if(listener!=null)listener.onDismissOperationError();
-            });
+            },textColor,mutedColor,accentColor);
         }
         if(error==null||error.isEmpty())lastShownError="";
         backCallback.setEnabled(!"main".equals(page));
