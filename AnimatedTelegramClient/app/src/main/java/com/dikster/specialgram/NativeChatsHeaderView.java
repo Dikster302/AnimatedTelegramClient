@@ -236,7 +236,7 @@ public final class NativeChatsHeaderView extends LinearLayout {
         void setColor(int value){color=value;invalidate();}
         @Override protected void onDraw(Canvas canvas){
             super.onDraw(canvas);
-            float cx=getWidth()/2f,cy=getHeight()/2f,half=dp(7);
+            float cx=getWidth()/2f,cy=getHeight()/2f,half=dp(8);
             paint.setColor(color);paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(dp(2));paint.setStrokeCap(Paint.Cap.ROUND);
             for(int i=-1;i<=1;i++){
