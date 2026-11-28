@@ -19,17 +19,18 @@ public final class NativeClearHistoryDialog {
             MUTED=0xFF9AAAB8,ACCENT=0xFF2AABEE,DANGER=0xFFE45B5B;
     private NativeClearHistoryDialog() { }
 
-    public static void show(Context context,String chatTitle,Listener listener){
+    public static void show(Context context,String chatTitle,int panelColor,int surfaceColor,
+                            int textColor,int mutedColor,int accentColor,Listener listener){
         Dialog dialog=new Dialog(context);
         LinearLayout sheet=new LinearLayout(context);
         sheet.setOrientation(LinearLayout.VERTICAL);
         sheet.setPadding(dp(context,20),dp(context,18),dp(context,20),dp(context,18));
-        sheet.setBackground(round(PANEL,dp(context,22)));
+        sheet.setBackground(round(panelColor,dp(context,22)));
 
-        TextView title=label(context,"Очистить переписку?",TEXT,19,true);
+        TextView title=label(context,"Очистить переписку?",textColor,19,true);
         sheet.addView(title,new LinearLayout.LayoutParams(-1,dp(context,34)));
         String target=chatTitle==null||chatTitle.trim().isEmpty()?"этим собеседником":chatTitle.trim();
-        TextView description=label(context,"История сообщений с "+target+" будет удалена у вас. Это действие нельзя отменить.",MUTED,13,false);
+        TextView description=label(context,"История сообщений с "+target+" будет удалена у вас. Это действие нельзя отменить.",mutedColor,13,false);
         description.setLineSpacing(dp(context,2),1f);
         LinearLayout.LayoutParams descriptionParams=new LinearLayout.LayoutParams(-1,-2);
         descriptionParams.bottomMargin=dp(context,14);
@@ -37,11 +38,11 @@ public final class NativeClearHistoryDialog {
 
         CheckBox revoke=new CheckBox(context);
         revoke.setText("Удалить также у всех участников чата");
-        revoke.setTextColor(TEXT);revoke.setTextSize(14);
-        revoke.setButtonTintList(android.content.res.ColorStateList.valueOf(ACCENT));
+        revoke.setTextColor(textColor);revoke.setTextSize(14);
+        revoke.setButtonTintList(android.content.res.ColorStateList.valueOf(accentColor));
         revoke.setMinHeight(dp(context,52));
         revoke.setPadding(dp(context,4),0,dp(context,4),0);
-        revoke.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,ROW,dp(context,12)));
+        revoke.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,surfaceColor,dp(context,12)));
         sheet.addView(revoke,new LinearLayout.LayoutParams(-1,dp(context,52)));
 
         LinearLayout actions=new LinearLayout(context);
@@ -49,8 +50,8 @@ public final class NativeClearHistoryDialog {
         LinearLayout.LayoutParams actionsParams=new LinearLayout.LayoutParams(-1,dp(context,50));
         actionsParams.topMargin=dp(context,14);
         sheet.addView(actions,actionsParams);
-        TextView cancel=action(context,"Отмена",ACCENT);
-        TextView clear=action(context,"Очистить",DANGER);
+        TextView cancel=action(context,"Отмена",accentColor,surfaceColor);
+        TextView clear=action(context,"Очистить",DANGER,surfaceColor);
         LinearLayout.LayoutParams buttonParams=new LinearLayout.LayoutParams(0,-1,1f);
         buttonParams.rightMargin=dp(context,6);
         actions.addView(cancel,buttonParams);
@@ -83,9 +84,9 @@ public final class NativeClearHistoryDialog {
                 .setInterpolator(new android.view.animation.DecelerateInterpolator(1.4f)).start();
     }
 
-    private static TextView action(Context context,String text,int color){
+    private static TextView action(Context context,String text,int color,int surfaceColor){
         TextView view=label(context,text,color,14,true);view.setGravity(Gravity.CENTER);
-        view.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,ROW,dp(context,12)));
+        view.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,surfaceColor,dp(context,12)));
         view.setFocusable(true);view.setClickable(true);return view;
     }
     private static TextView label(Context context,String text,int color,int size,boolean bold){
