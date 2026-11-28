@@ -30,7 +30,7 @@ public final class TdUserStateController {
         List<TgContact> updatedContacts = new ArrayList<>(contacts.size());
         for (TgContact contact : contacts) updatedContacts.add(contact.getId() == userId
                 ? new TgContact(contact.getId(), contact.getName(), contact.getUsername(),
-                    contact.getPhone(), status, online, contact.isPremium())
+                    contact.getPhone(), status, online, contact.isPremium(), contact.getAvatarPath())
                 : contact);
 
         Long chatId = userToChat.get(userId);
