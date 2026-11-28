@@ -43,7 +43,7 @@ public final class NativeTextRows {
         outer.setPadding(0, dp(context, 9), 0, dp(context, 9));
         TextView label = new TextView(context);
         label.setText(formatMessageDate(timestamp));
-        label.setTextColor(Color.WHITE);
+        label.setTextColor(Color.luminance(panelColor)>.5f?0xFF17212B:Color.WHITE);
         label.setTextSize(12);
         label.setPadding(dp(context, 12), dp(context, 5), dp(context, 12), dp(context, 5));
         GradientDrawable background = new GradientDrawable();
