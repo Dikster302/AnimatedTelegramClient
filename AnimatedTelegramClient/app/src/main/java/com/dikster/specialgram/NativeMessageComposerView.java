@@ -137,6 +137,8 @@ public final class NativeMessageComposerView extends LinearLayout {
                        int accent,int panel,int panelLight,Listener callback) {
         listener=callback;textColor=text;mutedColor=muted;accentColor=accent;
         panelColor=panel;panelLightColor=panelLight;
+        draft=draft==null?"":draft;
+        chatTitle=chatTitle==null?"":chatTitle;
         setBackgroundColor(panelColor);
         input.setTextColor(textColor);input.setHintTextColor(mutedColor);
         GradientDrawable inputBg=new GradientDrawable();inputBg.setColor(panelLightColor);inputBg.setCornerRadius(dp(23));
