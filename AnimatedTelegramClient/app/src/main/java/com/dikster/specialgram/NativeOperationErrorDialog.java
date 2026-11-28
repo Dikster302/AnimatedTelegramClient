@@ -19,7 +19,7 @@ public final class NativeOperationErrorDialog {
 
     public static void show(Context context,String message,Runnable onDismiss,int textColor,int mutedColor,int accentColor){
         boolean light=Color.luminance(textColor)>.5f;
-        int sheetColor=light?0xF2FFFFFF:0xF21B222B;
+        int sheetColor=light?0xF21B222B:0xF2FFFFFF;
         Dialog dialog=new Dialog(context);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout sheet=new LinearLayout(context);
@@ -53,7 +53,7 @@ public final class NativeOperationErrorDialog {
         TextView close=label(context,"Понятно",Color.WHITE,14,true);
         close.setGravity(Gravity.CENTER);
         close.setMinHeight(dp(context,48));
-        close.setBackground(SpecialgramUi.ripple(context,light?0x22000000:0x33FFFFFF,accentColor,14f));
+        close.setBackground(SpecialgramUi.ripple(context,light?0x33FFFFFF:0x22000000,accentColor,14f));
         sheet.addView(close,new LinearLayout.LayoutParams(-1,dp(context,48)));
         dialog.setContentView(sheet);
         dialog.setCancelable(true);
