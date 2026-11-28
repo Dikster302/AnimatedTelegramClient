@@ -131,7 +131,6 @@ public final class NativeChatsScreenView extends FrameLayout {
         bottomNavigation.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams navParams=new LinearLayout.LayoutParams(
                 LayoutParams.MATCH_PARENT,dp(64));
-        navParams.setMargins(dp(12),dp(6),dp(12),dp(8));
         root.addView(bottomNavigation,navParams);
         update(state,listener);
     }
@@ -341,18 +340,33 @@ public final class NativeChatsScreenView extends FrameLayout {
             listColumn=new LinearLayout(getContext());listColumn.setOrientation(LinearLayout.VERTICAL);
             addContentWithTransition(listColumn);
         }
+        if(folders==null){
+            folders=new NativeChatFoldersView(getContext(),folder,state.folders,state.text,state.muted,state.accent,
+                    value->{folder=value;update(state,listener);});
+            listColumn.addView(folders,new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,dp(48)));
+        }else{
+            if(folders.getParent()!=listColumn){
+                if(folders.getParent() instanceof android.view.ViewGroup)
+                    ((android.view.ViewGroup)folders.getParent()).removeView(folders);
+                listColumn.addView(folders,0,new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,dp(48)));
+            }
+            folders.update(folder,state.folders,state.text,state.muted,state.accent,
+                    value->{folder=value;update(state,listener);});
+        }
         if(!"Архив".equals(folder)){
             if(storyStrip==null){
                 storyStrip=new NativeStoryStripView(getContext(),state.stories,state.chats,state.text,state.accent,
                         state.panelLight,state.account,storyStripListener());
                 listColumn.addView(storyStrip,new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,dp(92)));
-            }else storyStrip.update(state.stories,state.chats,state.text,state.accent,state.panelLight,state.account,storyStripListener());
+            }else{
+                if(storyStrip.getParent()!=listColumn){
+                    if(storyStrip.getParent() instanceof android.view.ViewGroup)
+                        ((android.view.ViewGroup)storyStrip.getParent()).removeView(storyStrip);
+                    listColumn.addView(storyStrip,new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,dp(92)));
+                }
+                storyStrip.update(state.stories,state.chats,state.text,state.accent,state.panelLight,state.account,storyStripListener());
+            }
         }else if(storyStrip!=null){listColumn.removeView(storyStrip);storyStrip=null;}
-        if(folders==null){
-            folders=new NativeChatFoldersView(getContext(),folder,state.folders,state.text,state.muted,state.accent,
-                    value->{folder=value;update(state,listener);});
-            listColumn.addView(folders,new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,dp(48)));
-        }else folders.update(folder,state.folders,state.text,state.muted,state.accent,value->{folder=value;update(state,listener);});
         List<TgChat> filtered=TdChatListFilter.filter(state.chats,state.query,state.sortNewest,unreadOnly,folder,state.folders);
         if(filtered.isEmpty()){
             if(chatList!=null){listColumn.removeView(chatList);chatList=null;}
@@ -595,13 +609,14 @@ public final class NativeChatsScreenView extends FrameLayout {
 
     private void renderBottomNavigation(){
         bottomNavigation.removeAllViews();
-        String[] labels={"Чаты","Контакты","Настройки","Профиль"};
-        int[] tabs={0,1,2,3};
+        String[] labels={"Чаты","Контакты","Звонки","Настройки"};
+        int[] tabs={0,1,4,2};
+        int[] iconKinds={0,1,4,2};
         for(int i=0;i<labels.length;i++){
             final int tab=tabs[i];boolean active=selectedTab==tab;
             LinearLayout item=new LinearLayout(getContext());item.setOrientation(LinearLayout.VERTICAL);
             item.setGravity(Gravity.CENTER);item.setPadding(0,dp(5),0,dp(4));
-            NavIconView icon=new NavIconView(getContext(),i,active?state.accent:state.muted);
+            NavIconView icon=new NavIconView(getContext(),iconKinds[i],active?state.accent:state.muted);
             item.addView(icon,new LinearLayout.LayoutParams(dp(24),dp(24)));
             TextView label=new TextView(getContext());label.setText(labels[i]);label.setTextSize(10);
             label.setTextColor(active?state.accent:state.muted);label.setGravity(Gravity.CENTER);
@@ -618,10 +633,10 @@ public final class NativeChatsScreenView extends FrameLayout {
             item.setOnClickListener(v->{selectedTab=tab;update(state,listener);});
             bottomNavigation.addView(item,new LinearLayout.LayoutParams(0,LayoutParams.MATCH_PARENT,1f));
         }
-        GradientDrawable bg=new GradientDrawable();bg.setColor(state.panel);
-        bg.setCornerRadius(dp(28));bottomNavigation.setBackground(bg);
-        bottomNavigation.setClipToOutline(true);
-        bottomNavigation.setElevation(dp(8));
+        bottomNavigation.setPadding(dp(8),0,dp(8),0);
+        bottomNavigation.setBackgroundColor(state.panel);
+        bottomNavigation.setClipToOutline(false);
+        bottomNavigation.setElevation(0f);
     }
 
 
