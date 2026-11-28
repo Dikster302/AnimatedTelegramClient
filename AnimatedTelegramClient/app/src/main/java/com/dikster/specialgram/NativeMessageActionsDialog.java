@@ -36,6 +36,7 @@ public final class NativeMessageActionsDialog {
                             int textColor,int mutedColor,int accentColor,Listener listener) {
         Dialog dialog=new Dialog(context);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        final Runnable[] afterDismiss={null};
         LinearLayout root=vertical(context);
         root.setPadding(dp(context,14),dp(context,10),dp(context,14),dp(context,16));
         root.setBackground(background(surfaceFor(textColor),dp(context,22)));
@@ -70,10 +71,10 @@ public final class NativeMessageActionsDialog {
         addActionChip(context,actions,"↩","Ответить",accentColor,textColor,
                 ()->{if(listener!=null)listener.onReply(message);dialog.dismiss();});
         addActionChip(context,actions,"⇢","Переслать",textColor,textColor,
-                ()->{dialog.dismiss();showForward(context,message,chats,currentChatId,textColor,mutedColor,accentColor,listener);});
+                ()->{afterDismiss[0]=()->showForward(context,message,chats,currentChatId,textColor,mutedColor,accentColor,listener);dialog.dismiss();});
         if(message.getOutgoing()){
             addActionChip(context,actions,"✎","Изменить",textColor,textColor,
-                    ()->showEdit(context,message,textColor,mutedColor,accentColor,listener));
+                    ()->{afterDismiss[0]=()->showEdit(context,message,textColor,mutedColor,accentColor,listener);dialog.dismiss();});
         }
         addActionChip(context,actions,"▤","Удалить",0xFFFF7185,textColor,
                 ()->{if(listener!=null)listener.onDelete(message,false);dialog.dismiss();});
@@ -92,7 +93,10 @@ public final class NativeMessageActionsDialog {
         }
         dialog.setContentView(root);
         dialog.setCancelable(true);
-        dialog.setOnDismissListener(d->{if(listener!=null)listener.onDismiss();});
+        dialog.setOnDismissListener(d->{
+            if(listener!=null)listener.onDismiss();
+            if(afterDismiss[0]!=null)afterDismiss[0].run();
+        });
         showBottom(dialog,context);
     }
 
