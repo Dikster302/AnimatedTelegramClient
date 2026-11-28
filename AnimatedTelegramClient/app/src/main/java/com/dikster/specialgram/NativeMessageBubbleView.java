@@ -197,7 +197,8 @@ public final class NativeMessageBubbleView extends LinearLayout {
     }
 
     private void addImage(LinearLayout parent, String path, int width, int maxHeight, boolean open) {
-        try { bitmap = BitmapFactory.decodeFile(path); } catch (RuntimeException ignored) { bitmap = null; }
+        try { bitmap = decodeSampledBitmap(path, dp(width) * 2, dp(maxHeight) * 2); }
+        catch (RuntimeException ignored) { bitmap = null; }
         if (bitmap == null) {
             parent.addView(text("Медиафайл загружается…", mutedColor, 13, false));
             return;
@@ -218,6 +219,19 @@ public final class NativeMessageBubbleView extends LinearLayout {
                 empty(message.getMediaPath()) ? path : message.getMediaPath(), "image/*"));
         }
         parent.addView(image, new LayoutParams(dp(width), LayoutParams.WRAP_CONTENT));
+    }
+
+    private Bitmap decodeSampledBitmap(String path,int targetWidth,int targetHeight) {
+        BitmapFactory.Options bounds=new BitmapFactory.Options();
+        bounds.inJustDecodeBounds=true;
+        BitmapFactory.decodeFile(path,bounds);
+        if(bounds.outWidth<=0||bounds.outHeight<=0)return null;
+        int sample=1;
+        while(bounds.outWidth/(sample*2)>=targetWidth
+                &&bounds.outHeight/(sample*2)>=targetHeight)sample*=2;
+        BitmapFactory.Options options=new BitmapFactory.Options();
+        options.inSampleSize=sample;
+        return BitmapFactory.decodeFile(path,options);
     }
 
     private void addVideo(LinearLayout parent, String path, boolean customShape) {
