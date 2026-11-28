@@ -22,9 +22,10 @@ public final class NativeStoryViewerDialogHost extends FrameLayout {
     private final NativeStoryViewerView viewer;
     private Listener listener;
 
-    public NativeStoryViewerDialogHost(Context context,TgStory story,int position,int count,Listener listener){
+    public NativeStoryViewerDialogHost(Context context,TgStory story,String ownerAvatarPath,
+            int position,int count,Listener listener){
         super(context);this.listener=listener;setVisibility(INVISIBLE);
-        viewer=new NativeStoryViewerView(context,story,position,count,bridge());
+        viewer=new NativeStoryViewerView(context,story,ownerAvatarPath,position,count,bridge());
         dialog=new Dialog(context,android.R.style.Theme_Black_NoTitleBar_Fullscreen);
         dialog.setContentView(viewer);
         dialog.setOnDismissListener(d->{if(this.listener!=null)this.listener.onDismiss();});
@@ -44,9 +45,10 @@ public final class NativeStoryViewerDialogHost extends FrameLayout {
         }
     }
 
-    public void update(TgStory story,int position,int count,Listener callback){
+    public void update(TgStory story,String ownerAvatarPath,int position,int count,Listener callback){
         listener=callback;
         viewer.update(story,position,count,bridge());
+        viewer.setOwnerAvatarPath(ownerAvatarPath);
     }
 
     private NativeStoryViewerView.Listener bridge(){
