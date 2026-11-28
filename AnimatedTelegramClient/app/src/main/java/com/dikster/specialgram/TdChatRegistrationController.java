@@ -56,7 +56,9 @@ public final class TdChatRegistrationController {
         TdChatStateController.sortChats(chats);
         listener.setChats(chats);
 
-        if (previous == null) listener.enqueueChatStories(source.id);
+        // Re-request active stories after every TDLib chat snapshot, including chats restored
+        // from the local cache. ChatStoryRequestQueue applies a per-chat cooldown and deduplication.
+        listener.enqueueChatStories(source.id);
         Long userId = TdChatMapper.privateUserId(source);
         if (userId != null) listener.onPrivateChatUser(userId, source.id);
 
