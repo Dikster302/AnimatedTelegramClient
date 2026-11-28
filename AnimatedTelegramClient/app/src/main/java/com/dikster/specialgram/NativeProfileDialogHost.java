@@ -300,7 +300,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
                 TextView item=label(preview,textColor,14,false);
                 item.setMaxLines(2);item.setPadding(dp(14),dp(11),dp(14),dp(11));
                 contentCard.addView(item,wrap());
-                if(i<count-1){View divider=new View(getContext());divider.setBackgroundColor(0x22FFFFFF);
+                if(i<count-1){View divider=new View(getContext());divider.setBackgroundColor(profileDividerColor());
                     contentCard.addView(divider,new LinearLayout.LayoutParams(-1,dp(1)));}
             }
         }
