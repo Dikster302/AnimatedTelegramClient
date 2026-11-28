@@ -15,7 +15,7 @@ public final class TdStoryRateLimit {
     private static final long MAX_BACKOFF_MS = 900_000L;
     private static final AtomicLong blockedUntil = new AtomicLong(0L);
     private static final AtomicLong nextRequestAt = new AtomicLong(0L);
-    private static final long MIN_REQUEST_GAP_MS = 1_200L;
+    private static final long MIN_REQUEST_GAP_MS = 1_500L;
 
     private TdStoryRateLimit() { }
 
