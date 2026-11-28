@@ -437,9 +437,7 @@ public final class NativeChatsScreenView extends FrameLayout {
 
     private NativeStoryStripView.Listener storyStripListener(){
         return new NativeStoryStripView.Listener(){
-            @Override public void onPostStory(){NativeStoryComposerDialog.show(getContext(),state.panel,state.panelLight,state.text,state.muted,state.accent,
-                    ()->{if(listener!=null)listener.onPostStory();},
-                    ()->{if(listener!=null)listener.onPostVideoStory();});}
+            @Override public void onPostStory(){if(listener!=null)listener.onPostStory();}
             @Override public void onOpenStory(TgStory story){openStory(story);}
         };
     }
