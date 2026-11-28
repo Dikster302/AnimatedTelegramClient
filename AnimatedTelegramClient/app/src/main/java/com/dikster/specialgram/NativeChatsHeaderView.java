@@ -33,7 +33,6 @@ public final class NativeChatsHeaderView extends LinearLayout {
     private final TextView title;
     private final MenuButton menuButton;
     private final SearchButton searchButton;
-    private final TextView overflowButton;
     private Listener listener;
     private String themeName="Telegram";
     private int selectedTab;
@@ -71,14 +70,6 @@ public final class NativeChatsHeaderView extends LinearLayout {
         });
         addView(searchButton,new LayoutParams(dp(48),dp(48)));
 
-        overflowButton=text(context,"⋮",textColor,25,true);
-        overflowButton.setMinimumWidth(dp(48));
-        overflowButton.setMinimumHeight(dp(48));
-        overflowButton.setBackground(ripple());
-        overflowButton.setGravity(Gravity.CENTER);
-        overflowButton.setContentDescription("Дополнительные действия");
-        addView(overflowButton,new LayoutParams(dp(48),dp(48)));
-        overflowButton.setOnClickListener(this::showMenu);
         update(tab,count,unread,newest,textColor,account,this.themeName,listener);
     }
 
@@ -94,10 +85,8 @@ public final class NativeChatsHeaderView extends LinearLayout {
         title.setContentDescription(title.getText());
         menuButton.setColor(textColor);
         menuButton.setVisibility(tab==0?VISIBLE:GONE);
-        overflowButton.setTextColor(Color.luminance(textColor)>.5f?0xFF8A9AA9:0xFF6B7A89);
         searchButton.setColor(textColor);
         searchButton.setVisibility(tab==0?VISIBLE:GONE);
-        overflowButton.setVisibility(tab==0?VISIBLE:GONE);
     }
 
     private void showMenu(View anchor) {
