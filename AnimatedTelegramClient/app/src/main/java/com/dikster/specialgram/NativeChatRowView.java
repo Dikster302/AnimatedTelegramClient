@@ -146,7 +146,9 @@ public final class NativeChatRowView extends LinearLayout {
             return false;
         });
         title.setText(value.getTitle());
-        setContentDescription("Чат: " + value.getTitle() + (value.getUnreadCount() > 0 ? ", непрочитанных: " + value.getUnreadCount() : ""));
+        setContentDescription("Чат: " + value.getTitle()
+                + (value.getUnreadCount() > 0 ? ", непрочитанных: " + value.getUnreadCount() : "")
+                + ". Удерживайте для дополнительных действий");
         title.setTextColor(textColor);
         preview.setText(value.getPreview().isEmpty()
                 ? (value.getStatus().isEmpty() ? "Нет сообщений" : value.getStatus())
