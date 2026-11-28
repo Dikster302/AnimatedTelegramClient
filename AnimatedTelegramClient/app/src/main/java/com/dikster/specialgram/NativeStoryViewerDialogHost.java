@@ -47,8 +47,7 @@ public final class NativeStoryViewerDialogHost extends FrameLayout {
 
     public void update(TgStory story,String ownerAvatarPath,int position,int count,Listener callback){
         listener=callback;
-        viewer.update(story,position,count,bridge());
-        viewer.setOwnerAvatarPath(ownerAvatarPath);
+        viewer.update(story,ownerAvatarPath,position,count,bridge());
     }
 
     private NativeStoryViewerView.Listener bridge(){
