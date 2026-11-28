@@ -57,12 +57,14 @@ public final class NativeChatFoldersView extends HorizontalScrollView {
         for(String folder:folderNames){
             boolean active=folder.equals(selected);
             LinearLayout item=new LinearLayout(getContext());
-            item.setOrientation(LinearLayout.VERTICAL);
-            item.setGravity(Gravity.CENTER_HORIZONTAL);
-            item.setMinimumWidth(dp(112));
-            item.setPadding(dp(10),dp(7),dp(10),dp(7));
+            item.setOrientation(LinearLayout.HORIZONTAL);
+            item.setGravity(Gravity.CENTER);
+            item.setMinimumHeight(dp(40));
+            item.setPadding(dp(14),dp(7),dp(14),dp(7));
             SpecialgramUi.ensureTouchTarget(item,48);
-            item.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,0x00000000,12f));
+            item.setBackground(active
+                    ? rounded((accentColor&0x00FFFFFF)|0x26000000,dp(18))
+                    : SpecialgramUi.ripple(getContext(),0x2233B5E5,0x00000000,18f));
             item.setFocusable(true);
             item.setClickable(true);
             item.setContentDescription(folder+" — папка чатов");
@@ -79,19 +81,14 @@ public final class NativeChatFoldersView extends HorizontalScrollView {
             item.addView(label,new LinearLayout.LayoutParams(
                     LayoutParams.WRAP_CONTENT,LayoutParams.WRAP_CONTENT));
 
-            View underline=new View(getContext());
-            underline.setBackground(rounded(active?accentColor:0x00000000,dp(4)));
-            LinearLayout.LayoutParams up=new LinearLayout.LayoutParams(
-                    dp(active?25:8),dp(3));
-            up.topMargin=dp(7);
-            item.addView(underline,up);
-
             item.setOnClickListener(v->{
                 com.dikster.specialgram.anim.SpecialgramAnimations.animateTabSelection(item);
                 if(listener!=null)listener.onSelect(folder);
             });
-            content.addView(item,new LinearLayout.LayoutParams(
-                    LayoutParams.WRAP_CONTENT,LayoutParams.WRAP_CONTENT));
+            LinearLayout.LayoutParams itemParams=new LinearLayout.LayoutParams(
+                    LayoutParams.WRAP_CONTENT,dp(44));
+            itemParams.rightMargin=dp(6);
+            content.addView(item,itemParams);
         }
         revealSelected();
     }
