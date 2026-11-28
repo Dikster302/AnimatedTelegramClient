@@ -337,13 +337,17 @@ public final class NativeStoryViewerView extends LinearLayout {
                 }catch(RuntimeException ignored){decoded=null;}
                 final Bitmap result=decoded;
                 MAIN_HANDLER.post(()->{
-                    if(requestedKey.equals(mediaKey)&&isAttachedToWindow()
-                            &&result!=null&&!result.isRecycled()){
-                        bitmap=result;
-                        image.setImageBitmap(result);
-                        image.setVisibility(VISIBLE);
+                    if(requestedKey.equals(mediaKey)&&isAttachedToWindow()){
                         loading.setVisibility(GONE);
-                        startProgress(5000L,true);
+                        if(result!=null&&!result.isRecycled()){
+                            bitmap=result;
+                            image.setImageBitmap(result);
+                            image.setVisibility(VISIBLE);
+                            startProgress(5000L,true);
+                        }else{
+                            View fallback=mediaFrame.findViewWithTag("unsupported");
+                            if(fallback!=null)fallback.setVisibility(VISIBLE);
+                        }
                     }else if(result!=null&&!result.isRecycled())result.recycle();
                 });
             });
