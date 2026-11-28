@@ -71,7 +71,7 @@ public final class NativeChatSearchBarView extends LinearLayout {
         clear.setFocusable(true);clear.setClickable(true);
         clear.setContentDescription("Очистить поиск");
         clear.setVisibility(GONE);
-        addView(clear,new LayoutParams(dp(34),dp(40)));
+        addView(clear,new LayoutParams(dp(44),dp(44)));
         clear.setOnClickListener(v->{
             input.setText("");
             input.requestFocus();
