@@ -66,7 +66,9 @@ public final class NativeChatSearchBarView extends LinearLayout {
         clear.setTextColor(mutedColor);
         clear.setTextSize(23);
         clear.setGravity(Gravity.CENTER);
-        clear.setBackground(ripple(Color.TRANSPARENT));
+        clear.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,22f));
+        clear.setMinimumWidth(dp(44));clear.setMinimumHeight(dp(44));
+        clear.setFocusable(true);clear.setClickable(true);
         clear.setContentDescription("Очистить поиск");
         clear.setVisibility(GONE);
         addView(clear,new LayoutParams(dp(34),dp(40)));
