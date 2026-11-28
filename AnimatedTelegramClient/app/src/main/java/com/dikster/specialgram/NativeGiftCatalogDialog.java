@@ -35,7 +35,7 @@ public final class NativeGiftCatalogDialog {
         header.addView(title,new LinearLayout.LayoutParams(0,dp(context,48),1));
         TextView close=label(context,"×",textColor,28,false);close.setGravity(Gravity.CENTER);
         close.setContentDescription("Закрыть каталог подарков");
-        close.setBackground(SpecialgramUi.ripple(context,0x33FFFFFF,Color.TRANSPARENT,22f));
+        close.setBackground(SpecialgramUi.ripple(context,light?0x18000000:0x33FFFFFF,Color.TRANSPARENT,22f));
         close.setMinimumWidth(dp(context,48));
         header.addView(close,new LinearLayout.LayoutParams(dp(context,48),dp(context,48)));
         close.setOnClickListener(v->dialog.dismiss());page.addView(header);
@@ -47,7 +47,7 @@ public final class NativeGiftCatalogDialog {
         scroll.addView(list);page.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
 
         if(gifts==null||gifts.isEmpty()){
-            TextView empty=label(context,"Сейчас нет доступных для отправки подарков",mutedColor,14,false);
+            TextView empty=label(context,"Сейчас нет доступных для отправки подарков",secondary,14,false);
             empty.setGravity(Gravity.CENTER);empty.setPadding(dp(context,18),dp(context,32),dp(context,18),dp(context,32));
             list.addView(empty,wrap());
         }else{
@@ -78,7 +78,7 @@ public final class NativeGiftCatalogDialog {
                 row.setBackground(SpecialgramUi.ripple(context,light?0x18000000:0x22FFFFFF,card,14f));
                 row.setContentDescription("Подарок: "+gift.getEmoji());
                 row.setOnClickListener(v->confirm(context,dialog,gift,textColor,mutedColor,accentColor,listener));
-                send.setOnClickListener(v->confirm(context,dialog,gift,listener));
+                send.setOnClickListener(v->confirm(context,dialog,gift,textColor,mutedColor,accentColor,listener));
             }
         }
         dialog.setContentView(page);
