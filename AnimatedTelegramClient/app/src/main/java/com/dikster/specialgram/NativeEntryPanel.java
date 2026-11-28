@@ -123,6 +123,8 @@ public final class NativeEntryPanel extends LinearLayout {
         submit.setTextColor(Color.WHITE);
         submit.setPadding(dp(12), 0, dp(12), 0);
         submit.setBackground(buttonBackground(accentColor));
+        submit.setMinHeight(dp(48));
+        SpecialgramUi.ensureTouchTarget(submit,48);
         LayoutParams buttonParams = new LayoutParams(LayoutParams.MATCH_PARENT, dp(50));
         buttonParams.topMargin = dp(22);
         content.addView(submit, buttonParams);
@@ -245,11 +247,12 @@ public final class NativeEntryPanel extends LinearLayout {
         return drawable;
     }
 
-    private GradientDrawable buttonBackground(int color) {
-        GradientDrawable drawable = new GradientDrawable();
-        drawable.setColor(color);
-        drawable.setCornerRadius(dp(12));
-        return drawable;
+    private android.graphics.drawable.Drawable buttonBackground(int color) {
+        return SpecialgramUi.ripple(getContext(),0x33FFFFFF,color,12f);
+    }
+
+    private static int dp(Context context,int value) {
+        return Math.round(value*context.getResources().getDisplayMetrics().density);
     }
 
     private int dp(int value) {
@@ -261,7 +264,7 @@ public final class NativeEntryPanel extends LinearLayout {
         LinearLayout root = new LinearLayout(context);
         root.setOrientation(VERTICAL);
         root.setGravity(Gravity.CENTER);
-        root.setPadding(28, 28, 28, 28);
+        root.setPadding(dp(context,28), dp(context,28), dp(context,28), dp(context,28));
         root.setBackgroundColor(backgroundColor);
         TextView heading = new TextView(context);
         heading.setText(title);
@@ -276,7 +279,7 @@ public final class NativeEntryPanel extends LinearLayout {
         detail.setTextSize(13);
         detail.setGravity(Gravity.CENTER);
         LayoutParams detailParams = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
-        detailParams.topMargin = 10;
+        detailParams.topMargin = dp(context,10);
         root.addView(detail, detailParams);
         return root;
     }
