@@ -38,6 +38,7 @@ public final class NativeConversationScreenView extends FrameLayout {
 
     private final LinearLayout column;
     private final FrameLayout messageHost;
+    private final NativeChatWallpaperView wallpaper;
     private TgChat chat;
     private List<TgChat> chats=Collections.emptyList();
     private List<TgMessage> messages=Collections.emptyList(),searchResults=Collections.emptyList(),visibleMessages=Collections.emptyList();
@@ -117,6 +118,8 @@ public final class NativeConversationScreenView extends FrameLayout {
         super(context);
         column=new LinearLayout(context);column.setOrientation(LinearLayout.VERTICAL);
         messageHost=new FrameLayout(context);
+        wallpaper=new NativeChatWallpaperView(context,chatBackground,accent);
+        addView(wallpaper,new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.MATCH_PARENT));
         addView(column,new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.MATCH_PARENT));
         update(chat,chats,messages,searchResults,profile,videoNoteShape,operationError,
                 background,chatBackground,panel,panelLight,text,muted,accent,incoming,outgoing,
@@ -144,6 +147,7 @@ public final class NativeConversationScreenView extends FrameLayout {
 
     private void render(){
         setBackgroundColor(chatBackgroundColor);
+        wallpaper.update(chatBackgroundColor,accentColor);
         visibleMessages=computeVisibleMessages();
         if(!searchOpen||searchQuery.trim().isEmpty())searchIndex=0;
         else if(!visibleMessages.isEmpty())searchIndex=Math.max(0,Math.min(searchIndex,visibleMessages.size()-1));
