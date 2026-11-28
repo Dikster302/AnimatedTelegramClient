@@ -37,8 +37,8 @@ public final class NativeConversationHeaderView extends LinearLayout {
         SpecialgramUi.ensureTouchTarget(back,48);
         back.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,24f));
         addView(back,new LayoutParams(dp(48),dp(52)));
-        avatar=new NativeAvatarView(context,"","",chat.getId(),44,false,false,false,panel);
-        addView(avatar,new LayoutParams(dp(44),dp(44)));
+        avatar=new NativeAvatarView(context,"","",chat.getId(),42,false,false,false,panel);
+        addView(avatar,new LayoutParams(dp(42),dp(42)));
         LinearLayout labels=new LinearLayout(context);labels.setOrientation(VERTICAL);
         LayoutParams lp=new LayoutParams(0,LayoutParams.WRAP_CONTENT,1f);lp.leftMargin=dp(11);
         addView(labels,lp);
@@ -72,7 +72,7 @@ public final class NativeConversationHeaderView extends LinearLayout {
         status.setVisibility(empty(presence)?GONE:VISIBLE);
         status.setTextColor(online?0xFF35C759:mutedColor);
         title.setTextColor(textColor);back.setTextColor(accentColor);menu.setTextColor(textColor);
-        avatar.update(path,first(name),chat.getId(),44,online,false,false,panelColor);
+        avatar.update(path,first(name),chat.getId(),42,online,false,false,panelColor);
         avatar.setContentDescription("Открыть профиль: "+name);
         setContentDescription("Открыть профиль: "+name+(empty(presence)?"":", "+presence));
     }
