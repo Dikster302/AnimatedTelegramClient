@@ -36,7 +36,7 @@ public final class NativeMessageActionsDialog {
                             int textColor,int mutedColor,int accentColor,Listener listener) {
         LinearLayout root=vertical(context);
         root.setPadding(dp(context,16),dp(context,8),dp(context,16),dp(context,10));
-        root.setBackground(background(SURFACE,dp(context,20)));
+        root.setBackground(background(surfaceFor(textColor),dp(context,20)));
         LinearLayout header=new LinearLayout(context);header.setGravity(Gravity.CENTER_VERTICAL);
         TextView title=label(context,"Сообщение",textColor,17,true);
         header.addView(title,new LinearLayout.LayoutParams(0,dp(context,42),1f));
@@ -56,7 +56,7 @@ public final class NativeMessageActionsDialog {
             chip.setGravity(Gravity.CENTER);
             chip.setMinimumHeight(dp(context,48));
             chip.setFocusable(true);chip.setClickable(true);
-            chip.setBackground(SpecialgramUi.ripple(context,0x22FFFFFF,SURFACE_ALT,14f));
+            chip.setBackground(SpecialgramUi.ripple(context,0x22FFFFFF,altSurfaceFor(textColor),14f));
             chip.setPadding(dp(context,4),dp(context,6),dp(context,4),dp(context,6));
             LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(0,dp(context,48),1f);
             rp.setMargins(dp(context,2),dp(context,6),dp(context,2),dp(context,8));reactions.addView(chip,rp);
@@ -100,7 +100,7 @@ public final class NativeMessageActionsDialog {
     private static void showForward(Context context,TgMessage message,List<TgChat> chats,
                                     long currentChatId,int textColor,int mutedColor,int accentColor,Listener listener){
         LinearLayout root=vertical(context);root.setPadding(dp(context,16),dp(context,10),dp(context,16),dp(context,12));
-        root.setBackground(background(SURFACE,dp(context,20)));
+        root.setBackground(background(surfaceFor(textColor),dp(context,20)));
         LinearLayout top=new LinearLayout(context);top.setGravity(Gravity.CENTER_VERTICAL);
         top.addView(label(context,"Переслать сообщение",textColor,17,true),
                 new LinearLayout.LayoutParams(0,dp(context,42),1f));
@@ -126,7 +126,7 @@ public final class NativeMessageActionsDialog {
             labels.addView(label(context,chat.getKind(),mutedColor,11,false));row.addView(labels,lp);
             row.setOnClickListener(v->{Dialog current=(Dialog)v.getTag();if(current!=null)current.dismiss();
                 if(listener!=null)listener.onForward(message,chat);});
-            rows.addView(row);View divider=new View(context);divider.setBackgroundColor(DIVIDER);
+            rows.addView(row);View divider=new View(context);divider.setBackgroundColor(dividerFor(textColor));
             rows.addView(divider,new LinearLayout.LayoutParams(-1,dp(context,1)));
         }
         scroll.addView(rows);root.addView(scroll,new LinearLayout.LayoutParams(-1,dp(context,330)));
@@ -149,7 +149,7 @@ public final class NativeMessageActionsDialog {
         EditText input=new EditText(context);input.setText(message.getText());input.setTextColor(textColor);
         input.setTextSize(15);input.setMinLines(2);input.setMaxLines(6);input.setSelection(input.length());
         input.setHintTextColor(mutedColor);input.setHint("Текст сообщения");input.setPadding(dp(context,12),dp(context,10),dp(context,12),dp(context,10));
-        input.setBackground(background(SURFACE_ALT,dp(context,12)));root.addView(input,new LinearLayout.LayoutParams(-1,-2));
+        input.setBackground(background(altSurfaceFor(textColor),dp(context,12)));root.addView(input,new LinearLayout.LayoutParams(-1,-2));
         LinearLayout buttons=new LinearLayout(context);buttons.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
         TextView cancel=label(context,"Отмена",mutedColor,14,true);cancel.setGravity(Gravity.CENTER);
         cancel.setPadding(dp(context,14),dp(context,12),dp(context,14),dp(context,8));
@@ -191,6 +191,15 @@ public final class NativeMessageActionsDialog {
         parent.addView(item,new LinearLayout.LayoutParams(-1,-2));
         View divider=new View(context);divider.setBackgroundColor(DIVIDER);
         parent.addView(divider,new LinearLayout.LayoutParams(-1,dp(context,1)));
+    }
+    private static int surfaceFor(int textColor){
+        return Color.luminance(textColor)>.5f?0xF0222C38:0xF2FFFFFF;
+    }
+    private static int altSurfaceFor(int textColor){
+        return Color.luminance(textColor)>.5f?0xFF17212B:0xFFF0F2F5;
+    }
+    private static int dividerFor(int textColor){
+        return Color.luminance(textColor)>.5f?0x33FFFFFF:0x22000000;
     }
     private static GradientDrawable background(int color,int radius){
         GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(radius);return d;
