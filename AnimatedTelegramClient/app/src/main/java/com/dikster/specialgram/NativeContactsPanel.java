@@ -52,6 +52,7 @@ public final class NativeContactsPanel extends LinearLayout {
 
         search = new EditText(context);
         search.setSingleLine(true);
+        search.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
         search.setTextSize(14);
         search.setTextColor(textColor);
         search.setHintTextColor(mutedColor);
