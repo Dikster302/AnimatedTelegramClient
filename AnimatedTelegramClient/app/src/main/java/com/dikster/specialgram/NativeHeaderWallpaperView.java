@@ -42,12 +42,33 @@ public final class NativeHeaderWallpaperView extends View {
             if (bitmap != null && !bitmap.isRecycled()) bitmap.recycle();
             bitmap = null;
             if (!uri.isEmpty() && !"preset:cosmic".equals(uri)) {
-                try (InputStream input = getContext().getContentResolver().openInputStream(Uri.parse(uri))) {
-                    if (input != null) bitmap = BitmapFactory.decodeStream(input);
-                } catch (Exception ignored) { bitmap = null; }
+                bitmap = decodeWallpaper(uri);
             }
         }
         invalidate();
+    }
+
+    private Bitmap decodeWallpaper(String value) {
+        try (InputStream boundsStream=getContext().getContentResolver()
+                .openInputStream(Uri.parse(value))) {
+            if(boundsStream==null)return null;
+            BitmapFactory.Options bounds=new BitmapFactory.Options();
+            bounds.inJustDecodeBounds=true;
+            BitmapFactory.decodeStream(boundsStream,null,bounds);
+            if(bounds.outWidth<=0||bounds.outHeight<=0)return null;
+            int sample=1;
+            int maxEdge=1600;
+            while(Math.max(bounds.outWidth/sample,bounds.outHeight/sample)>maxEdge)sample*=2;
+            try (InputStream imageStream=getContext().getContentResolver()
+                    .openInputStream(Uri.parse(value))) {
+                if(imageStream==null)return null;
+                BitmapFactory.Options options=new BitmapFactory.Options();
+                options.inSampleSize=sample;
+                return BitmapFactory.decodeStream(imageStream,null,options);
+            }
+        } catch(Exception ignored) {
+            return null;
+        }
     }
 
     @Override protected void onDraw(Canvas canvas) {
