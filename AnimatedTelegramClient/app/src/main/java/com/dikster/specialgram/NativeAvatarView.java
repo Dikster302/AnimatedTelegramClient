@@ -119,7 +119,7 @@ public final class NativeAvatarView extends View {
         float size = Math.min(width, height);
         float centerX = width / 2f;
         float centerY = height / 2f;
-        float ringWidth = dp(2.8f);
+        float ringWidth = dp(2f);
         float inset = hasStory ? dp(3.5f) : 0f;
         float radius = size / 2f - (hasStory ? ringWidth + inset : 0f);
         if (radius <= 0f) return;
