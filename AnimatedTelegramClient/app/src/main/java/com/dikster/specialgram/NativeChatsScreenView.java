@@ -157,6 +157,14 @@ public final class NativeChatsScreenView extends FrameLayout {
         renderStoryViewer();
     }
 
+    /** Handles transient overlays and nested settings pages before leaving the main screen. */
+    public boolean handleBackPressed(){
+        if(viewingStory!=null){closeStoryViewer();return true;}
+        if(archiveOverlay!=null){closeArchiveDrawer();return true;}
+        if(selectedTab==2&&settingsPanel!=null&&settingsPanel.handleBackPressed())return true;
+        return false;
+    }
+
     @Override public boolean dispatchTouchEvent(android.view.MotionEvent event){
         if(event.getActionMasked()==android.view.MotionEvent.ACTION_DOWN){
             edgeTouchStartX=event.getX();edgeTouchStartY=event.getY();
