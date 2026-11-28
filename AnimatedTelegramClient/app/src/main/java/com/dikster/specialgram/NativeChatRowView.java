@@ -52,7 +52,10 @@ public final class NativeChatRowView extends LinearLayout {
         setGravity(Gravity.CENTER_VERTICAL);
         setPadding(dp(16), dp(compact ? 5 : 8), dp(16), dp(compact ? 5 : 8));
         setMinimumHeight(dp(76));
-        setBackgroundResource(android.R.drawable.list_selector_background);
+        setBackground(SpecialgramUi.ripple(context, 0x2233B5E5, Color.TRANSPARENT, 0f));
+        setClickable(true);
+        setFocusable(true);
+        setContentDescription("Чат");
         avatar = new NativeAvatarView(context, "", "", 0L, 52, false, false, false, panelColor);
         LayoutParams avatarParams = new LayoutParams(dp(52), dp(52));
         addView(avatar, avatarParams);
@@ -143,6 +146,7 @@ public final class NativeChatRowView extends LinearLayout {
             return false;
         });
         title.setText(value.getTitle());
+        setContentDescription("Чат: " + value.getTitle() + (value.getUnreadCount() > 0 ? ", непрочитанных: " + value.getUnreadCount() : ""));
         title.setTextColor(textColor);
         preview.setText(value.getPreview().isEmpty()
                 ? (value.getStatus().isEmpty() ? "Нет сообщений" : value.getStatus())
@@ -160,6 +164,7 @@ public final class NativeChatRowView extends LinearLayout {
             boolean appeared = previousUnreadCount <= 0;
             unread.setVisibility(VISIBLE);
             unread.setText(value.getUnreadCount() > 99 ? "99+" : String.valueOf(value.getUnreadCount()));
+            unread.setContentDescription("Непрочитанных сообщений: " + value.getUnreadCount());
             GradientDrawable badge = new GradientDrawable();
             badge.setColor(value.isMuted()?mutedColor:accentColor);
             badge.setCornerRadius(dp(20));
