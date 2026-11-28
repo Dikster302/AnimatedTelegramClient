@@ -711,9 +711,11 @@ public final class NativeChatsScreenView extends FrameLayout {
         if(index<0){closeStoryViewer();return;}
         viewingStory=orderedStories.get(index);
         if(storyViewer==null){
-            storyViewer=new NativeStoryViewerDialogHost(getContext(),viewingStory,index+1,orderedStories.size(),storyViewerListener());
+            storyViewer=new NativeStoryViewerDialogHost(getContext(),viewingStory,storyAvatarPath(viewingStory.getChatId()),
+                    index+1,orderedStories.size(),storyViewerListener());
             addView(storyViewer,new FrameLayout.LayoutParams(dp(1),dp(1)));
-        }else storyViewer.update(viewingStory,index+1,orderedStories.size(),storyViewerListener());
+        }else storyViewer.update(viewingStory,storyAvatarPath(viewingStory.getChatId()),
+                index+1,orderedStories.size(),storyViewerListener());
     }
     private NativeStoryViewerDialogHost.Listener storyViewerListener(){
         return new NativeStoryViewerDialogHost.Listener(){
@@ -739,6 +741,10 @@ public final class NativeChatsScreenView extends FrameLayout {
         NativeStoryViewerDialogHost old=storyViewer;storyViewer=null;
         if(old!=null&&old.getParent()==this)removeView(old);
         if(previous!=null&&listener!=null)listener.onCloseStory(previous);
+    }
+    private String storyAvatarPath(long chatId){
+        for(TgChat chat:state.chats)if(chat!=null&&chat.getId()==chatId)return safe(chat.getAvatarPath());
+        return "";
     }
     private int mainChatCount(){int count=0;for(TgChat chat:state.chats)if(!chat.getArchived())count++;return count;}
     private int dp(int value){return Math.round(value*getResources().getDisplayMetrics().density);}
