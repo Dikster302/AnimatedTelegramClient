@@ -23,27 +23,28 @@ public final class NativeCreateGroupDialog {
             MUTED=0xFF8A9AA9,ACCENT=0xFF2AABEE,DANGER=0xFFFF6B6B;
     private NativeCreateGroupDialog(){ }
 
-    public static void show(Context context,List<TgContact> contacts,int textColor,
-                            int mutedColor,int accentColor,Listener listener){
+    public static void show(Context context,List<TgContact> contacts,int panelColor,int panelLightColor,
+                            int textColor,int mutedColor,int accentColor,Listener listener){
+        final int uiPanel=panelColor,uiRow=panelLightColor,uiText=textColor,uiMuted=mutedColor,uiAccent=accentColor;
         Dialog dialog=new Dialog(context);
         LinearLayout sheet=new LinearLayout(context);sheet.setOrientation(LinearLayout.VERTICAL);
         sheet.setPadding(dp(context,18),dp(context,16),dp(context,18),dp(context,18));
-        sheet.setBackground(round(PANEL,dp(context,22)));
+        sheet.setBackground(round(uiPanel,dp(context,22)));
 
-        TextView title=label(context,"Новая группа",TEXT,19,true);
+        TextView title=label(context,"Новая группа",uiText,19,true);
         sheet.addView(title,new LinearLayout.LayoutParams(-1,dp(context,34)));
-        TextView subtitle=label(context,"Название и участники",MUTED,13,false);
+        TextView subtitle=label(context,"Название и участники",uiMuted,13,false);
         LinearLayout.LayoutParams subParams=new LinearLayout.LayoutParams(-1,dp(context,28));
         sheet.addView(subtitle,subParams);
 
         EditText name=new EditText(context);
-        name.setSingleLine(true);name.setTextSize(15);name.setTextColor(TEXT);
-        name.setHintTextColor(MUTED);name.setHint("Название группы");
+        name.setSingleLine(true);name.setTextSize(15);name.setTextColor(uiText);
+        name.setHintTextColor(uiMuted);name.setHint("Название группы");
         name.setPadding(dp(context,13),dp(context,8),dp(context,13),dp(context,8));
-        name.setBackground(round(ROW,dp(context,12)));
+        name.setBackground(round(uiRow,dp(context,12)));
         sheet.addView(name,new LinearLayout.LayoutParams(-1,dp(context,50)));
 
-        TextView count=label(context,"Участники · 0 выбрано",MUTED,12,true);
+        TextView count=label(context,"Участники · 0 выбрано",uiMuted,12,true);
         LinearLayout.LayoutParams countParams=new LinearLayout.LayoutParams(-1,dp(context,34));
         countParams.topMargin=dp(context,10);sheet.addView(count,countParams);
 
@@ -58,10 +59,10 @@ public final class NativeCreateGroupDialog {
             if(contact==null)continue;
             LinearLayout row=new LinearLayout(context);row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(dp(context,10),0,dp(context,10),0);
-            row.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,ROW,dp(context,11)));
+            row.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,uiRow,dp(context,11)));
             CheckBox check=new CheckBox(context);
-            check.setText(contact.getName());check.setTextColor(TEXT);check.setTextSize(14);
-            check.setButtonTintList(android.content.res.ColorStateList.valueOf(ACCENT));
+            check.setText(contact.getName());check.setTextColor(uiText);check.setTextSize(14);
+            check.setButtonTintList(android.content.res.ColorStateList.valueOf(uiAccent));
             check.setMinHeight(dp(context,50));check.setPadding(dp(context,4),0,dp(context,4),0);
             row.addView(check,new LinearLayout.LayoutParams(-1,dp(context,50)));
             checks.add(check);
@@ -75,7 +76,7 @@ public final class NativeCreateGroupDialog {
             rowParams.bottomMargin=dp(context,5);list.addView(row,rowParams);
         }
         if(checks.isEmpty()){
-            TextView empty=label(context,"Контакты Telegram ещё не загружены",MUTED,14,false);
+            TextView empty=label(context,"Контакты Telegram ещё не загружены",uiMuted,14,false);
             empty.setGravity(Gravity.CENTER);empty.setPadding(dp(context,8),dp(context,24),dp(context,8),dp(context,24));
             list.addView(empty,new LinearLayout.LayoutParams(-1,-2));
         }
@@ -83,8 +84,8 @@ public final class NativeCreateGroupDialog {
         LinearLayout actions=new LinearLayout(context);actions.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams actionParams=new LinearLayout.LayoutParams(-1,dp(context,48));
         actionParams.topMargin=dp(context,12);sheet.addView(actions,actionParams);
-        TextView cancel=action(context,"Отмена",MUTED,ROW);
-        TextView create=action(context,"Создать",Color.WHITE,ACCENT);
+        TextView cancel=action(context,"Отмена",uiMuted,uiRow);
+        TextView create=action(context,"Создать",Color.WHITE,uiAccent);
         LinearLayout.LayoutParams half=new LinearLayout.LayoutParams(0,-1,1f);
         half.rightMargin=dp(context,5);actions.addView(cancel,half);
         LinearLayout.LayoutParams other=new LinearLayout.LayoutParams(0,-1,1f);
