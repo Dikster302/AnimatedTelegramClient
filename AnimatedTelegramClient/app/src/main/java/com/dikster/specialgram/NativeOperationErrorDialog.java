@@ -17,14 +17,14 @@ import android.widget.TextView;
 public final class NativeOperationErrorDialog {
     private NativeOperationErrorDialog() { }
 
-    public static void show(Context context,String message,Runnable onDismiss){
+    public static void show(Context context,String message,Runnable onDismiss,int textColor,int mutedColor,int accentColor){\n        boolean light=Color.luminance(textColor)>.5f;\n        int sheetColor=light?0xF2FFFFFF:0xF21B222B;
         Dialog dialog=new Dialog(context);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout sheet=new LinearLayout(context);
         sheet.setOrientation(LinearLayout.VERTICAL);
         int horizontal=dp(context,20);
         sheet.setPadding(horizontal,dp(context,20),horizontal,dp(context,16));
-        sheet.setBackground(round(0xF21B222B,dp(context,24)));
+        sheet.setBackground(round(sheetColor,dp(context,24)));
 
         LinearLayout heading=new LinearLayout(context);
         heading.setGravity(Gravity.CENTER_VERTICAL);
@@ -32,7 +32,7 @@ public final class NativeOperationErrorDialog {
         icon.setGravity(Gravity.CENTER);
         icon.setBackground(round(0x33FF7185,dp(context,24)));
         heading.addView(icon,new LinearLayout.LayoutParams(dp(context,42),dp(context,42)));
-        TextView title=label(context,"Не удалось выполнить действие",Color.WHITE,17,true);
+        TextView title=label(context,"Не удалось выполнить действие",textColor,17,true);
         LinearLayout.LayoutParams titleParams=new LinearLayout.LayoutParams(0,-2,1f);
         titleParams.leftMargin=dp(context,12);
         heading.addView(title,titleParams);
@@ -40,10 +40,10 @@ public final class NativeOperationErrorDialog {
 
         ScrollView scroll=new ScrollView(context);
         TextView details=label(context,message==null||message.trim().isEmpty()
-                ?"Неизвестная ошибка":message.trim(),0xD9FFFFFF,14,false);
+                ?"Неизвестная ошибка":message.trim(),mutedColor,14,false);
         details.setLineSpacing(dp(context,3),1f);
         scroll.addView(details);
-        LinearLayout.LayoutParams messageParams=new LinearLayout.LayoutParams(-1,-2);
+        LinearLayout.LayoutParams messageParams=new LinearLayout.LayoutParams(-1,dp(context,220));
         messageParams.topMargin=dp(context,14);
         messageParams.bottomMargin=dp(context,16);
         sheet.addView(scroll,messageParams);
@@ -51,7 +51,7 @@ public final class NativeOperationErrorDialog {
         TextView close=label(context,"Понятно",Color.WHITE,14,true);
         close.setGravity(Gravity.CENTER);
         close.setMinHeight(dp(context,48));
-        close.setBackground(SpecialgramUi.ripple(context,0x33FFFFFF,0xFF248BCB,14f));
+        close.setBackground(SpecialgramUi.ripple(context,light?0x22000000:0x33FFFFFF,accentColor,14f));
         sheet.addView(close,new LinearLayout.LayoutParams(-1,dp(context,48)));
         dialog.setContentView(sheet);
         dialog.setCancelable(true);
