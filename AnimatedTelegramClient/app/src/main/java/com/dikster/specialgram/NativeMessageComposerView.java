@@ -89,7 +89,7 @@ public final class NativeMessageComposerView extends LinearLayout {
         SpecialgramUi.ensureTouchTarget(send,48);
         LayoutParams sendParams=new LayoutParams(dp(48),dp(49));sendParams.leftMargin=dp(5);
         row.addView(send,sendParams);
-        send.setBackground(round(panelLight));
+        send.setBackground(SpecialgramUi.ripple(context, 0x33FFFFFF, panelLight, 24f));
         send.setOnClickListener(v->submit());
         input.addTextChangedListener(new TextWatcher(){
             @Override public void beforeTextChanged(CharSequence s,int start,int count,int after){}
@@ -129,7 +129,9 @@ public final class NativeMessageComposerView extends LinearLayout {
             changing=true;input.setText(draft);input.setSelection(input.length());changing=false;
         }
         boolean enabled=!draft.trim().isEmpty();send.setEnabled(enabled);send.setAlpha(enabled?1f:0.55f);
-        send.setBackground(round(enabled?accentColor:panelLightColor));
+        send.setBackground(SpecialgramUi.ripple(getContext(), 0x33FFFFFF,
+                enabled ? accentColor : panelLightColor, 24f));
+        send.setContentDescription(enabled ? "Отправить сообщение" : "Введите сообщение для отправки");
     }
 
     private void submit(){
