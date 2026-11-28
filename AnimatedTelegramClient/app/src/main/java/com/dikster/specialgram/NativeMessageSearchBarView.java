@@ -38,9 +38,9 @@ public final class NativeMessageSearchBarView extends LinearLayout {
         previous=text(context,"↑",text,20);previous.setGravity(Gravity.CENTER);previous.setContentDescription("Предыдущий результат");previous.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,20f));SpecialgramUi.ensureTouchTarget(previous,44);
         addView(previous,new LayoutParams(dp(44),dp(44)));
         next=text(context,"↓",text,20);next.setGravity(Gravity.CENTER);next.setContentDescription("Следующий результат");next.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,20f));SpecialgramUi.ensureTouchTarget(next,44);
-        addView(next,new LayoutParams(dp(34),dp(42)));
+        addView(next,new LayoutParams(dp(44),dp(44)));
         close=text(context,"✕",text,17);close.setGravity(Gravity.CENTER);close.setContentDescription("Закрыть поиск");close.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,20f));SpecialgramUi.ensureTouchTarget(close,44);
-        addView(close,new LayoutParams(dp(34),dp(42)));
+        addView(close,new LayoutParams(dp(44),dp(44)));
         input.addTextChangedListener(new TextWatcher(){
             @Override public void beforeTextChanged(CharSequence s,int start,int count,int after){}
             @Override public void onTextChanged(CharSequence s,int start,int before,int count){
