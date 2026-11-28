@@ -113,7 +113,8 @@ public final class MainActivity extends Activity {
         return new Object[]{td.getAuth().getValue(),td.getChats().getValue(),td.getContacts().getValue(),
                 td.getStories().getValue(),td.getMessages().getValue(),td.getSearchResults().getValue(),
                 td.getProfile().getValue(),td.getAccount().getValue(),td.getPrivacyLastSeen().getValue(),
-                td.getPrivacyPhone().getValue(),td.getPrivacyPhoto().getValue(),td.getOperationError().getValue()};
+                td.getPrivacyPhone().getValue(),td.getPrivacyPhoto().getValue(),td.getOperationError().getValue(),
+                td.getChatFolders().getValue()};
     }
     private boolean sameSnapshot(Object[] a,Object[] b){
         if(a==null||b==null)return false;
@@ -140,6 +141,7 @@ public final class MainActivity extends Activity {
         TgAccount account=(TgAccount)s[7];
         String privacyLast=(String)s[8],privacyPhone=(String)s[9],privacyPhoto=(String)s[10];
         String error=(String)s[11];
+        List<TgChatFolder> folders=(List<TgChatFolder>)s[12];
         if(selectedChat==null){
             conversationView=null;
             int screenBg=screenBackground(),screenPanel=screenPanel(),screenPanelLight=screenPanelLight();
@@ -152,7 +154,7 @@ public final class MainActivity extends Activity {
             NativeChatsScreenView.State state=new NativeChatsScreenView.State(chats,contacts,stories,
                     query,contactsQuery,sortNewest,compactChats,account,error,privacyLast,privacyPhone,
                     privacyPhoto,themeName,glass,fontScale,accentName,bubbleRadius,wallpaperName,
-                    headerWallpaper,screenBg,screenPanel,screenText(),screenMuted(),ACCENT,screenPanelLight);
+                    headerWallpaper,screenBg,screenPanel,screenText(),screenMuted(),ACCENT,screenPanelLight,folders);
             if(chatsView==null){
                 chatsView=new NativeChatsScreenView(this,state,chatListener());
                 setScreenWithTransition(chatsView, false);
