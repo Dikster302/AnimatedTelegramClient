@@ -68,7 +68,8 @@ public final class NativeConversationScreenView extends FrameLayout {
         @Override public void onOpenProfile(){openProfile();}
         @Override public void onSearch(){searchOpen=true;searchQuery="";searchIndex=0;requestSearch();render();}
         @Override public void onClearHistory(){
-            NativeClearHistoryDialog.show(getContext(),chat==null?"":chat.getTitle(),
+            NativeClearHistoryDialog.show(getContext(),chat==null?"":chat.getTitle(),panelColor,panelLightColor,
+                    textColor,mutedColor,accentColor,
                     forEveryone->{if(listener!=null)listener.onClearHistory(forEveryone);});
         }
         @Override public void onToggleAnimated(){
