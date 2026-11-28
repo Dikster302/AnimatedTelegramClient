@@ -11,6 +11,12 @@ public final class TdChatListFilter {
 
     public static List<TgChat> filter(List<TgChat> chats, String query,
                                      boolean newestFirst, boolean unreadOnly, String folder) {
+        return filter(chats, query, newestFirst, unreadOnly, folder, java.util.Collections.emptyList());
+    }
+
+    public static List<TgChat> filter(List<TgChat> chats, String query,
+                                     boolean newestFirst, boolean unreadOnly, String folder,
+                                     List<TgChatFolder> folders) {
         String needle = query == null ? "" : query.toLowerCase(Locale.ROOT);
         String selected = folder == null ? "Все чаты" : folder;
         List<TgChat> result = new ArrayList<>();
@@ -30,10 +36,16 @@ public final class TdChatListFilter {
             boolean isGroup = kind.contains("груп") || kind.contains("group")
                     || kind.contains("супергруп") || kind.contains("supergroup");
             boolean matches;
-            switch (selected) {
-                // Archive is a separate drawer, never a folder tab.
-                // Until real Telegram chat-filter metadata is loaded, show only the real all-chats list.
-                default: matches = !archived; break;
+            if ("Все".equals(selected) || "Все чаты".equals(selected)) {
+                matches = !archived;
+            } else {
+                matches = false;
+                if (folders != null) for (TgChatFolder item : folders) {
+                    if (item != null && selected.equals(item.getTitle())) {
+                        matches = item.containsChat(chat.getId());
+                        break;
+                    }
+                }
             }
             if (matches) result.add(chat);
         }
