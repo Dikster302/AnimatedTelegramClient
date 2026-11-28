@@ -329,10 +329,16 @@ public final class NativeChatRowView extends LinearLayout {
             messageDay.setTime(date);
             boolean sameDay = today.get(Calendar.YEAR) == messageDay.get(Calendar.YEAR)
                     && today.get(Calendar.DAY_OF_YEAR) == messageDay.get(Calendar.DAY_OF_YEAR);
-            int daysAgo = (int) ((today.getTimeInMillis() - messageDay.getTimeInMillis()) / 86_400_000L);
+            Calendar yesterday = (Calendar) today.clone();
+            yesterday.add(Calendar.DAY_OF_YEAR, -1);
+            boolean isYesterday = yesterday.get(Calendar.YEAR) == messageDay.get(Calendar.YEAR)
+                    && yesterday.get(Calendar.DAY_OF_YEAR) == messageDay.get(Calendar.DAY_OF_YEAR);
+            Calendar sixDaysAgo = (Calendar) today.clone();
+            sixDaysAgo.add(Calendar.DAY_OF_YEAR, -6);
+            boolean withinWeek = !messageDay.before(sixDaysAgo) && messageDay.before(today);
             if (sameDay) return new SimpleDateFormat("HH:mm", Locale.getDefault()).format(date);
-            if (daysAgo == 1) return "вчера";
-            if (daysAgo >= 2 && daysAgo <= 6)
+            if (isYesterday) return "вчера";
+            if (withinWeek)
                 return new SimpleDateFormat("EEE", Locale.getDefault()).format(date);
             return new SimpleDateFormat("dd.MM.yy", Locale.getDefault()).format(date);
         } catch (RuntimeException ignored) {
