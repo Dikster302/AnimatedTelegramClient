@@ -81,9 +81,9 @@ public final class NativeMessageListView extends LinearLayout {
         if(chatChanged){
             topTriggered=false;previousFirstVisible=0;
             pendingAnimatedMessageId=0L;
-        }else if(wasAtBottom&&lastDisplayedMessageId!=0L
-                &&nextLastMessageId!=0L&&nextLastMessageId!=lastDisplayedMessageId){
-            pendingAnimatedMessageId=nextLastMessageId;
+        }else if(nextLastMessageId!=lastDisplayedMessageId){
+            pendingAnimatedMessageId=wasAtBottom&&lastDisplayedMessageId!=0L&&nextLastMessageId!=0L
+                    ?nextLastMessageId:0L;
         }
         lastDisplayedMessageId=nextLastMessageId;
         if(listChanged||styleChanged||modeChanged||chatChanged){
