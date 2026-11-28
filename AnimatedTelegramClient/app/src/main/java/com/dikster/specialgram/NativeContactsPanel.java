@@ -73,6 +73,9 @@ public final class NativeContactsPanel extends LinearLayout {
         list.setDivider(null);
         list.setDividerHeight(0);
         list.setSelector(android.R.color.transparent);
+        list.setClipToPadding(false);
+        list.setPadding(0,dp(2),0,dp(8));
+        list.setVerticalScrollBarEnabled(false);
         adapter = new BaseAdapter() {
             @Override public int getCount() { return contacts.size(); }
             @Override public Object getItem(int position) { return contacts.get(position); }
@@ -155,10 +158,21 @@ public final class NativeContactsPanel extends LinearLayout {
             detailsParams.leftMargin=dp(13);row.addView(details,detailsParams);
             titleRow=new LinearLayout(context);titleRow.setGravity(Gravity.CENTER_VERTICAL);
             name=text("",textColor,15,true);name.setSingleLine(true);
-            name.setEllipsize(android.text.TextUtils.TruncateAt.END);titleRow.addView(name);
-            premium=text("  ✦",0xFFB58CFF,12,false);titleRow.addView(premium);
+            name.setIncludeFontPadding(false);
+            name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            titleRow.addView(name,new LayoutParams(0,LayoutParams.WRAP_CONTENT,1f));
+            premium=text("✦",0xFFB58CFF,12,false);
+            premium.setPadding(dp(5),0,0,0);
+            premium.setContentDescription("Telegram Premium");
+            titleRow.addView(premium,new LayoutParams(LayoutParams.WRAP_CONTENT,LayoutParams.WRAP_CONTENT));
             details.addView(titleRow);
-            subtitle=text("",mutedColor,12,false);details.addView(subtitle);
+            subtitle=text("",mutedColor,12,false);
+            subtitle.setSingleLine(true);
+            subtitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            subtitle.setIncludeFontPadding(false);
+            LayoutParams subtitleParams=new LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT);
+            subtitleParams.topMargin=dp(4);
+            details.addView(subtitle,subtitleParams);
             row.setOnClickListener(v->{if(listener!=null&&contact!=null)listener.onOpen(contact);});
             addView(row);
             divider=new View(context);divider.setBackgroundColor(0x99253341);
