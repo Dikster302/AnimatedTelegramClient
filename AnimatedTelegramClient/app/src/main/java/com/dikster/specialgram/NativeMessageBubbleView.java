@@ -82,6 +82,9 @@ public final class NativeMessageBubbleView extends LinearLayout {
         shape.setCornerRadii(new float[]{topLeft,topLeft,topRight,topRight,
                 bottomRight,bottomRight,bottomLeft,bottomLeft});
         bubble.setBackground(shape);
+        bubble.setFocusable(true);
+        bubble.setContentDescription((message.getOutgoing()?"Ваше сообщение: ":"Сообщение: ")
+                + (empty(message.getText())?"Медиафайл":message.getText()) + ". Удерживайте для действий");
         bubble.setOnLongClickListener(v -> {
             if (listener != null) listener.onLongPress();
             return true;
@@ -151,7 +154,10 @@ public final class NativeMessageBubbleView extends LinearLayout {
                 chipBg.setColor(reaction.getChosen() ? withAlpha(accentColor, 0.28f)
                         : withAlpha(panelColor, 0.80f));
                 chipBg.setCornerRadius(dp(30));
-                chip.setBackground(chipBg);
+                chip.setBackground(SpecialgramUi.ripple(getContext(),0x22FFFFFF,
+                        reaction.getChosen()?withAlpha(accentColor,0.28f):withAlpha(panelColor,0.80f),30f));
+                chip.setFocusable(true);chip.setClickable(true);
+                chip.setContentDescription("Реакция "+reaction.getEmoji()+", "+reaction.getCount());
                 chip.setOnClickListener(v -> { if (listener != null) listener.onReaction(reaction.getEmoji()); });
                 LayoutParams cp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
                 cp.rightMargin = dp(5);
@@ -170,6 +176,9 @@ public final class NativeMessageBubbleView extends LinearLayout {
         LinearLayout row = new LinearLayout(getContext());
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(dp(8), dp(6), dp(8), dp(6));
+        row.setFocusable(true);row.setClickable(true);
+        row.setBackground(SpecialgramUi.ripple(getContext(),0x22FFFFFF,Color.TRANSPARENT,10f));
+        row.setContentDescription("Открыть файл "+(empty(message.getMediaName())?"":message.getMediaName()));
         row.setOnClickListener(v -> MediaPreparation.openDownloadedMedia(getContext(),
                 message.getMediaPath(), message.getMediaMimeType()));
         TextView icon = text("📎", textColor, 27, false);
@@ -200,8 +209,13 @@ public final class NativeMessageBubbleView extends LinearLayout {
         image.setMaxWidth(dp(width));
         image.setBackground(roundBackground(0x00000000, 12));
         image.setClipToOutline(true);
-        if (open) image.setOnClickListener(v -> MediaPreparation.openDownloadedMedia(getContext(),
+        image.setContentDescription(open?"Открыть фотографию":"Медиафайл");
+        if (open) {
+            image.setFocusable(true);
+            image.setBackground(SpecialgramUi.ripple(getContext(),0x22FFFFFF,Color.TRANSPARENT,12f));
+            image.setOnClickListener(v -> MediaPreparation.openDownloadedMedia(getContext(),
                 empty(message.getMediaPath()) ? path : message.getMediaPath(), "image/*"));
+        }
         parent.addView(image, new LayoutParams(dp(width), LayoutParams.WRAP_CONTENT));
     }
 
