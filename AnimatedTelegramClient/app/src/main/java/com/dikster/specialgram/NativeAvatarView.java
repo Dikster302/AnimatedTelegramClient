@@ -61,8 +61,18 @@ public final class NativeAvatarView extends View {
             try {
                 java.io.File photo = new java.io.File(photoPath);
                 if (photo.isFile() && photo.length() > 0L) {
+                    BitmapFactory.Options bounds = new BitmapFactory.Options();
+                    bounds.inJustDecodeBounds = true;
+                    BitmapFactory.decodeFile(photoPath, bounds);
+                    int target = Math.max(1, dp(requestedSize) * 2);
+                    int sample = 1;
+                    while (bounds.outWidth / (sample * 2) >= target
+                            && bounds.outHeight / (sample * 2) >= target) {
+                        sample *= 2;
+                    }
                     BitmapFactory.Options options = new BitmapFactory.Options();
-                    options.inSampleSize = 1;
+                    options.inSampleSize = sample;
+                    options.inPreferredConfig = Bitmap.Config.RGB_565;
                     bitmap = BitmapFactory.decodeFile(photoPath, options);
                 }
             } catch (RuntimeException ignored) { bitmap = null; }
