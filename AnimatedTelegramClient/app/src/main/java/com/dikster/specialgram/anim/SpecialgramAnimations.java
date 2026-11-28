@@ -86,6 +86,25 @@ public final class SpecialgramAnimations {
                 .start();
     }
 
+    /** Shared entrance motion for dialogs and bottom sheets. */
+    public static void animateDialogIn(View view) {
+        if (view == null) return;
+        view.animate().cancel();
+        if (!animationsEnabled()) {
+            view.setAlpha(1f);
+            view.setScaleX(1f);
+            view.setScaleY(1f);
+            view.setTranslationY(0f);
+            return;
+        }
+        view.setAlpha(0f);
+        view.setScaleX(0.965f);
+        view.setScaleY(0.965f);
+        view.setTranslationY(dp(view, 8f));
+        view.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f)
+                .setDuration(190L).setInterpolator(EASE_OUT).start();
+    }
+
     private static boolean animationsEnabled() {
         return Build.VERSION.SDK_INT < 26 || ValueAnimator.areAnimatorsEnabled();
     }
