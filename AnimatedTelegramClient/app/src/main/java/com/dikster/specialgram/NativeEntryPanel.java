@@ -103,7 +103,7 @@ public final class NativeEntryPanel extends LinearLayout {
         input.setImeOptions(EditorInfo.IME_ACTION_DONE);
         input.setInputType(resolveInputType(title, secret));
         input.setHint(resolveHint(title, secret));
-        input.setBackground(fieldBackground(mutedColor));
+        input.setBackground(fieldBackground(textColor,mutedColor));
         LayoutParams inputParams = new LayoutParams(LayoutParams.MATCH_PARENT, dp(56));
         content.addView(input, inputParams);
 
@@ -122,7 +122,7 @@ public final class NativeEntryPanel extends LinearLayout {
         submit.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         submit.setTextColor(Color.WHITE);
         submit.setPadding(dp(12), 0, dp(12), 0);
-        submit.setBackground(buttonBackground(accentColor));
+        submit.setBackground(buttonBackground(accentColor,textColor));
         submit.setMinHeight(dp(48));
         SpecialgramUi.ensureTouchTarget(submit,48);
         LayoutParams buttonParams = new LayoutParams(LayoutParams.MATCH_PARENT, dp(50));
@@ -239,16 +239,16 @@ public final class NativeEntryPanel extends LinearLayout {
         return "Введите данные";
     }
 
-    private GradientDrawable fieldBackground(int strokeColor) {
+    private GradientDrawable fieldBackground(int textColor,int strokeColor) {
         GradientDrawable drawable = new GradientDrawable();
-        drawable.setColor(0xFF17212B);
+        drawable.setColor(Color.luminance(textColor)>.5f?Color.WHITE:0xFF17212B);
         drawable.setCornerRadius(dp(12));
         drawable.setStroke(dp(1), strokeColor);
         return drawable;
     }
 
-    private android.graphics.drawable.Drawable buttonBackground(int color) {
-        return SpecialgramUi.ripple(getContext(),0x33FFFFFF,color,12f);
+    private android.graphics.drawable.Drawable buttonBackground(int color,int textColor) {
+        return SpecialgramUi.ripple(getContext(),Color.luminance(textColor)>.5f?0x22000000:0x33FFFFFF,color,12f);
     }
 
     private static int dp(Context context,int value) {
