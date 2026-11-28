@@ -40,9 +40,7 @@ public final class NativeStoryViewerView extends LinearLayout {
     private final LinearLayout progressBars;
     private final FrameLayout mediaFrame;
     private final TextView caption;
-    private final Button previous;
     private final Button react;
-    private final Button next;
     private final EditText reply;
     private final Button send;
     private final ProgressBar loading;
@@ -171,27 +169,11 @@ public final class NativeStoryViewerView extends LinearLayout {
         caption.setIncludeFontPadding(false);
         addView(caption, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 
-        LinearLayout navigation = new LinearLayout(context);
-        navigation.setGravity(Gravity.CENTER_VERTICAL);
-        navigation.setPadding(dp(2), dp(4), dp(2), dp(4));
-        addView(navigation, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
-        previous = button(context, "‹");
-        previous.setTextSize(28);
-        previous.setContentDescription("Предыдущая история");
-        navigation.addView(previous);
         react = button(context, "❤️");
         react.setContentDescription("Поставить реакцию на историю");
-        react.setTextSize(21);
-        navigation.addView(react);
-        View spacer = new View(context);
-        navigation.addView(spacer, new LayoutParams(0, 1, 1f));
-        next = button(context, "›");
-        next.setTextSize(28);
-        next.setContentDescription("Следующая история");
-        navigation.addView(next);
-        previous.setOnClickListener(view -> { if (this.listener != null) this.listener.onPrevious(); });
+        react.setTextSize(20);
+        react.setBackground(SpecialgramUi.ripple(context,0x33FFFFFF,0xFF27313D,24f));
         react.setOnClickListener(view -> { if (this.listener != null) this.listener.onReact(); });
-        next.setOnClickListener(view -> { if (this.listener != null) this.listener.onNext(); });
 
         LinearLayout replyRow = new LinearLayout(context);
         replyRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -214,18 +196,24 @@ public final class NativeStoryViewerView extends LinearLayout {
         reply.setIncludeFontPadding(false);
         reply.setPadding(dp(14), dp(8), dp(14), dp(8));
         replyRow.addView(reply, new LayoutParams(0, dp(48), 1f));
+        LayoutParams reactParams=new LayoutParams(dp(44),dp(48));
+        reactParams.leftMargin=dp(4);
+        replyRow.addView(react,reactParams);
         send = button(context, "➤");
         send.setTextSize(19);
         send.setBackground(SpecialgramUi.ripple(context, 0x44FFFFFF, 0xFF3390EC, 24f));
         send.setContentDescription("Отправить ответ на историю");
         send.setTextColor(0xFF42C7FF);
         replyRow.addView(send, new LayoutParams(dp(48), dp(48)));
+        send.setVisibility(GONE);
         send.setOnClickListener(view -> submitReply());
         reply.addTextChangedListener(new android.text.TextWatcher() {
             @Override public void beforeTextChanged(CharSequence value, int start, int count, int after) { }
             @Override public void onTextChanged(CharSequence value, int start, int before, int count) {
                 boolean hasText=value!=null&&!value.toString().trim().isEmpty();
                 send.setEnabled(hasText);
+                send.setVisibility(hasText?VISIBLE:GONE);
+                react.setVisibility(hasText?GONE:VISIBLE);
                 send.setAlpha(hasText?1f:0.48f);
             }
             @Override public void afterTextChanged(android.text.Editable value) { }
@@ -256,18 +244,14 @@ public final class NativeStoryViewerView extends LinearLayout {
         ownerAvatar.update(ownerAvatarPath,first(value.getOwnerName()),value.getChatId(),36,false,false,false,Color.BLACK);
         ownerDate.setText(formatStoryDate(value.getDate()));
         position.setText(positionValue + "/" + nextCount);
-        boolean hasPrevious=positionValue>1;
-        boolean hasNext=positionValue<nextCount;
-        previous.setEnabled(hasPrevious);
-        previous.setAlpha(hasPrevious?1f:0.42f);
-        next.setEnabled(hasNext);
-        next.setAlpha(hasNext?1f:0.42f);
         caption.setText(value.getCaption());
         caption.setVisibility(value.getCaption().isEmpty() ? GONE : VISIBLE);
         if (progressChanged) updateProgressBars();
         updateMedia(value);
         boolean hasReplyText=!reply.getText().toString().trim().isEmpty();
         send.setEnabled(hasReplyText);
+        send.setVisibility(hasReplyText?VISIBLE:GONE);
+        react.setVisibility(hasReplyText?GONE:VISIBLE);
         send.setAlpha(hasReplyText?1f:0.48f);
         reply.setOnEditorActionListener((textView, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_SEND
