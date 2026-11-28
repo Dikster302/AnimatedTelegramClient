@@ -154,6 +154,7 @@ public final class NativeStoryViewerView extends LinearLayout {
         inputBackground.setCornerRadius(dp(24));
         inputBackground.setStroke(dp(1), 0x59FFFFFF);
         reply.setBackground(inputBackground);
+        reply.setMinHeight(dp(48));
         reply.setPadding(dp(14), dp(8), dp(14), dp(8));
         replyRow.addView(reply, new LayoutParams(0, dp(46), 1f));
         send = button(context, "Отпр.");
@@ -273,6 +274,10 @@ public final class NativeStoryViewerView extends LinearLayout {
         button.setAllCaps(false);
         button.setTextColor(Color.WHITE);
         button.setTextSize(13);
+        button.setMinHeight(dp(48));
+        button.setPadding(dp(14),dp(8),dp(14),dp(8));
+        button.setBackground(SpecialgramUi.ripple(context,0x33FFFFFF,0xFF17212B,18f));
+        SpecialgramUi.ensureTouchTarget(button,48);
         return button;
     }
 
