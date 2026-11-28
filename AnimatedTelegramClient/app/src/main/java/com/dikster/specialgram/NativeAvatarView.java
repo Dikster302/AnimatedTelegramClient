@@ -12,6 +12,10 @@ import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.view.View;
+import android.os.Handler;
+import android.os.Looper;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /** Canvas-rendered avatar with Telegram-style story ring and online indicator. */
 public final class NativeAvatarView extends View {
@@ -20,6 +24,8 @@ public final class NativeAvatarView extends View {
             Color.rgb(179, 77, 255), Color.rgb(101, 117, 255),
             Color.rgb(66, 199, 255)
     };
+    private static final ExecutorService AVATAR_LOADER=Executors.newFixedThreadPool(2);
+    private static final Handler MAIN_HANDLER=new Handler(Looper.getMainLooper());
     private static final int[] AVATAR_COLORS = {
             Color.rgb(91, 141, 239), Color.rgb(142, 106, 200),
             Color.rgb(38, 166, 154), Color.rgb(226, 139, 85),
@@ -31,6 +37,7 @@ public final class NativeAvatarView extends View {
     private final Rect source = new Rect();
     private final RectF destination = new RectF();
     private String photoPath = "";
+    private String loadingPath = "";
     private String fallback = "";
     private long identity;
     private int requestedSize;
@@ -56,27 +63,38 @@ public final class NativeAvatarView extends View {
             if (bitmap != null && !bitmap.isRecycled()) bitmap.recycle();
             bitmap = null;
         }
-        // TDLib can publish a local path before the download has completed.
-        // Re-check the same path on later binds so recycled rows pick up the
-        // newly downloaded avatar instead of remaining on the fallback forever.
-        if (bitmap == null && !photoPath.isEmpty()) {
-            try {
-                java.io.File photo = new java.io.File(photoPath);
-                if (photo.isFile() && photo.length() > 0L) {
-                    BitmapFactory.Options bounds = new BitmapFactory.Options();
-                    bounds.inJustDecodeBounds = true;
-                    BitmapFactory.decodeFile(photoPath, bounds);
-                    int target = Math.max(1, dp(requestedSize) * 2);
-                    int sample = 1;
-                    while (bounds.outWidth / (sample * 2) >= target
-                            && bounds.outHeight / (sample * 2) >= target) {
-                        sample *= 2;
+        // Decode off the UI thread: chat lists can bind several avatars in one frame.
+        if (bitmap == null && !photoPath.isEmpty() && !photoPath.equals(loadingPath)) {
+            final String requestedPath=photoPath;
+            final int target=Math.max(1,dp(requestedSize)*2);
+            loadingPath=requestedPath;
+            AVATAR_LOADER.execute(()->{
+                Bitmap decoded=null;
+                try {
+                    java.io.File photo=new java.io.File(requestedPath);
+                    if(photo.isFile()&&photo.length()>0L){
+                        BitmapFactory.Options bounds=new BitmapFactory.Options();
+                        bounds.inJustDecodeBounds=true;
+                        BitmapFactory.decodeFile(requestedPath,bounds);
+                        if(bounds.outWidth>0&&bounds.outHeight>0){
+                            int sample=1;
+                            while(bounds.outWidth/(sample*2)>=target
+                                    &&bounds.outHeight/(sample*2)>=target)sample*=2;
+                            BitmapFactory.Options options=new BitmapFactory.Options();
+                            options.inSampleSize=sample;
+                            decoded=BitmapFactory.decodeFile(requestedPath,options);
+                        }
                     }
-                    BitmapFactory.Options options = new BitmapFactory.Options();
-                    options.inSampleSize = sample;
-                    bitmap = BitmapFactory.decodeFile(photoPath, options);
-                }
-            } catch (RuntimeException ignored) { bitmap = null; }
+                }catch(RuntimeException ignored){decoded=null;}
+                final Bitmap result=decoded;
+                MAIN_HANDLER.post(()->{
+                    if(requestedPath.equals(loadingPath))loadingPath="";
+                    if(requestedPath.equals(photoPath)&&result!=null&&!result.isRecycled()){
+                        if(bitmap!=null&&!bitmap.isRecycled())bitmap.recycle();
+                        bitmap=result;invalidate();
+                    }else if(result!=null&&!result.isRecycled())result.recycle();
+                });
+            });
         }
         this.fallback = fallback == null ? "" : fallback;
         this.online = online;
