@@ -53,6 +53,7 @@ public final class NativeCreateGroupDialog {
         LinearLayout.LayoutParams scrollParams=new LinearLayout.LayoutParams(-1,0,1f);
         sheet.addView(scroll,scrollParams);
         List<CheckBox> checks=new ArrayList<>();
+        List<TgContact> selectableContacts=new ArrayList<>();
         if(contacts!=null)for(TgContact contact:contacts){
             if(contact==null)continue;
             LinearLayout row=new LinearLayout(context);row.setGravity(Gravity.CENTER_VERTICAL);
@@ -64,6 +65,7 @@ public final class NativeCreateGroupDialog {
             check.setMinHeight(dp(context,50));check.setPadding(dp(context,4),0,dp(context,4),0);
             row.addView(check,new LinearLayout.LayoutParams(-1,dp(context,50)));
             checks.add(check);
+            selectableContacts.add(contact);
             row.setOnClickListener(v->check.setChecked(!check.isChecked()));
             check.setOnCheckedChangeListener((button,checked)->{
                 int selected=0;for(CheckBox item:checks)if(item.isChecked())selected++;
@@ -93,9 +95,9 @@ public final class NativeCreateGroupDialog {
             if(groupName.isEmpty()){name.setError("Укажи название группы");name.requestFocus();return;}
             List<Long> ids=new ArrayList<>();
             int selected=0;
-            if(contacts!=null)for(int i=0;i<checks.size();i++){
+            for(int i=0;i<checks.size();i++){
                 if(checks.get(i).isChecked()){
-                    ids.add(contacts.get(i).getId());selected++;
+                    ids.add(selectableContacts.get(i).getId());selected++;
                 }
             }
             if(ids.isEmpty()){
