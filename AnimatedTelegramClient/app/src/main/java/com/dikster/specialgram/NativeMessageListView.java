@@ -30,6 +30,8 @@ public final class NativeMessageListView extends LinearLayout {
     private int textColor,mutedColor,accentColor,incomingColor,outgoingColor,panelColor;
     private float bubbleRadius;
     private int previousFirstVisible=0;
+    private long lastDisplayedMessageId;
+    private long pendingAnimatedMessageId;
 
     public NativeMessageListView(Context context,long chatId,List<TgMessage> messages,
             boolean searchMode,int searchIndex,int text,int muted,int accent,int incoming,
@@ -71,11 +73,19 @@ public final class NativeMessageListView extends LinearLayout {
         View firstChild=list.getChildAt(0);
         int oldTop=firstChild==null?0:firstChild.getTop();
         boolean wasAtBottom=messages.isEmpty()||list.getLastVisiblePosition()>=messages.size()-2;
+        long nextLastMessageId=values==null||values.isEmpty()?0L:values.get(values.size()-1).getId();
         chatId=newChatId;searchMode=searching;searchIndex=index;
         textColor=text;mutedColor=muted;accentColor=accent;incomingColor=incoming;
         outgoingColor=outgoing;panelColor=panel;bubbleRadius=radius;
         if(values!=null)messages=new ArrayList<>(values);else messages.clear();
-        if(chatChanged){topTriggered=false;previousFirstVisible=0;}
+        if(chatChanged){
+            topTriggered=false;previousFirstVisible=0;
+            pendingAnimatedMessageId=0L;
+        }else if(wasAtBottom&&lastDisplayedMessageId!=0L
+                &&nextLastMessageId!=0L&&nextLastMessageId!=lastDisplayedMessageId){
+            pendingAnimatedMessageId=nextLastMessageId;
+        }
+        lastDisplayedMessageId=nextLastMessageId;
         if(listChanged||styleChanged||modeChanged||chatChanged){
             adapter.notifyDataSetChanged();
             list.post(()->{
@@ -107,7 +117,11 @@ public final class NativeMessageListView extends LinearLayout {
             boolean created = !(convertView instanceof MessageRow);
             MessageRow row=created?new MessageRow(getContext()):(MessageRow)convertView;
             row.update(position);
-            if(created && position==messages.size()-1) SpecialgramAnimations.animateMessageIn(row);
+            if(pendingAnimatedMessageId!=0L
+                    &&messages.get(position).getId()==pendingAnimatedMessageId){
+                SpecialgramAnimations.animateMessageIn(row);
+                pendingAnimatedMessageId=0L;
+            }
             return row;
         }
     }
