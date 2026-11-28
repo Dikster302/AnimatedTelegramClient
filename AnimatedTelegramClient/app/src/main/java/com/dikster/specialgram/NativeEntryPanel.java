@@ -241,7 +241,7 @@ public final class NativeEntryPanel extends LinearLayout {
 
     private GradientDrawable fieldBackground(int textColor,int strokeColor) {
         GradientDrawable drawable = new GradientDrawable();
-        drawable.setColor(Color.luminance(textColor)>.5f?Color.WHITE:0xFF17212B);
+        drawable.setColor(Color.luminance(textColor)>.5f?0xFF17212B:Color.WHITE);
         drawable.setCornerRadius(dp(12));
         drawable.setStroke(dp(1), strokeColor);
         return drawable;
