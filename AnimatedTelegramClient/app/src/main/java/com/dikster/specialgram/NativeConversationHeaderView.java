@@ -33,7 +33,7 @@ public final class NativeConversationHeaderView extends LinearLayout {
         setOrientation(HORIZONTAL);setGravity(Gravity.CENTER_VERTICAL);
         setBackground(SpecialgramUi.ripple(context,0x2233B5E5,panel,0f));
         setClickable(true);setFocusable(true);
-        back=text(context,"‹",accent,32,true);back.setGravity(Gravity.CENTER);
+        back=text(context,"←",accent,27,false);back.setGravity(Gravity.CENTER);
         SpecialgramUi.ensureTouchTarget(back,48);
         back.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,24f));
         addView(back,new LayoutParams(dp(48),dp(56)));
