@@ -14,6 +14,8 @@ public final class TdStoryRateLimit {
     private static final long DEFAULT_BACKOFF_MS = 60_000L;
     private static final long MAX_BACKOFF_MS = 900_000L;
     private static final AtomicLong blockedUntil = new AtomicLong(0L);
+    private static final AtomicLong nextRequestAt = new AtomicLong(0L);
+    private static final long MIN_REQUEST_GAP_MS = 1_200L;
 
     private TdStoryRateLimit() { }
 
@@ -38,5 +40,15 @@ public final class TdStoryRateLimit {
 
     public static long remainingDelayMs() {
         return Math.max(0L, blockedUntil.get() - System.currentTimeMillis());
+    }
+
+    public static long requestDelayMs() {
+        long now = System.currentTimeMillis();
+        return Math.max(0L, Math.max(blockedUntil.get(), nextRequestAt.get()) - now);
+    }
+
+    public static void markRequestSent() {
+        long next = System.currentTimeMillis() + MIN_REQUEST_GAP_MS;
+        nextRequestAt.accumulateAndGet(next, Math::max);
     }
 }
