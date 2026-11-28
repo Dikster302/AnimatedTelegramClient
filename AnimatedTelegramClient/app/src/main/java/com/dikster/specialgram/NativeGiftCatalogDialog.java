@@ -21,22 +21,26 @@ public final class NativeGiftCatalogDialog {
 
     public static void show(Context context,List<TgGiftOption> gifts,int textColor,int mutedColor,
                             int accentColor,Listener listener){
+        boolean light=Color.luminance(textColor)>.5f;
+        int surface=light?0xFFF5F7FA:0xF2171C22;
+        int card=light?0xFFE9EEF4:0x33FFFFFF;
+        int secondary=light?0xFF687786:mutedColor;
         Dialog dialog=new Dialog(context);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout page=new LinearLayout(context);page.setOrientation(LinearLayout.VERTICAL);
         page.setPadding(dp(context,18),dp(context,18),dp(context,18),dp(context,18));
-        page.setBackground(round(0xF2171C22,dp(context,24)));
+        page.setBackground(round(surface,dp(context,24)));
         LinearLayout header=new LinearLayout(context);header.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title=label(context,"Подарки",Color.WHITE,20,true);
+        TextView title=label(context,"Подарки",textColor,20,true);
         header.addView(title,new LinearLayout.LayoutParams(0,dp(context,48),1));
-        TextView close=label(context,"×",Color.WHITE,28,false);close.setGravity(Gravity.CENTER);
+        TextView close=label(context,"×",textColor,28,false);close.setGravity(Gravity.CENTER);
         close.setContentDescription("Закрыть каталог подарков");
         close.setBackground(SpecialgramUi.ripple(context,0x33FFFFFF,Color.TRANSPARENT,22f));
         close.setMinimumWidth(dp(context,48));
         header.addView(close,new LinearLayout.LayoutParams(dp(context,48),dp(context,48)));
         close.setOnClickListener(v->dialog.dismiss());page.addView(header);
 
-        TextView caption=label(context,"Выберите подарок и подтвердите отправку за Telegram Stars",0xBFFFFFFF,12,false);
+        TextView caption=label(context,"Выберите подарок и подтвердите отправку за Telegram Stars",secondary,12,false);
         LinearLayout.LayoutParams cp=wrap();cp.bottomMargin=dp(context,12);page.addView(caption,cp);
         ScrollView scroll=new ScrollView(context);scroll.setFillViewport(true);
         LinearLayout list=new LinearLayout(context);list.setOrientation(LinearLayout.VERTICAL);
@@ -50,19 +54,19 @@ public final class NativeGiftCatalogDialog {
             for(TgGiftOption gift:gifts){
                 LinearLayout row=new LinearLayout(context);row.setGravity(Gravity.CENTER_VERTICAL);
                 row.setPadding(dp(context,12),dp(context,10),dp(context,12),dp(context,10));
-                row.setBackground(round(0x33FFFFFF,dp(context,16)));
+                row.setBackground(round(card,dp(context,16)));
                 LinearLayout.LayoutParams rp=wrap();rp.bottomMargin=dp(context,8);list.addView(row,rp);
-                TextView emoji=label(context,gift.getEmoji(),Color.WHITE,30,false);
+                TextView emoji=label(context,gift.getEmoji(),textColor,30,false);
                 emoji.setGravity(Gravity.CENTER);
                 row.addView(emoji,new LinearLayout.LayoutParams(dp(context,54),dp(context,54)));
                 LinearLayout details=new LinearLayout(context);details.setOrientation(LinearLayout.VERTICAL);
                 LinearLayout.LayoutParams detailsParams=new LinearLayout.LayoutParams(0,-2,1);detailsParams.leftMargin=dp(context,8);
                 row.addView(details,detailsParams);
-                TextView name=label(context,gift.isPremium()?"Подарок Premium":"Подарок",Color.WHITE,14,true);
+                TextView name=label(context,gift.isPremium()?"Подарок Premium":"Подарок",textColor,14,true);
                 details.addView(name,wrap());
                 String price="⭐ "+gift.getStarCount()+" Stars";
                 if(gift.getUpgradeStarCount()>0)price+=" · улучшение "+gift.getUpgradeStarCount();
-                TextView cost=label(context,price,0xBFFFFFFF,12,false);
+                TextView cost=label(context,price,secondary,12,false);
                 details.addView(cost,wrap());
                 TextView send=label(context,"Выбрать",Color.WHITE,13,true);
                 send.setGravity(Gravity.CENTER);send.setPadding(dp(context,12),dp(context,8),dp(context,12),dp(context,8));
@@ -71,9 +75,9 @@ public final class NativeGiftCatalogDialog {
                 send.setMinHeight(dp(context,48));
                 row.addView(send,new LinearLayout.LayoutParams(-2,dp(context,48)));
                 row.setFocusable(true);row.setClickable(true);
-                row.setBackground(SpecialgramUi.ripple(context,0x22FFFFFF,0x33FFFFFF,14f));
+                row.setBackground(SpecialgramUi.ripple(context,light?0x18000000:0x22FFFFFF,card,14f));
                 row.setContentDescription("Подарок: "+gift.getEmoji());
-                row.setOnClickListener(v->confirm(context,dialog,gift,listener));
+                row.setOnClickListener(v->confirm(context,dialog,gift,textColor,mutedColor,accentColor,listener));
                 send.setOnClickListener(v->confirm(context,dialog,gift,listener));
             }
         }
@@ -85,24 +89,27 @@ public final class NativeGiftCatalogDialog {
         com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(page);
     }
 
-    private static void confirm(Context context,Dialog catalog,TgGiftOption gift,Listener listener){
+    private static void confirm(Context context,Dialog catalog,TgGiftOption gift,int textColor,int mutedColor,int accentColor,Listener listener){
+        boolean light=Color.luminance(textColor)>.5f;
+        int surface=light?0xFFF5F7FA:0xF21B222B;
+        int secondary=light?0xFF687786:mutedColor;
         Dialog confirmation=new Dialog(context);
         confirmation.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout sheet=new LinearLayout(context);sheet.setOrientation(LinearLayout.VERTICAL);
         sheet.setPadding(dp(context,20),dp(context,18),dp(context,20),dp(context,18));
-        sheet.setBackground(round(0xF21B222B,dp(context,24)));
-        TextView title=label(context,"Отправить подарок?",Color.WHITE,18,true);
+        sheet.setBackground(round(surface,dp(context,24)));
+        TextView title=label(context,"Отправить подарок?",textColor,18,true);
         sheet.addView(title,wrap());
-        TextView message=label(context,gift.getEmoji()+"  Подарок за "+gift.getStarCount()+" Telegram Stars",0xCCFFFFFF,14,false);
+        TextView message=label(context,gift.getEmoji()+"  Подарок за "+gift.getStarCount()+" Telegram Stars",secondary,14,false);
         LinearLayout.LayoutParams mp=wrap();mp.topMargin=dp(context,10);sheet.addView(message,mp);
         LinearLayout buttons=new LinearLayout(context);buttons.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams bp=wrap();bp.topMargin=dp(context,18);sheet.addView(buttons,bp);
-        TextView cancel=label(context,"Отмена",0xCCFFFFFF,14,true);
+        TextView cancel=label(context,"Отмена",textColor,14,true);
         cancel.setGravity(Gravity.CENTER);cancel.setMinHeight(dp(context,48));
-        cancel.setBackground(SpecialgramUi.ripple(context,0x22FFFFFF,0xFF303943,14f));
+        cancel.setBackground(SpecialgramUi.ripple(context,0x22FFFFFF,(light?0xFFE9EEF4:0xFF303943),14f));
         TextView send=label(context,"Отправить",Color.WHITE,14,true);
         send.setGravity(Gravity.CENTER);send.setMinHeight(dp(context,48));
-        send.setBackground(SpecialgramUi.ripple(context,0x33FFFFFF,0xFF248BCB,14f));
+        send.setBackground(SpecialgramUi.ripple(context,0x33FFFFFF,accentColor,14f));
         LinearLayout.LayoutParams action=new LinearLayout.LayoutParams(0,dp(context,48),1f);
         action.rightMargin=dp(context,6);buttons.addView(cancel,action);
         LinearLayout.LayoutParams sendParams=new LinearLayout.LayoutParams(0,dp(context,48),1f);
