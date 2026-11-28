@@ -159,19 +159,9 @@ public final class NativeProfileDialogHost extends FrameLayout {
         NativeAvatarView avatar=new NativeAvatarView(getContext(),avatarPath,first(name),
                 currentChat.getId(),112,currentProfile!=null&&currentProfile.isOnline(),false,false,panelColor);
         avatar.setContentDescription("Открыть фотографии профиля");
-        final float[] pullStart={0f};
-        avatar.setOnTouchListener((view,event)->{
-            if(event.getActionMasked()==android.view.MotionEvent.ACTION_DOWN){
-                pullStart[0]=event.getY();return true;
-            }
-            if(event.getActionMasked()==android.view.MotionEvent.ACTION_UP){
-                float dy=event.getY()-pullStart[0];
-                if(dy>dp(24))showPhotoViewer();
-                else showPhotoViewer();
-                return true;
-            }
-            return true;
-        });
+        avatar.setFocusable(true);
+        avatar.setClickable(true);
+        avatar.setOnClickListener(v->showPhotoViewer());
         body.addView(avatar,new LinearLayout.LayoutParams(dp(112),dp(112)));
         TextView nameView=label(name,textColor,23,true);
         nameView.setGravity(Gravity.CENTER);
@@ -277,7 +267,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
                 TextView item=label(currentProfile.getGifts().get(i),textColor,14,false);
                 item.setMaxLines(4);item.setPadding(dp(14),dp(12),dp(14),dp(12));
                 contentCard.addView(item,wrap());
-                if(i<currentProfile.getGifts().size()-1){View divider=new View(getContext());divider.setBackgroundColor(0x22FFFFFF);
+                if(i<currentProfile.getGifts().size()-1){View divider=new View(getContext());divider.setBackgroundColor(profileDividerColor());
                     contentCard.addView(divider,new LinearLayout.LayoutParams(-1,dp(1)));}
             }
         }else if("Подарки".equals(activeTab)&&currentProfile!=null&&currentProfile.getGiftCount()>0){
@@ -494,6 +484,9 @@ public final class NativeProfileDialogHost extends FrameLayout {
             Toast.makeText(getContext(),"Не удалось поделиться QR-кодом",Toast.LENGTH_SHORT).show();
         }
     }
+    private int profileDividerColor(){
+        return isLightColor(textColor)?0x22000000:0x22FFFFFF;
+    }
     private boolean isLightColor(int color){
         double r=Color.red(color)/255.0,g=Color.green(color)/255.0,b=Color.blue(color)/255.0;
         return (0.2126*r+0.7152*g+0.0722*b)>0.58;
@@ -568,7 +561,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
         TextView l=label(label,mutedColor,12,false),v=label(value,textColor,15,false);
         row.addView(l);LinearLayout.LayoutParams vp=wrap();vp.topMargin=dp(3);row.addView(v,vp);
         parent.addView(row,new LinearLayout.LayoutParams(-1,-2));
-        View line=new View(getContext());line.setBackgroundColor(0x22FFFFFF);
+        View line=new View(getContext());line.setBackgroundColor(profileDividerColor());
         parent.addView(line,new LinearLayout.LayoutParams(-1,dp(1)));
     }
     private LinearLayout cardColumn(){
