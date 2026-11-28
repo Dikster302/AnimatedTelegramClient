@@ -15,6 +15,8 @@ import java.io.File;
 import java.io.FileOutputStream;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.MediaStore;
 import android.view.Gravity;
 import android.view.View;
@@ -40,6 +42,8 @@ import java.util.Map;
 import java.util.HashMap;
 import java.util.Set;
 import java.util.HashSet;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /** Full-screen native profile and dedicated Telegram-style QR page. */
 public final class NativeProfileDialogHost extends FrameLayout {
@@ -65,6 +69,10 @@ public final class NativeProfileDialogHost extends FrameLayout {
     private TextView photoViewerCounter;
     private List<String> photoViewerPaths=Collections.emptyList();
     private int photoViewerIndex;
+    private int photoLoadToken;
+    private Bitmap photoViewerBitmap;
+    private static final ExecutorService PROFILE_PHOTO_LOADER=Executors.newFixedThreadPool(2);
+    private static final Handler MAIN_HANDLER=new Handler(Looper.getMainLooper());
 
     public NativeProfileDialogHost(Context context,TgChat chat,TgProfile profile,List<TgMessage> messages,
             int text,int muted,int accent,int panel,Listener listener){
@@ -380,23 +388,49 @@ public final class NativeProfileDialogHost extends FrameLayout {
                     if(photoViewer==null)return;
                     photoViewerIndex=target;
                     String path=photoViewerPaths.get(target);
-                    Bitmap bitmap=null;
-                    try{
-                        BitmapFactory.Options options=new BitmapFactory.Options();
-                        options.inSampleSize=2;
-                        bitmap=BitmapFactory.decodeFile(path,options);
-                    }catch(RuntimeException ignored){}
-                    if(bitmap!=null)photoViewerImage.setImageBitmap(bitmap);
+                    int token=++photoLoadToken;
+                    photoViewerImage.setImageDrawable(null);
+                    if(photoViewerBitmap!=null&&!photoViewerBitmap.isRecycled())photoViewerBitmap.recycle();
+                    photoViewerBitmap=null;
                     photoViewerCounter.setText((target+1)+"/"+count);
-                    photoViewerImage.setTranslationX(-direction*dp(24));
-                    photoViewerImage.animate().translationX(0f).alpha(1f).setDuration(190L)
-                            .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+                    int targetWidth=Math.max(1,getResources().getDisplayMetrics().widthPixels);
+                    int targetHeight=Math.max(1,getResources().getDisplayMetrics().heightPixels);
+                    PROFILE_PHOTO_LOADER.execute(()->{
+                        Bitmap decoded=null;
+                        try{
+                            BitmapFactory.Options bounds=new BitmapFactory.Options();
+                            bounds.inJustDecodeBounds=true;
+                            BitmapFactory.decodeFile(path,bounds);
+                            if(bounds.outWidth>0&&bounds.outHeight>0){
+                                int sample=1;
+                                while(bounds.outWidth/(sample*2)>=targetWidth
+                                        &&bounds.outHeight/(sample*2)>=targetHeight)sample*=2;
+                                BitmapFactory.Options options=new BitmapFactory.Options();
+                                options.inSampleSize=sample;
+                                decoded=BitmapFactory.decodeFile(path,options);
+                            }
+                        }catch(RuntimeException ignored){decoded=null;}
+                        final Bitmap result=decoded;
+                        MAIN_HANDLER.post(()->{
+                            if(token==photoLoadToken&&photoViewer!=null&&photoViewerImage!=null
+                                    &&result!=null&&!result.isRecycled()){
+                                photoViewerBitmap=result;
+                                photoViewerImage.setImageBitmap(result);
+                                photoViewerImage.setTranslationX(-direction*dp(24));
+                                photoViewerImage.animate().translationX(0f).alpha(1f).setDuration(190L)
+                                        .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+                            }else if(result!=null&&!result.isRecycled())result.recycle();
+                        });
+                    });
                 }).start();
     }
 
     private void closePhotoViewer(){
         if(photoViewer==null)return;
         FrameLayout closing=photoViewer;photoViewer=null;photoViewerImage=null;photoViewerCounter=null;
+        photoLoadToken++;
+        if(photoViewerBitmap!=null&&!photoViewerBitmap.isRecycled())photoViewerBitmap.recycle();
+        photoViewerBitmap=null;
         closing.animate().alpha(0f).setDuration(150L).withEndAction(()->{
             if(closing.getParent()==NativeProfileDialogHost.this)removeView(closing);
         }).start();
