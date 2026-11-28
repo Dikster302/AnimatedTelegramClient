@@ -50,7 +50,9 @@ public final class NativeMessageComposerView extends LinearLayout {
         replyBox.setBackground(replyBg);
         replyLabels=new LinearLayout(context);replyLabels.setOrientation(VERTICAL);
         replyTitle=text(context,"",accent,12,true);
+        replyTitle.setIncludeFontPadding(false);
         replyText=text(context,"",text,12,false);replyText.setSingleLine(true);
+        replyText.setIncludeFontPadding(false);
         replyText.setEllipsize(android.text.TextUtils.TruncateAt.END);
         replyLabels.addView(replyTitle);replyLabels.addView(replyText);
         replyBox.addView(replyLabels,new LayoutParams(0,LayoutParams.WRAP_CONTENT,1f));
@@ -74,6 +76,8 @@ public final class NativeMessageComposerView extends LinearLayout {
 
         input=new EditText(context);input.setTextSize(16);input.setTextColor(text);
         input.setHintTextColor(muted);input.setHint("Сообщение");
+        input.setIncludeFontPadding(false);
+        input.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);
         input.setPadding(dp(14),dp(9),dp(14),dp(9));
         input.setMinHeight(dp(46));input.setMaxLines(4);
         input.setImeOptions(EditorInfo.IME_ACTION_NONE);
