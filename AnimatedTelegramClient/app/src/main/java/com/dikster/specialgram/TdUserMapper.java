@@ -15,7 +15,14 @@ public final class TdUserMapper {
         String username = username(user);
         return new TgContact(user.id, name, username, safe(user.phoneNumber),
                 statusText(user.status), user.status instanceof TdApi.UserStatusOnline,
-                user.isPremium);
+                user.isPremium, avatarPath(user));
+    }
+
+    private static String avatarPath(TdApi.User user) {
+        if (user == null || user.profilePhoto == null || user.profilePhoto.small == null
+                || user.profilePhoto.small.local == null
+                || !user.profilePhoto.small.local.isDownloadingCompleted) return "";
+        return safe(user.profilePhoto.small.local.path);
     }
 
     public static TgAccount toAccount(TdApi.User user, TgAccount previous) {
