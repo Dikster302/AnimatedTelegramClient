@@ -31,6 +31,8 @@ public final class NativeGiftCatalogDialog {
         TextView title=label(context,"Подарки",Color.WHITE,20,true);
         header.addView(title,new LinearLayout.LayoutParams(0,dp(context,48),1));
         TextView close=label(context,"×",Color.WHITE,28,false);close.setGravity(Gravity.CENTER);
+        close.setContentDescription("Закрыть каталог подарков");
+        close.setBackground(SpecialgramUi.ripple(context,0x33FFFFFF,Color.TRANSPARENT,22f));
         header.addView(close,new LinearLayout.LayoutParams(dp(context,44),dp(context,48)));
         close.setOnClickListener(v->dialog.dismiss());page.addView(header);
 
@@ -64,8 +66,12 @@ public final class NativeGiftCatalogDialog {
                 details.addView(cost,wrap());
                 TextView send=label(context,"Выбрать",Color.WHITE,13,true);
                 send.setGravity(Gravity.CENTER);send.setPadding(dp(context,12),dp(context,8),dp(context,12),dp(context,8));
-                send.setBackground(round(accentColor,dp(context,14)));
+                send.setBackground(SpecialgramUi.ripple(context,0x33FFFFFF,accentColor,14f));
+                send.setContentDescription("Отправить подарок");
                 row.addView(send,new LinearLayout.LayoutParams(-2,dp(context,38)));
+                row.setFocusable(true);row.setClickable(true);
+                row.setBackground(SpecialgramUi.ripple(context,0x22FFFFFF,Color.TRANSPARENT,14f));
+                row.setContentDescription("Подарок: "+gift.getName());
                 row.setOnClickListener(v->confirm(context,dialog,gift,listener));
                 send.setOnClickListener(v->confirm(context,dialog,gift,listener));
             }
