@@ -337,7 +337,7 @@ public final class NativeStoryViewerView extends LinearLayout {
                 }catch(RuntimeException ignored){decoded=null;}
                 final Bitmap result=decoded;
                 MAIN_HANDLER.post(()->{
-                    if(requestedKey.equals(mediaKey)&&isAttachedToWindow()){
+                    if(requestedKey.equals(mediaKey)){
                         loading.setVisibility(GONE);
                         if(result!=null&&!result.isRecycled()){
                             bitmap=result;
