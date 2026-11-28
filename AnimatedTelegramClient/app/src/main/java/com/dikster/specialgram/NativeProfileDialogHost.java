@@ -199,23 +199,20 @@ public final class NativeProfileDialogHost extends FrameLayout {
             action.setContentDescription(actionNames[i]);
             LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(0,LayoutParams.WRAP_CONTENT,1);
             ap.leftMargin=dp(3);ap.rightMargin=dp(3);
-            if(index==2&&currentProfile!=null&&!currentProfile.canBeCalled())action.setAlpha(0.55f);
+            if(index==2){action.setAlpha(0.48f);action.setClickable(false);action.setFocusable(false);action.setContentDescription("Звонки пока недоступны");}
             actions.addView(action,ap);
             TextView icon=label(glyphs[i],accentColor,22,true);
             icon.setGravity(Gravity.CENTER);
             icon.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,panelLayer(accentColor,0x22),17f));
             action.addView(icon,new LinearLayout.LayoutParams(dp(54),dp(54)));
-            TextView caption=label(actionNames[i],textColor,12,true);
+            TextView caption=label(index==2?"Недоступно":actionNames[i],index==2?mutedColor:textColor,12,true);
             caption.setGravity(Gravity.CENTER);
             LinearLayout.LayoutParams cp=wrap();cp.topMargin=dp(6);action.addView(caption,cp);
             action.setOnClickListener(v->{
                 if(index==0)dialog.dismiss();
                 else if(index==1){if(listener!=null)listener.onToggleMute(currentChat,!currentChat.isMuted());}
                 else if(index==2){
-                    String message=currentProfile!=null&&!currentProfile.canBeCalled()
-                            ?"Пользователь ограничил входящие звонки"
-                            :"Вызовы пока не подключены: требуется аудиомодуль и экран соединения";
-                    Toast.makeText(getContext(),message,Toast.LENGTH_SHORT).show();
+                    // Voice calls stay disabled until the TDLib call/audio pipeline is integrated.
                 }else{if(listener!=null)listener.onOpenGiftCatalog(currentProfile);}
             });
         }
