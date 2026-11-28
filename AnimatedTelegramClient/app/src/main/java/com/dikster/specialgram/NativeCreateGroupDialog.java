@@ -1,0 +1,145 @@
+package com.dikster.specialgram;
+
+import android.app.Dialog;
+import android.content.Context;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.view.Gravity;
+import android.view.Window;
+import android.view.WindowManager;
+import android.widget.CheckBox;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import java.util.ArrayList;
+import java.util.List;
+
+/** Native Telegram-style group creation sheet with live member selection. */
+public final class NativeCreateGroupDialog {
+    public interface Listener { void onCreate(String title,long[] userIds); }
+    private static final int PANEL=0xFF17212B,ROW=0xFF202B36,TEXT=0xFFEAF2F8,
+            MUTED=0xFF8A9AA9,ACCENT=0xFF2AABEE,DANGER=0xFFFF6B6B;
+    private NativeCreateGroupDialog(){ }
+
+    public static void show(Context context,List<TgContact> contacts,int textColor,
+                            int mutedColor,int accentColor,Listener listener){
+        Dialog dialog=new Dialog(context);
+        LinearLayout sheet=new LinearLayout(context);sheet.setOrientation(LinearLayout.VERTICAL);
+        sheet.setPadding(dp(context,18),dp(context,16),dp(context,18),dp(context,18));
+        sheet.setBackground(round(PANEL,dp(context,22)));
+
+        TextView title=label(context,"Новая группа",TEXT,19,true);
+        sheet.addView(title,new LinearLayout.LayoutParams(-1,dp(context,34)));
+        TextView subtitle=label(context,"Название и участники",MUTED,13,false);
+        LinearLayout.LayoutParams subParams=new LinearLayout.LayoutParams(-1,dp(context,28));
+        sheet.addView(subtitle,subParams);
+
+        EditText name=new EditText(context);
+        name.setSingleLine(true);name.setTextSize(15);name.setTextColor(TEXT);
+        name.setHintTextColor(MUTED);name.setHint("Название группы");
+        name.setPadding(dp(context,13),dp(context,8),dp(context,13),dp(context,8));
+        name.setBackground(round(ROW,dp(context,12)));
+        sheet.addView(name,new LinearLayout.LayoutParams(-1,dp(context,50)));
+
+        TextView count=label(context,"Участники · 0 выбрано",MUTED,12,true);
+        LinearLayout.LayoutParams countParams=new LinearLayout.LayoutParams(-1,dp(context,34));
+        countParams.topMargin=dp(context,10);sheet.addView(count,countParams);
+
+        ScrollView scroll=new ScrollView(context);scroll.setFillViewport(false);
+        LinearLayout list=new LinearLayout(context);list.setOrientation(LinearLayout.VERTICAL);
+        scroll.addView(list);
+        LinearLayout.LayoutParams scrollParams=new LinearLayout.LayoutParams(-1,0,1f);
+        sheet.addView(scroll,scrollParams);
+        List<CheckBox> checks=new ArrayList<>();
+        if(contacts!=null)for(TgContact contact:contacts){
+            if(contact==null)continue;
+            LinearLayout row=new LinearLayout(context);row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(context,10),0,dp(context,10),0);
+            row.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,ROW,dp(context,11)));
+            CheckBox check=new CheckBox(context);
+            check.setText(contact.getName());check.setTextColor(TEXT);check.setTextSize(14);
+            check.setButtonTintList(android.content.res.ColorStateList.valueOf(ACCENT));
+            check.setMinHeight(dp(context,50));check.setPadding(dp(context,4),0,dp(context,4),0);
+            row.addView(check,new LinearLayout.LayoutParams(-1,dp(context,50)));
+            checks.add(check);
+            row.setOnClickListener(v->check.setChecked(!check.isChecked()));
+            check.setOnCheckedChangeListener((button,checked)->{
+                int selected=0;for(CheckBox item:checks)if(item.isChecked())selected++;
+                count.setText("Участники · "+selected+" выбрано");
+            });
+            LinearLayout.LayoutParams rowParams=new LinearLayout.LayoutParams(-1,dp(context,50));
+            rowParams.bottomMargin=dp(context,5);list.addView(row,rowParams);
+        }
+        if(checks.isEmpty()){
+            TextView empty=label(context,"Контакты Telegram ещё не загружены",MUTED,14,false);
+            empty.setGravity(Gravity.CENTER);empty.setPadding(dp(context,8),dp(context,24),dp(context,8),dp(context,24));
+            list.addView(empty,new LinearLayout.LayoutParams(-1,-2));
+        }
+
+        LinearLayout actions=new LinearLayout(context);actions.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams actionParams=new LinearLayout.LayoutParams(-1,dp(context,48));
+        actionParams.topMargin=dp(context,12);sheet.addView(actions,actionParams);
+        TextView cancel=action(context,"Отмена",MUTED,ROW);
+        TextView create=action(context,"Создать",Color.WHITE,ACCENT);
+        LinearLayout.LayoutParams half=new LinearLayout.LayoutParams(0,-1,1f);
+        half.rightMargin=dp(context,5);actions.addView(cancel,half);
+        LinearLayout.LayoutParams other=new LinearLayout.LayoutParams(0,-1,1f);
+        other.leftMargin=dp(context,5);actions.addView(create,other);
+        cancel.setOnClickListener(v->dialog.dismiss());
+        create.setOnClickListener(v->{
+            String groupName=name.getText().toString().trim();
+            if(groupName.isEmpty()){name.setError("Укажи название группы");name.requestFocus();return;}
+            List<Long> ids=new ArrayList<>();
+            int selected=0;
+            if(contacts!=null)for(int i=0;i<checks.size();i++){
+                if(checks.get(i).isChecked()){
+                    ids.add(contacts.get(i).getId());selected++;
+                }
+            }
+            if(ids.isEmpty()){
+                count.setText("Выбери хотя бы одного участника");
+                count.setTextColor(DANGER);return;
+            }
+            long[] userIds=new long[ids.size()];
+            for(int i=0;i<ids.size();i++)userIds[i]=ids.get(i);
+            dialog.dismiss();
+            if(listener!=null)listener.onCreate(groupName,userIds);
+        });
+
+        dialog.setContentView(sheet);
+        Window window=dialog.getWindow();
+        if(window!=null){
+            window.setBackgroundDrawableResource(android.R.color.transparent);
+            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            WindowManager.LayoutParams params=window.getAttributes();
+            params.width=WindowManager.LayoutParams.MATCH_PARENT;
+            params.height=Math.min(dp(context,620),(int)(context.getResources().getDisplayMetrics().heightPixels*.82f));
+            params.gravity=Gravity.BOTTOM;params.dimAmount=.4f;
+            window.setAttributes(params);
+        }
+        dialog.show();
+        if(window!=null)window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,
+                Math.min(dp(context,620),(int)(context.getResources().getDisplayMetrics().heightPixels*.82f)));
+        sheet.setAlpha(0f);sheet.setTranslationY(dp(context,24));
+        sheet.animate().alpha(1f).translationY(0f).setDuration(210L)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator(1.4f)).start();
+    }
+
+    private static TextView action(Context context,String value,int color,int background){
+        TextView view=label(context,value,color,14,true);view.setGravity(Gravity.CENTER);
+        view.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,background,dp(context,12)));
+        view.setFocusable(true);view.setClickable(true);return view;
+    }
+    private static TextView label(Context context,String value,int color,int size,boolean bold){
+        TextView view=new TextView(context);view.setText(value);view.setTextColor(color);view.setTextSize(size);
+        if(bold)view.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return view;
+    }
+    private static GradientDrawable round(int color,int radius){
+        GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(radius);return d;
+    }
+    private static int dp(Context context,int value){
+        return Math.round(value*context.getResources().getDisplayMetrics().density);
+    }
+}
