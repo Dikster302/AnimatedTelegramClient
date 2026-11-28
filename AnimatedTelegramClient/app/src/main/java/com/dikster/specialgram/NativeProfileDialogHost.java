@@ -450,16 +450,16 @@ public final class NativeProfileDialogHost extends FrameLayout {
         Dialog qrDialog=new Dialog(getContext());
         LinearLayout page=new LinearLayout(getContext());page.setOrientation(LinearLayout.VERTICAL);
         page.setPadding(dp(18),dp(14)+statusBarHeight(),dp(18),dp(18));
-        page.setBackground(round(0xE8171C22,dp(0)));
+        page.setBackground(round(panelLayer(isLightColor(panelColor)?0xFFF4F6F8:0xFF171C22,0xE8),dp(0)));
         qrDialog.setContentView(page);
         LinearLayout top=new LinearLayout(getContext());top.setGravity(Gravity.CENTER_VERTICAL);
-        TextView scan=label("Сканировать QR-код",0x99FFFFFF,14,true);
+        TextView scan=label("Сканировать QR-код",mutedColor,14,true);
         scan.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
         top.addView(scan,new LinearLayout.LayoutParams(0,dp(48),1));
-        TextView close=label("×",Color.WHITE,28,false);close.setGravity(Gravity.CENTER);
+        TextView close=label("×",textColor,28,false);close.setGravity(Gravity.CENTER);
         top.addView(close,new LinearLayout.LayoutParams(dp(42),dp(48)));
         close.setContentDescription("Закрыть QR-код");
-        close.setBackground(SpecialgramUi.ripple(getContext(),0x33FFFFFF,Color.TRANSPARENT,22f));
+        close.setBackground(SpecialgramUi.ripple(getContext(),isLightColor(textColor)?0x18000000:0x33FFFFFF,Color.TRANSPARENT,22f));
         close.setOnClickListener(v->qrDialog.dismiss());page.addView(top);
 
         page.addView(new View(getContext()),new LinearLayout.LayoutParams(-1,0,1f));
@@ -476,13 +476,13 @@ public final class NativeProfileDialogHost extends FrameLayout {
 
         page.addView(new View(getContext()),new LinearLayout.LayoutParams(1,0,1f));
         LinearLayout bottom=new LinearLayout(getContext());bottom.setGravity(Gravity.CENTER_VERTICAL);
-        TextView share=label("Поделиться",Color.WHITE,14,true);
-        TextView save=label("Скачать QR-код",Color.WHITE,14,true);
+        TextView share=label("Поделиться",textColor,14,true);
+        TextView save=label("Скачать QR-код",textColor,14,true);
         bottom.addView(share,new LinearLayout.LayoutParams(0,dp(54),1));
         bottom.addView(save,new LinearLayout.LayoutParams(0,dp(54),1));
         page.addView(bottom);
-        share.setBackground(SpecialgramUi.ripple(getContext(),0x33FFFFFF,0xFF202832,12f));
-        save.setBackground(SpecialgramUi.ripple(getContext(),0x33FFFFFF,0xFF202832,12f));
+        share.setBackground(SpecialgramUi.ripple(getContext(),isLightColor(textColor)?0x18000000:0x33FFFFFF,isLightColor(textColor)?0xFFE9EEF4:0xFF202832,12f));
+        save.setBackground(SpecialgramUi.ripple(getContext(),isLightColor(textColor)?0x18000000:0x33FFFFFF,isLightColor(textColor)?0xFFE9EEF4:0xFF202832,12f));
         share.setOnClickListener(v->shareQr(bitmap,address));
         save.setOnClickListener(v->saveQr(bitmap));
         Window w=qrDialog.getWindow();if(w!=null){w.setBackgroundDrawableResource(android.R.color.transparent);
