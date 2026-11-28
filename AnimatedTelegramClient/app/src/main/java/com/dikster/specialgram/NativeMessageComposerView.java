@@ -120,7 +120,7 @@ public final class NativeMessageComposerView extends LinearLayout {
         GradientDrawable inputBg=new GradientDrawable();inputBg.setColor(panelLightColor);inputBg.setCornerRadius(dp(23));
         input.setBackground(inputBg);
         record.setTextColor(accentColor);attachment.setTextColor(accentColor);
-        GradientDrawable recordBackground=new GradientDrawable();recordBackground.setColor(panelLightColor);recordBackground.setShape(GradientDrawable.OVAL);record.setBackground(recordBackground);
+        record.setBackground(SpecialgramUi.ripple(getContext(),0x33FFFFFF,panelLightColor,24f));
         GradientDrawable replyBg=new GradientDrawable();replyBg.setColor(panelLightColor);replyBg.setCornerRadius(dp(10));
         replyBox.setBackground(replyBg);replyTitle.setTextColor(accentColor);
         replyText.setTextColor(textColor);clearReply.setTextColor(mutedColor);
