@@ -181,8 +181,8 @@ public final class NativeEntryPanel extends LinearLayout {
         input.setHintTextColor(mutedColor);
         input.setInputType(resolveInputType(title, secret));
         input.setHint(resolveHint(title, secret));
-        input.setBackground(fieldBackground(mutedColor));
-        submit.setBackground(buttonBackground(accentColor));
+        input.setBackground(fieldBackground(textColor,mutedColor));
+        submit.setBackground(buttonBackground(accentColor,textColor));
         submit.setText(buttonText);
         footer.setTextColor(mutedColor);
 
