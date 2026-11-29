@@ -191,8 +191,9 @@ public final class NativeMessageBubbleView extends LinearLayout {
         row.setContentDescription("Открыть файл "+(empty(message.getMediaName())?"":message.getMediaName()));
         row.setOnClickListener(v -> MediaPreparation.openDownloadedMedia(getContext(),
                 message.getMediaPath(), message.getMediaMimeType()));
-        TextView icon = text("📎", textColor, 27, false);
-        row.addView(icon);
+        NativeActionGlyphView icon = new NativeActionGlyphView(getContext(),
+                NativeActionGlyphView.DOCUMENT,textColor);
+        row.addView(icon,new LayoutParams(dp(32),dp(36)));
         LinearLayout labels = new LinearLayout(getContext());
         labels.setOrientation(VERTICAL);
         LayoutParams labelParams = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
