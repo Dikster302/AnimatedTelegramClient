@@ -4,6 +4,7 @@ import org.drinkless.tdlib.TdApi;
 import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.Executors;
@@ -25,6 +26,7 @@ public final class TdFileDownloadQueue {
     private static final long REQUEST_GAP_MS = 180L;
     private static final long MAX_BACKOFF_MS = 900_000L;
     private static final int MAX_RETRIES = 6;
+    private static final int MAX_COMPLETED_FILES = 4096;
     private static final Pattern RETRY_AFTER =
             Pattern.compile("retry after\\s+(\\d+)", Pattern.CASE_INSENSITIVE);
 
@@ -33,7 +35,7 @@ public final class TdFileDownloadQueue {
             Executors.newSingleThreadScheduledExecutor();
     private final ArrayDeque<Integer> pending = new ArrayDeque<>();
     private final Set<Integer> requested = new HashSet<>();
-    private final Set<Integer> completed = new HashSet<>();
+    private final Set<Integer> completed = new LinkedHashSet<>();
     private final Map<Integer, Integer> retries = new HashMap<>();
     private boolean inFlight;
     private boolean closed;
@@ -57,6 +59,12 @@ public final class TdFileDownloadQueue {
     public synchronized void markCompleted(int fileId) {
         requested.remove(fileId);
         completed.add(fileId);
+        while (completed.size() > MAX_COMPLETED_FILES) {
+            java.util.Iterator<Integer> iterator = completed.iterator();
+            if (!iterator.hasNext()) break;
+            iterator.next();
+            iterator.remove();
+        }
         retries.remove(fileId);
         pending.removeIf(id -> id == fileId);
     }
