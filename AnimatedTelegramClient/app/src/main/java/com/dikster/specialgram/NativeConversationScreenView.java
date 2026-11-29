@@ -23,6 +23,7 @@ public final class NativeConversationScreenView extends FrameLayout {
         void onLoadProfileSection(TgChat chat,String tab,NativeProfileDialogHost.SectionCallback callback);
         void onBack();
         void onSend(String text,boolean animated,Long replyToMessageId);
+        void onDraftChanged(String text);
         void onDeleteMessage(TgMessage message,boolean forEveryone);
         void onClearHistory(boolean forEveryone);
         void onEditMessage(TgMessage message,String text);
@@ -89,7 +90,7 @@ public final class NativeConversationScreenView extends FrameLayout {
         @Override public void onLoadOlder(){if(listener!=null)listener.onLoadOlderMessages();}
     };
     private final NativeMessageComposerView.Listener composerListener=new NativeMessageComposerView.Listener(){
-        @Override public void onDraftChanged(String value){draft=value==null?"":value;}
+        @Override public void onDraftChanged(String value){draft=value==null?"":value;if(listener!=null)listener.onDraftChanged(draft);}
         @Override public void onSend(String value){
             String text=value==null?"":value.trim();if(text.isEmpty())return;
             Long replyId=replyingTo==null?null:replyingTo.getId();
