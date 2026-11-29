@@ -166,7 +166,7 @@ public final class NativeCreateGroupDialog {
         if(bold)view.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));return view;
     }
     private static GradientDrawable round(int color,int radius){
-        GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(context,28));return d;
+        GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(radius);return d;
     }
     private static int dp(Context context,int value){
         return Math.round(value*context.getResources().getDisplayMetrics().density);
