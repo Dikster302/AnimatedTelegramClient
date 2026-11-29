@@ -189,6 +189,42 @@ public final class NativeMessageBubbleView extends LinearLayout {
         addView(bubble, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
     }
 
+    private void addContact(LinearLayout parent){
+        LinearLayout card=new LinearLayout(getContext());
+        card.setOrientation(HORIZONTAL);card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(dp(8),dp(8),dp(10),dp(8));
+        card.setMinimumWidth(dp(220));card.setMinimumHeight(dp(64));
+        card.setBackground(SpecialgramUi.ripple(getContext(),0x22FFFFFF,Color.TRANSPARENT,12f));
+        TextView avatar=text(getContext(),"♙",Color.WHITE,25,true);
+        avatar.setGravity(Gravity.CENTER);
+        GradientDrawable avatarBg=new GradientDrawable();
+        avatarBg.setColor(accentColor);avatarBg.setShape(GradientDrawable.OVAL);
+        avatar.setBackground(avatarBg);
+        card.addView(avatar,new LayoutParams(dp(46),dp(46)));
+        LinearLayout labels=new LinearLayout(getContext());labels.setOrientation(VERTICAL);
+        LayoutParams labelParams=new LayoutParams(0,LayoutParams.WRAP_CONTENT,1f);
+        labelParams.leftMargin=dp(10);
+        labels.addView(text(empty(message.getMediaName())?"Контакт":message.getMediaName(),
+                textColor,14,true));
+        String[] parts=message.getText().split("\\n",2);
+        String phone=parts.length>1?parts[1].trim():"";
+        labels.addView(text(phone.isEmpty()?"Номер не указан":phone,mutedColor,12,false));
+        card.addView(labels,labelParams);
+        TextView call=text(getContext(),"☎",accentColor,20,true);
+        call.setGravity(Gravity.CENTER);
+        card.addView(call,new LayoutParams(dp(38),dp(42)));
+        if(!phone.isEmpty()){
+            card.setContentDescription("Позвонить контакту "+message.getMediaName()+", "+phone);
+            card.setOnClickListener(v->{
+                try{
+                    Intent intent=new Intent(Intent.ACTION_DIAL,Uri.parse("tel:"+Uri.encode(phone)));
+                    getContext().startActivity(intent);
+                }catch(Exception ignored){}
+            });
+        }
+        parent.addView(card);
+    }
+
     private void addDocument(LinearLayout parent) {
         LinearLayout row = new LinearLayout(getContext());
         row.setGravity(Gravity.CENTER_VERTICAL);
