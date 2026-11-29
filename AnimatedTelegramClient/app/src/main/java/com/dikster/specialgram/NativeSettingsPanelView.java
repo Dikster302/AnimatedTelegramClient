@@ -819,7 +819,7 @@ public final class NativeSettingsPanelView extends LinearLayout {
         button.setTextSize(14);
         button.setIncludeFontPadding(false);
         button.setGravity(Gravity.CENTER);
-        button.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
+        button.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
         button.setTextColor(Color.WHITE);
         button.setMinHeight(dp(48));
         button.setPadding(dp(20),dp(10),dp(20),dp(10));
@@ -861,7 +861,7 @@ public final class NativeSettingsPanelView extends LinearLayout {
     private TextView text(String value,int color,int size,boolean bold){
         TextView v=new TextView(getContext());v.setText(value==null?"":value);v.setTextColor(color);v.setTextSize(size);
         v.setIncludeFontPadding(false);
-        if(bold)v.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return v;
+        if(bold)v.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));return v;
     }
     private GradientDrawable round(int color,int radius){
         android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();
