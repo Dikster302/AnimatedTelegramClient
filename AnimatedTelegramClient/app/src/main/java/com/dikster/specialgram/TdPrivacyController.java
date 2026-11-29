@@ -24,6 +24,8 @@ public final class TdPrivacyController {
     private final Listener listener;
 
     public TdPrivacyController(Requester requester, Listener listener) {
+        if (requester == null) throw new IllegalArgumentException("requester == null");
+        if (listener == null) throw new IllegalArgumentException("listener == null");
         this.requester = requester;
         this.listener = listener;
     }
@@ -39,6 +41,8 @@ public final class TdPrivacyController {
             @Override public void onResult(TdApi.Object result) {
                 if (result instanceof TdApi.UserPrivacySettingRules) {
                     listener.onValue(type, label((TdApi.UserPrivacySettingRules) result));
+                } else {
+                    listener.onError(type, "Telegram вернул неожиданный ответ при загрузке настроек");
                 }
             }
             @Override public void onError(TdApi.Error error) {
@@ -65,6 +69,7 @@ public final class TdPrivacyController {
                 new Callback() {
                     @Override public void onResult(TdApi.Object result) {
                         if (result instanceof TdApi.Ok) listener.onValue(type, value);
+                        else listener.onError(type, "Telegram не подтвердил изменение настроек");
                     }
                     @Override public void onError(TdApi.Error error) {
                         listener.onError(type, errorMessage(error));
