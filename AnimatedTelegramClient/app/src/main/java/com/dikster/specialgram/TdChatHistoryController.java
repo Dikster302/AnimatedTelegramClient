@@ -51,7 +51,8 @@ public final class TdChatHistoryController {
             case "Голосовые": filter=new TdApi.SearchMessagesFilterVoiceNote();break;
             case "Музыка": filter=new TdApi.SearchMessagesFilterAudio();break;
             case "GIF": filter=new TdApi.SearchMessagesFilterAnimation();break;
-            case "Избранное": filter=new TdApi.SearchMessagesFilterPinned();break;
+            case "Избранное":
+            case "Закреплённые": filter=new TdApi.SearchMessagesFilterPinned();break;
             default: filter=new TdApi.SearchMessagesFilterEmpty();break;
         }
         send(chatId != 0 ? new TdApi.SearchChatMessages(chatId,null,"",null,0L,0,50,filter) : null,callback);
