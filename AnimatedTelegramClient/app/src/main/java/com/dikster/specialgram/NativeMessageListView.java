@@ -158,7 +158,9 @@ public final class NativeMessageListView extends LinearLayout {
                 dateHolder.removeAllViews();
                 dateHolder.addView(NativeTextRows.messageDateDivider(getContext(),message.getDate(),panelColor));
             }else{dateHolder.setVisibility(GONE);dateHolder.removeAllViews();}
-            gap.setLayoutParams(new LayoutParams(1,dp(groupedPrevious?2:6)));
+            long elapsed = previous == null ? Long.MAX_VALUE
+                    : Math.max(0L, (long) message.getDate() - (long) previous.getDate());
+            gap.setLayoutParams(new LayoutParams(1, dp(elapsed <= 300L ? 3 : 10)));
             NativeMessageBubbleView.Listener rowListener = new NativeMessageBubbleView.Listener() {
                 @Override public void onLongPress() {
                     if (listener != null) listener.onLongPress(message);
