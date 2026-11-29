@@ -72,7 +72,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         void onWallpaper(String value);
         void onPickHeaderWallpaper();
         void onClearHeaderWallpaper();
-        void onSelectCosmicCover();
+        void onSelectCover(String preset);
         void onOpen(TgChat chat);
         void onOpenContact(TgContact contact);
         void onArchive(TgChat chat);
@@ -270,7 +270,7 @@ public final class NativeChatsScreenView extends FrameLayout {
             if(headerWallpaperView==null){
                 headerWallpaperView=new NativeHeaderWallpaperView(getContext(),state.headerWallpaper,state.background);
                 headerHost.addView(headerWallpaperView,0,new FrameLayout.LayoutParams(
-                        LayoutParams.MATCH_PARENT,dp(58),Gravity.TOP));
+                        LayoutParams.MATCH_PARENT,dp(112),Gravity.TOP));
             }else{
                 headerWallpaperView.update(state.headerWallpaper,state.background);
                 if(headerWallpaperView.getParent()!=headerHost)
@@ -295,7 +295,7 @@ public final class NativeChatsScreenView extends FrameLayout {
                     ((android.view.ViewGroup)toolbar.getParent()).removeView(toolbar);
                 headerColumn.removeAllViews();
                 headerColumn.addView(toolbar,new LinearLayout.LayoutParams(
-                        LayoutParams.MATCH_PARENT,dp(56)));
+                        LayoutParams.MATCH_PARENT,dp(112)));
             }
             if(!"Архив".equals(folder)){
                 if(storyStrip==null){
@@ -512,7 +512,7 @@ public final class NativeChatsScreenView extends FrameLayout {
             @Override public void onCompactChats(boolean value){if(listener!=null)listener.onCompactChats(value);}
             @Override public void onPickHeaderWallpaper(){if(listener!=null)listener.onPickHeaderWallpaper();}
             @Override public void onClearHeaderWallpaper(){if(listener!=null)listener.onClearHeaderWallpaper();}
-            @Override public void onSelectCosmicCover(){if(listener!=null)listener.onSelectCosmicCover();}
+            @Override public void onSelectCover(String preset){if(listener!=null)listener.onSelectCover(preset);}
         };
     }
 
