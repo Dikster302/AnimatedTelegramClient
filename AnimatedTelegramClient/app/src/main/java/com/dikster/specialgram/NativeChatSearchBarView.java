@@ -131,7 +131,7 @@ public final class NativeChatSearchBarView extends LinearLayout {
     private void applyBackground(){
         GradientDrawable background=new GradientDrawable();
         background.setColor(panelColor);
-        background.setCornerRadius(dp(23));
+        background.setCornerRadius(dp(28));
         setBackground(background);
         setElevation(dp(1));
     }
@@ -139,7 +139,7 @@ public final class NativeChatSearchBarView extends LinearLayout {
     private android.graphics.drawable.Drawable ripple(int color){
         android.graphics.drawable.GradientDrawable shape=new android.graphics.drawable.GradientDrawable();
         shape.setColor(color);
-        shape.setCornerRadius(dp(18));
+        shape.setCornerRadius(dp(28));
         return new android.graphics.drawable.RippleDrawable(
                 android.content.res.ColorStateList.valueOf(0x2233B5E5),shape,null);
     }
