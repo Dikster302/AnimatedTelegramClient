@@ -514,6 +514,7 @@ public final class NativeVideoNoteRecorderDialog {
             torchButton.setContentDescription("Отключить звук предпросмотра");
             holdButton.setVisibility(View.GONE);
             pauseButton.setVisibility(View.VISIBLE);
+            pauseButton.setEnabled(true);
             pauseButton.setText("Ⅱ");
             pauseButton.setContentDescription("Приостановить предпросмотр");
             sendButton.setVisibility(View.VISIBLE);
