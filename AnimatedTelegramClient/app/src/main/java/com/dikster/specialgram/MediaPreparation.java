@@ -124,12 +124,18 @@ public final class MediaPreparation {
             scaled = Bitmap.createScaledBitmap(cropped, 640, 640, true);
             File target = new File(context.getCacheDir(),
                     "specialgram_profile_" + System.currentTimeMillis() + ".jpg");
-            try (java.io.OutputStream output = new java.io.FileOutputStream(target)) {
-                if (!scaled.compress(Bitmap.CompressFormat.JPEG, 88, output))
-                    throw new IllegalStateException("Не удалось сохранить фотографию");
+            try {
+                try (java.io.OutputStream output = new java.io.FileOutputStream(target)) {
+                    if (!scaled.compress(Bitmap.CompressFormat.JPEG, 88, output))
+                        throw new IllegalStateException("Не удалось сохранить фотографию");
+                }
+                require(target.length() <= 10L * 1024L * 1024L, "Фото профиля превышает 10 МБ");
+                return target;
+            } catch (Exception failure) {
+                //noinspection ResultOfMethodCallIgnored
+                target.delete();
+                throw failure;
             }
-            require(target.length() <= 10L * 1024L * 1024L, "Фото профиля превышает 10 МБ");
-            return target;
         } finally {
             decoded.recycle();
             if (cropped != null && cropped != decoded) cropped.recycle();
@@ -171,16 +177,22 @@ public final class MediaPreparation {
             outputBitmap = Bitmap.createScaledBitmap(cropped, 1080, 1920, true);
             File target = new File(context.getCacheDir(),
                     "specialgram_story_" + System.currentTimeMillis() + ".jpg");
-            int quality = 90;
-            do {
-                try (java.io.OutputStream output = new java.io.FileOutputStream(target)) {
-                    if (!outputBitmap.compress(Bitmap.CompressFormat.JPEG, quality, output))
-                        throw new IllegalStateException("Не удалось сжать изображение");
-                }
-                quality -= 5;
-            } while (target.length() > 10L * 1024L * 1024L && quality >= 70);
-            require(target.length() <= 10L * 1024L * 1024L, "Фото превышает лимит Telegram 10 МБ");
-            return target;
+            try {
+                int quality = 90;
+                do {
+                    try (java.io.OutputStream output = new java.io.FileOutputStream(target)) {
+                        if (!outputBitmap.compress(Bitmap.CompressFormat.JPEG, quality, output))
+                            throw new IllegalStateException("Не удалось сжать изображение");
+                    }
+                    quality -= 5;
+                } while (target.length() > 10L * 1024L * 1024L && quality >= 70);
+                require(target.length() <= 10L * 1024L * 1024L, "Фото превышает лимит Telegram 10 МБ");
+                return target;
+            } catch (Exception failure) {
+                //noinspection ResultOfMethodCallIgnored
+                target.delete();
+                throw failure;
+            }
         } finally {
             decoded.recycle();
             if (cropped != null && cropped != decoded) cropped.recycle();
