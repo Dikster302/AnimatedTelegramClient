@@ -54,6 +54,7 @@ public final class TdStoryStateController {
     }
 
     public void updateStory(TdApi.Story source, Boolean viewed) {
+        if (source == null) return;
         String owner = "История";
         for (TgChat chat : listener.chats()) {
             if (chat.getId() == source.posterChatId) {
@@ -84,7 +85,9 @@ public final class TdStoryStateController {
         listener.setStories(stories);
 
         TdApi.File file = mapped.mediaFile;
-        if (file != null && !file.local.isDownloadingCompleted) {
+        if (file != null && (file.local == null || !file.local.isDownloadingCompleted
+                || file.local.path == null || file.local.path.trim().isEmpty()
+                || !new java.io.File(file.local.path).isFile())) {
             listener.onStoryMediaFile(file, item);
         }
     }
