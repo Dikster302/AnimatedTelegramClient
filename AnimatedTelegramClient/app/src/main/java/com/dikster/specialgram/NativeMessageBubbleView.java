@@ -121,6 +121,8 @@ public final class NativeMessageBubbleView extends LinearLayout {
             else bubble.addView(text("Стикер загружается…", mutedColor, 13, false));
         } else if ("contact".equals(kind)) {
             addContact(bubble);
+        } else if ("location".equals(kind)) {
+            addLocation(bubble);
         } else if ("document".equals(kind)) {
             addDocument(bubble);
             if (!empty(message.getText()) && !message.getText().startsWith("📎"))
@@ -187,6 +189,45 @@ public final class NativeMessageBubbleView extends LinearLayout {
             bubble.addView(reactionScroll);
         }
         addView(bubble, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
+    }
+
+    private void addLocation(LinearLayout parent){
+        String coordinates=safe(message.getMediaPath());
+        String[] parts=coordinates.split(",",2);
+        double latitude,longitude;
+        try{
+            if(parts.length!=2)throw new NumberFormatException("missing coordinates");
+            latitude=Double.parseDouble(parts[0]);
+            longitude=Double.parseDouble(parts[1]);
+            if(!Double.isFinite(latitude)||!Double.isFinite(longitude)
+                    ||latitude < -90d||latitude > 90d||longitude < -180d||longitude > 180d)
+                throw new NumberFormatException("coordinates out of range");
+        }catch(Exception invalid){
+            parent.addView(text("Геопозиция недоступна",mutedColor,13,false));
+            return;
+        }
+        LinearLayout card=new LinearLayout(getContext());
+        card.setOrientation(VERTICAL);
+        card.setPadding(dp(12),dp(10),dp(12),dp(10));
+        card.setMinimumWidth(dp(220));
+        card.setBackground(SpecialgramUi.ripple(getContext(),0x22FFFFFF,
+                withAlpha(accentColor,0.12f),12f));
+        TextView pin=text("⌖",accentColor,28,true);
+        pin.setGravity(Gravity.CENTER_VERTICAL);
+        card.addView(pin);
+        card.addView(text("Местоположение",textColor,14,true));
+        card.addView(text(String.format(Locale.US,"%.5f, %.5f",latitude,longitude),
+                mutedColor,11,false));
+        card.setFocusable(true);
+        card.setClickable(true);
+        card.setContentDescription("Открыть местоположение на карте");
+        card.setOnClickListener(v->{
+            try{
+                Uri map=Uri.parse("geo:"+latitude+","+longitude+"?q="+latitude+","+longitude);
+                getContext().startActivity(new Intent(Intent.ACTION_VIEW,map));
+            }catch(Exception ignored){}
+        });
+        parent.addView(card);
     }
 
     private void addContact(LinearLayout parent){
