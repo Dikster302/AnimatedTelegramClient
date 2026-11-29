@@ -488,7 +488,11 @@ public final class MainActivity extends Activity {
     private void refreshNow(){lastSnapshot=null;handler.removeCallbacks(refreshTask);handler.post(refreshTask);}
 
     @Override public void onBackPressed(){
-        if(selectedChat!=null){closeConversation();return;}
+        if(selectedChat!=null){
+            if(conversationView!=null&&conversationView.handleBackPressed())return;
+            closeConversation();
+            return;
+        }
         if(chatsView!=null&&chatsView.handleBackPressed())return;
         super.onBackPressed();
     }
