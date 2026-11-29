@@ -26,10 +26,10 @@ public final class TdAnimatedMessageController implements AutoCloseable {
     }
 
     private static final long STEP_DELAY_MS = 180L;
-    private static final long MAX_RETRY_DELAY_MS = 120_000L;
+    private static final long MAX_RETRY_DELAY_MS = 900_000L;
     private static final int MAX_RETRIES = 5;
     private static final Pattern RETRY_AFTER =
-            Pattern.compile("retry after\\s+(\\d+)", Pattern.CASE_INSENSITIVE);
+            Pattern.compile("(?:retry after\\s+|FLOOD_WAIT_)(\\d+)", Pattern.CASE_INSENSITIVE);
     private final Requester requester;
     private final TextProgressListener progressListener;
     private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor(task -> {
