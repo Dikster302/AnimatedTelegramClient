@@ -92,7 +92,7 @@ public final class TdChatStateController {
         for (TgChat c : source) {
             if (c.getId() == chatId) result.add(new TgChat(c.getId(), c.getTitle(), c.getPreview(),
                     c.getLastDate(), c.getUnreadCount(), c.getAvatarPath(), c.getKind(), c.getArchived(),
-                    activity == null || activity.isEmpty() ? c.getStatus() : activity, c.isOnline(),
+                    activity == null || activity.isEmpty() ? "" : activity, c.isOnline(),
                     c.isPremium(), c.getLastReadOutboxMessageId(), c.getHasStory(), c.getHasUnviewedStory(),
                     c.isPinned(), c.isMarkedAsUnread(), c.isMuted(), c.getPinnedOrder()));
             else result.add(c);
