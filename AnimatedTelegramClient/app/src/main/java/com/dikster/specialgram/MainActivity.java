@@ -48,6 +48,7 @@ public final class MainActivity extends Activity {
     private boolean compactChats=false,sortNewest=true;
     private Object[] lastSnapshot;
     private Uri pendingVideoUri;
+    private File pendingVideoCaptureFile;
     private long pendingVideoChatId;
 
     private final Runnable refreshTask=new Runnable(){
@@ -66,7 +67,17 @@ public final class MainActivity extends Activity {
         super.onCreate(state);
         app=(SpecialgramApp)getApplication();
         td=app.getTd();
-        if(state!=null)pendingVideoChatId=state.getLong("pending_video_chat_id",0L);
+        if(state!=null){
+            pendingVideoChatId=state.getLong("pending_video_chat_id",0L);
+            String capturePath=state.getString("pending_video_capture_path");
+            if(capturePath!=null&&!capturePath.trim().isEmpty()){
+                pendingVideoCaptureFile=new File(capturePath);
+                if(pendingVideoCaptureFile.isFile())
+                    pendingVideoUri=androidx.core.content.FileProvider.getUriForFile(
+                            this,getPackageName()+".fileprovider",pendingVideoCaptureFile);
+                else pendingVideoCaptureFile=null;
+            }
+        }
         Window window=getWindow();
         WindowCompat.setDecorFitsSystemWindows(window,false);
         window.setStatusBarColor(Color.TRANSPARENT);
@@ -371,11 +382,24 @@ public final class MainActivity extends Activity {
             @Override public void onVideoNoteShape(String shape){videoNoteShape=shape;savePreferences();}
             @Override public void onRecordVideo(){
                 runWithPermissions(new String[]{android.Manifest.permission.CAMERA,android.Manifest.permission.RECORD_AUDIO},()->{
-                    try{pendingVideoChatId=selectedChat==null?0L:selectedChat.getId();
+                    try{
+                        pendingVideoChatId=selectedChat==null?0L:selectedChat.getId();
+                        if(pendingVideoChatId==0L)throw new IllegalStateException("Сначала откройте чат");
+                        pendingVideoCaptureFile=new File(getCacheDir(),
+                                "specialgram_capture_"+System.currentTimeMillis()+".mp4");
+                        pendingVideoUri=androidx.core.content.FileProvider.getUriForFile(
+                                this,getPackageName()+".fileprovider",pendingVideoCaptureFile);
                         Intent intent=new Intent(MediaStore.ACTION_VIDEO_CAPTURE);
                         intent.putExtra(MediaStore.EXTRA_DURATION_LIMIT,60);
-                        startActivityForResult(intent,CAPTURE_VIDEO);}
-                    catch(Exception e){td.reportOperationError("Не удалось открыть камеру: "+safeMessage(e));}
+                        intent.putExtra(MediaStore.EXTRA_VIDEO_QUALITY,1);
+                        intent.putExtra(MediaStore.EXTRA_OUTPUT,pendingVideoUri);
+                        intent.setClipData(android.content.ClipData.newRawUri("Specialgram video",pendingVideoUri));
+                        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                        startActivityForResult(intent,CAPTURE_VIDEO);
+                    }catch(Exception e){
+                        clearPendingVideoCapture(true);
+                        td.reportOperationError("Не удалось открыть камеру: "+safeMessage(e));
+                    }
                 });
             }
             @Override public void onDismissOperationError(){td.clearOperationError();}
@@ -420,8 +444,27 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int request,int resultCode,Intent data){
         super.onActivityResult(request,resultCode,data);
-        if(request==CAPTURE_VIDEO&&(resultCode!=RESULT_OK||data==null||data.getData()==null))
+        if(request==CAPTURE_VIDEO){
+            if(resultCode!=RESULT_OK){
+                pendingVideoChatId=0L;
+                clearPendingVideoCapture(true);
+                return;
+            }
+            Uri captureResult=data!=null&&data.getData()!=null?data.getData():pendingVideoUri;
+            long targetChatId=pendingVideoChatId;
             pendingVideoChatId=0L;
+            try{
+                if(captureResult==null||targetChatId==0L)
+                    throw new IllegalStateException("Камера не вернула записанное видео");
+                sendCapturedVideo(captureResult,targetChatId);
+                clearPendingVideoCapture(true);
+            }catch(Exception error){
+                clearPendingVideoCapture(true);
+                td.reportOperationError("Не удалось обработать файл: "+safeMessage(error));
+            }
+            lastSnapshot=null;refreshNow();
+            return;
+        }
         if(resultCode!=RESULT_OK||data==null||data.getData()==null)return;
         Uri uri=data.getData();
         try{getContentResolver().takePersistableUriPermission(uri,data.getFlags()&Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception ignored){}
@@ -437,14 +480,19 @@ public final class MainActivity extends Activity {
                 case PICK_STORY_VIDEO:
                     TdPair<File,Double> story=MediaPreparation.prepareStoryVideo(this,uri);
                     td.postVideoStory(story.getFirst().getAbsolutePath(),story.getSecond());break;
-                case CAPTURE_VIDEO:
-                    long targetChatId=pendingVideoChatId;
-                    pendingVideoChatId=0L;
-                    if(targetChatId!=0L)sendCapturedVideo(uri,targetChatId);break;
             }
         }catch(Exception e){td.reportOperationError("Не удалось обработать файл: "+safeMessage(e));}
         lastSnapshot=null;refreshNow();
     }
+    private void clearPendingVideoCapture(boolean deleteFile){
+        if(deleteFile&&pendingVideoCaptureFile!=null){
+            //noinspection ResultOfMethodCallIgnored
+            pendingVideoCaptureFile.delete();
+        }
+        pendingVideoCaptureFile=null;
+        pendingVideoUri=null;
+    }
+
     private void sendCapturedVideo(Uri uri,long targetChatId)throws Exception{
         if(targetChatId==0L)throw new IllegalStateException("Чат для отправки видео не выбран");
         File target=new File(getCacheDir(),"specialgram_video_"+System.currentTimeMillis()+".mp4");
@@ -492,6 +540,8 @@ public final class MainActivity extends Activity {
 
     @Override protected void onSaveInstanceState(Bundle outState){
         outState.putLong("pending_video_chat_id",pendingVideoChatId);
+        outState.putString("pending_video_capture_path",
+                pendingVideoCaptureFile==null?null:pendingVideoCaptureFile.getAbsolutePath());
         super.onSaveInstanceState(outState);
     }
 
