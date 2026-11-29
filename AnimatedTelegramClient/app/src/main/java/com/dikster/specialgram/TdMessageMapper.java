@@ -47,9 +47,11 @@ public final class TdMessageMapper {
 
         if (content instanceof TdApi.MessagePhoto) {
             TdApi.Photo photo = ((TdApi.MessagePhoto) content).photo;
-            TdApi.File file = photo.sizes.length == 0 ? null : photo.sizes[photo.sizes.length - 1].photo;
-            String path = file == null ? "" : safe(file.local.path);
-            if (file != null && !file.local.isDownloadingCompleted && media != null)
+            TdApi.PhotoSize[] sizes = photo == null ? null : photo.sizes;
+            TdApi.File file = sizes == null || sizes.length == 0 || sizes[sizes.length - 1] == null
+                    ? null : sizes[sizes.length - 1].photo;
+            String path = localPath(file);
+            if (needsDownload(file) && media != null)
                 media.onMediaFile(file, message.id, "photo");
             String caption = ((TdApi.MessagePhoto) content).caption == null ? "" :
                     safe(((TdApi.MessagePhoto) content).caption.text);
@@ -67,7 +69,7 @@ public final class TdMessageMapper {
             String name = safe(document.fileName);
             return new TgMessage(message.id, caption.isEmpty() ? "📎 " + (name.isEmpty() ? "Файл" : name) : caption,
                     message.isOutgoing, message.date, read, "circle", "", replyId, replyText,
-                    reactions, "", "document", safe(file.local.path), name, safe(document.mimeType),
+                    reactions, "", "document", localPath(file), name, safe(document.mimeType),
                     0, file.size, message.isPinned);
         }
         if (content instanceof TdApi.MessageSticker) {
@@ -136,8 +138,15 @@ public final class TdMessageMapper {
 
     private static void notifyMedia(MediaListener listener, TdApi.File file,
                                     long messageId, String kind) {
-        if (listener != null && file != null && !file.local.isDownloadingCompleted)
-            listener.onMediaFile(file, messageId, kind);
+        if (listener != null && needsDownload(file)) listener.onMediaFile(file, messageId, kind);
+    }
+
+    private static boolean needsDownload(TdApi.File file) {
+        return file != null && file.local != null && !file.local.isDownloadingCompleted;
+    }
+
+    private static String localPath(TdApi.File file) {
+        return file == null || file.local == null ? "" : safe(file.local.path);
     }
 
     private static String safe(String value) { return value == null ? "" : value; }
