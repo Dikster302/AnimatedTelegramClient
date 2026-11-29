@@ -114,12 +114,13 @@ public final class TdMessageActionsController {
         sendMessage(chatId, content);
     }
 
-    public void sendVideoNote(long chatId,String path,int durationSeconds,int length) {
+    public void sendVideoNote(long chatId,String path,int durationSeconds,int length,String shape) {
         if(chatId<=0||path==null||path.trim().isEmpty()||!new java.io.File(path).isFile()
                 ||durationSeconds<1||durationSeconds>60||length<=0||length>640) {
             reportError(new TdApi.Error(400,"Некорректные параметры видеокружка"));
             return;
         }
+        TdMessageMapper.rememberLocalVideoNoteShape(path,shape);
         TdApi.InputVideoNote videoNote=new TdApi.InputVideoNote();
         videoNote.videoNote=new TdApi.InputFileLocal(path);
         videoNote.thumbnail=null;
