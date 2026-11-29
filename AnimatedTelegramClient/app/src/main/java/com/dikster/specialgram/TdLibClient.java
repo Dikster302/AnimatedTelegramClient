@@ -23,6 +23,8 @@ public final class TdLibClient implements AutoCloseable {
     private final TdLibClientState<List<TgMessage>> messages = new TdLibClientState<>(Collections.emptyList());
     private final TdLibClientState<List<TgMessage>> searchResults = new TdLibClientState<>(Collections.emptyList());
     private final TdLibClientState<List<TgStory>> stories = new TdLibClientState<>(Collections.emptyList());
+    private final TdLibClientState<List<TgStory>> archivedStories = new TdLibClientState<>(Collections.emptyList());
+    private final AtomicBoolean archivedStoriesRequested = new AtomicBoolean(false);
     private final TdLibClientState<List<TgContact>> contacts = new TdLibClientState<>(Collections.emptyList());
     private final TdLibClientState<TgProfile> profile = new TdLibClientState<>(null);
     private final TdLibClientState<TgAccount> account = new TdLibClientState<>(null);
@@ -743,6 +745,25 @@ public final class TdLibClient implements AutoCloseable {
     public TdLibClientState<List<TgMessage>> getMessages() { return messages; }
     public TdLibClientState<List<TgMessage>> getSearchResults() { return searchResults; }
     public TdLibClientState<List<TgStory>> getStories() { return stories; }
+    public TdLibClientState<List<TgStory>> getArchivedStories() { return archivedStories; }
+
+    /** Loads the current account story archive once after TDLib authorization. */
+    public void loadMyArchivedStories() {
+        Long userId = myUserId;
+        if (userId == null || userId <= 0L || !archivedStoriesRequested.compareAndSet(false, true)) return;
+        send(new TdApi.GetArchivedStories(0, 100), result -> {
+            if (!(result instanceof TdApi.Stories)) return;
+            TdApi.Story[] values = ((TdApi.Stories) result).stories;
+            List<TgStory> mapped = new ArrayList<>();
+            if (values != null) for (TdApi.Story value : values) {
+                if (value == null) continue;
+                TdStoryMapper.Result item = TdStoryMapper.map(value,
+                        account.getValue() == null ? "Мой профиль" : account.getValue().getName(), true);
+                mapped.add(item.story);
+            }
+            archivedStories.setValue(mapped);
+        }, error -> archivedStoriesRequested.set(false), false);
+    }
     public TdLibClientState<List<TgContact>> getContacts() { return contacts; }
     public TdLibClientState<TgProfile> getProfile() { return profile; }
     public TdLibClientState<TgAccount> getAccount() { return account; }
