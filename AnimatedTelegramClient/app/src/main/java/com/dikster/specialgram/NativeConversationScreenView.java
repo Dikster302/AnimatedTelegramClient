@@ -222,6 +222,19 @@ public final class NativeConversationScreenView extends FrameLayout {
         }
     }
 
+    /** Lets the activity unwind conversation-local navigation before leaving the chat. */
+    public boolean handleBackPressed(){
+        if(searchOpen){
+            searchOpen=false;
+            searchQuery="";
+            searchIndex=0;
+            requestSearch();
+            render();
+            return true;
+        }
+        return false;
+    }
+
     private void setAnimatedMode(boolean enabled){
         animatedMode=enabled;
         if(chat!=null)getContext().getSharedPreferences("chat_features",Context.MODE_PRIVATE)
