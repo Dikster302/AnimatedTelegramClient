@@ -215,7 +215,8 @@ public final class NativeMessageBubbleView extends LinearLayout {
         TextView pin=text("⌖",accentColor,28,true);
         pin.setGravity(Gravity.CENTER_VERTICAL);
         card.addView(pin);
-        card.addView(text("Местоположение",textColor,14,true));
+        boolean live="live".equals(message.getMediaName());
+        card.addView(text(live?"Геопозиция в реальном времени":"Местоположение",textColor,14,true));
         card.addView(text(String.format(Locale.US,"%.5f, %.5f",latitude,longitude),
                 mutedColor,11,false));
         card.setFocusable(true);
