@@ -95,8 +95,9 @@ public final class TdLibClient implements AutoCloseable {
         updateDispatchQueue = new TdUpdateDispatchQueue(this::dispatchUpdate);
         final TdStoryStateController[] storyStateRef = new TdStoryStateController[1];
 
-        animatedMessageController = new TdAnimatedMessageController((function, callback) ->
-                send(function, callback == null ? null : callback::onResult, null, true),
+        animatedMessageController = new TdAnimatedMessageController((function, callback, reportError) ->
+                send(function, callback == null ? null : callback::onResult,
+                        callback == null ? null : callback::onError, reportError),
                 (chatId, messageId, text) -> mainHandler.post(() -> applyAnimatedTextProgress(
                         chatId, messageId, text)));
 
