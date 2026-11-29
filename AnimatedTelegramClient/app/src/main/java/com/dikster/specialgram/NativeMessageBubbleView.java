@@ -228,7 +228,7 @@ public final class NativeMessageBubbleView extends LinearLayout {
             case 0xFF9A75B8: colors = new int[]{0xFFC5A1E8, 0xFF9875C9, 0xFF7659A8}; break;
             case 0xFFB85F86: colors = new int[]{0xFFFFA0BC, 0xFFD66C9D, 0xFFAD4D87}; break;
             case 0xFF397F72: colors = new int[]{0xFF78D8B8, 0xFF3D9D91, 0xFF32716D}; break;
-            case 0xFF7C4F9F: colors = new int[]{0xFFFF5B79, 0xFFB34AD5, 0xFF5C75F5, 0xFF38C9C0, 0xFFFFD35A}; break;
+            case 0xFF7C4F9F: colors = new int[]{0xFFFF3B30, 0xFFFF9500, 0xFFFFCC00, 0xFF34C759, 0xFF00C7BE, 0xFF007AFF, 0xFFAF52DE}; break;
             default: colors = new int[]{blend(color, Color.WHITE, .16f), color, blend(color, Color.BLACK, .12f)}; break;
         }
         return new GradientDrawable(GradientDrawable.Orientation.TL_BR, colors);
