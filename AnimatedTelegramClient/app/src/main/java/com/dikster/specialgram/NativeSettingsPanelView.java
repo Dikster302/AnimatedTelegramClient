@@ -260,21 +260,20 @@ public final class NativeSettingsPanelView extends LinearLayout {
         body.addView(coverPreview,previewParams);
         cover("Стандартная","Обычный фон Telegram",headerWallpaper==null,
                 ()->{if(listener!=null)listener.onClearHeaderWallpaper();});
-        cover("Звёзды и волк","Волк на горном хребте под сияющим звёздным небом",
-                "preset:wolf".equals(headerWallpaper),
-                ()->{if(listener!=null)listener.onSelectCover("preset:wolf");});
-        cover("Космическая галактика","Фиолетовые туманности и мерцающие звёзды",
-                "preset:cosmic".equals(headerWallpaper),
-                ()->{if(listener!=null)listener.onSelectCover("preset:cosmic");});
-        cover("Северное сияние","Плавные изумрудные ленты над горами",
-                "preset:aurora".equals(headerWallpaper),
-                ()->{if(listener!=null)listener.onSelectCover("preset:aurora");});
-        cover("Неоновая туманность","Глубокий сине-фиолетовый космос",
-                "preset:nebula".equals(headerWallpaper),
-                ()->{if(listener!=null)listener.onSelectCover("preset:nebula");});
-        cover("Звёздный дождь","Анимированные метеоры на ночном небе",
-                "preset:meteor".equals(headerWallpaper),
-                ()->{if(listener!=null)listener.onSelectCover("preset:meteor");});
+        heading("Анимированные обложки");
+        HorizontalScrollView galleryScroll=new HorizontalScrollView(getContext());
+        galleryScroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout gallery=new LinearLayout(getContext());gallery.setOrientation(HORIZONTAL);
+        gallery.addView(coverCard("preset:wolf","Звёзды и волк"));
+        gallery.addView(coverCard("preset:cosmic","Космос"));
+        gallery.addView(coverCard("preset:aurora","Северное сияние"));
+        gallery.addView(coverCard("preset:nebula","Туманность"));
+        gallery.addView(coverCard("preset:meteor","Метеоры"));
+        galleryScroll.addView(gallery);
+        LinearLayout.LayoutParams galleryParams=match();galleryParams.height=dp(112);
+        galleryParams.bottomMargin=dp(12);body.addView(galleryScroll,galleryParams);
+        cover("Стандартная","Вернуться к обычной шапке",headerWallpaper==null,
+                ()->{if(listener!=null)listener.onClearHeaderWallpaper();});
         cover("Моя фотография","Выбрать изображение из галереи",
                 headerWallpaper!=null&&!headerWallpaper.startsWith("preset:"),
                 ()->{if(listener!=null)listener.onPickHeaderWallpaper();});
@@ -804,6 +803,34 @@ public final class NativeSettingsPanelView extends LinearLayout {
     }
     private void navigation(String title,String subtitle,Runnable click){
         body.addView(NativeSettingsRows.navigation(getContext(),title,subtitle,textColor,mutedColor,click));
+    }
+    private View coverCard(String preset,String label){
+        FrameLayout card=new FrameLayout(getContext());
+        GradientDrawable border=new GradientDrawable();
+        border.setColor(panelColor);border.setCornerRadius(dp(14));
+        border.setStroke("".equals(headerWallpaper) ? dp(1):("".equals(preset)?dp(1):
+                (preset.equals(headerWallpaper)?dp(2):dp(1))),
+                preset.equals(headerWallpaper)?accentColor:withAlpha(mutedColor,.28f));
+        card.setBackground(border);
+        card.setClipToOutline(true);
+        NativeHeaderWallpaperView art=new NativeHeaderWallpaperView(getContext(),preset,panelColor);
+        card.addView(art,new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.MATCH_PARENT));
+        TextView caption=text(label,Color.WHITE,13,true);
+        caption.setGravity(Gravity.CENTER_VERTICAL);
+        caption.setPadding(dp(9),dp(6),dp(9),dp(6));
+        GradientDrawable shade=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0x00101828,0xCC080C18});
+        caption.setBackground(shade);
+        FrameLayout.LayoutParams cp=new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT,dp(34),Gravity.BOTTOM);
+        card.addView(caption,cp);
+        card.setContentDescription("Выбрать обложку: "+label);
+        card.setFocusable(true);card.setClickable(true);
+        card.setOnClickListener(v->{if(listener!=null)listener.onSelectCover(preset);});
+        LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(dp(166),LayoutParams.MATCH_PARENT);
+        lp.rightMargin=dp(9);return cardWithLayout(card,lp);
+    }
+    private View cardWithLayout(View card,LinearLayout.LayoutParams params){
+        card.setLayoutParams(params);return card;
     }
     private void cover(String title,String subtitle,boolean selected,Runnable click){
         body.addView(NativeSettingsRows.coverChoice(getContext(),title,subtitle,selected,
