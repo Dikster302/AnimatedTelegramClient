@@ -225,6 +225,7 @@ public final class NativeStickerPickerDialog {
         final long generation = ++viewGeneration;
         mode = value;
         activeSetId = 0L;
+        installButton.setEnabled(true);
         installButton.setVisibility(View.GONE);
         setStrip.removeAllViews();
         grid.removeAllViews();
@@ -306,7 +307,10 @@ public final class NativeStickerPickerDialog {
             td.searchStickerSetByName(expectedName, callback(result -> {
                 if (generation != viewGeneration || !"search".equals(mode) || activeSetId != 0L) return;
                 if (result instanceof TdApi.StickerSet) showFullSet((TdApi.StickerSet) result);
-            }, "Не удалось открыть набор по ссылке"));
+            }, message -> {
+                if (generation == viewGeneration && "search".equals(mode))
+                    Toast.makeText(activity, message, Toast.LENGTH_LONG).show();
+            }));
         }
         final boolean[] setsDone = {false};
         final boolean[] stickersDone = {false};
@@ -324,7 +328,10 @@ public final class NativeStickerPickerDialog {
                 showMessage("По запросу ничего не найдено");
             else if (setsFound[0] && stickersDone[0] && !stickersFound[0])
                 showMessage("Выберите набор, чтобы просмотреть стикеры");
-        }, "Не удалось выполнить поиск наборов"));
+        }, message -> {
+            if (generation == viewGeneration && "search".equals(mode))
+                Toast.makeText(activity, message, Toast.LENGTH_LONG).show();
+        }));
         td.searchStickers(chatId, query, callback(result -> {
             if (generation != viewGeneration || !"search".equals(mode) || activeSetId != 0L) return;
             TdApi.Sticker[] stickers = asStickers(result);
@@ -333,7 +340,10 @@ public final class NativeStickerPickerDialog {
             if (stickersFound[0]) showStickerList(stickers);
             else if (setsDone[0] && !setsFound[0]) showMessage("По запросу ничего не найдено");
             else if (setsDone[0]) showMessage("Выберите набор, чтобы просмотреть стикеры");
-        }, "Не удалось выполнить поиск стикеров"));
+        }, message -> {
+            if (generation == viewGeneration && "search".equals(mode))
+                Toast.makeText(activity, message, Toast.LENGTH_LONG).show();
+        }));
     }
 
     private void renderSetStrip(List<TdApi.StickerSetInfo> sets) {
@@ -357,6 +367,7 @@ public final class NativeStickerPickerDialog {
         final long generation = ++viewGeneration;
         activeSetId = info.id;
         activeSetInstalled = info.isInstalled;
+        installButton.setEnabled(true);
         installButton.setVisibility(View.VISIBLE);
         installButton.setText(activeSetInstalled ? "Удалить" : "Добавить");
         sectionTitle.setText(info.title == null ? "Набор стикеров" : info.title);
