@@ -274,7 +274,15 @@ public final class TdLibClient implements AutoCloseable {
 
         storyContentQueue = new TdStoryContentQueue((function, callback) ->
                 send(function, callback::onResult, callback::onError, false),
-                (story, viewed) -> storyStateRef[0].updateStory(story, viewed));
+                new TdStoryContentQueue.Listener() {
+                    @Override public void onStory(TdApi.Story story, boolean viewed) {
+                        storyStateRef[0].updateStory(story, viewed);
+                    }
+                    @Override public void onError(TdApi.Error error) {
+                        reportOperationError(error == null || error.message == null
+                                ? "Не удалось загрузить историю" : error.message);
+                    }
+                });
 
         storyStateController = new TdStoryStateController(new TdStoryStateController.Listener() {
             @Override public List<TgChat> chats() { return chats.getValue(); }
