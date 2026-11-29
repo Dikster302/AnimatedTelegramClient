@@ -505,6 +505,13 @@ public final class MainActivity extends Activity {
                             }
                             td.sendVoiceNote(targetChatId,file.getAbsolutePath(),durationSeconds,waveform);
                         }
+                        @Override public void onRecordedAudioFile(File file,int durationSeconds){
+                            if(file==null||!file.isFile()){
+                                td.reportOperationError("Не удалось сохранить аудиосообщение");
+                                return;
+                            }
+                            td.sendAudioFile(targetChatId,file.getAbsolutePath(),durationSeconds);
+                        }
                         @Override public void onError(String message){
                             Toast.makeText(MainActivity.this,message,Toast.LENGTH_LONG).show();
                         }
