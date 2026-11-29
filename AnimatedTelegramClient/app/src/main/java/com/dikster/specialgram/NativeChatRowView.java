@@ -78,7 +78,7 @@ public final class NativeChatRowView extends LinearLayout {
         content.addView(top, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 
         title = new TextView(context);
-        title.setTextSize(16);
+        title.setTextSize(17);
         title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         title.setSingleLine(true);
         title.setIncludeFontPadding(false);
