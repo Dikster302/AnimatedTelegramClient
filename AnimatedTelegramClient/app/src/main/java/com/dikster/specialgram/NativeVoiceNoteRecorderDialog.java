@@ -86,6 +86,7 @@ public final class NativeVoiceNoteRecorderDialog {
             action.setOnTouchListener((v,e)->{
                 switch(e.getActionMasked()){
                     case MotionEvent.ACTION_DOWN:
+                        downX=e.getRawX();downY=e.getRawY();
                         if(!recording&&!finished){startRecording();return true;}return true;
                     case MotionEvent.ACTION_MOVE:
                         if(recording&&!locked){
@@ -163,7 +164,14 @@ public final class NativeVoiceNoteRecorderDialog {
             try{if(recorder!=null)recorder.stop();}catch(RuntimeException ignored){}
             releaseRecorder();if(output!=null)output.delete();output=null;
             samples.clear();locked=false;action.setText("●");action.setBackground(round(accent,dp(42)));
-            action.setOnTouchListener((v,e)->{if(e.getActionMasked()==MotionEvent.ACTION_DOWN){downX=e.getRawX();downY=e.getRawY();startRecording();return true;}return true;});
+            action.setOnTouchListener((v,e)->{
+                if(e.getActionMasked()==MotionEvent.ACTION_DOWN){downX=e.getRawX();downY=e.getRawY();startRecording();return true;}
+                if(e.getActionMasked()==MotionEvent.ACTION_UP&&recording&&!locked){
+                    if(e.getRawX()-downX < -dp(90))cancelRecording();else stopRecording();
+                    return true;
+                }
+                return true;
+            });
             hint.setText("Удерживайте кнопку и говорите");timer.setText("00:00");
         }
         void cancel(){if(finished)return;finished=true;handler.removeCallbacks(ticker);releaseRecorder();releasePlayer();if(output!=null&&output.exists())output.delete();}
