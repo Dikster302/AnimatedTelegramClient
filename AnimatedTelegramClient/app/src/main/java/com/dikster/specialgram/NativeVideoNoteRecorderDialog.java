@@ -3,6 +3,8 @@ package com.dikster.specialgram;
 import android.app.Activity;
 import android.app.Application;
 import android.app.Dialog;
+import android.animation.ValueAnimator;
+import android.view.animation.DecelerateInterpolator;
 import android.media.MediaPlayer;
 import android.os.Bundle;
 import android.graphics.Color;
@@ -77,6 +79,7 @@ public final class NativeVideoNoteRecorderDialog {
         private Recording recording;
         private boolean cameraReady, recordingStarted, stopping, cancelled, completed, locked, gestureMoved, cancelArmed;
         private boolean zoomGestureActive, zoomedGesture;
+        private ValueAnimator zoomResetAnimator;
         private boolean paused, previewMode, previewMuted;
         private MediaPlayer previewMediaPlayer;
         private float gestureStartX, gestureStartY;
@@ -159,10 +162,14 @@ public final class NativeVideoNoteRecorderDialog {
                 }
                 @Override public void onScaleEnd(ScaleGestureDetector detector){
                     zoomGestureActive=false;
+                    animateZoomReset();
                 }
             });
             previewView.setOnTouchListener((view,event)->{
-                if(event.getActionMasked()==MotionEvent.ACTION_DOWN)zoomedGesture=false;
+                if(event.getActionMasked()==MotionEvent.ACTION_DOWN){
+                    zoomedGesture=false;
+                    if(zoomResetAnimator!=null)zoomResetAnimator.cancel();
+                }
                 zoomGesture.onTouchEvent(event);
                 if(event.getActionMasked()==MotionEvent.ACTION_UP&&!zoomedGesture
                         &&!zoomGestureActive&&!zoomGesture.isInProgress()&&camera!=null){
@@ -352,6 +359,23 @@ public final class NativeVideoNoteRecorderDialog {
 
         private VideoCapture<Recorder> videoCapture;
 
+        private void animateZoomReset(){
+            if(camera==null)return;
+            androidx.camera.core.ZoomState current=camera.getCameraInfo().getZoomState().getValue();
+            if(current==null||current.getZoomRatio()<=1.02f)return;
+            if(zoomResetAnimator!=null)zoomResetAnimator.cancel();
+            zoomResetAnimator=ValueAnimator.ofFloat(current.getZoomRatio(),1f);
+            zoomResetAnimator.setDuration(350L);
+            zoomResetAnimator.setInterpolator(new DecelerateInterpolator());
+            zoomResetAnimator.addUpdateListener(value->{
+                if(camera!=null){
+                    try{camera.getCameraControl().setZoomRatio((Float)value.getAnimatedValue());}
+                    catch(RuntimeException ignored){}
+                }
+            });
+            zoomResetAnimator.start();
+        }
+
         private void updateTorchAvailability(){
             boolean available=frontCamera||(camera!=null&&camera.getCameraInfo().hasFlashUnit());
             torchButton.setVisibility(available?View.VISIBLE:View.GONE);
@@ -406,6 +430,7 @@ public final class NativeVideoNoteRecorderDialog {
         private void toggleCamera(){
             if(!cameraReady||recording!=null||cameraProvider==null)return;
             if(torchEnabled){torchEnabled=false;restoreScreenFlash();torchButton.setTextColor(Color.WHITE);}
+            if(zoomResetAnimator!=null)zoomResetAnimator.cancel();
             frontCamera=!frontCamera;
             switchCamera.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
             try{
@@ -617,6 +642,7 @@ public final class NativeVideoNoteRecorderDialog {
 
         private void shutdown(){
             handler.removeCallbacks(tick);
+            if(zoomResetAnimator!=null){zoomResetAnimator.cancel();zoomResetAnimator=null;}
             if(previewMode)try{videoPreview.stopPlayback();}catch(RuntimeException ignored){}
             previewMediaPlayer=null;
             holdButton.animate().cancel();
