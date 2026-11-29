@@ -670,7 +670,6 @@ public final class TdLibClient implements AutoCloseable {
     public void toggleChatUnread(long id, boolean unread) { operationsController.toggleChatUnread(id, unread); }
     public void toggleChatMuted(long id, boolean muted) { operationsController.toggleChatMuted(id, muted); }
 
-    /** Blocks or unblocks a private-chat user through Telegram's account block list. */
     /** Enables or disables immediate revoke-deletion of incoming messages in one private chat. */
     public void setAutoDeleteIncomingMessages(long chatId, boolean enabled) {
         if (chatId <= 0L) return;
@@ -686,6 +685,10 @@ public final class TdLibClient implements AutoCloseable {
     /** Mutes a private-chat peer by blocking their sender identity and revoking any
      * incoming messages that race with the block operation. This is account-level,
      * server-enforced; it is not merely a local notification mute. */
+    /**
+     * Applies a server-side mute to a private-chat peer. Telegram's block list prevents
+     * new messages; the local revoke guard handles messages already in flight.
+     */
     public void setPrivateChatMuted(long chatId, boolean muted,
                                     TdUserActionsController.Callback callback) {
         if (chatId <= 0L) {
