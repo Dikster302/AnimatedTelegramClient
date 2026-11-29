@@ -406,7 +406,7 @@ public final class MainActivity extends Activity {
                     long targetChatId=chatId();
                     TgChat targetChat=selectedChat;
                     if(targetChatId<=0L||targetChat==null
-                            ||!"Личный чат".equals(targetChat.getKind())){
+                            ||!targetChat.isPrivateChat()){
                         Toast.makeText(MainActivity.this,
                                 "Команда ./mute доступна только в личной переписке",
                                 Toast.LENGTH_SHORT).show();
