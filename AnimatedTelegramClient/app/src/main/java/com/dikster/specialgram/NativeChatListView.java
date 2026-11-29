@@ -42,6 +42,13 @@ public final class NativeChatListView extends LinearLayout {
         update(chats,compact,text,muted,accent,panel,listener);
     }
 
+    /** Adds scrollable space below the final row so it rests above the overlaid navigation. */
+    public void setBottomSafeInset(int insetPx){
+        int bottom=dp(8)+Math.max(0,insetPx);
+        if(list.getPaddingBottom()!=bottom)
+            list.setPadding(list.getPaddingLeft(),list.getPaddingTop(),list.getPaddingRight(),bottom);
+    }
+
     public void update(List<TgChat> values,boolean compact,int text,int muted,int accent,
                        int panel,Listener callback){
         listener=callback;
