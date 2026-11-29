@@ -632,7 +632,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         edit.setFocusable(true);edit.setClickable(true);
         LinearLayout.LayoutParams ep=new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,dp(48));
         ep.topMargin=dp(22);profilePanel.addView(edit,ep);
-        edit.setOnClickListener(v->{selectedTab=2;update(state,listener);if(settingsPanel!=null)settingsPanel.openAccountPage();});
+        edit.setOnClickListener(v->{selectedTab=2;update(state,listener);if(settingsPanel!=null)settingsPanel.openAccountEditPage();});
         android.widget.ScrollView profileScroll=new android.widget.ScrollView(getContext());
         profileScroll.setFillViewport(true);profileScroll.addView(profilePanel);
         addContentWithTransition(profileScroll);
