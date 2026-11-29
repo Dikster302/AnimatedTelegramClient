@@ -1,0 +1,80 @@
+package com.dikster.specialgram;
+
+import android.content.Context;
+import android.media.MediaMetadataRetriever;
+import android.net.Uri;
+
+import androidx.media3.common.MediaItem;
+import androidx.media3.effect.Crop;
+import androidx.media3.effect.Presentation;
+import androidx.media3.transformer.EditedMediaItem;
+import androidx.media3.transformer.Effects;
+import androidx.media3.transformer.ExportException;
+import androidx.media3.transformer.ExportResult;
+import androidx.media3.transformer.Transformer;
+
+import java.io.File;
+import java.util.Arrays;
+import java.util.Collections;
+
+/** Center-crops a camera recording into Telegram-compatible square H.264 video-note media. */
+public final class VideoNoteProcessor {
+    public interface Callback { void onReady(File file,int durationSeconds); void onError(String message); }
+    private VideoNoteProcessor() {}
+
+    public static void process(Context context,File input,Callback callback) {
+        MediaMetadataRetriever metadata=new MediaMetadataRetriever();
+        final int width,height,duration;
+        try {
+            metadata.setDataSource(input.getAbsolutePath());
+            int rawWidth=Integer.parseInt(metadata.extractMetadata(
+                    MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH));
+            int rawHeight=Integer.parseInt(metadata.extractMetadata(
+                    MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT));
+            int rotation=0;
+            String rotationValue=metadata.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION);
+            if(rotationValue!=null)rotation=Integer.parseInt(rotationValue);
+            width=(rotation==90||rotation==270)?rawHeight:rawWidth;
+            height=(rotation==90||rotation==270)?rawWidth:rawHeight;
+            String durationValue=metadata.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
+            duration=durationValue==null?0:(int)Math.ceil(Long.parseLong(durationValue)/1000.0);
+            if(width<=0||height<=0||duration<1||duration>60)
+                throw new IllegalArgumentException("Неверная длительность или размер видеозаписи");
+        } catch(Exception error) {
+            metadata.release();
+            if(callback!=null)callback.onError("Не удалось прочитать видеозапись");
+            return;
+        }
+        metadata.release();
+
+        float halfX=1f,halfY=1f;
+        if(width>height)halfX=(float)height/(float)width;
+        else if(height>width)halfY=(float)width/(float)height;
+        Crop crop=new Crop(-halfX,halfX,-halfY,halfY);
+        Effects effects=new Effects(Collections.emptyList(),Arrays.asList(
+                crop,Presentation.createForWidthAndHeight(512,512,Presentation.LAYOUT_SCALE_TO_FIT)));
+        EditedMediaItem edited=new EditedMediaItem.Builder(
+                MediaItem.fromUri(Uri.fromFile(input))).setEffects(effects).build();
+        File output=new File(context.getCacheDir(),"specialgram_note_square_"+System.currentTimeMillis()+".mp4");
+        Transformer transformer=new Transformer.Builder(context)
+                .addListener(new Transformer.Listener(){
+                    @Override public void onCompleted(Composition composition,ExportResult result) {
+                        if(output.isFile()&&output.length()>0L){
+                            if(callback!=null)callback.onReady(output,duration);
+                        }else if(callback!=null)callback.onError("Не удалось подготовить видеокружок");
+                    }
+                    @Override public void onError(Composition composition,ExportResult result,ExportException exception) {
+                        //noinspection ResultOfMethodCallIgnored
+                        output.delete();
+                        if(callback!=null)callback.onError("Не удалось обрезать видео до круглого формата: "+
+                                (exception.getMessage()==null?"ошибка обработки":exception.getMessage()));
+                    }
+                }).build();
+        try { transformer.start(edited,output.getAbsolutePath()); }
+        catch(Exception error) {
+            //noinspection ResultOfMethodCallIgnored
+            output.delete();
+            if(callback!=null)callback.onError("Не удалось обработать видеокружок");
+        }
+    }
+}
