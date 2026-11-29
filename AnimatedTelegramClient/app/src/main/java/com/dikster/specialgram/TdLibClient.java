@@ -192,7 +192,7 @@ public final class TdLibClient implements AutoCloseable {
                                 birthdayValue = birthdate.year > 0
                                         ? String.format(Locale.ROOT, "%04d-%02d-%02d",
                                                 birthdate.year, birthdate.month, birthdate.day)
-                                        : String.format(Locale.ROOT, "--%02d-%02d",
+                                        : String.format(Locale.ROOT, "0000-%02d-%02d",
                                                 birthdate.month, birthdate.day);
                             }
                             account.setValue(latestAccount.withBirthdate(birthdayValue));
