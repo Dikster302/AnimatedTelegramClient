@@ -23,7 +23,9 @@ public final class NativeShapeVideoView extends FrameLayout {
     private final String path;
     private final String shape;
     private final Paint progressPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint loadingPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF progressBounds=new RectF();
+    private boolean loading,failed;
     private MediaPlayer player;
     private Surface surface;
     private boolean muted;
@@ -31,6 +33,7 @@ public final class NativeShapeVideoView extends FrameLayout {
 
     public NativeShapeVideoView(Context context,String path,String shape){
         super(context);this.path=path==null?"":path;this.shape=shape==null?"circle":shape;
+        loading=this.path.isEmpty()||new java.io.File(this.path).isFile();
         texture=new TextureView(context);texture.setOpaque(false);
         texture.setSurfaceTextureListener(new TextureView.SurfaceTextureListener(){
             @Override public void onSurfaceTextureAvailable(SurfaceTexture value,int width,int height){start(value);}
@@ -50,6 +53,11 @@ public final class NativeShapeVideoView extends FrameLayout {
         LayoutParams muteLp=new LayoutParams(LayoutParams.WRAP_CONTENT,dp(30),Gravity.TOP|Gravity.END);
         muteLp.setMargins(0,dp(9),dp(9),0);
         addView(muteIndicator,muteLp);
+        loadingPaint.setStyle(Paint.Style.STROKE);
+        loadingPaint.setStrokeWidth(dp(3));
+        loadingPaint.setStrokeCap(Paint.Cap.ROUND);
+        loadingPaint.setColor(0xEEFFFFFF);
+        setBackgroundColor(0xFF202A35);
         setWillNotDraw(false);
     }
 
@@ -64,14 +72,17 @@ public final class NativeShapeVideoView extends FrameLayout {
             player.setLooping(true);
             player.setOnPreparedListener(value->{
                 value.setVolume(muted?0f:1f,muted?0f:1f);
-                paused=false;
+                paused=false;loading=false;failed=false;
                 setContentDescription(muted
                         ?"Видеокружок со звуком. Нажмите, чтобы приостановить"
                         :"Видеокружок. Нажмите, чтобы приостановить");
-                value.start();
+                value.start();invalidate();
+            });
+            player.setOnErrorListener((value,what,extra)->{
+                loading=false;failed=true;invalidate();return true;
             });
             player.prepareAsync();
-        }catch(IOException|RuntimeException error){release();}
+        }catch(IOException|RuntimeException error){loading=false;failed=true;release();invalidate();}
     }
 
     public void stop(){release();}
@@ -116,6 +127,27 @@ public final class NativeShapeVideoView extends FrameLayout {
         progressPaint.setStrokeCap(Paint.Cap.ROUND);
         progressPaint.setColor(0x55FFFFFF);
         canvas.drawArc(progressBounds,-90f,360f,false,progressPaint);
+        if(player==null&&loading){
+            float cx=getWidth()/2f,cy=getHeight()/2f;
+            float radius=Math.min(getWidth(),getHeight())*.49f;
+            progressPaint.setStyle(Paint.Style.FILL);
+            progressPaint.setColor(0xFF202A35);
+            canvas.drawCircle(cx,cy,radius,progressPaint);
+            progressPaint.setStyle(Paint.Style.STROKE);
+            float spinnerRadius=dp(18);
+            progressBounds.set(cx-spinnerRadius,cy-spinnerRadius,cx+spinnerRadius,cy+spinnerRadius);
+            float angle=(android.os.SystemClock.uptimeMillis()%1000L)*.36f;
+            canvas.drawArc(progressBounds,angle,105f,false,loadingPaint);
+            postInvalidateDelayed(40L);
+        }else if(player==null&&failed){
+            progressPaint.setStyle(Paint.Style.FILL);
+            progressPaint.setColor(0xDD202A35);
+            canvas.drawCircle(getWidth()/2f,getHeight()/2f,dp(22),progressPaint);
+            progressPaint.setColor(Color.WHITE);
+            progressPaint.setTextSize(dp(20));
+            progressPaint.setTextAlign(Paint.Align.CENTER);
+            canvas.drawText("!",getWidth()/2f,getHeight()/2f+dp(7),progressPaint);
+        }
         if(player!=null){
             try{
                 int duration=player.getDuration(),position=player.getCurrentPosition();
