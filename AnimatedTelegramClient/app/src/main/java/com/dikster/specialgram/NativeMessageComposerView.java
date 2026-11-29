@@ -197,7 +197,7 @@ public final class NativeMessageComposerView extends LinearLayout {
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout sheet=new LinearLayout(getContext());
         sheet.setOrientation(VERTICAL);
-        sheet.setPadding(dp(16),dp(12),dp(16),dp(16));
+        sheet.setPadding(dp(16),dp(12),dp(16),dp(14));
         GradientDrawable surface=new GradientDrawable();
         surface.setColor(Color.luminance(textColor)>.5f?0xF21D2732:0xF2FFFFFF);
         surface.setCornerRadii(new float[]{dp(22),dp(22),dp(22),dp(22),0,0,0,0});
@@ -209,30 +209,60 @@ public final class NativeMessageComposerView extends LinearLayout {
         LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(dp(38),dp(5));
         hp.gravity=Gravity.CENTER_HORIZONTAL;hp.bottomMargin=dp(10);sheet.addView(handle,hp);
         TextView heading=text(getContext(),"Эмодзи",textColor,17,true);
-        sheet.addView(heading,new LayoutParams(LayoutParams.MATCH_PARENT,dp(38)));
-        String[] emojis={"😀","😁","😂","🤣","😊","😍","🥰","😘","😎","🤔","😭","😡",
-                "👍","👎","👏","🙏","🔥","❤️","💜","✨","🎉","🚀","💯","🤝"};
-        for(int start=0;start<emojis.length;start+=6){
-            LinearLayout line=new LinearLayout(getContext());line.setGravity(Gravity.CENTER);
-            for(int i=start;i<Math.min(start+6,emojis.length);i++){
-                final String emoji=emojis[i];
-                TextView choice=text(getContext(),emoji,textColor,25,false);
-                choice.setGravity(Gravity.CENTER);
-                choice.setContentDescription("Вставить "+emoji);
-                choice.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,
-                        Color.luminance(textColor)>.5f?0xFF2B3948:0xFFF0F2F5,12f));
-                LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,dp(48),1f);
-                cp.setMargins(dp(2),dp(2),dp(2),dp(2));line.addView(choice,cp);
-                choice.setOnClickListener(v->{
-                    int startPos=Math.max(0,input.getSelectionStart());
-                    int endPos=Math.max(startPos,input.getSelectionEnd());
-                    input.getText().replace(startPos,endPos,emoji);
-                    input.setSelection(startPos+emoji.length());
-                    dialog.dismiss();
-                });
-            }
-            sheet.addView(line,new LayoutParams(LayoutParams.MATCH_PARENT,dp(52)));
+        sheet.addView(heading,new LayoutParams(LayoutParams.MATCH_PARENT,dp(34)));
+        EditText search=new EditText(getContext());
+        search.setSingleLine(true);search.setTextSize(14);search.setTextColor(textColor);
+        search.setHintTextColor(mutedColor);search.setHint("Поиск эмодзи");
+        search.setCompoundDrawablePadding(dp(8));
+        search.setPadding(dp(12),0,dp(12),0);
+        search.setBackground(roundBackground(panelLightColor,dp(12)));
+        sheet.addView(search,new LayoutParams(LayoutParams.MATCH_PARENT,dp(42)));
+        String[][] groups={
+            {"Недавние","😀","😂","🥰","😍","😊","😉","😘","😎","🤔","😭","😡","👍","👎","👏","🙏","🔥","❤️","💜","✨","🎉","🚀","💯","🤝"},
+            {"Смайлы","😀","😃","😄","😁","😆","😅","😂","🤣","🥲","☺️","😊","😇","🙂","🙃","😉","😌","😍","🥰","😘","😗","😙","😚","😋","😛","😜","🤪","😝","🤑","🤗","🤭","🫢","🫣","🤫","🤔","🫡","🤐","🤨","😐","😑","😶","😏","😒","🙄","😬","🤥","😔","😪","🤤","😴","😷","🤒","🤕","🤢","🤮","🥵","🥶","🥴","😵","🤯","🥳","🥸","😎","🤓","🧐"},
+            {"Жесты","👋","🤚","🖐️","✋","🖖","👌","🤌","🤏","✌️","🤞","🫰","🤟","🤘","🤙","👈","👉","👆","👇","☝️","👍","👎","✊","👊","🤛","🤜","👏","🙌","👐","🤲","🤝","🙏","✍️","💅","💪"},
+            {"Сердца","❤️","🧡","💛","💚","💙","💜","🖤","🩶","🤍","🤎","🩷","🩵","🩶","💔","❤️‍🔥","❤️‍🩹","💕","💞","💓","💗","💖","💘","💝","💟","♥️","❣️","💌"},
+            {"Природа","🐶","🐱","🐭","🐹","🐰","🦊","🐻","🐼","🐨","🐯","🦁","🐮","🐷","🐸","🐵","🙈","🙉","🙊","🐔","🐧","🐦","🦆","🦅","🦉","🦋","🐢","🐍","🐬","🐳","🦈","🌸","🌹","🌻","🌈","☀️","🌙","⭐","⚡","🔥","❄️"},
+            {"Еда","🍏","🍎","🍐","🍊","🍋","🍌","🍉","🍇","🍓","🫐","🍒","🍑","🥭","🍍","🥥","🥝","🍅","🥑","🥦","🥕","🌽","🌶️","🍕","🍔","🍟","🌭","🍿","🧂","🍩","🍪","🎂","🍰","🍫","☕","🧋"},
+            {"Активности","⚽","🏀","🏈","⚾","🎾","🏐","🎱","🏓","🏸","🥊","🥋","⛷️","🏂","🏋️","🚴","🏆","🥇","🎮","🎯","🎲","🎸","🎹","🎤","🎧","🎬","🎨","🎭","🎉","🎊","🎁","🚀","✈️","🚗"}
+        };
+        LinearLayout tabs=new LinearLayout(getContext());
+        tabs.setOrientation(HORIZONTAL);
+        tabs.setGravity(Gravity.CENTER_VERTICAL);
+        String[] tabNames={"Недавние","Смайлы","Жесты","Сердца","Природа","Еда","Активности"};
+        final int[] selected={0};
+        LinearLayout grid=new LinearLayout(getContext());
+        grid.setOrientation(VERTICAL);
+        android.widget.HorizontalScrollView tabScroll=new android.widget.HorizontalScrollView(getContext());
+        tabScroll.setHorizontalScrollBarEnabled(false);
+        for(int i=0;i<tabNames.length;i++){
+            final int index=i;
+            TextView tab=text(getContext(),tabNames[i],i==0?accentColor:mutedColor,12,true);
+            tab.setGravity(Gravity.CENTER);tab.setPadding(dp(10),0,dp(10),0);
+            tab.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,Color.TRANSPARENT,16f));
+            tabs.addView(tab,new LayoutParams(LayoutParams.WRAP_CONTENT,dp(42)));
+            tab.setOnClickListener(v->{selected[0]=index;search.setText("");renderEmojiGrid(grid,groups[index],dialog);for(int j=0;j<tabs.getChildCount();j++)((TextView)tabs.getChildAt(j)).setTextColor(j==index?accentColor:mutedColor);});
         }
+        tabScroll.addView(tabs);
+        sheet.addView(tabScroll,new LayoutParams(LayoutParams.MATCH_PARENT,dp(44)));
+        android.widget.ScrollView scroll=new android.widget.ScrollView(getContext());
+        scroll.setFillViewport(true);scroll.addView(grid);
+        sheet.addView(scroll,new LayoutParams(LayoutParams.MATCH_PARENT,dp(270)));
+        renderEmojiGrid(grid,groups[0],dialog);
+        search.addTextChangedListener(new TextWatcher(){
+            @Override public void beforeTextChanged(CharSequence s,int st,int count,int after){}
+            @Override public void onTextChanged(CharSequence s,int st,int before,int count){
+                String query=s.toString().trim().toLowerCase(java.util.Locale.ROOT);
+                if(query.isEmpty()){renderEmojiGrid(grid,groups[selected[0]],dialog);return;}
+                java.util.LinkedHashSet<String> matches=new java.util.LinkedHashSet<>();
+                for(String[] group:groups)for(int i=1;i<group.length;i++){
+                    String emoji=group[i];
+                    if(emoji.contains(query))matches.add(emoji);
+                }
+                renderEmojiGrid(grid,matches.toArray(new String[0]),dialog);
+            }
+            @Override public void afterTextChanged(android.text.Editable e){}
+        });
         dialog.setContentView(sheet);
         Window window=dialog.getWindow();
         if(window!=null)window.setBackgroundDrawableResource(android.R.color.transparent);
@@ -246,6 +276,38 @@ public final class NativeMessageComposerView extends LinearLayout {
             window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,WindowManager.LayoutParams.WRAP_CONTENT);
         }
         com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(sheet);
+    }
+
+    private void renderEmojiGrid(LinearLayout grid,String[] emojis,Dialog dialog){
+        grid.removeAllViews();
+        LinearLayout line=null;
+        int count=0;
+        for(String emoji:emojis){
+            if(line==null||count%7==0){
+                line=new LinearLayout(getContext());line.setGravity(Gravity.CENTER);
+                grid.addView(line,new LayoutParams(LayoutParams.MATCH_PARENT,dp(48)));
+            }
+            TextView choice=text(getContext(),emoji,textColor,24,false);
+            choice.setGravity(Gravity.CENTER);
+            choice.setContentDescription("Вставить "+emoji);
+            choice.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,
+                    Color.luminance(textColor)>.5f?0xFF2B3948:0xFFF0F2F5,12f));
+            LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,dp(44),1f);
+            cp.setMargins(dp(1),dp(1),dp(1),dp(1));line.addView(choice,cp);
+            choice.setOnClickListener(v->{
+                int startPos=Math.max(0,input.getSelectionStart());
+                int endPos=Math.max(startPos,input.getSelectionEnd());
+                input.getText().replace(startPos,endPos,emoji);
+                input.setSelection(startPos+emoji.length());
+                dialog.dismiss();
+            });
+            count++;
+        }
+    }
+
+    private GradientDrawable roundBackground(int color,int radiusPx){
+        GradientDrawable drawable=new GradientDrawable();
+        drawable.setColor(color);drawable.setCornerRadius(radiusPx);return drawable;
     }
 
     private void showAttachments(View anchor){
