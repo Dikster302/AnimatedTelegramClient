@@ -463,7 +463,6 @@ public final class NativeVideoNoteRecorderDialog {
             holdButton.setText("●");
             holdButton.setAlpha(1f);
             holdButton.setTranslationY(0f);
-            pauseButton.setEnabled(true);
         }
 
         private void togglePauseOrPreview(){
