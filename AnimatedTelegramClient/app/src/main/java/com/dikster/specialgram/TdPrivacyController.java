@@ -17,6 +17,7 @@ public final class TdPrivacyController {
     }
     public interface Listener {
         void onValue(int type, String value);
+        default void onError(int type, String message) { }
     }
 
     private final Requester requester;
@@ -40,20 +41,34 @@ public final class TdPrivacyController {
                     listener.onValue(type, label((TdApi.UserPrivacySettingRules) result));
                 }
             }
-            @Override public void onError(TdApi.Error error) { }
+            @Override public void onError(TdApi.Error error) {
+                listener.onError(type, errorMessage(error));
+            }
         });
     }
 
     public void set(int type, String value) {
+        final TdApi.UserPrivacySetting privacySetting;
+        try {
+            privacySetting = setting(type);
+        } catch (IllegalArgumentException error) {
+            listener.onError(type, "Неизвестный параметр конфиденциальности");
+            return;
+        }
         TdApi.UserPrivacySettingRule rule = rule(value);
-        if (rule == null) return;
+        if (rule == null) {
+            listener.onError(type, "Неподдерживаемый вариант конфиденциальности");
+            return;
+        }
         requester.request(new TdApi.SetUserPrivacySettingRules(
-                setting(type), new TdApi.UserPrivacySettingRules(new TdApi.UserPrivacySettingRule[]{rule})),
+                privacySetting, new TdApi.UserPrivacySettingRules(new TdApi.UserPrivacySettingRule[]{rule})),
                 new Callback() {
                     @Override public void onResult(TdApi.Object result) {
                         if (result instanceof TdApi.Ok) listener.onValue(type, value);
                     }
-                    @Override public void onError(TdApi.Error error) { }
+                    @Override public void onError(TdApi.Error error) {
+                        listener.onError(type, errorMessage(error));
+                    }
                 });
     }
 
@@ -80,5 +95,10 @@ public final class TdPrivacyController {
         if (rule instanceof TdApi.UserPrivacySettingRuleAllowContacts) return "Мои контакты";
         if (rule instanceof TdApi.UserPrivacySettingRuleRestrictAll) return "Никто";
         return "Особые настройки";
+    }
+    private static String errorMessage(TdApi.Error error) {
+        return error == null || error.message == null || error.message.trim().isEmpty()
+                ? "Не удалось изменить настройки конфиденциальности"
+                : error.message;
     }
 }
