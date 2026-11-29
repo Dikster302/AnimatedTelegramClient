@@ -76,19 +76,19 @@ public final class NativeMessageActionsDialog {
             addActionChip(context,actions,"✎","Изменить",textColor,textColor,
                     ()->{afterDismiss[0]=()->showEdit(context,message,textColor,mutedColor,accentColor,listener);dialog.dismiss();});
         }
-        addActionChip(context,actions,"🗑","Удалить",0xFFFF7185,textColor,
+        addActionChip(context,actions,"⌫","Удалить",0xFFFF7185,textColor,
                 ()->{if(listener!=null)listener.onDelete(message,false);dialog.dismiss();});
         root.addView(actions,new LinearLayout.LayoutParams(-1,dp(context,68)));
 
         if(message.isPinned()){
-            addActionRow(context,root,"📌","Открепить",textColor,"›",mutedColor,
+            addActionRow(context,root,"⚑","Открепить",textColor,"›",mutedColor,
                     ()->{if(listener!=null)listener.onPin(message);dialog.dismiss();});
         }else{
-            addActionRow(context,root,"📌","Закрепить",textColor,"›",mutedColor,
+            addActionRow(context,root,"⚑","Закрепить",textColor,"›",mutedColor,
                     ()->{if(listener!=null)listener.onPin(message);dialog.dismiss();});
         }
         if(message.getOutgoing()){
-            addActionRow(context,root,"🗑","Удалить у всех",0xFFFF6478,"✓",accentColor,
+            addActionRow(context,root,"⌫","Удалить у всех",0xFFFF6478,"✓",accentColor,
                     ()->{if(listener!=null)listener.onDelete(message,true);dialog.dismiss();});
         }
         dialog.setContentView(root);
@@ -267,7 +267,8 @@ public final class NativeMessageActionsDialog {
     private static LinearLayout vertical(Context c){LinearLayout v=new LinearLayout(c);v.setOrientation(LinearLayout.VERTICAL);return v;}
     private static TextView label(Context c,String value,int color,int size,boolean bold){
         TextView v=new TextView(c);v.setText(value==null?"":value);v.setTextColor(color);v.setTextSize(size);
-        if(bold)v.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return v;
+        v.setIncludeFontPadding(false);
+        if(bold)v.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));return v;
     }
     private static LinearLayout.LayoutParams wrap(){return new LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT,LinearLayout.LayoutParams.WRAP_CONTENT);}
