@@ -102,6 +102,7 @@ public final class NativeConversationScreenView extends FrameLayout {
             Long replyId=replyingTo==null?null:replyingTo.getId();
             if(!text.startsWith("./")){
                 pendingSendText=text;pendingSendReplyId=replyId;pendingSendChatId=chat==null?0L:chat.getId();
+                persistDraftSnapshot(text,replyId==null?0L:replyId);
             }
             draft="";replyingTo=null;persistedReplyMessageId=0L;persistDraftState();render();
             if(listener!=null)listener.onSend(text,animatedMode,replyId);
@@ -157,7 +158,10 @@ public final class NativeConversationScreenView extends FrameLayout {
             for(TgMessage message:this.messages){
                 if(message.getOutgoing()&&pendingSendText.equals(message.getText())){confirmed=true;break;}
             }
-            if(confirmed){pendingSendText=null;pendingSendReplyId=null;pendingSendChatId=0L;}
+            if(confirmed){
+                clearPersistedPendingDraft(pendingSendChatId,pendingSendText);
+                pendingSendText=null;pendingSendReplyId=null;pendingSendChatId=0L;
+            }
             else if(operationError!=null&&!operationError.trim().isEmpty()){
                 draft=pendingSendText;persistedReplyMessageId=pendingSendReplyId==null?0L:pendingSendReplyId;
                 replyingTo=null;persistDraftState();
@@ -286,6 +290,24 @@ public final class NativeConversationScreenView extends FrameLayout {
         android.content.SharedPreferences prefs=getContext().getSharedPreferences("chat_drafts",Context.MODE_PRIVATE);
         draft=prefs.getString("draft_"+chatId,"");
         persistedReplyMessageId=prefs.getLong("reply_"+chatId,0L);
+    }
+
+    private void persistDraftSnapshot(String value,long replyId){
+        if(draftPreferenceChatId<=0L)return;
+        android.content.SharedPreferences.Editor editor=getContext()
+                .getSharedPreferences("chat_drafts",Context.MODE_PRIVATE).edit();
+        editor.putString("draft_"+draftPreferenceChatId,value==null?"":value);
+        if(replyId>0L)editor.putLong("reply_"+draftPreferenceChatId,replyId);
+        else editor.remove("reply_"+draftPreferenceChatId);
+        editor.apply();
+    }
+
+    private void clearPersistedPendingDraft(long chatId,String sentText){
+        if(chatId<=0L)return;
+        android.content.SharedPreferences prefs=getContext().getSharedPreferences("chat_drafts",Context.MODE_PRIVATE);
+        if(sentText!=null&&sentText.equals(prefs.getString("draft_"+chatId,null))){
+            prefs.edit().remove("draft_"+chatId).remove("reply_"+chatId).apply();
+        }
     }
 
     private void persistDraftState(){
