@@ -37,6 +37,7 @@ public final class NativeConversationScreenView extends FrameLayout {
         void onLoadOlderMessages();
         void onSendPhoto();
         void onSendDocument();
+        void onSendContact();
     }
 
     private final LinearLayout column;
@@ -116,6 +117,7 @@ public final class NativeConversationScreenView extends FrameLayout {
         }
         @Override public void onSendPhoto(){if(listener!=null)listener.onSendPhoto();}
         @Override public void onSendDocument(){if(listener!=null)listener.onSendDocument();}
+        @Override public void onSendContact(){if(listener!=null)listener.onSendContact();}
         @Override public void onRecordVoice(){if(listener!=null)listener.onRecordVoice();}
         @Override public void onRecordVideo(){if(listener!=null)listener.onRecordVideo();}
         @Override public void onChooseVideoShape(){
