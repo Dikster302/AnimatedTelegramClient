@@ -6,6 +6,8 @@ import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.Gravity;
@@ -55,6 +57,8 @@ public final class NativeStickerPickerDialog {
     private boolean activeSetInstalled;
     private String mode = "sets";
     private long viewGeneration;
+    private final Handler searchHandler = new Handler(Looper.getMainLooper());
+    private Runnable pendingSearch;
 
     private NativeStickerPickerDialog(Activity activity, TdLibClient td, long chatId, int accent, Runnable importAction) {
         this.activity = activity;
@@ -158,15 +162,31 @@ public final class NativeStickerPickerDialog {
         search.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
             @Override public void onTextChanged(CharSequence s, int start, int before, int count) { }
-            @Override public void afterTextChanged(Editable value) { }
+            @Override public void afterTextChanged(Editable value) {
+                if (pendingSearch != null) searchHandler.removeCallbacks(pendingSearch);
+                String query = value == null ? "" : value.toString().trim();
+                if (query.isEmpty()) {
+                    if ("search".equals(mode)) selectMode("sets");
+                    return;
+                }
+                pendingSearch = NativeStickerPickerDialog.this::runSearch;
+                searchHandler.postDelayed(pendingSearch, 420L);
+            }
         });
         search.setOnEditorActionListener((v, actionId, event) -> {
+            if (pendingSearch != null) searchHandler.removeCallbacks(pendingSearch);
+            pendingSearch = null;
             runSearch();
             return true;
         });
 
         dialog.setContentView(root);
         dialog.setCancelable(true);
+        dialog.setOnDismissListener(ignored -> {
+            viewGeneration++;
+            if (pendingSearch != null) searchHandler.removeCallbacks(pendingSearch);
+            pendingSearch = null;
+        });
         Window window = dialog.getWindow();
         if (window != null) {
             window.setBackgroundDrawableResource(android.R.color.transparent);
@@ -400,7 +420,7 @@ public final class NativeStickerPickerDialog {
             showMessage("Стикеры не найдены");
             return;
         }
-        int count = Math.min(stickers.length, 48);
+        int count = Math.min(stickers.length, 120);
         for (int i = 0; i < count; i++) addStickerCell(stickers[i], i);
     }
 
