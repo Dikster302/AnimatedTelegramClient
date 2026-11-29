@@ -41,8 +41,15 @@ public final class TdChatConversationController {
         listener.setSearchResults(new ArrayList<>());
         listener.setMessages(new ArrayList<>());
         listener.loadCachedMessages(chatId, cached -> {
-            if (isCurrent(chatId, generation) && listener.messages().isEmpty() && !cached.isEmpty())
-                listener.setMessages(new ArrayList<>(cached));
+            if (!isCurrent(chatId, generation) || cached == null || cached.isEmpty()) return;
+            // Merge disk history even when the network's first page arrived first.
+            // Otherwise a fast TDLib response could hide older messages already cached locally.
+            Map<Long,TgMessage> merged = new LinkedHashMap<>();
+            for (TgMessage item : cached) merged.put(item.getId(), item);
+            for (TgMessage item : listener.messages()) merged.put(item.getId(), item);
+            List<TgMessage> restored = new ArrayList<>(merged.values());
+            restored.sort((a,b)->Integer.compare(a.getDate(),b.getDate()));
+            if (isCurrent(chatId, generation)) listener.setMessages(restored);
         });
 
         history.loadChat(chatId, new TdChatHistoryController.Callback() {
