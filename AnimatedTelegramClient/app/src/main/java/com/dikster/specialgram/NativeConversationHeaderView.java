@@ -156,8 +156,10 @@ public final class NativeConversationHeaderView extends LinearLayout {
         item.setFocusable(true);item.setClickable(true);
         item.setBackground(SpecialgramUi.ripple(getContext(),Color.luminance(textColor)>.5f?0x22FFFFFF:0x18000000,
                 Color.luminance(textColor)>.5f?0xFF2B3948:0xFFF0F2F5,12f));
-        TextView icon=text(getContext(),glyph,accentColor,21,true);
-        icon.setGravity(Gravity.CENTER);
+        int iconKind="⌕".equals(glyph)?NativeActionGlyphView.SEARCH
+                :"▤".equals(glyph)?NativeActionGlyphView.HISTORY
+                :"✓".equals(glyph)?NativeActionGlyphView.CHECK:NativeActionGlyphView.TIMER;
+        NativeActionGlyphView icon=new NativeActionGlyphView(getContext(),iconKind,accentColor);
         item.addView(icon,new LayoutParams(dp(42),dp(50)));
         TextView label=text(getContext(),title,textColor,15,false);
         LayoutParams lp=new LayoutParams(0,LayoutParams.WRAP_CONTENT,1f);
