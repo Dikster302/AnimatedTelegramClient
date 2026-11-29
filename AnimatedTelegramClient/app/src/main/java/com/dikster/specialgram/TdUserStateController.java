@@ -52,10 +52,12 @@ public final class TdUserStateController {
     }
 
     public static List<TgContact> updateContact(List<TgContact> source, TdApi.User user) {
-        TgContact item = TdUserMapper.toContact(user);
-        List<TgContact> result = new ArrayList<>(source.size() + 1);
+        if (user == null) return source;
+        List<TgContact> result = new ArrayList<>(source.size() + (user.isContact ? 1 : 0));
         for (TgContact contact : source) if (contact.getId() != user.id) result.add(contact);
-        result.add(item);
+        // A private chat is not a Telegram contact. TDLib sends UpdateUser for
+        // users from chats, groups and username lookups as well as address-book contacts.
+        if (user.isContact) result.add(TdUserMapper.toContact(user));
         result.sort(Comparator.comparing(contact -> contact.getName().toLowerCase(Locale.getDefault())));
         return result;
     }
