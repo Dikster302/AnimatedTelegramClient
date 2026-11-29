@@ -29,7 +29,7 @@ public final class NativeGiftCatalogDialog {
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout page=new LinearLayout(context);page.setOrientation(LinearLayout.VERTICAL);
         page.setPadding(dp(context,18),dp(context,18),dp(context,18),dp(context,18));
-        page.setBackground(round(surface,dp(context,24)));
+        page.setBackground(round(surface,dp(context,28)));
         LinearLayout header=new LinearLayout(context);header.setGravity(Gravity.CENTER_VERTICAL);
         TextView title=label(context,"Подарки",textColor,20,true);
         header.addView(title,new LinearLayout.LayoutParams(0,dp(context,48),1));
@@ -54,7 +54,7 @@ public final class NativeGiftCatalogDialog {
             for(TgGiftOption gift:gifts){
                 LinearLayout row=new LinearLayout(context);row.setGravity(Gravity.CENTER_VERTICAL);
                 row.setPadding(dp(context,12),dp(context,10),dp(context,12),dp(context,10));
-                row.setBackground(round(card,dp(context,16)));
+                row.setBackground(round(card,dp(context,28)));
                 LinearLayout.LayoutParams rp=wrap();rp.bottomMargin=dp(context,8);list.addView(row,rp);
                 TextView emoji=label(context,gift.getEmoji(),textColor,30,false);
                 emoji.setGravity(Gravity.CENTER);
