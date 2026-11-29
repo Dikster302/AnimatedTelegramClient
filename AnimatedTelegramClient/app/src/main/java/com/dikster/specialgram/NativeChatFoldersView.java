@@ -65,7 +65,7 @@ public final class NativeChatFoldersView extends HorizontalScrollView {
         glassRow.setStroke(dp(1),(textColor&0x00FFFFFF)|0x26000000);
         setBackground(glassRow);
         content.removeAllViews();
-        boolean distributeTabs=folderNames.size()<=4;
+        boolean distributeTabs=folderNames.size()<=6;
         android.view.ViewGroup.LayoutParams currentContentParams=content.getLayoutParams();
         currentContentParams.width=distributeTabs?LayoutParams.MATCH_PARENT:dp(96)*folderNames.size();
         content.setLayoutParams(currentContentParams);
