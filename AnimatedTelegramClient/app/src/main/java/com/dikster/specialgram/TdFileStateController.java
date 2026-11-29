@@ -19,6 +19,8 @@ public final class TdFileStateController {
         void refreshCachedMessage(long chatId, long messageId);
         List<TgStory> stories();
         void setStories(List<TgStory> stories);
+        List<TgStory> archivedStories();
+        void setArchivedStories(List<TgStory> stories);
         TgAccount account();
         void setAccount(TgAccount account);
         void markDownloadCompleted(int fileId);
@@ -112,6 +114,11 @@ public final class TdFileStateController {
                     story.getChatId() == storyKey.getFirst() && story.getStoryId() == storyKey.getSecond()
                             ? copyPath(story, file.local.path) : story);
             listener.setStories(stories);
+            List<TgStory> archived = new ArrayList<>(listener.archivedStories().size());
+            for (TgStory story : listener.archivedStories()) archived.add(
+                    story.getChatId() == storyKey.getFirst() && story.getStoryId() == storyKey.getSecond()
+                            ? copyPath(story, file.local.path) : story);
+            listener.setArchivedStories(archived);
         }
 
         if (myPhoto) {
