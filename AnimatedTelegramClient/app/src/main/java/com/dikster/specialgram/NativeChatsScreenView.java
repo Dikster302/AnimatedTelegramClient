@@ -722,7 +722,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         bottomNavigation.setPadding(dp(8),0,dp(8),0);
         android.graphics.drawable.GradientDrawable glassBar=new android.graphics.drawable.GradientDrawable();
         glassBar.setColor((state.panel&0x00FFFFFF)|0xD9000000);
-        glassBar.setCornerRadius(dp(33));
+        glassBar.setCornerRadius(dp(28));
         glassBar.setStroke(dp(1),(state.text&0x00FFFFFF)|0x22000000);
         bottomNavigation.setBackground(glassBar);
         bottomNavigation.setClipToOutline(true);
