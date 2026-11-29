@@ -58,10 +58,13 @@ public final class NativeStoryStripView extends HorizontalScrollView {
         listener=callback;
         List<TgStory> safeStories=nextStories==null?new ArrayList<>():new ArrayList<>(nextStories);
         List<TgChat> safeChats=nextChats==null?new ArrayList<>():new ArrayList<>(nextChats);
-        boolean changed=stories==null||chats==null||!stories.equals(safeStories)||!chats.equals(safeChats)
+        // Do not tear down and recreate avatar views for unrelated chat/account updates.
+        // Rebuilding here used to briefly expose the initials while profile photos decoded.
+        boolean changed=stories==null||!stories.equals(safeStories)
+                ||!sameStoryOwners(chats,safeChats,safeStories)
                 ||textColor!=text||accentColor!=accent||panelColor!=panel
                 ||this.showOwnStory!=showOwnStory
-                ||(this.account==null?account!=null:!this.account.equals(account));
+                ||!sameOwnAccount(this.account,account);
         textColor=text; accentColor=accent; panelColor=panel;this.account=account;
         this.showOwnStory=showOwnStory;
         if (!changed) return;
@@ -108,6 +111,35 @@ public final class NativeStoryStripView extends HorizontalScrollView {
             content.addView(itemView,new LinearLayout.LayoutParams(dp(70),LayoutParams.WRAP_CONTENT));
         }
     }
+
+    private boolean sameOwnAccount(TgAccount a,TgAccount b) {
+        if(a==b)return true;
+        if(a==null||b==null)return false;
+        return safe(a.getName()).equals(safe(b.getName()))
+                &&safe(a.getAvatarPath()).equals(safe(b.getAvatarPath()));
+    }
+
+    private boolean sameStoryOwners(List<TgChat> a,List<TgChat> b,List<TgStory> currentStories) {
+        if(currentStories==null||currentStories.isEmpty())return true;
+        for(TgStory story:currentStories) {
+            if(story==null)continue;
+            TgChat left=findChatIn(a,story.getChatId());
+            TgChat right=findChatIn(b,story.getChatId());
+            if(left==right)continue;
+            if(left==null||right==null)return false;
+            if(!safe(left.getTitle()).equals(safe(right.getTitle()))
+                    ||!safe(left.getAvatarPath()).equals(safe(right.getAvatarPath())))return false;
+        }
+        return true;
+    }
+
+    private TgChat findChatIn(List<TgChat> source,long id) {
+        if(source==null)return null;
+        for(TgChat chat:source)if(chat!=null&&chat.getId()==id)return chat;
+        return null;
+    }
+
+    private String safe(String value){return value==null?"":value;}
 
     private boolean isMyStory(TgStory story) {
         if (account == null || story == null) return false;
