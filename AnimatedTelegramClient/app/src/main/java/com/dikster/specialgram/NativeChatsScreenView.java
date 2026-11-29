@@ -575,7 +575,7 @@ public final class NativeChatsScreenView extends FrameLayout {
                 +"|"+(account==null?"":account.getBio())
                 +"|"+(account==null?"":account.getAvatarPath())
                 +"|"+(account==null?"":account.getPhotoPaths().toString())+"|"+(account==null?"":account.getBirthdate())
-                +"|"+(account!=null&&account.isPremium())+"|"+state.stories.hashCode()+"|"+state.archivedStories.hashCode()+"|"+state.profileMusic+"|"+profileSection;
+                +"|"+(account!=null&&account.isPremium())+"|"+state.stories.hashCode()+"|"+state.archivedStories.hashCode()+"|"+state.profileMusic+"|"+(account==null?"":account.getGifts().toString())+"|"+profileSection;
         if(profilePanel!=null&&profileKey.equals(profileRenderKey))return;
         profileRenderKey=profileKey;
         contentHost.removeAllViews();
@@ -757,7 +757,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         GradientDrawable tabsBg=new GradientDrawable();tabsBg.setColor(state.panel);
         tabsBg.setCornerRadius(dp(32));tabsBg.setStroke(dp(1),0x1FFFFFFF);
         tabs.setBackground(tabsBg);
-        String[] sectionNames={"Публикации","Архив публикаций","Фотографии"};
+        String[] sectionNames={"Публикации","Архив публикаций","Подарки"};
         for(int i=0;i<sectionNames.length;i++){
             final int section=i;
             TextView tab=new TextView(getContext());
@@ -801,13 +801,30 @@ public final class NativeChatsScreenView extends FrameLayout {
                 profilePanel.addView(archiveHint);
             }else addProfileStoryGrid(state.archivedStories);
         }else{
-            if(photos.isEmpty()){
-                TextView emptyPhotos=new TextView(getContext());
-                emptyPhotos.setText("Фотографий пока нет");
-                emptyPhotos.setTextColor(state.muted);emptyPhotos.setTextSize(14);
-                emptyPhotos.setPadding(dp(20),dp(18),dp(20),dp(24));
-                profilePanel.addView(emptyPhotos);
-            }else addProfilePhotoGrid(photos);
+            List<String> gifts=account==null?Collections.emptyList():account.getGifts();
+            if(gifts.isEmpty()){
+                TextView emptyGifts=new TextView(getContext());
+                emptyGifts.setText("Подарков пока нет");
+                emptyGifts.setTextColor(state.muted);emptyGifts.setTextSize(14);
+                emptyGifts.setPadding(dp(20),dp(18),dp(20),dp(24));
+                profilePanel.addView(emptyGifts);
+            }else{
+                LinearLayout giftList=new LinearLayout(getContext());
+                giftList.setOrientation(LinearLayout.VERTICAL);
+                giftList.setPadding(dp(16),dp(4),dp(16),dp(16));
+                for(String gift:gifts){
+                    TextView giftRow=new TextView(getContext());
+                    giftRow.setText(gift);giftRow.setTextColor(state.text);giftRow.setTextSize(15);
+                    giftRow.setGravity(Gravity.CENTER_VERTICAL);giftRow.setPadding(dp(14),dp(12),dp(14),dp(12));
+                    GradientDrawable giftBg=new GradientDrawable();giftBg.setColor(state.panel);
+                    giftBg.setCornerRadius(dp(16));giftRow.setBackground(giftBg);
+                    LinearLayout.LayoutParams giftParams=new LinearLayout.LayoutParams(
+                            LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT);
+                    giftParams.bottomMargin=dp(8);giftList.addView(giftRow,giftParams);
+                }
+                profilePanel.addView(giftList,new LinearLayout.LayoutParams(
+                        LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
+            }
         }
 
         android.widget.ScrollView profileScroll=new android.widget.ScrollView(getContext());
