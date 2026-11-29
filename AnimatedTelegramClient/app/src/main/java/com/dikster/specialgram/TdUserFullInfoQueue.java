@@ -37,6 +37,7 @@ public final class TdUserFullInfoQueue implements AutoCloseable {
     private boolean inFlight,closed;
 
     public TdUserFullInfoQueue(Requester requester,Listener listener){
+        if(requester==null)throw new IllegalArgumentException("requester == null");
         this.requester=requester;this.listener=listener;
     }
     public void enqueue(long userId){
