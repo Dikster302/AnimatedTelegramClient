@@ -46,6 +46,7 @@ public final class NativeConversationScreenView extends FrameLayout {
     private final LinearLayout column;
     private final FrameLayout messageHost;
     private final NativeChatWallpaperView wallpaper;
+    private int bottomInset;
     private TgChat chat;
     private List<TgChat> chats=Collections.emptyList();
     private List<TgMessage> messages=Collections.emptyList(),searchResults=Collections.emptyList(),visibleMessages=Collections.emptyList();
@@ -148,6 +149,12 @@ public final class NativeConversationScreenView extends FrameLayout {
         update(chat,chats,messages,searchResults,profile,videoNoteShape,operationError,
                 background,chatBackground,panel,panelLight,text,muted,accent,incoming,outgoing,
                 bubbleRadius,listener);
+    }
+
+    public void setBottomInset(int inset){
+        bottomInset=Math.max(0,inset);
+        column.setPadding(0,0,0,bottomInset);
+        requestLayout();
     }
 
     public void update(TgChat chat,List<TgChat> chats,List<TgMessage> messages,
