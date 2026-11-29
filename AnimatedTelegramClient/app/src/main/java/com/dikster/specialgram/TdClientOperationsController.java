@@ -221,6 +221,11 @@ public final class TdClientOperationsController {
         accountActions.setProfilePhoto(path, id == null ? 0L : id);
     }
 
+    public void sendSticker(long chatId, String path) {
+        listener.clearOperationError();
+        messageActions.sendSticker(chatId, path);
+    }
+
     public void sendAnimation(long chatId,String path,String caption){
         listener.clearOperationError();
         messageActions.sendAnimation(chatId,path,caption);
