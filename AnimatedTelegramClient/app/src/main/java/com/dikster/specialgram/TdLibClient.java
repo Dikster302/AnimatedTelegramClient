@@ -392,12 +392,15 @@ public final class TdLibClient implements AutoCloseable {
             @Override public boolean shouldAutoDeleteIncoming(long chatId) {
                 return isAutoDeleteIncomingEnabled(chatId);
             }
-            @Override public void deleteIncomingForEveryone(long chatId, long messageId) {
-                send(new TdApi.DeleteMessages(chatId, new long[]{messageId}, true), result -> {
+            @Override public void deleteIncomingForEveryone(long chatId, TdApi.Message incoming) {
+                if (incoming == null) return;
+                send(new TdApi.DeleteMessages(chatId, new long[]{incoming.id}, true), result -> {
                     if (!(result instanceof TdApi.Ok))
-                        reportOperationError("Не удалось удалить входящее сообщение у обоих участников");
-                }, error -> reportOperationError(error == null || error.message == null
-                        ? "Не удалось удалить входящее сообщение у обоих участников" : error.message), false);
+                        restoreIncomingAfterAutoDeleteFailure(chatId, incoming,
+                                "Telegram не подтвердил удаление входящего сообщения у обоих участников");
+                }, error -> restoreIncomingAfterAutoDeleteFailure(chatId, incoming,
+                        error == null || error.message == null
+                                ? "Не удалось удалить входящее сообщение у обоих участников" : error.message), false);
             }
         }, animatedMessageController, confirmedIds, pendingEdits);
 
@@ -721,6 +724,28 @@ public final class TdLibClient implements AutoCloseable {
         }, error -> {
             if (callback != null) callback.onError(error);
         }, false);
+    }
+
+    private void restoreIncomingAfterAutoDeleteFailure(long chatId, TdApi.Message original,
+                                                           String errorMessage) {
+        // The message was withheld from the UI while revoke-delete was pending.
+        // Re-fetch it before restoring so a timeout after a successful server delete
+        // does not resurrect a message that no longer exists.
+        send(new TdApi.GetMessage(chatId, original.id), result -> {
+            if (result instanceof TdApi.Message) {
+                TgMessage restored = mapping.map((TdApi.Message) result, 0L);
+                chatCacheRepository.upsertMessages(chatId, Collections.singletonList(restored));
+                if (Objects.equals(chatSession.getActiveChat(), chatId)) {
+                    List<TgMessage> next = new ArrayList<>(messages.getValue());
+                    boolean present = false;
+                    for (TgMessage item : next) if (item.getId() == restored.getId()) { present = true; break; }
+                    if (!present) next.add(restored);
+                    next.sort((left, right) -> Integer.compare(left.getDate(), right.getDate()));
+                    setActiveMessages(next);
+                }
+            }
+            reportOperationError(errorMessage);
+        }, ignored -> reportOperationError(errorMessage), false);
     }
 
     private boolean isAutoDeleteIncomingEnabled(long chatId) {
