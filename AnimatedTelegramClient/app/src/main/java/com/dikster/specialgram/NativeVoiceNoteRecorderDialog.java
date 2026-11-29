@@ -82,7 +82,7 @@ public final class NativeVoiceNoteRecorderDialog {
             sendButton.setEnabled(false);sendButton.setAlpha(.45f);
             previewButton.setOnClickListener(v->togglePreview());
             sendButton.setOnClickListener(v->send());
-            cancelButton.setOnClickListener(v->cancel());
+            cancelButton.setOnClickListener(v->{cancel();dialog.dismiss();});
             action.setOnTouchListener((v,e)->{
                 switch(e.getActionMasked()){
                     case MotionEvent.ACTION_DOWN:
@@ -107,6 +107,7 @@ public final class NativeVoiceNoteRecorderDialog {
             action.setOnClickListener(v->{if(recording&&locked)stopRecording();});
             dialog.setContentView(root);dialog.setCancelable(true);
             dialog.setOnCancelListener(d->cancel());
+            dialog.setOnDismissListener(d->{if(!finished)cancel();});
             Window w=dialog.getWindow();if(w!=null)w.setBackgroundDrawableResource(android.R.color.transparent);
             dialog.show();
             if(w!=null){w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);WindowManager.LayoutParams p=w.getAttributes();
@@ -147,8 +148,12 @@ public final class NativeVoiceNoteRecorderDialog {
         void togglePreview(){
             if(output==null||!output.isFile())return;
             try{
-                if(player!=null&&player.isPlaying()){player.pause();previewButton.setText("Продолжить");return;}
-                releasePlayer();player=new MediaPlayer();player.setDataSource(output.getAbsolutePath());
+                if(player!=null){
+                    if(player.isPlaying()){player.pause();previewButton.setText("Продолжить");}
+                    else{player.start();previewButton.setText("Пауза");}
+                    return;
+                }
+                player=new MediaPlayer();player.setDataSource(output.getAbsolutePath());
                 player.setOnCompletionListener(mp->{releasePlayer();previewButton.setText("Прослушать");});
                 player.prepare();player.start();previewButton.setText("Пауза");
             }catch(Exception error){releasePlayer();fail("Не удалось прослушать запись: "+message(error));}
