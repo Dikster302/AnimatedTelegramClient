@@ -810,20 +810,53 @@ public final class NativeChatsScreenView extends FrameLayout {
                 emptyGifts.setPadding(dp(20),dp(18),dp(20),dp(24));
                 profilePanel.addView(emptyGifts);
             }else{
-                LinearLayout giftList=new LinearLayout(getContext());
-                giftList.setOrientation(LinearLayout.VERTICAL);
-                giftList.setPadding(dp(16),dp(4),dp(16),dp(16));
+                android.widget.GridLayout giftGrid=new android.widget.GridLayout(getContext());
+                giftGrid.setColumnCount(3);
+                giftGrid.setPadding(dp(10),dp(4),dp(10),dp(12));
+                int giftWidth=(getResources().getDisplayMetrics().widthPixels-dp(20))/3;
                 for(String gift:gifts){
-                    TextView giftRow=new TextView(getContext());
-                    giftRow.setText(gift);giftRow.setTextColor(state.text);giftRow.setTextSize(15);
-                    giftRow.setGravity(Gravity.CENTER_VERTICAL);giftRow.setPadding(dp(14),dp(12),dp(14),dp(12));
-                    GradientDrawable giftBg=new GradientDrawable();giftBg.setColor(state.panel);
-                    giftBg.setCornerRadius(dp(16));giftRow.setBackground(giftBg);
-                    LinearLayout.LayoutParams giftParams=new LinearLayout.LayoutParams(
-                            LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT);
-                    giftParams.bottomMargin=dp(8);giftList.addView(giftRow,giftParams);
+                    String value=gift==null?"🎁":gift;
+                    int lineBreak=value.indexOf('\\n');
+                    String heading=lineBreak>=0?value.substring(0,lineBreak):value;
+                    String note=lineBreak>=0?value.substring(lineBreak+1).trim():"";
+                    int split=heading.indexOf("  ");
+                    String emoji=split>0?heading.substring(0,split).trim():"🎁";
+                    String date=split>0?heading.substring(split).trim():"";
+                    LinearLayout giftTile=new LinearLayout(getContext());
+                    giftTile.setOrientation(LinearLayout.VERTICAL);
+                    giftTile.setGravity(Gravity.CENTER);
+                    giftTile.setPadding(dp(6),dp(12),dp(6),dp(10));
+                    GradientDrawable giftBg=new GradientDrawable();
+                    giftBg.setColor(state.panel);giftBg.setCornerRadius(dp(14));
+                    giftTile.setBackground(giftBg);
+                    TextView giftIcon=new TextView(getContext());
+                    giftIcon.setText(emoji);giftIcon.setTextSize(30);
+                    giftIcon.setGravity(Gravity.CENTER);
+                    giftTile.addView(giftIcon,new LinearLayout.LayoutParams(
+                            LayoutParams.MATCH_PARENT,dp(48)));
+                    TextView giftDate=new TextView(getContext());
+                    giftDate.setText(date);giftDate.setTextColor(state.muted);
+                    giftDate.setTextSize(10);giftDate.setGravity(Gravity.CENTER);
+                    giftDate.setSingleLine(true);
+                    giftTile.addView(giftDate,new LinearLayout.LayoutParams(
+                            LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
+                    if(!note.isEmpty()){
+                        TextView giftNote=new TextView(getContext());
+                        giftNote.setText(note);giftNote.setTextColor(state.text);
+                        giftNote.setTextSize(11);giftNote.setGravity(Gravity.CENTER);
+                        giftNote.setMaxLines(2);
+                        giftNote.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                        LinearLayout.LayoutParams noteParams=new LinearLayout.LayoutParams(
+                                LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT);
+                        noteParams.topMargin=dp(4);giftTile.addView(giftNote,noteParams);
+                    }
+                    android.widget.GridLayout.LayoutParams giftParams=
+                            new android.widget.GridLayout.LayoutParams();
+                    giftParams.width=giftWidth-dp(8);giftParams.height=dp(116);
+                    giftParams.setMargins(dp(4),dp(4),dp(4),dp(4));
+                    giftGrid.addView(giftTile,giftParams);
                 }
-                profilePanel.addView(giftList,new LinearLayout.LayoutParams(
+                profilePanel.addView(giftGrid,new LinearLayout.LayoutParams(
                         LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
             }
         }
