@@ -48,6 +48,7 @@ public final class TdLibClient implements AutoCloseable {
     private volatile Integer myPhotoFileId;
     private final Client client;
     private final TdRequestGateway requestGateway;
+    private final TdNotificationController notificationController;
     private final TdFileDownloadQueue fileDownloadQueue;
     private final ChatStoryRequestQueue storyQueue;
     private final TdAnimatedMessageController animatedMessageController;
@@ -84,6 +85,10 @@ public final class TdLibClient implements AutoCloseable {
 
     public TdLibClient(Context context) {
         app = context.getApplicationContext();
+        notificationController = new TdNotificationController(app, chatId -> {
+            for (TgChat chat : chats.getValue()) if (chat.getId() == chatId) return chat.getTitle();
+            return "Specialgram";
+        });
         chatCacheRepository = new ChatCacheRepository(app);
         chatCacheRepository.load(cached -> {
             // Apply the disk snapshot only if no TDLib update has arrived first.
@@ -520,6 +525,10 @@ public final class TdLibClient implements AutoCloseable {
             @Override public void onSend(TdApi.Function<?> function) { send(function); }
             @Override public void onAuthorized() {
                 pushRegistrationController.onAuthorized();
+                send(new TdApi.SetOption("notification_group_count_max", new TdApi.OptionValueInteger(10)),
+                        null, null, false);
+                send(new TdApi.SetOption("notification_group_size_max", new TdApi.OptionValueInteger(8)),
+                        null, null, false);
                 loadChats(); loadContacts(); loadPrivacySettings();
                 send(new TdApi.GetMe(), result -> {
                     if (result instanceof TdApi.User) accountStateController.updateAccount((TdApi.User) result);
@@ -616,6 +625,7 @@ public final class TdLibClient implements AutoCloseable {
     }
 
     private void dispatchUpdate(TdApi.Object update) {
+        if (notificationController.handle(update)) return;
         if (messageStateController.handle(update) || fileStateController.handle(update)) return;
         updateStateController.route(update);
     }
@@ -640,6 +650,14 @@ public final class TdLibClient implements AutoCloseable {
     public TdLibClientState<String> getPrivacyPhone() { return privacyPhone; }
     public TdLibClientState<String> getPrivacyPhoto() { return privacyPhoto; }
     public TdLibClientState<String> getOperationError() { return operationError; }
+
+    public void removeNotification(int groupId, int notificationId) {
+        if (groupId > 0 && notificationId > 0)
+            send(new TdApi.RemoveNotification(groupId, notificationId), null, null, false);
+    }
+    public void removeNotificationGroup(int groupId) {
+        if (groupId > 0) send(new TdApi.RemoveNotificationGroup(groupId), null, null, false);
+    }
 
     public void updatePushToken(String token) { operationsController.updatePushToken(token); }
     public void processPushPayload(String payload) { operationsController.processPushPayload(payload); }
