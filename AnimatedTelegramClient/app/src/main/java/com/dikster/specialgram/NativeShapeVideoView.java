@@ -63,37 +63,39 @@ public final class NativeShapeVideoView extends FrameLayout {
     private Path createPath(float width,float height){
         Path path=new Path();
         float w=width,h=height,min=Math.min(w,h);
+        float left=(w-min)/2f,top=(h-min)/2f,right=left+min,bottom=top+min;
+        float cx=w/2f,cy=h/2f;
         switch(shape){
             case "square":
-                path.addRect(0,0,w,h,Path.Direction.CW);break;
+                path.addRect(left,top,right,bottom,Path.Direction.CW);break;
             case "rounded":
-                path.addRoundRect(0,0,w,h,dp(22),dp(22),Path.Direction.CW);break;
+                path.addRoundRect(left,top,right,bottom,dp(22),dp(22),Path.Direction.CW);break;
             case "heart":
-                path.moveTo(w*.5f,h*.92f);
-                path.cubicTo(w*.08f,h*.62f,-w*.04f,h*.30f,w*.22f,h*.16f);
-                path.cubicTo(w*.38f,h*.06f,w*.5f,h*.22f,w*.5f,h*.29f);
-                path.cubicTo(w*.5f,h*.22f,w*.62f,h*.06f,w*.78f,h*.16f);
-                path.cubicTo(w*1.04f,h*.30f,w*.92f,h*.62f,w*.5f,h*.92f);
+                path.moveTo(cx,bottom-min*.08f);
+                path.cubicTo(left+min*.08f,top+min*.62f,left-min*.04f,top+min*.30f,left+min*.22f,top+min*.16f);
+                path.cubicTo(left+min*.38f,top+min*.06f,cx,top+min*.22f,cx,top+min*.29f);
+                path.cubicTo(cx,top+min*.22f,right-min*.38f,top+min*.06f,right-min*.22f,top+min*.16f);
+                path.cubicTo(right+min*.04f,top+min*.30f,right-min*.08f,top+min*.62f,cx,bottom-min*.08f);
                 path.close();break;
             case "star":
                 for(int i=0;i<10;i++){
                     double angle=-Math.PI/2.0+Math.PI/5.0*i;
                     float radius=min*(i%2==0?.49f:.22f);
-                    float x=w/2f+(float)Math.cos(angle)*radius;
-                    float y=h/2f+(float)Math.sin(angle)*radius;
+                    float x=cx+(float)Math.cos(angle)*radius;
+                    float y=cy+(float)Math.sin(angle)*radius;
                     if(i==0)path.moveTo(x,y);else path.lineTo(x,y);
                 }
                 path.close();break;
             case "hexagon":
                 for(int i=0;i<6;i++){
                     double angle=-Math.PI/2.0+Math.PI/3.0*i;
-                    float x=w/2f+(float)Math.cos(angle)*min*.49f;
-                    float y=h/2f+(float)Math.sin(angle)*min*.49f;
+                    float x=cx+(float)Math.cos(angle)*min*.49f;
+                    float y=cy+(float)Math.sin(angle)*min*.49f;
                     if(i==0)path.moveTo(x,y);else path.lineTo(x,y);
                 }
                 path.close();break;
             default:
-                path.addCircle(w/2f,h/2f,min*.49f,Path.Direction.CW);
+                path.addCircle(cx,cy,min*.49f,Path.Direction.CW);
         }
         return path;
     }
