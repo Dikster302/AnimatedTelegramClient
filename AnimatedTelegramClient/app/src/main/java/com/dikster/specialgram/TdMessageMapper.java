@@ -145,7 +145,7 @@ public final class TdMessageMapper {
             String shape=LOCAL_VIDEO_NOTE_SHAPES.getOrDefault(path,VideoNoteProcessor.readShape(path));
             return new TgMessage(message.id, "🎥 Видеокружок", message.isOutgoing, message.date,
                     read, shape, path, replyId, replyText,
-                    "", "videoNote", path, "", "video/mp4",
+                    reactions, "", "videoNote", path, "", "video/mp4",
                     ((TdApi.MessageVideoNote)content).videoNote.duration, fileSize(file), message.isPinned);
         }
         return new TgMessage(message.id, TdMessageTextFormatter.display(content),
