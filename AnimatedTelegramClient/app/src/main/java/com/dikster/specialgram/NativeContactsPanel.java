@@ -66,6 +66,7 @@ public final class NativeContactsPanel extends LinearLayout {
         search.setSingleLine(true);
         search.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
         search.setTextSize(16);
+        search.setIncludeFontPadding(false);
         search.setTextColor(textColor);
         search.setHintTextColor(mutedColor);
         search.setHint("Поиск контактов");
@@ -187,6 +188,7 @@ public final class NativeContactsPanel extends LinearLayout {
             detailsParams.leftMargin=dp(13);row.addView(details,detailsParams);
             titleRow=new LinearLayout(context);titleRow.setGravity(Gravity.CENTER_VERTICAL);
             name=text("",textColor,15,true);name.setSingleLine(true);
+            name.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
             name.setIncludeFontPadding(false);
             name.setEllipsize(android.text.TextUtils.TruncateAt.END);
             titleRow.addView(name,new LayoutParams(0,LayoutParams.WRAP_CONTENT,1f));
@@ -230,7 +232,8 @@ public final class NativeContactsPanel extends LinearLayout {
     private TextView text(String value,int color,int size,boolean bold) {
         TextView view=new TextView(getContext());
         view.setText(value == null ? "" : value); view.setTextColor(color); view.setTextSize(size);
-        if (bold) view.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
+        view.setIncludeFontPadding(false);
+        if (bold) view.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
         return view;
     }
     private String first(String value) { return value == null || value.isEmpty() ? "?" : value.substring(0,1).toUpperCase(); }
