@@ -41,12 +41,12 @@ public final class NativeChatSearchBarView extends LinearLayout {
         applyBackground();
 
         searchIcon=new SearchGlyph(context);
-        searchIcon.setContentDescription("Поиск");
-        searchIcon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        searchIcon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         addView(searchIcon,new LayoutParams(dp(24),dp(24)));
 
         input=new EditText(context);
         input.setSingleLine(true);
+        input.setIncludeFontPadding(false);
         input.setTextSize(16);
         input.setTextColor(textColor);
         input.setHintTextColor(mutedColor);
