@@ -58,6 +58,8 @@ public final class NativeFeatureSelfTest {
         "NativeStoryViewerView",
         "NativeTextRows",
         "NativeVideoShapePickerDialog",
+        "TdNotificationController",
+        "SpecialgramNotificationDismissReceiver",
         "PersistentAvatarStore",
         "SpecialgramApp",
         "SpecialgramMessagingService",
