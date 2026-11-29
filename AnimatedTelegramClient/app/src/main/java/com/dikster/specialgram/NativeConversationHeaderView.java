@@ -36,57 +36,75 @@ public final class NativeConversationHeaderView extends LinearLayout {
             boolean animated,int text,int muted,int accent,int panel,Listener listener) {
         super(context);
         setOrientation(HORIZONTAL);setGravity(Gravity.CENTER_VERTICAL);
-        setBackground(SpecialgramUi.ripple(context,0x2233B5E5,panel,0f));
-        setClickable(true);setFocusable(true);
+        setPadding(dp(10),dp(5),dp(10),dp(5));
+        setBackgroundColor(Color.TRANSPARENT);
+
         back=new ArrowGlyph(context,accent);
         back.setContentDescription("Назад");
-        SpecialgramUi.ensureTouchTarget(back,48);
-        back.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,24f));
-        addView(back,new LayoutParams(dp(48),dp(56)));
-        avatar=new NativeAvatarView(context,"","",chat.getId(),42,false,false,false,panel);
-        addView(avatar,new LayoutParams(dp(42),dp(42)));
+        back.setBackground(roundBackground(0xFF2C2D29,24f));
+        SpecialgramUi.ensureTouchTarget(back,44);
+        LayoutParams backParams=new LayoutParams(dp(44),dp(44));
+        backParams.rightMargin=dp(7);
+        addView(back,backParams);
+
+        LinearLayout capsule=new LinearLayout(context);
+        capsule.setOrientation(HORIZONTAL);capsule.setGravity(Gravity.CENTER_VERTICAL);
+        capsule.setPadding(dp(10),dp(5),dp(4),dp(5));
+        capsule.setBackground(roundBackground(panel,28f));
+        capsule.setClipToOutline(true);
+        addView(capsule,new LayoutParams(0,dp(54),1f));
+
+        avatar=new NativeAvatarView(context,"","",chat.getId(),40,false,false,false,panel);
+        capsule.addView(avatar,new LayoutParams(dp(40),dp(40)));
         LinearLayout labels=new LinearLayout(context);labels.setOrientation(VERTICAL);
-        LayoutParams lp=new LayoutParams(0,LayoutParams.WRAP_CONTENT,1f);lp.leftMargin=dp(11);
-        addView(labels,lp);
-        title=text(context,"",text,17,true);title.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));title.setSingleLine(true);
-        title.setIncludeFontPadding(false);
-        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        status=text(context,"",muted,14,false);status.setSingleLine(true);
-        status.setIncludeFontPadding(false);
-        status.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        labels.setGravity(Gravity.CENTER_VERTICAL);
+        LayoutParams lp=new LayoutParams(0,LayoutParams.WRAP_CONTENT,1f);lp.leftMargin=dp(9);
+        capsule.addView(labels,lp);
+        title=text(context,"",text,16,true);title.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));title.setSingleLine(true);
+        title.setIncludeFontPadding(false);title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        status=text(context,"",muted,12,false);status.setSingleLine(true);
+        status.setIncludeFontPadding(false);status.setEllipsize(android.text.TextUtils.TruncateAt.END);
         labels.addView(title);labels.addView(status);
+
         search=new SearchGlyph(context,text);
         search.setContentDescription("Поиск по переписке");
-        SpecialgramUi.ensureTouchTarget(search,48);
-        search.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,24f));
-        addView(search,new LayoutParams(dp(48),dp(56)));
+        SpecialgramUi.ensureTouchTarget(search,42);
+        search.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,22f));
+        capsule.addView(search,new LayoutParams(dp(42),dp(44)));
         search.setOnClickListener(v->{if(this.listener!=null)this.listener.onSearch();});
         menu=new MoreGlyph(context,text);
         menu.setContentDescription("Действия чата");
-        SpecialgramUi.ensureTouchTarget(menu,48);
-        menu.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,24f));
-        addView(menu,new LayoutParams(dp(48),dp(56)));
+        SpecialgramUi.ensureTouchTarget(menu,42);
+        menu.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,22f));
+        capsule.addView(menu,new LayoutParams(dp(38),dp(44)));
         back.setOnClickListener(v->{if(this.listener!=null)this.listener.onBack();});
         setOnClickListener(v->{if(this.listener!=null)this.listener.onOpenProfile();});
         menu.setOnClickListener(this::showMenu);
         update(chat,profile,animated,text,muted,accent,panel,listener);
     }
 
+    private GradientDrawable roundBackground(int color,float radiusDp){
+        GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(radiusDp));
+        d.setStroke(dp(1),0x24FFFFFF);return d;
+    }
+
     public void update(TgChat chat,TgProfile profile,boolean animated,int text,int muted,
                        int accent,int panel,Listener callback) {
         listener=callback;animatedMode=animated;textColor=text;mutedColor=muted;
         accentColor=accent;panelColor=panel;
-        setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,panelColor,0f));
         String name=profile!=null&&!empty(profile.getName())?profile.getName():chat.getTitle();
+        if(empty(name)&&profile!=null&&!empty(profile.getPhone()))name=profile.getPhone();
         String path=profile!=null&&!empty(profile.getAvatarPath())?profile.getAvatarPath():chat.getAvatarPath();
         boolean online=profile!=null?profile.isOnline():chat.isOnline();
         String presence=profile!=null&&!empty(profile.getStatus())?profile.getStatus():chat.getStatus();
+        if(online)presence="в сети";
+        else if(!empty(presence))presence=presence.replaceFirst("(?i)^был\\(а\\)\\s*","был(а) ");
         title.setText(name);status.setText(presence==null?"":presence);
         status.setVisibility(empty(presence)?GONE:VISIBLE);
-        status.setTextColor(online?0xFF35C759:mutedColor);
-        title.setTextColor(textColor);back.setColor(accentColor);menu.setColor(textColor);
+        status.setTextColor(mutedColor);
+        title.setTextColor(textColor);back.setColor(textColor);menu.setColor(textColor);
         search.setColor(textColor);
-        avatar.update(path,first(name),chat.getId(),42,online,
+        avatar.update(path,first(name),chat.getId(),40,online,
                 chat.getHasStory(),!chat.getHasUnviewedStory(),panelColor);
         avatar.setContentDescription("Открыть профиль: "+name);
         setContentDescription("Открыть профиль: "+name+(empty(presence)?"":", "+presence));
