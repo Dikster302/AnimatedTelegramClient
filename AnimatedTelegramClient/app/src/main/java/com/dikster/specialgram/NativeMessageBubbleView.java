@@ -124,7 +124,7 @@ public final class NativeMessageBubbleView extends LinearLayout {
         } else if ("audio".equals(kind) || "voice".equals(kind)) {
             NativeAudioMessagePlayerView player = new NativeAudioMessagePlayerView(getContext(),
                     message.getMediaPath(), empty(message.getMediaName()) ? message.getText() : message.getMediaName(),
-                    message.getMediaDuration(), textColor, mutedColor, accentColor);
+                    message.getMediaDuration(), textColor, mutedColor, accentColor, message.getMediaWaveform());
             bubble.addView(player, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
         } else if ("animation".equals(kind) && !empty(message.getMediaPath())) {
             addVideo(bubble, message.getMediaPath(), false);
