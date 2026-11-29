@@ -113,26 +113,27 @@ public final class NativeChatsHeaderView extends LinearLayout {
         close.setBackground(ripple());close.setContentDescription("Закрыть меню");
         heading.addView(close,new LayoutParams(dp(44),dp(44)));sheet.addView(heading);
         close.setOnClickListener(v->dialog.dismiss());
-        addMenuItem(sheet,themeName.equalsIgnoreCase("Midnight")||themeName.equalsIgnoreCase("Чёрная")
-                ?"☀  Дневной режим":"☾  Ночной режим",()->{
+        boolean darkTheme=themeName.equalsIgnoreCase("Midnight")||themeName.equalsIgnoreCase("Чёрная");
+        addMenuItem(sheet,darkTheme?NativeActionGlyphView.SUN:NativeActionGlyphView.MOON,
+                darkTheme?"Дневной режим":"Ночной режим",()->{
             dialog.dismiss();if(listener!=null)listener.onToggleTheme();
         },false);
-        addMenuItem(sheet,"♙  Контакты",()->{
+        addMenuItem(sheet,NativeActionGlyphView.PERSON,"Контакты",()->{
             dialog.dismiss();if(listener!=null)listener.onSelectTab(1);
         },false);
-        addMenuItem(sheet,"☎  Звонки",()->{
+        addMenuItem(sheet,NativeActionGlyphView.PHONE,"Звонки",()->{
             dialog.dismiss();if(listener!=null)listener.onOpenCalls();
         },false);
-        addMenuItem(sheet,"＋  Создать группу",()->{
+        addMenuItem(sheet,NativeActionGlyphView.GROUP,"Создать группу",()->{
             dialog.dismiss();if(listener!=null)listener.onCreateGroup();
         },false);
-        addMenuItem(sheet,"▣  Архив",()->{
+        addMenuItem(sheet,NativeActionGlyphView.ARCHIVE,"Архив",()->{
             dialog.dismiss();if(listener!=null)listener.onOpenArchive();
         },false);
-        addMenuItem(sheet,"★  Избранное",()->{
+        addMenuItem(sheet,NativeActionGlyphView.STAR,"Избранное",()->{
             dialog.dismiss();if(listener!=null)listener.onSavedMessages();
         },false);
-        addMenuItem(sheet,"✦  Эмодзи заголовка",()->{
+        addMenuItem(sheet,NativeActionGlyphView.SPARKLE,"Эмодзи заголовка",()->{
             dialog.dismiss();chooseEmoji();
         },false);
         dialog.setContentView(sheet);dialog.setCancelable(true);
@@ -150,12 +151,20 @@ public final class NativeChatsHeaderView extends LinearLayout {
         com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(sheet);
     }
 
-    private void addMenuItem(LinearLayout parent,String value,Runnable action,boolean disabled){
-        TextView item=text(getContext(),value,disabled?sheetMuted():textColor,15,true);
-        item.setGravity(Gravity.CENTER_VERTICAL);item.setPadding(dp(10),0,dp(10),0);
-        item.setMinHeight(dp(50));item.setEnabled(!disabled);
+    private void addMenuItem(LinearLayout parent,int iconKind,String label,Runnable action,boolean disabled){
+        LinearLayout item=new LinearLayout(getContext());
+        item.setOrientation(HORIZONTAL);item.setGravity(Gravity.CENTER_VERTICAL);
+        item.setPadding(dp(8),0,dp(10),0);
+        item.setMinimumHeight(dp(50));item.setEnabled(!disabled);
         item.setFocusable(!disabled);item.setClickable(!disabled);
         item.setBackground(SpecialgramUi.ripple(getContext(),0x22FFFFFF,sheetAlt(),10f));
+        NativeActionGlyphView icon=new NativeActionGlyphView(getContext(),iconKind,
+                disabled?sheetMuted():textColor);
+        item.addView(icon,new LayoutParams(dp(42),dp(48)));
+        TextView title=text(getContext(),label,disabled?sheetMuted():textColor,15,true);
+        title.setGravity(Gravity.CENTER_VERTICAL);
+        item.addView(title,new LayoutParams(0,LayoutParams.MATCH_PARENT,1f));
+        item.setContentDescription(label);
         if(!disabled)item.setOnClickListener(v->{if(action!=null)action.run();});
         parent.addView(item,new LayoutParams(LayoutParams.MATCH_PARENT,dp(50)));
     }
