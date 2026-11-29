@@ -656,7 +656,7 @@ public final class TdLibClient implements AutoCloseable {
             send(new TdApi.RemoveNotification(groupId, notificationId), null, null, false);
     }
     public void removeNotificationGroup(int groupId) {
-        if (groupId > 0) send(new TdApi.RemoveNotificationGroup(groupId), null, null, false);
+        if (groupId > 0) send(new TdApi.RemoveNotificationGroup(groupId, 0), null, null, false);
     }
 
     public void updatePushToken(String token) { operationsController.updatePushToken(token); }
