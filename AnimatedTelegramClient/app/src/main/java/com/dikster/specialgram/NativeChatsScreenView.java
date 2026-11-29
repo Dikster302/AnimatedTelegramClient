@@ -536,7 +536,6 @@ public final class NativeChatsScreenView extends FrameLayout {
                 +"|"+(account==null?"":account.getPhone())
                 +"|"+(account==null?"":account.getBio())
                 +"|"+(account==null?"":account.getAvatarPath())
-                +"|"+(account==null?"":account.getPhotoPaths().toString())
                 +"|"+(account!=null&&account.isPremium());
         if(profilePanel!=null&&profileKey.equals(profileRenderKey))return;
         profileRenderKey=profileKey;
@@ -552,13 +551,12 @@ public final class NativeChatsScreenView extends FrameLayout {
                 false,false,false,state.panelLight);
         avatar.setContentDescription("Открыть фотографии профиля");
         Runnable openMyPhotos=()->{
-            if(state.account==null)return;
-            boolean hasDownloaded=false;
-            for(String path:state.account.getPhotoPaths())
-                if(path!=null&&!path.trim().isEmpty()&&new java.io.File(path).isFile()){hasDownloaded=true;break;}
-            if(hasDownloaded)NativePhotoGalleryDialog.show(getContext(),state.account.getPhotoPaths(),0);
-            else if(!state.account.getAvatarPath().isEmpty())
-                NativePhotoGalleryDialog.show(getContext(),Collections.singletonList(state.account.getAvatarPath()),0);
+            TgAccount current=NativeChatsScreenView.this.state.account;
+            if(current==null)return;
+            List<String> photos=new ArrayList<>(current.getPhotoPaths());
+            if(!current.getAvatarPath().isEmpty()&&!photos.contains(current.getAvatarPath()))
+                photos.add(0,current.getAvatarPath());
+            NativePhotoGalleryDialog.show(getContext(),photos,0);
         };
         avatar.setOnClickListener(v->openMyPhotos.run());
         final float[] avatarTouchStart={0f};
