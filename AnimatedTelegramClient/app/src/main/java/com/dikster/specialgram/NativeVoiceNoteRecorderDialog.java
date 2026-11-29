@@ -137,23 +137,22 @@ public final class NativeVoiceNoteRecorderDialog {
         float downX,downY;
         void startRecording(){
             try{
+                // TDLib voice notes require an OGG/Opus stream. Never label an AAC/M4A
+                // recording as a voice note: older Android releases cannot encode Opus
+                // through MediaRecorder, so fail clearly instead of uploading invalid media.
+                if(Build.VERSION.SDK_INT<29){
+                    fail("Запись голосовых сообщений требует Android 10 или новее на этом устройстве.");
+                    return;
+                }
                 File dir=new File(activity.getCacheDir(),"voice-notes");if(!dir.exists()&&!dir.mkdirs())throw new IOException("Не удалось создать каталог записи");
-                boolean opus=Build.VERSION.SDK_INT>=29;
-                output=new File(dir,"voice-"+System.currentTimeMillis()+(opus?".ogg":".m4a"));
+                output=new File(dir,"voice-"+System.currentTimeMillis()+".ogg");
                 recorder=Build.VERSION.SDK_INT>=31?new MediaRecorder(activity):new MediaRecorder();
                 recorder.setAudioSource(MediaRecorder.AudioSource.MIC);
                 recorder.setAudioChannels(1);
-                if(opus){
-                    recorder.setOutputFormat(MediaRecorder.OutputFormat.OGG);
-                    recorder.setAudioEncoder(MediaRecorder.AudioEncoder.OPUS);
-                    recorder.setAudioSamplingRate(48000);
-                    recorder.setAudioEncodingBitRate(32000);
-                }else{
-                    recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);
-                    recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);
-                    recorder.setAudioSamplingRate(44100);
-                    recorder.setAudioEncodingBitRate(64000);
-                }
+                recorder.setOutputFormat(MediaRecorder.OutputFormat.OGG);
+                recorder.setAudioEncoder(MediaRecorder.AudioEncoder.OPUS);
+                recorder.setAudioSamplingRate(48000);
+                recorder.setAudioEncodingBitRate(32000);
                 recorder.setOutputFile(output.getAbsolutePath());recorder.prepare();recorder.start();
                 startedAt=SystemClock.elapsedRealtime();recording=true;locked=false;samples.clear();
                 action.setText("■");action.setBackground(round(0xFFE53935,dp(42)));
