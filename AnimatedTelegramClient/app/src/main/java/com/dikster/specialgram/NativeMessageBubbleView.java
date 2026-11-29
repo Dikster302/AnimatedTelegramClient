@@ -195,7 +195,7 @@ public final class NativeMessageBubbleView extends LinearLayout {
         card.setPadding(dp(8),dp(8),dp(10),dp(8));
         card.setMinimumWidth(dp(220));card.setMinimumHeight(dp(64));
         card.setBackground(SpecialgramUi.ripple(getContext(),0x22FFFFFF,Color.TRANSPARENT,12f));
-        TextView avatar=text(getContext(),"♙",Color.WHITE,25,true);
+        TextView avatar=text("♙",Color.WHITE,25,true);
         avatar.setGravity(Gravity.CENTER);
         GradientDrawable avatarBg=new GradientDrawable();
         avatarBg.setColor(accentColor);avatarBg.setShape(GradientDrawable.OVAL);
@@ -210,7 +210,7 @@ public final class NativeMessageBubbleView extends LinearLayout {
         String phone=parts.length>1?parts[1].trim():"";
         labels.addView(text(phone.isEmpty()?"Номер не указан":phone,mutedColor,12,false));
         card.addView(labels,labelParams);
-        TextView call=text(getContext(),"☎",accentColor,20,true);
+        TextView call=text("☎",accentColor,20,true);
         call.setGravity(Gravity.CENTER);
         card.addView(call,new LayoutParams(dp(38),dp(42)));
         if(!phone.isEmpty()){
