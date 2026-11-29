@@ -174,7 +174,10 @@ public final class NativeChatsHeaderView extends LinearLayout {
         item.setPadding(dp(8),0,dp(10),0);
         item.setMinimumHeight(dp(50));item.setEnabled(!disabled);
         item.setFocusable(!disabled);item.setClickable(!disabled);
-        item.setBackground(SpecialgramUi.ripple(getContext(),0x22FFFFFF,sheetAlt(),10f));
+        GradientDrawable itemGlass=new GradientDrawable();
+        itemGlass.setColor(sheetAlt());itemGlass.setCornerRadius(dp(14));
+        itemGlass.setStroke(dp(1),0x22FFFFFF);
+        item.setBackground(SpecialgramUi.ripple(getContext(),0x22FFFFFF,sheetAlt(),14f));
         NativeActionGlyphView icon=new NativeActionGlyphView(getContext(),iconKind,
                 disabled?sheetMuted():textColor);
         item.addView(icon,new LayoutParams(dp(42),dp(48)));
@@ -183,7 +186,9 @@ public final class NativeChatsHeaderView extends LinearLayout {
         item.addView(title,new LayoutParams(0,LayoutParams.MATCH_PARENT,1f));
         item.setContentDescription(label);
         if(!disabled)item.setOnClickListener(v->{if(action!=null)action.run();});
-        parent.addView(item,new LayoutParams(LayoutParams.MATCH_PARENT,dp(50)));
+        LayoutParams itemParams=new LayoutParams(LayoutParams.MATCH_PARENT,dp(50));
+        itemParams.setMargins(0,dp(3),0,dp(3));
+        parent.addView(item,itemParams);
     }
 
     private void chooseEmoji() {
@@ -242,8 +247,8 @@ public final class NativeChatsHeaderView extends LinearLayout {
                 android.content.res.ColorStateList.valueOf(0x2233B5E5), null, mask);
     }
 
-    private int sheetSurface(){return Color.luminance(textColor)>.5f?0xF21D2732:0xF2FFFFFF;}
-    private int sheetAlt(){return Color.luminance(textColor)>.5f?0xFF2B3948:0xFFF0F2F5;}
+    private int sheetSurface(){return Color.luminance(textColor)>.5f?0xD91D2732:0xD9FFFFFF;}
+    private int sheetAlt(){return Color.luminance(textColor)>.5f?0xB82B3948:0xB8E8EDF2;}
     private int sheetMuted(){return Color.luminance(textColor)>.5f?0xFFB8C4CE:0xFF687786;}
     private int sheetHandle(){return Color.luminance(textColor)>.5f?0x66FFFFFF:0x55000000;}
 
