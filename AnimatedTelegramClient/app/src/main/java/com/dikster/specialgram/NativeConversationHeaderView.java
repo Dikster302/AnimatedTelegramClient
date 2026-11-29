@@ -143,7 +143,7 @@ public final class NativeConversationHeaderView extends LinearLayout {
         LinearLayout menuRoot=new LinearLayout(getContext());
         menuRoot.setOrientation(VERTICAL);
         menuRoot.setPadding(dp(8),dp(8),dp(8),dp(8));
-        menuRoot.setBackground(roundBackground(panelColor,22f));
+        menuRoot.setBackground(roundBackground(panelColor,28f));
 
         addNotificationRow(menuRoot,dialog);
         View separator=new View(getContext());
@@ -231,7 +231,7 @@ public final class NativeConversationHeaderView extends LinearLayout {
         Dialog dialog=new Dialog(getContext());
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout panel=new LinearLayout(getContext());panel.setOrientation(VERTICAL);
-        panel.setPadding(dp(18),dp(12),dp(18),dp(14));panel.setBackground(roundBackground(panelColor,24f));
+        panel.setPadding(dp(18),dp(12),dp(18),dp(14));panel.setBackground(roundBackground(panelColor,28f));
         TextView heading=text(getContext(),"Уведомления и звук",textColor,17,true);
         heading.setGravity(Gravity.CENTER_VERTICAL);
         panel.addView(heading,new LayoutParams(LayoutParams.MATCH_PARENT,dp(46)));
@@ -245,7 +245,7 @@ public final class NativeConversationHeaderView extends LinearLayout {
         Dialog dialog=new Dialog(getContext());
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout panel=new LinearLayout(getContext());panel.setOrientation(VERTICAL);
-        panel.setPadding(dp(16),dp(12),dp(16),dp(16));panel.setBackground(roundBackground(panelColor,26f));
+        panel.setPadding(dp(16),dp(12),dp(16),dp(16));panel.setBackground(roundBackground(panelColor,28f));
 
         LinearLayout top=new LinearLayout(getContext());top.setGravity(Gravity.CENTER_VERTICAL);
         TextView close=text(getContext(),"×",Color.WHITE,26,false);close.setGravity(Gravity.CENTER);
@@ -272,7 +272,7 @@ public final class NativeConversationHeaderView extends LinearLayout {
         for(int i=0;i<names.length;i++){
             LinearLayout card=new LinearLayout(getContext());card.setOrientation(VERTICAL);
             card.setGravity(Gravity.CENTER);card.setPadding(dp(8),dp(8),dp(8),dp(8));
-            GradientDrawable bg=roundBackground(colors[i],16f);card.setBackground(bg);
+            GradientDrawable bg=roundBackground(colors[i],28f);card.setBackground(bg);
             TextView preview=text(getContext(),"Aa",Color.WHITE,19,true);preview.setGravity(Gravity.CENTER);
             card.addView(preview,new LayoutParams(LayoutParams.MATCH_PARENT,dp(54)));
             TextView name=text(getContext(),names[i],Color.WHITE,11,false);name.setGravity(Gravity.CENTER);
