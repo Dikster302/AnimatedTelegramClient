@@ -59,6 +59,16 @@ public final class TdMessageMapper {
         }
         boolean read = message.isOutgoing && message.id <= readMarker;
 
+        if(content instanceof TdApi.MessageLocation){
+            TdApi.MessageLocation shared=((TdApi.MessageLocation)content);
+            TdApi.Location point=shared.location;
+            String coordinates=point==null?"":Double.toString(point.latitude)+","+Double.toString(point.longitude);
+            String label=shared.livePeriod>0?"📍 Геопозиция в реальном времени":"📍 Местоположение";
+            return new TgMessage(message.id,label,message.isOutgoing,message.date,read,
+                    "circle","",replyId,replyText,reactions,"","location",coordinates,
+                    shared.livePeriod>0?"live":"", "application/geo+json",shared.livePeriod,
+                    0L,message.isPinned);
+        }
         if(content instanceof TdApi.MessageContact){
             TdApi.Contact contact=((TdApi.MessageContact)content).contact;
             String name=(safe(contact.firstName)+" "+safe(contact.lastName)).trim();
