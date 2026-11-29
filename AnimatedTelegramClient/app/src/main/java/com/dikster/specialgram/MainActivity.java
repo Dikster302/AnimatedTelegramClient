@@ -259,6 +259,14 @@ public final class MainActivity extends Activity {
         if("Aurora".equalsIgnoreCase(themeName))return 0xFF101D25;
         if("Rose".equalsIgnoreCase(themeName))return 0xFF21151F;
         if("Космос".equalsIgnoreCase(themeName))return 0xFF111022;
+        if("Графит".equalsIgnoreCase(themeName))return 0xFF17191D;
+        if("Изумруд".equalsIgnoreCase(themeName))return 0xFF101D19;
+        if("Розовый шёлк".equalsIgnoreCase(themeName))return 0xFF241820;
+        if("Лаванда".equalsIgnoreCase(themeName))return 0xFF1D1926;
+        if("Градиент · Закат".equalsIgnoreCase(themeName))return 0xFF241A20;
+        if("Градиент · Океан".equalsIgnoreCase(themeName))return 0xFF102027;
+        if("Градиент · Север".equalsIgnoreCase(themeName))return 0xFF14201F;
+        if("Радуга".equalsIgnoreCase(themeName))return 0xFF171923;
         return isLightTheme()?0xFFF2F2EE:BG;
     }
     private int screenPanel(){
@@ -273,6 +281,14 @@ public final class MainActivity extends Activity {
         if("Aurora".equalsIgnoreCase(themeName))return 0xFF24404A;
         if("Rose".equalsIgnoreCase(themeName))return 0xFF3B2938;
         if("Космос".equalsIgnoreCase(themeName))return 0xFF2A2848;
+        if("Графит".equalsIgnoreCase(themeName))return 0xFF292C32;
+        if("Изумруд".equalsIgnoreCase(themeName))return 0xFF1C332B;
+        if("Розовый шёлк".equalsIgnoreCase(themeName))return 0xFF392530;
+        if("Лаванда".equalsIgnoreCase(themeName))return 0xFF30283D;
+        if("Градиент · Закат".equalsIgnoreCase(themeName))return 0xFF3B2630;
+        if("Градиент · Океан".equalsIgnoreCase(themeName))return 0xFF1C3541;
+        if("Градиент · Север".equalsIgnoreCase(themeName))return 0xFF203A35;
+        if("Радуга".equalsIgnoreCase(themeName))return 0xFF292A3B;
         return isLightTheme()?0xFFE9E9E3:PANEL_LIGHT;
     }
     private int screenText(){return isLightTheme()?0xFF24251F:TEXT;}
@@ -289,13 +305,29 @@ public final class MainActivity extends Activity {
             default:
                 if("Aurora".equalsIgnoreCase(themeName))return 0xFF53D6B2;
                 if("Rose".equalsIgnoreCase(themeName))return 0xFFFF82B2;
-                if("Космос".equalsIgnoreCase(themeName))return 0xFF9D91FF;
+                if("Космос".equalsIgnoreCase(themeName)||"Лаванда".equalsIgnoreCase(themeName))return 0xFF9D91FF;
+                if("Графит".equalsIgnoreCase(themeName))return 0xFFB8C0CC;
+                if("Изумруд".equalsIgnoreCase(themeName))return 0xFF76C9A0;
+                if("Розовый шёлк".equalsIgnoreCase(themeName))return 0xFFE58BAA;
+                if("Градиент · Закат".equalsIgnoreCase(themeName))return 0xFFE98B75;
+                if("Градиент · Океан".equalsIgnoreCase(themeName))return 0xFF62BFD0;
+                if("Градиент · Север".equalsIgnoreCase(themeName))return 0xFF78C9B0;
+                if("Радуга".equalsIgnoreCase(themeName))return 0xFFB28AFF;
                 return ACCENT;
         }
     }
     private int chatBackground(){
-        switch(wallpaperName){case "Глубокая ночь":return 0xFF11120F;case "Океан":return 0xFF0A2028;
-            case "Сумерки":return 0xFF211629;default:return screenBackground();}
+        switch(wallpaperName){
+            case "Глубокая ночь":return 0xFF11120F;
+            case "Океан":return 0xFF0A2028;
+            case "Сумерки":return 0xFF211629;
+            default:
+                if("Градиент · Закат".equalsIgnoreCase(themeName))return 0xFF21171D;
+                if("Градиент · Океан".equalsIgnoreCase(themeName))return 0xFF0C1C24;
+                if("Градиент · Север".equalsIgnoreCase(themeName))return 0xFF101D1B;
+                if("Радуга".equalsIgnoreCase(themeName))return 0xFF171823;
+                return screenBackground();
+        }
     }
 
     private int outgoingBubbleColor(){
@@ -307,7 +339,15 @@ public final class MainActivity extends Activity {
                 if("Космос".equalsIgnoreCase(themeName))return 0xFF51457F;
                 if("Rose".equalsIgnoreCase(themeName))return 0xFF704054;
                 if("Aurora".equalsIgnoreCase(themeName))return 0xFF245D55;
-                return OUTGOING;
+                if("Графит".equalsIgnoreCase(themeName))return 0xFF3390EC;
+                if("Изумруд".equalsIgnoreCase(themeName))return 0xFF568B68;
+                if("Розовый шёлк".equalsIgnoreCase(themeName))return 0xFFB85F86;
+                if("Лаванда".equalsIgnoreCase(themeName))return 0xFF9A75B8;
+                if("Градиент · Закат".equalsIgnoreCase(themeName))return 0xFFB36B42;
+                if("Градиент · Океан".equalsIgnoreCase(themeName))return 0xFF347F9C;
+                if("Градиент · Север".equalsIgnoreCase(themeName))return 0xFF397F72;
+                if("Радуга".equalsIgnoreCase(themeName))return 0xFF7C4F9F;
+                return 0xFF3390EC;
         }
     }
     private TgChat findChat(List<TgChat> chats,long id){
