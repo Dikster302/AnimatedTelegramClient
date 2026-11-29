@@ -137,7 +137,8 @@ public final class NativeGiftCatalogDialog {
     }
     private static TextView label(Context context,String value,int color,int size,boolean bold){
         TextView v=new TextView(context);v.setText(value);v.setTextColor(color);v.setTextSize(size);
-        if(bold)v.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return v;
+        v.setIncludeFontPadding(false);
+        if(bold)v.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));return v;
     }
     private static LinearLayout.LayoutParams wrap(){return new LinearLayout.LayoutParams(-1,-2);}
     private static GradientDrawable round(int color,int radius){
