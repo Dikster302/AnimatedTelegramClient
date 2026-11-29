@@ -37,7 +37,8 @@ public final class NativeEmptyStateGlyphView extends View {
             case LOADING:
                 bounds.set(cx-13*d,cy-13*d,cx+13*d,cy+13*d);
                 canvas.drawArc(bounds,35,285,false,paint);
-                canvas.drawLine(cx,cy-7*d,cx,cy,cx+5*d,cy+3*d,paint);
+                canvas.drawLine(cx,cy-7*d,cx,cy,paint);
+                canvas.drawLine(cx,cy,cx+5*d,cy+3*d,paint);
                 break;
             case SEARCH:
                 canvas.drawCircle(cx-2*d,cy-2*d,8*d,paint);
