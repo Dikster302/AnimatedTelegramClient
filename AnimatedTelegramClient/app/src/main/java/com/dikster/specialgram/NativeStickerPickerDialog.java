@@ -47,17 +47,19 @@ public final class NativeStickerPickerDialog {
     private final TextView sectionTitle;
     private final TextView installButton;
     private final EditText search;
+    private final Runnable importAction;
     private final Set<Integer> favoriteIds = new HashSet<>();
     private final List<TdApi.StickerSetInfo> visibleSets = new ArrayList<>();
     private long activeSetId;
     private boolean activeSetInstalled;
     private String mode = "sets";
 
-    private NativeStickerPickerDialog(Activity activity, TdLibClient td, long chatId, int accent) {
+    private NativeStickerPickerDialog(Activity activity, TdLibClient td, long chatId, int accent, Runnable importAction) {
         this.activity = activity;
         this.td = td;
         this.chatId = chatId;
         this.accent = accent;
+        this.importAction = importAction;
         dialog = new Dialog(activity);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         root = new LinearLayout(activity);
@@ -76,10 +78,17 @@ public final class NativeStickerPickerDialog {
         header.setGravity(Gravity.CENTER_VERTICAL);
         TextView title = label("Стикеры", TEXT, 19, true);
         header.addView(title, new LinearLayout.LayoutParams(0, dp(42), 1f));
+        TextView importButton = label("+", accent, 24, true);
+        importButton.setGravity(Gravity.CENTER);
+        importButton.setOnClickListener(v -> {
+            dialog.dismiss();
+            if (this.importAction != null) this.importAction.run();
+        });
+        header.addView(importButton, new LinearLayout.LayoutParams(dp(42), dp(42)));
         TextView close = label("✕", MUTED, 20, true);
         close.setGravity(Gravity.CENTER);
         close.setOnClickListener(v -> dialog.dismiss());
-        header.addView(close, new LinearLayout.LayoutParams(dp(42), dp(42)));
+        header.addView(close, new LinearLayout.LayoutParams(dp(38), dp(42)));
         root.addView(header);
 
         search = new EditText(activity);
@@ -168,9 +177,11 @@ public final class NativeStickerPickerDialog {
         }
     }
 
-    public static void show(Activity activity, TdLibClient td, long chatId, int accent) {
+    public static void show(Activity activity, TdLibClient td, long chatId, int accent,
+                            Runnable importAction) {
         if (activity == null || td == null || chatId <= 0L) return;
-        NativeStickerPickerDialog picker = new NativeStickerPickerDialog(activity, td, chatId, accent);
+        NativeStickerPickerDialog picker = new NativeStickerPickerDialog(
+                activity, td, chatId, accent, importAction);
         picker.dialog.show();
         picker.loadFavorites();
         picker.loadInstalled();
