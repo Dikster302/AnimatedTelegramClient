@@ -3,6 +3,8 @@ package com.dikster.specialgram;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Path;
+import android.graphics.Paint;
+import android.graphics.RectF;
 import android.graphics.SurfaceTexture;
 import android.media.MediaPlayer;
 import android.view.Surface;
@@ -15,6 +17,8 @@ public final class NativeShapeVideoView extends FrameLayout {
     private final TextureView texture;
     private final String path;
     private final String shape;
+    private final Paint progressPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF progressBounds=new RectF();
     private MediaPlayer player;
     private Surface surface;
     private boolean muted;
@@ -75,6 +79,35 @@ public final class NativeShapeVideoView extends FrameLayout {
         Path clip=createPath(getWidth(),getHeight());
         canvas.clipPath(clip);
         super.dispatchDraw(canvas);
+        float inset=dp(5f);
+        progressBounds.set(inset,inset,getWidth()-inset,getHeight()-inset);
+        progressPaint.setStyle(Paint.Style.STROKE);
+        progressPaint.setStrokeWidth(dp(2f));
+        progressPaint.setStrokeCap(Paint.Cap.ROUND);
+        progressPaint.setColor(0x55FFFFFF);
+        canvas.drawArc(progressBounds,-90f,360f,false,progressPaint);
+        if(player!=null){
+            try{
+                int duration=player.getDuration(),position=player.getCurrentPosition();
+                if(duration>0){
+                    progressPaint.setColor(0xEEFFFFFF);
+                    canvas.drawArc(progressBounds,-90f,360f*position/duration,false,progressPaint);
+                }
+                if(player.isPlaying())postInvalidateDelayed(100L);
+            }catch(IllegalStateException ignored){}
+        }
+        if(paused){
+            progressPaint.setStyle(Paint.Style.FILL);
+            progressPaint.setColor(0x99000000);
+            canvas.drawCircle(getWidth()/2f,getHeight()/2f,dp(25f),progressPaint);
+            Path play=new Path();
+            play.moveTo(getWidth()/2f-dp(6f),getHeight()/2f-dp(10f));
+            play.lineTo(getWidth()/2f+dp(10f),getHeight()/2f);
+            play.lineTo(getWidth()/2f-dp(6f),getHeight()/2f+dp(10f));
+            play.close();
+            progressPaint.setColor(Color.WHITE);
+            canvas.drawPath(play,progressPaint);
+        }
         canvas.restoreToCount(save);
     }
 
