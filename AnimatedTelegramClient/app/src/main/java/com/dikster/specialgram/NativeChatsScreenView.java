@@ -604,8 +604,8 @@ public final class NativeChatsScreenView extends FrameLayout {
         FrameLayout iconFrame=new FrameLayout(getContext());
         GradientDrawable iconBackground=new GradientDrawable();iconBackground.setShape(GradientDrawable.OVAL);
         iconBackground.setColor(state.panelLight);iconFrame.setBackground(iconBackground);
-        TextView icon=new TextView(getContext());icon.setText("☎");icon.setTextSize(38);
-        icon.setTextColor(state.accent);icon.setGravity(Gravity.CENTER);
+        NativeActionGlyphView icon=new NativeActionGlyphView(getContext(),
+                NativeActionGlyphView.PHONE,state.accent);
         iconFrame.addView(icon,new FrameLayout.LayoutParams(dp(88),dp(88),Gravity.CENTER));
         callsPanel.addView(iconFrame,new LinearLayout.LayoutParams(dp(88),dp(88)));
         TextView title=new TextView(getContext());title.setText("Звонки");
