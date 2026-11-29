@@ -27,6 +27,7 @@ public final class NativeMessageComposerView extends LinearLayout {
         void onDraftChanged(String value);
         void onSend(String value);
         void onSendPhoto();
+        void onSendGif();
         void onSendDocument();
         void onSendContact();
         void onSendLocation();
@@ -266,6 +267,8 @@ public final class NativeMessageComposerView extends LinearLayout {
         sheet.addView(title,new LayoutParams(LayoutParams.MATCH_PARENT,dp(42)));
         addAttachmentOption(sheet,"▧","Фото или изображение","Выбрать из галереи",
                 ()->{if(listener!=null)listener.onSendPhoto();},dialog);
+        addAttachmentOption(sheet,"GIF","GIF-анимация","Отправить анимированное GIF-изображение",
+                ()->{if(listener!=null)listener.onSendGif();},dialog);
         addAttachmentOption(sheet,"▤","Файл или документ","Отправить файл без сжатия",
                 ()->{if(listener!=null)listener.onSendDocument();},dialog);
         addAttachmentOption(sheet,"🎙","Голосовое сообщение","Записать голос и прослушать перед отправкой",
