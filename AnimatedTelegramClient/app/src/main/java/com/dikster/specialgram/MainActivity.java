@@ -480,8 +480,9 @@ public final class MainActivity extends Activity {
                     return;
                 }
                 pendingContactChatId=targetChatId;
-                Intent contactPicker=new Intent(Intent.ACTION_PICK,ContactsContract.Contacts.CONTENT_URI);
-                contactPicker.setType(ContactsContract.Contacts.CONTENT_TYPE);
+                Intent contactPicker=new Intent(Intent.ACTION_PICK);
+                contactPicker.setDataAndType(ContactsContract.Contacts.CONTENT_URI,
+                        ContactsContract.Contacts.CONTENT_TYPE);
                 try{startActivityForResult(contactPicker,PICK_CONTACT);}
                 catch(Exception e){
                     pendingContactChatId=0L;
