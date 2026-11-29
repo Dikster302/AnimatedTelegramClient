@@ -130,7 +130,7 @@ public final class NativeMessageBubbleView extends LinearLayout {
             addVideo(bubble, message.getMediaPath(), false);
             if (!empty(message.getText()) && !"GIF".equals(message.getText()))
                 bubble.addView(text(message.getText(), textColor, 14, false));
-        } else if ("videoNote".equals(kind) && !empty(message.getVideoPath())) {
+        } else if ("videoNote".equals(kind)) {
             addVideo(bubble,message.getVideoPath(),true);
         } else if (!empty(message.getVideoPath())) {
             addVideo(bubble, message.getVideoPath(), true);
