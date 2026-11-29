@@ -134,8 +134,9 @@ public final class TdMessageActionsController {
 
     public void sendVoiceNote(long chatId,String path,int durationSeconds,byte[] waveform) {
         if(chatId<=0L||path==null||path.trim().isEmpty()||!new java.io.File(path).isFile()
+                ||!path.toLowerCase(java.util.Locale.US).endsWith(".ogg")
                 ||durationSeconds<1||durationSeconds>300) {
-            reportError(new TdApi.Error(400,"Некорректные параметры голосового сообщения"));
+            reportError(new TdApi.Error(400,"Голосовое сообщение должно быть корректным файлом OGG/Opus длительностью от 1 до 300 секунд"));
             return;
         }
         TdApi.InputMessageVoiceNote voice=new TdApi.InputMessageVoiceNote();
