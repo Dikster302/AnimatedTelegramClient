@@ -236,7 +236,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         archiveOverlay.setOnClickListener(v->closeArchiveDrawer());
         FrameLayout panel=new FrameLayout(getContext());
         GradientDrawable panelShape=new GradientDrawable();
-        panelShape.setColor(state.background);panelShape.setCornerRadius(dp(22));
+        panelShape.setColor(state.background);panelShape.setCornerRadius(dp(28));
         panel.setBackground(panelShape);
         panel.setElevation(dp(16));
         FrameLayout.LayoutParams panelParams=new FrameLayout.LayoutParams(
@@ -579,7 +579,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         profilePanel.setPadding(dp(24),dp(26),dp(24),dp(24));
         GradientDrawable profileGlass=new GradientDrawable();
         profileGlass.setColor(state.panel);
-        profileGlass.setCornerRadius(dp(26));
+        profileGlass.setCornerRadius(dp(28));
         profileGlass.setStroke(dp(1),(state.text&0x00FFFFFF)|0x22000000);
         profilePanel.setBackground(profileGlass);
         String name=state.account==null?"Мой аккаунт":state.account.getName();
@@ -634,7 +634,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         }
         TextView edit=new TextView(getContext());edit.setText("Редактировать профиль");
         edit.setTextColor(Color.WHITE);edit.setTextSize(15);edit.setIncludeFontPadding(false);edit.setGravity(Gravity.CENTER);
-        GradientDrawable action=new GradientDrawable();action.setColor(state.accent);action.setCornerRadius(dp(14));
+        GradientDrawable action=new GradientDrawable();action.setColor(state.accent);action.setCornerRadius(dp(28));
         edit.setBackground(SpecialgramUi.ripple(getContext(),0x33FFFFFF,state.accent,14f));
         edit.setContentDescription("Редактировать профиль");
         edit.setFocusable(true);edit.setClickable(true);
