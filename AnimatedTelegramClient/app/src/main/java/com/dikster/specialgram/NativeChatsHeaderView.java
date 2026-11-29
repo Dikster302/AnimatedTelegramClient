@@ -174,9 +174,6 @@ public final class NativeChatsHeaderView extends LinearLayout {
         item.setPadding(dp(8),0,dp(10),0);
         item.setMinimumHeight(dp(50));item.setEnabled(!disabled);
         item.setFocusable(!disabled);item.setClickable(!disabled);
-        GradientDrawable itemGlass=new GradientDrawable();
-        itemGlass.setColor(sheetAlt());itemGlass.setCornerRadius(dp(14));
-        itemGlass.setStroke(dp(1),0x22FFFFFF);
         item.setBackground(SpecialgramUi.ripple(getContext(),0x22FFFFFF,sheetAlt(),14f));
         NativeActionGlyphView icon=new NativeActionGlyphView(getContext(),iconKind,
                 disabled?sheetMuted():textColor);
