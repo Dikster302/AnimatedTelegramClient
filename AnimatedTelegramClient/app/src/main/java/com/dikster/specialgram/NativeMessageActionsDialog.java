@@ -94,6 +94,17 @@ public final class NativeMessageActionsDialog {
             });
         }
 
+        if(message.getText()!=null&&!message.getText().trim().isEmpty()){
+            addActionRow(context,root,"↗","Поделиться текстом",textColor,"›",mutedColor,()->{
+                android.content.Intent intent=new android.content.Intent(android.content.Intent.ACTION_SEND);
+                intent.setType("text/plain");
+                intent.putExtra(android.content.Intent.EXTRA_TEXT,message.getText());
+                try{context.startActivity(android.content.Intent.createChooser(intent,"Поделиться сообщением"));}
+                catch(android.content.ActivityNotFoundException ignored){}
+                dialog.dismiss();
+            });
+        }
+
         if(message.isPinned()){
             addActionRow(context,root,"⚑","Открепить",textColor,"›",mutedColor,
                     ()->{if(listener!=null)listener.onPin(message);dialog.dismiss();});
@@ -195,7 +206,9 @@ public final class NativeMessageActionsDialog {
         item.setMinimumHeight(dp(context,64));
         item.setPadding(dp(context,2),dp(context,3),dp(context,2),dp(context,3));
         item.setFocusable(true);item.setClickable(true);
-        item.setBackground(SpecialgramUi.ripple(context,dividerFor(textColor),Color.TRANSPARENT,10f));
+        GradientDrawable chipSurface=background(altSurfaceFor(textColor),dp(context,16));
+        chipSurface.setStroke(dp(context,1),dividerFor(textColor));
+        item.setBackground(SpecialgramUi.ripple(context,dividerFor(textColor),altSurfaceFor(textColor),16f));
         TextView icon=label(context,glyph,color,19,true);icon.setGravity(Gravity.CENTER);
         item.addView(icon,new LinearLayout.LayoutParams(-1,dp(context,27)));
         TextView caption=label(context,title,color,10,true);caption.setGravity(Gravity.CENTER);
@@ -214,7 +227,7 @@ public final class NativeMessageActionsDialog {
         row.setPadding(dp(context,8),0,dp(context,8),0);
         row.setMinimumHeight(dp(context,46));
         row.setFocusable(true);row.setClickable(true);
-        row.setBackground(SpecialgramUi.ripple(context,dividerFor(color),Color.TRANSPARENT,8f));
+        row.setBackground(SpecialgramUi.ripple(context,dividerFor(color),altSurfaceFor(textColor),14f));
         TextView icon=label(context,glyph,color,17,true);icon.setGravity(Gravity.CENTER);
         row.addView(icon,new LinearLayout.LayoutParams(dp(context,34),dp(context,44)));
         TextView caption=label(context,title,color,14,true);
@@ -222,9 +235,9 @@ public final class NativeMessageActionsDialog {
         TextView arrow=label(context,trailingGlyph,trailingColor,22,true);arrow.setGravity(Gravity.CENTER);
         row.addView(arrow,new LinearLayout.LayoutParams(dp(context,28),dp(context,44)));
         row.setOnClickListener(v->{if(action!=null)action.run();});
-        parent.addView(row,new LinearLayout.LayoutParams(-1,dp(context,46)));
-        View divider=new View(context);divider.setBackgroundColor(dividerFor(color));
-        parent.addView(divider,new LinearLayout.LayoutParams(-1,dp(context,1)));
+        LinearLayout.LayoutParams rowParams=new LinearLayout.LayoutParams(-1,dp(context,48));
+        rowParams.setMargins(0,dp(context,3),0,dp(context,3));
+        parent.addView(row,rowParams);
     }
 
     private static int mutedFor(int color){
