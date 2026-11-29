@@ -175,6 +175,11 @@ public final class NativeChatsScreenView extends FrameLayout {
         if(viewingStory!=null){closeStoryViewer();return true;}
         if(archiveOverlay!=null){closeArchiveDrawer();return true;}
         if(selectedTab==2&&settingsPanel!=null&&settingsPanel.handleBackPressed())return true;
+        if(selectedTab!=0){
+            selectedTab=0;
+            update(state,listener);
+            return true;
+        }
         return false;
     }
 
