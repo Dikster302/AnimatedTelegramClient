@@ -41,6 +41,15 @@ public final class TdStickerController {
         request(new TdApi.GetStickerSet(setId), callback);
     }
 
+    public void searchSetByName(String name, Callback callback) {
+        String value = name == null ? "" : name.trim().replaceFirst("^@", "");
+        if (value.isEmpty()) {
+            fail(callback, 400, "Укажите имя набора стикеров");
+            return;
+        }
+        request(new TdApi.SearchStickerSet(value, false), callback);
+    }
+
     public void searchStickers(long chatId, String query, Callback callback) {
         String value = query == null ? "" : query.trim();
         request(new TdApi.GetStickers(new TdApi.StickerTypeRegular(), value, 100, chatId), callback);
