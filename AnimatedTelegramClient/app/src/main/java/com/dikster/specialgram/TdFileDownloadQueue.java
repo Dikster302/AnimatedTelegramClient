@@ -71,6 +71,9 @@ public final class TdFileDownloadQueue {
         try {
             requester.send(new TdApi.DownloadFile(fileId, 32, 0, 0, false), new Callback() {
                 @Override public void onResult(TdApi.Object result) {
+                    synchronized (TdFileDownloadQueue.this) {
+                        if (closed) { inFlight = false; return; }
+                    }
                     if (result instanceof TdApi.File) {
                         TdApi.File file = (TdApi.File) result;
                         if (file.local != null && file.local.isDownloadingCompleted) {
@@ -114,6 +117,7 @@ public final class TdFileDownloadQueue {
             });
         } catch (RuntimeException failure) {
             synchronized (this) {
+                if (closed) { inFlight = false; return; }
                 requested.remove(fileId);
                 retries.remove(fileId);
             }
