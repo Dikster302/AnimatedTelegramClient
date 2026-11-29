@@ -59,6 +59,15 @@ public final class TdMessageMapper {
         }
         boolean read = message.isOutgoing && message.id <= readMarker;
 
+        if(content instanceof TdApi.MessageContact){
+            TdApi.Contact contact=((TdApi.MessageContact)content).contact;
+            String name=(safe(contact.firstName)+" "+safe(contact.lastName)).trim();
+            if(name.isEmpty())name="Контакт";
+            String phone=safe(contact.phoneNumber);
+            return new TgMessage(message.id,phone.isEmpty()?name:name+"\\n"+phone,
+                    message.isOutgoing,message.date,read,"circle","",replyId,replyText,
+                    reactions,"","contact","",name,"",0,0L,message.isPinned);
+        }
         if (content instanceof TdApi.MessagePhoto) {
             TdApi.Photo photo = ((TdApi.MessagePhoto) content).photo;
             TdApi.PhotoSize[] sizes = photo == null ? null : photo.sizes;
