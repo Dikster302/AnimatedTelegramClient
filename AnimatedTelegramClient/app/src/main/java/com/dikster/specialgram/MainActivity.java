@@ -493,6 +493,14 @@ public final class MainActivity extends Activity {
     }
     @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){
         super.onRequestPermissionsResult(requestCode,permissions,grantResults);
+        if(requestCode==1001){
+            boolean granted=grantResults.length>0
+                    &&grantResults[0]==android.content.pm.PackageManager.PERMISSION_GRANTED;
+            if(!granted)Toast.makeText(this,
+                    "Уведомления отключены. Их можно включить в настройках Specialgram.",
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
         if(requestCode==REQUEST_MEDIA_CAPTURE_PERMISSIONS){
             boolean granted=grantResults.length>0;
             for(int result:grantResults)granted&=result==android.content.pm.PackageManager.PERMISSION_GRANTED;
