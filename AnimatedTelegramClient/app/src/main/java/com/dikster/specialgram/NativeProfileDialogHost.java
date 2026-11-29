@@ -106,7 +106,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
         boolean chatChanged=currentChat==null||currentChat.getId()!=chat.getId();
         if(chatChanged){sectionCache.clear();loadingTabs.clear();}
         boolean changed=currentChat==null||!currentChat.equals(chat)
-                ||(currentProfile==null?profile!=null:!currentProfile.equals(profile))
+                ||!sameProfileContent(currentProfile,profile)
                 ||!currentMessages.equals(nextMessages)
                 ||textColor!=text||mutedColor!=muted||accentColor!=accent||panelColor!=panel;
         currentChat=chat;currentProfile=profile;currentMessages=nextMessages;textColor=text;mutedColor=muted;
@@ -122,6 +122,11 @@ public final class NativeProfileDialogHost extends FrameLayout {
                 }
             }
         }
+    }
+
+    private boolean sameProfileContent(TgProfile first,TgProfile second){
+        if(first==null||second==null)return first==second;
+        return first.withPhotoPaths(second.getPhotoPaths()).equals(second);
     }
 
     private void render(){
