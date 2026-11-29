@@ -32,6 +32,7 @@ public final class NativeConversationScreenView extends FrameLayout {
         void onPinMessage(TgMessage message);
         void onVideoNoteShape(String shape);
         void onRecordVideo();
+        void onRecordVoice();
         void onDismissOperationError();
         void onLoadOlderMessages();
         void onSendPhoto();
@@ -112,6 +113,7 @@ public final class NativeConversationScreenView extends FrameLayout {
         }
         @Override public void onSendPhoto(){if(listener!=null)listener.onSendPhoto();}
         @Override public void onSendDocument(){if(listener!=null)listener.onSendDocument();}
+        @Override public void onRecordVoice(){if(listener!=null)listener.onRecordVoice();}
         @Override public void onRecordVideo(){if(listener!=null)listener.onRecordVideo();}
         @Override public void onChooseVideoShape(){
             NativeVideoShapePickerDialog.show(getContext(),videoNoteShape,panelColor,panelLightColor,
