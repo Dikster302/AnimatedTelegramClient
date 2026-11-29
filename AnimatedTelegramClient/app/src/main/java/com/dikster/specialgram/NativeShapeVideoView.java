@@ -63,7 +63,9 @@ public final class NativeShapeVideoView extends FrameLayout {
 
     private void start(SurfaceTexture textureSurface){
         release();
-        if(path.isEmpty())return;
+        loading=path.isEmpty()||new java.io.File(path).isFile();
+        failed=false;
+        if(path.isEmpty()){invalidate();return;}
         try{
             player=new MediaPlayer();
             surface=new Surface(textureSurface);
