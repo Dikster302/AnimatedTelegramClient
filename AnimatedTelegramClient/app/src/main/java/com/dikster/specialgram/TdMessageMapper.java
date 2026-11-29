@@ -57,7 +57,7 @@ public final class TdMessageMapper {
                     safe(((TdApi.MessagePhoto) content).caption.text);
             return new TgMessage(message.id, caption.isEmpty() ? "📷 Фото" : caption,
                     message.isOutgoing, message.date, read, "circle", "", replyId, replyText,
-                    reactions, path, "photo", path, "", "", 0, file == null ? 0L : file.size,
+                    reactions, path, "photo", path, "", "", 0, fileSize(file),
                     message.isPinned);
         }
         if (content instanceof TdApi.MessageDocument) {
@@ -70,7 +70,7 @@ public final class TdMessageMapper {
             return new TgMessage(message.id, caption.isEmpty() ? "📎 " + (name.isEmpty() ? "Файл" : name) : caption,
                     message.isOutgoing, message.date, read, "circle", "", replyId, replyText,
                     reactions, "", "document", localPath(file), name, safe(document.mimeType),
-                    0, file.size, message.isPinned);
+                    0, fileSize(file), message.isPinned);
         }
         if (content instanceof TdApi.MessageSticker) {
             TdApi.Sticker sticker = ((TdApi.MessageSticker) content).sticker;
@@ -78,8 +78,8 @@ public final class TdMessageMapper {
             notifyMedia(media, file, message.id, "sticker");
             return new TgMessage(message.id, safe(sticker.emoji).isEmpty() ? "Стикер" : sticker.emoji,
                     message.isOutgoing, message.date, read, "circle", "", replyId, replyText,
-                    reactions, "", "sticker", safe(file.local.path), "", "image/webp",
-                    0, file.size, message.isPinned);
+                    reactions, "", "sticker", localPath(file), "", "image/webp",
+                    0, fileSize(file), message.isPinned);
         }
         if (content instanceof TdApi.MessageAnimation) {
             TdApi.Animation animation = ((TdApi.MessageAnimation) content).animation;
@@ -89,8 +89,8 @@ public final class TdMessageMapper {
                     safe(((TdApi.MessageAnimation) content).caption.text);
             return new TgMessage(message.id, caption.isEmpty() ? "GIF" : caption,
                     message.isOutgoing, message.date, read, "circle", "", replyId, replyText,
-                    reactions, "", "animation", safe(file.local.path), "", safe(animation.mimeType),
-                    0, file.size, message.isPinned);
+                    reactions, "", "animation", localPath(file), "", safe(animation.mimeType),
+                    0, fileSize(file), message.isPinned);
         }
         if (content instanceof TdApi.MessageAudio) {
             TdApi.Audio audio = ((TdApi.MessageAudio) content).audio;
@@ -101,8 +101,8 @@ public final class TdMessageMapper {
             String name = performer.isEmpty() ? title : title.isEmpty() ? performer : performer + " — " + title;
             return new TgMessage(message.id, "🎵 " + (title.isEmpty() ? "Аудио" : title),
                     message.isOutgoing, message.date, read, "circle", "", replyId, replyText,
-                    reactions, "", "audio", safe(file.local.path), name, safe(audio.mimeType),
-                    audio.duration, file.size, message.isPinned);
+                    reactions, "", "audio", localPath(file), name, safe(audio.mimeType),
+                    audio.duration, fileSize(file), message.isPinned);
         }
         if (content instanceof TdApi.MessageVoiceNote) {
             TdApi.VoiceNote voice = ((TdApi.MessageVoiceNote) content).voiceNote;
@@ -110,8 +110,8 @@ public final class TdMessageMapper {
             notifyMedia(media, file, message.id, "voice");
             return new TgMessage(message.id, "🎤 Голосовое сообщение", message.isOutgoing,
                     message.date, read, "circle", "", replyId, replyText, reactions, "", "voice",
-                    safe(file.local.path), "Голосовое сообщение", safe(voice.mimeType),
-                    voice.duration, file.size, message.isPinned);
+                    localPath(file), "Голосовое сообщение", safe(voice.mimeType),
+                    voice.duration, fileSize(file), message.isPinned);
         }
         if (content instanceof TdApi.MessageVideo) {
             TdApi.Video video = ((TdApi.MessageVideo) content).video;
@@ -121,14 +121,14 @@ public final class TdMessageMapper {
             String shape = TdMessageActionsController.decodeVideoShape(caption);
             notifyMedia(media, file, message.id, "video");
             return new TgMessage(message.id, "🎥 Видео · " + TdMessageTextFormatter.videoShapeTitle(shape),
-                    message.isOutgoing, message.date, read, shape, safe(file.local.path), replyId,
+                    message.isOutgoing, message.date, read, shape, localPath(file), replyId,
                     replyText, reactions, "", "", "", "", "", 0, 0L, message.isPinned);
         }
         if (content instanceof TdApi.MessageVideoNote) {
             TdApi.File file = ((TdApi.MessageVideoNote) content).videoNote.video;
             notifyMedia(media, file, message.id, "videoNote");
             return new TgMessage(message.id, "🎥 Видеокружок", message.isOutgoing, message.date,
-                    read, "circle", safe(file.local.path), replyId, replyText, reactions,
+                    read, "circle", localPath(file), replyId, replyText, reactions,
                     "", "", "", "", "", 0, 0L, message.isPinned);
         }
         return new TgMessage(message.id, TdMessageTextFormatter.display(content),
@@ -146,7 +146,7 @@ public final class TdMessageMapper {
     }
 
     private static String localPath(TdApi.File file) {
-        return file == null || file.local == null ? "" : safe(file.local.path);
+        return file == null || file.local == null ? "" : localPath(file);
     }
 
     private static String safe(String value) { return value == null ? "" : value; }
