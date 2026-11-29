@@ -12,6 +12,10 @@ public final class NativeActionGlyphView extends View {
     public static final int COMPOSE=0;
     public static final int PHONE=1;
     public static final int DOCUMENT=2;
+    public static final int SEARCH=3;
+    public static final int HISTORY=4;
+    public static final int TIMER=5;
+    public static final int CHECK=6;
 
     private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path=new Path();
@@ -69,6 +73,23 @@ public final class NativeActionGlyphView extends View {
             canvas.drawPath(path,paint);
             canvas.drawLine(cx-4*d,cy,cx+2*d,cy,paint);
             canvas.drawLine(cx-4*d,cy+4*d,cx+2*d,cy+4*d,paint);
+        }else if(kind==SEARCH){
+            canvas.drawCircle(cx-2*d,cy-2*d,6*d,paint);
+            canvas.drawLine(cx+2*d,cy+2*d,cx+8*d,cy+8*d,paint);
+        }else if(kind==HISTORY){
+            rect.set(cx-8*d,cy-9*d,cx+8*d,cy+9*d);
+            canvas.drawRoundRect(rect,2*d,2*d,paint);
+            canvas.drawLine(cx-4*d,cy-4*d,cx+4*d,cy-4*d,paint);
+            canvas.drawLine(cx-4*d,cy,cx+4*d,cy,paint);
+            canvas.drawLine(cx-4*d,cy+4*d,cx+2*d,cy+4*d,paint);
+        }else if(kind==TIMER){
+            canvas.drawCircle(cx,cy+1*d,8*d,paint);
+            canvas.drawLine(cx,cy-11*d,cx,cy-8*d,paint);
+            canvas.drawLine(cx-4*d,cy-11*d,cx+4*d,cy-11*d,paint);
+            canvas.drawLine(cx,cy+1*d,cx+4*d,cy-3*d,paint);
+        }else if(kind==CHECK){
+            canvas.drawLine(cx-8*d,cy,cx-2*d,cy+6*d,paint);
+            canvas.drawLine(cx-2*d,cy+6*d,cx+9*d,cy-7*d,paint);
         }
         paint.setStyle(Paint.Style.FILL);
     }
