@@ -86,14 +86,20 @@ public final class NativeMessageBubbleView extends LinearLayout {
         boolean videoNoteMessage="videoNote".equals(message.getMediaKind());
         bubble.setPadding(videoNoteMessage?0:dp(11),videoNoteMessage?0:dp(7),
                 videoNoteMessage?0:dp(11),videoNoteMessage?0:dp(7));
-        float r = dp(radius);
-        float small = dp(4);
-        float topLeft = !message.getOutgoing() && previousGrouped ? small : r;
-        float topRight = message.getOutgoing() && previousGrouped ? small : r;
-        float bottomLeft = !message.getOutgoing() && nextGrouped ? small : r;
-        float bottomRight = message.getOutgoing() && nextGrouped ? small : r;
-        GradientDrawable shape = new GradientDrawable();
-        shape.setColor(videoNoteMessage?Color.TRANSPARENT:(message.getOutgoing() ? outgoingColor : incomingColor));
+        float r = dp(Math.max(radius, 22f));
+        float join = dp(Math.max(11f, Math.min(14f, radius * 0.72f)));
+        float topLeft = !message.getOutgoing() && previousGrouped ? join : r;
+        float topRight = message.getOutgoing() && previousGrouped ? join : r;
+        float bottomLeft = !message.getOutgoing() && nextGrouped ? join : r;
+        float bottomRight = message.getOutgoing() && nextGrouped ? join : r;
+        GradientDrawable shape;
+        if (videoNoteMessage) {
+            shape = new GradientDrawable(); shape.setColor(Color.TRANSPARENT);
+        } else if (message.getOutgoing()) {
+            shape = outgoingGradient(outgoingColor);
+        } else {
+            shape = new GradientDrawable(); shape.setColor(incomingColor);
+        }
         shape.setCornerRadii(new float[]{topLeft,topLeft,topRight,topRight,
                 bottomRight,bottomRight,bottomLeft,bottomLeft});
         bubble.setBackground(shape);
@@ -210,6 +216,27 @@ public final class NativeMessageBubbleView extends LinearLayout {
             bubble.addView(reactionScroll);
         }
         addView(bubble, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
+    }
+
+    private GradientDrawable outgoingGradient(int color) {
+        int[] colors;
+        switch (color) {
+            case 0xFF3390EC: colors = new int[]{0xFF45A5F5, 0xFF3390EC, 0xFF287CCB}; break;
+            case 0xFFB36B42: colors = new int[]{0xFFFFB36B, 0xFFE98B55, 0xFFB85A45}; break;
+            case 0xFF347F9C: colors = new int[]{0xFF63C6D9, 0xFF348FAF, 0xFF326A9D}; break;
+            case 0xFF568B68: colors = new int[]{0xFF8DCB8C, 0xFF4F9B75, 0xFF39775E}; break;
+            case 0xFF9A75B8: colors = new int[]{0xFFC5A1E8, 0xFF9875C9, 0xFF7659A8}; break;
+            case 0xFFB85F86: colors = new int[]{0xFFFFA0BC, 0xFFD66C9D, 0xFFAD4D87}; break;
+            case 0xFF397F72: colors = new int[]{0xFF78D8B8, 0xFF3D9D91, 0xFF32716D}; break;
+            case 0xFF7C4F9F: colors = new int[]{0xFFFF5B79, 0xFFB34AD5, 0xFF5C75F5, 0xFF38C9C0, 0xFFFFD35A}; break;
+            default: colors = new int[]{blend(color, Color.WHITE, .16f), color, blend(color, Color.BLACK, .12f)}; break;
+        }
+        return new GradientDrawable(GradientDrawable.Orientation.TL_BR, colors);
+    }
+    private int blend(int from, int to, float amount) {
+        return Color.rgb(Math.round(Color.red(from)*(1f-amount)+Color.red(to)*amount),
+                Math.round(Color.green(from)*(1f-amount)+Color.green(to)*amount),
+                Math.round(Color.blue(from)*(1f-amount)+Color.blue(to)*amount));
     }
 
     private void addLocation(LinearLayout parent){
