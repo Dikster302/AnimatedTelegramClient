@@ -509,6 +509,8 @@ public final class MainActivity extends Activity {
         }
     }
 
+    private String safeMessage(Exception error){return error.getMessage()==null?"ошибка файла":error.getMessage();}
+
     private void refreshNow(){lastSnapshot=null;handler.removeCallbacks(refreshTask);handler.post(refreshTask);}
 
     @Override public void onBackPressed(){
