@@ -37,7 +37,7 @@ public final class NativeChatEmptyStateView extends FrameLayout {
         update(state,textColor,mutedColor);
     }
     public void update(ListState state,int textColor,int mutedColor){
-        icon.setText(state.loading?"⌛":state.searching?"⌕":"☁");
+        icon.setText(state.loading?"◷":state.searching?"⌕":"☁");
         icon.setTextColor(mutedColor);
         title.setText(state.loading?"Загружаем чаты":state.searching?"Ничего не найдено":"Здесь пока пусто");
         title.setTextColor(textColor);
