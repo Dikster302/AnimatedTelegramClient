@@ -21,13 +21,14 @@ public final class TdStoryContentQueue implements AutoCloseable {
     }
     public interface Listener {
         void onStory(TdApi.Story story, boolean viewed);
+        default void onError(TdApi.Error error) { }
     }
 
     private static final long REQUEST_GAP_MS = 1_500L;
     private static final long MAX_BACKOFF_MS = 900_000L;
     private static final int MAX_RETRIES = 5;
     private static final Pattern RETRY_AFTER =
-            Pattern.compile("retry after\\s+(\\d+)", Pattern.CASE_INSENSITIVE);
+            Pattern.compile("(?:retry after\\s+|FLOOD_WAIT_)(\\d+)", Pattern.CASE_INSENSITIVE);
 
     private static final class Item {
         final long chatId;
@@ -92,6 +93,8 @@ public final class TdStoryContentQueue implements AutoCloseable {
                         if (result instanceof TdApi.Story) completed.add(item.key());
                     }
                     if (result instanceof TdApi.Story) listener.onStory((TdApi.Story) result, item.viewed);
+                    else listener.onError(new TdApi.Error(500,
+                            "Telegram вернул некорректные данные истории"));
                     finish(REQUEST_GAP_MS);
                 }
 
@@ -99,7 +102,8 @@ public final class TdStoryContentQueue implements AutoCloseable {
                     long delay = REQUEST_GAP_MS;
                     synchronized (TdStoryContentQueue.this) {
                         if (closed) { inFlight = false; return; }
-                        if (error != null && error.code == 429 && ++item.retries <= MAX_RETRIES) {
+                        if (error != null && (error.code == 429 || error.code == 420)
+                                && ++item.retries <= MAX_RETRIES) {
                             TdStoryRateLimit.blockFromError(error.message);
                             pending.addFirst(item);
                             delay = Math.max(retryDelay(error.message, item.retries),
@@ -108,11 +112,17 @@ public final class TdStoryContentQueue implements AutoCloseable {
                             queued.remove(item.key());
                         }
                     }
+                    if (error == null || item.retries > MAX_RETRIES
+                            || (error.code != 429 && error.code != 420))
+                        listener.onError(error == null
+                                ? new TdApi.Error(500, "Не удалось загрузить историю") : error);
                     finish(delay);
                 }
             });
         } catch (RuntimeException failure) {
             synchronized (this) { queued.remove(item.key()); }
+            listener.onError(new TdApi.Error(500, failure.getMessage() == null
+                    ? "Не удалось отправить запрос истории" : failure.getMessage()));
             finish(REQUEST_GAP_MS);
         }
     }
