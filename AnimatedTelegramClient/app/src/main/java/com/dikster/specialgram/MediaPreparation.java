@@ -280,13 +280,8 @@ public final class MediaPreparation {
         if (!"image/webp".equalsIgnoreCase(mime) && !namedWebp)
             throw new IllegalArgumentException("Выберите стикер в формате WebP");
         File copied = prepareOutgoingMedia(context, uri, "specialgram_sticker", 5L * 1024L * 1024L);
-        try (java.io.InputStream input = new java.io.FileInputStream(copied)) {
-            byte[] header = new byte[12];
-            if (input.read(header) != 12 || header[0] != 'R' || header[1] != 'I'
-                    || header[2] != 'F' || header[3] != 'F'
-                    || header[8] != 'W' || header[9] != 'E'
-                    || header[10] != 'B' || header[11] != 'P')
-                throw new IllegalArgumentException("Файл повреждён или не является WebP");
+        try {
+            validateStaticWebpSticker(copied);
         } catch (Exception error) {
             copied.delete();
             throw error;
@@ -300,6 +295,67 @@ public final class MediaPreparation {
             copied = renamed;
         }
         return copied;
+    }
+
+    /** Validates a single-frame WebP sticker without decoding its full pixel buffer. */
+    static void validateStaticWebpSticker(File file) throws Exception {
+        if (file == null || !file.isFile() || file.length() < 20L
+                || file.length() > 5L * 1024L * 1024L)
+            throw new IllegalArgumentException("Недопустимый размер файла WebP");
+        long length = file.length();
+        try (java.io.RandomAccessFile input = new java.io.RandomAccessFile(file, "r")) {
+            byte[] header = new byte[12];
+            input.readFully(header);
+            if (header[0] != 'R' || header[1] != 'I' || header[2] != 'F' || header[3] != 'F'
+                    || header[8] != 'W' || header[9] != 'E'
+                    || header[10] != 'B' || header[11] != 'P')
+                throw new IllegalArgumentException("Файл повреждён или не является WebP");
+            long riffSize = readUint32Le(header, 4);
+            if (riffSize + 8L != length)
+                throw new IllegalArgumentException("Некорректная длина контейнера WebP");
+            boolean imageChunk = false;
+            boolean animated = false;
+            long offset = 12L;
+            while (offset + 8L <= length) {
+                input.seek(offset);
+                byte[] chunkHeader = new byte[8];
+                input.readFully(chunkHeader);
+                String type = new String(chunkHeader, 0, 4,
+                        java.nio.charset.StandardCharsets.US_ASCII);
+                long chunkSize = readUint32Le(chunkHeader, 4);
+                long payload = offset + 8L;
+                long next = payload + chunkSize + (chunkSize & 1L);
+                if (chunkSize > length || next > length || next <= offset)
+                    throw new IllegalArgumentException("Повреждённая структура WebP");
+                if ("ANIM".equals(type) || "ANMF".equals(type)) animated = true;
+                if ("VP8 ".equals(type) || "VP8L".equals(type)) imageChunk = true;
+                if ("VP8X".equals(type)) {
+                    if (chunkSize < 10L)
+                        throw new IllegalArgumentException("Повреждённый заголовок WebP");
+                    input.seek(payload);
+                    int flags = input.readUnsignedByte();
+                    if ((flags & 0x02) != 0) animated = true;
+                }
+                offset = next;
+            }
+            if (offset != length || !imageChunk)
+                throw new IllegalArgumentException("В WebP не найден корректный кадр");
+            if (animated)
+                throw new IllegalArgumentException("Анимированные WebP пока не поддерживаются; выберите статический стикер");
+        }
+        BitmapFactory.Options bounds = new BitmapFactory.Options();
+        bounds.inJustDecodeBounds = true;
+        BitmapFactory.decodeFile(file.getAbsolutePath(), bounds);
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0
+                || bounds.outWidth > 4096 || bounds.outHeight > 4096)
+            throw new IllegalArgumentException("Недопустимые размеры стикера WebP");
+    }
+
+    private static long readUint32Le(byte[] bytes, int offset) {
+        return (bytes[offset] & 0xffL)
+                | ((bytes[offset + 1] & 0xffL) << 8)
+                | ((bytes[offset + 2] & 0xffL) << 16)
+                | ((bytes[offset + 3] & 0xffL) << 24);
     }
 
     public static long directoryBytes(File root) {
