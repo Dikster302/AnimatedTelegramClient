@@ -176,7 +176,10 @@ public final class MainActivity extends Activity {
         }
         if(selectedChat==null){
             conversationView=null;
-            int screenBg=screenBackground(),screenPanel=screenPanel(),screenPanelLight=screenPanelLight();
+            int screenBg=screenBackground();
+            int baseSurface=screenPanel(),baseSurfaceLight=screenPanelLight();
+            int screenPanel=(baseSurface&0x00FFFFFF)|((int)(255f*(1f-glass*.45f))<<24);
+            int screenPanelLight=(baseSurfaceLight&0x00FFFFFF)|((int)(255f*(1f-glass*.52f))<<24);
             root.setBackgroundColor(screenBg);
             getWindow().setNavigationBarColor(screenBg);
             androidx.core.view.WindowInsetsControllerCompat bars=
