@@ -164,6 +164,16 @@ public final class TdMessageActionsController {
         sendMessage(chatId,content);
     }
 
+    public void sendLocation(long chatId,double latitude,double longitude,float accuracy){
+        if(chatId<=0L||!Double.isFinite(latitude)||!Double.isFinite(longitude)
+                ||latitude < -90d||latitude > 90d||longitude < -180d||longitude > 180d
+                ||!Float.isFinite(accuracy)||accuracy<0f||accuracy>10000f){
+            reportError(new TdApi.Error(400,"Некорректные координаты геопозиции"));return;
+        }
+        TdApi.Location location=new TdApi.Location(latitude,longitude,accuracy);
+        sendMessage(chatId,new TdApi.InputMessageLocation(location,0,0,0));
+    }
+
     public void sendContact(long chatId,String phoneNumber,String firstName,String lastName){
         String phone=phoneNumber==null?"":phoneNumber.trim();
         String first=firstName==null?"":firstName.trim();
