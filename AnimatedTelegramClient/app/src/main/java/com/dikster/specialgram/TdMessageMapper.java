@@ -23,6 +23,11 @@ public final class TdMessageMapper {
         if(path==null||path.trim().isEmpty())return;
         if(shape==null||shape.trim().isEmpty())shape="circle";
         LOCAL_VIDEO_NOTE_SHAPES.put(path,shape);
+        if(LOCAL_VIDEO_NOTE_SHAPES.size()>128){
+            java.util.Iterator<String> keys=LOCAL_VIDEO_NOTE_SHAPES.keySet().iterator();
+            while(LOCAL_VIDEO_NOTE_SHAPES.size()>96&&keys.hasNext())
+                LOCAL_VIDEO_NOTE_SHAPES.remove(keys.next());
+        }
     }
 
     public static List<TgReaction> mapReactions(TdApi.MessageInteractionInfo info) {
