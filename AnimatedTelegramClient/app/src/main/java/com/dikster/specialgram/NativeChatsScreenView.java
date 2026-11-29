@@ -614,7 +614,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         LinearLayout heroContent=new LinearLayout(getContext());
         heroContent.setOrientation(LinearLayout.VERTICAL);
         heroContent.setGravity(Gravity.CENTER_HORIZONTAL);
-        heroContent.setPadding(dp(20),dp(80),dp(20),dp(18));
+        heroContent.setPadding(dp(20),dp(78),dp(20),dp(14));
         FrameLayout.LayoutParams heroContentParams=new FrameLayout.LayoutParams(
                 LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT,Gravity.TOP);
         hero.addView(heroContent,heroContentParams);
@@ -659,38 +659,12 @@ public final class NativeChatsScreenView extends FrameLayout {
         statusParams.topMargin=dp(4);
         heroContent.addView(status,statusParams);
 
-        // A compact music-status row, kept separate from account identity and actions.
-        LinearLayout musicStatus=new LinearLayout(getContext());
-        musicStatus.setOrientation(LinearLayout.HORIZONTAL);
-        musicStatus.setGravity(Gravity.CENTER_VERTICAL);
-        musicStatus.setPadding(dp(14),dp(9),dp(14),dp(9));
-        GradientDrawable musicSurface=new GradientDrawable();
-        musicSurface.setColor((state.panelLight&0x00FFFFFF)|0x55000000);
-        musicSurface.setCornerRadius(dp(18));
-        musicStatus.setBackground(musicSurface);
-        TextView musicGlyph=new TextView(getContext());
-        musicGlyph.setText("♫");musicGlyph.setTextColor(state.text);musicGlyph.setTextSize(20);
-        musicStatus.addView(musicGlyph,new LinearLayout.LayoutParams(dp(28),dp(28)));
-        LinearLayout musicText=new LinearLayout(getContext());
-        musicText.setOrientation(LinearLayout.VERTICAL);
-        TextView musicTitle=new TextView(getContext());musicTitle.setText("Музыка в профиле");
-        musicTitle.setTextColor(state.text);musicTitle.setTextSize(13);
-        TextView musicSubtitle=new TextView(getContext());musicSubtitle.setText(state.profileMusic.isEmpty()?"Музыка не добавлена":state.profileMusic);
-        musicSubtitle.setTextColor(state.muted);musicSubtitle.setTextSize(11);
-        musicText.addView(musicTitle);musicText.addView(musicSubtitle);
-        LinearLayout.LayoutParams musicTextParams=new LinearLayout.LayoutParams(0,LayoutParams.WRAP_CONTENT,1f);
-        musicTextParams.leftMargin=dp(8);musicStatus.addView(musicText,musicTextParams);
-        LinearLayout.LayoutParams musicParams=new LinearLayout.LayoutParams(
-                LayoutParams.WRAP_CONTENT,LayoutParams.WRAP_CONTENT);
-        musicParams.topMargin=dp(14);
-        heroContent.addView(musicStatus,musicParams);
-
         LinearLayout actions=new LinearLayout(getContext());
         actions.setOrientation(LinearLayout.HORIZONTAL);
         actions.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams actionsParams=new LinearLayout.LayoutParams(
-                LayoutParams.MATCH_PARENT,dp(76));
-        actionsParams.topMargin=dp(26);
+                LayoutParams.MATCH_PARENT,dp(60));
+        actionsParams.topMargin=dp(28);
         heroContent.addView(actions,actionsParams);
         addProfileAction(actions,"▧","Выбрать фото",()->openMyPhotos.run());
         addProfileAction(actions,"✎","Изменить",()->{
@@ -698,6 +672,30 @@ public final class NativeChatsScreenView extends FrameLayout {
             if(settingsPanel!=null)settingsPanel.openAccountEditPage();
         });
         addProfileAction(actions,"⚙","Настройки",()->{selectedTab=2;update(state,listener);});
+
+        // One-line music capsule follows the three profile actions, as in Telegram.
+        LinearLayout musicStatus=new LinearLayout(getContext());
+        musicStatus.setOrientation(LinearLayout.HORIZONTAL);
+        musicStatus.setGravity(Gravity.CENTER_VERTICAL);
+        musicStatus.setPadding(dp(10),dp(2),dp(10),dp(2));
+        GradientDrawable musicSurface=new GradientDrawable();
+        musicSurface.setColor((state.panelLight&0x00FFFFFF)|0x55000000);
+        musicSurface.setCornerRadius(dp(22));
+        musicStatus.setBackground(musicSurface);
+        TextView musicGlyph=new TextView(getContext());
+        musicGlyph.setText("♫");musicGlyph.setTextColor(state.text);musicGlyph.setTextSize(17);
+        musicStatus.addView(musicGlyph,new LinearLayout.LayoutParams(dp(20),dp(22)));
+        TextView musicLine=new TextView(getContext());
+        musicLine.setText(state.profileMusic.isEmpty()?"Музыка не добавлена":state.profileMusic);
+        musicLine.setTextColor(state.text);musicLine.setTextSize(12);
+        musicLine.setSingleLine(true);musicLine.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams musicLineParams=new LinearLayout.LayoutParams(
+                LayoutParams.WRAP_CONTENT,LayoutParams.WRAP_CONTENT);
+        musicLineParams.leftMargin=dp(4);musicStatus.addView(musicLine,musicLineParams);
+        LinearLayout.LayoutParams musicParams=new LinearLayout.LayoutParams(
+                LayoutParams.WRAP_CONTENT,dp(22));
+        musicParams.topMargin=dp(10);
+        heroContent.addView(musicStatus,musicParams);
 
         profilePanel.addView(hero,new LinearLayout.LayoutParams(
                 LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
