@@ -40,6 +40,34 @@ public final class TdMessageActionsController {
         sendMessage(chatId, content);
     }
 
+    public void sendAnimation(long chatId,String path,String caption){
+        if(chatId<=0L||path==null||path.trim().isEmpty()||!new java.io.File(path).isFile()
+                ||!path.toLowerCase(java.util.Locale.US).endsWith(".gif")){
+            reportError(new TdApi.Error(400,"Выберите корректный GIF-файл"));return;
+        }
+        java.io.File file=new java.io.File(path);
+        if(file.length()<=0L||file.length()>20L*1024L*1024L){
+            reportError(new TdApi.Error(400,"Размер GIF должен быть от 1 байта до 20 МБ"));return;
+        }
+        android.graphics.BitmapFactory.Options bounds=new android.graphics.BitmapFactory.Options();
+        bounds.inJustDecodeBounds=true;
+        android.graphics.BitmapFactory.decodeFile(path,bounds);
+        if(bounds.outWidth<=0||bounds.outHeight<=0||bounds.outWidth>4096||bounds.outHeight>4096){
+            reportError(new TdApi.Error(400,"Не удалось прочитать размеры GIF или изображение слишком большое"));return;
+        }
+        TdApi.InputMessageAnimation animation=new TdApi.InputMessageAnimation();
+        animation.animation=new TdApi.InputFileLocal(path);
+        animation.thumbnail=null;
+        animation.addedStickerFileIds=new int[0];
+        animation.duration=0;
+        animation.width=bounds.outWidth;
+        animation.height=bounds.outHeight;
+        animation.caption=new TdApi.FormattedText(caption==null?"":caption,null);
+        animation.showCaptionAboveMedia=false;
+        animation.hasSpoiler=false;
+        sendMessage(chatId,animation);
+    }
+
     public void sendDocument(long chatId, String path, String caption) {
         TdApi.InputDocument document = new TdApi.InputDocument();
         document.document = new TdApi.InputFileLocal(path);
