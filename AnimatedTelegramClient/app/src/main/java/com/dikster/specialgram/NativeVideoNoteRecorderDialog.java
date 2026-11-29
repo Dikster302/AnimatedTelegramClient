@@ -76,7 +76,7 @@ public final class NativeVideoNoteRecorderDialog {
         private Application.ActivityLifecycleCallbacks activityCallbacks;
         private Recording recording;
         private boolean cameraReady, recordingStarted, stopping, cancelled, completed, locked, gestureMoved;
-        private boolean zoomGestureActive;
+        private boolean zoomGestureActive, zoomedGesture;
         private boolean paused, previewMode, previewMuted;
         private MediaPlayer previewMediaPlayer;
         private float gestureStartX, gestureStartY;
@@ -144,7 +144,7 @@ public final class NativeVideoNoteRecorderDialog {
             ScaleGestureDetector zoomGesture=new ScaleGestureDetector(activity,
                     new ScaleGestureDetector.SimpleOnScaleGestureListener(){
                 @Override public boolean onScaleBegin(ScaleGestureDetector detector){
-                    zoomGestureActive=true;return true;
+                    zoomGestureActive=true;zoomedGesture=true;return true;
                 }
                 @Override public boolean onScale(ScaleGestureDetector detector){
                     if(camera==null)return false;
@@ -162,9 +162,10 @@ public final class NativeVideoNoteRecorderDialog {
                 }
             });
             previewView.setOnTouchListener((view,event)->{
+                if(event.getActionMasked()==MotionEvent.ACTION_DOWN)zoomedGesture=false;
                 zoomGesture.onTouchEvent(event);
-                if(event.getActionMasked()==MotionEvent.ACTION_UP&&!zoomGestureActive&&!zoomGesture.isInProgress()
-                        &&camera!=null){
+                if(event.getActionMasked()==MotionEvent.ACTION_UP&&!zoomedGesture
+                        &&!zoomGestureActive&&!zoomGesture.isInProgress()&&camera!=null){
                     try{
                         androidx.camera.core.MeteringPoint point=previewView.getMeteringPointFactory()
                                 .createPoint(event.getX(),event.getY());
