@@ -143,11 +143,15 @@ public final class TdMessageMapper {
 
     private static boolean needsDownload(TdApi.File file) {
         return file != null && (file.local == null || !file.local.isDownloadingCompleted
-                || safe(file.local.path).trim().isEmpty());
+                || safe(file.local.path).trim().isEmpty()
+                || !new java.io.File(file.local.path).isFile());
     }
 
     private static String localPath(TdApi.File file) {
-        return file == null || file.local == null ? "" : safe(file.local.path);
+        if (file == null || file.local == null || !file.local.isDownloadingCompleted
+                || safe(file.local.path).trim().isEmpty()
+                || !new java.io.File(file.local.path).isFile()) return "";
+        return file.local.path;
     }
 
     private static long fileSize(TdApi.File file) {
