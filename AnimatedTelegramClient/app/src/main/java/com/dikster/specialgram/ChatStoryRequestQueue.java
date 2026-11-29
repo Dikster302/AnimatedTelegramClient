@@ -107,8 +107,10 @@ public final class ChatStoryRequestQueue implements AutoCloseable {
                         queue.offer(chatId);
                         finish(Math.max(delay, TdStoryRateLimit.remainingDelayMs()));
                     } else {
+                        // Access-denied / unavailable chats should not be retried on every
+                        // subsequent chat-list update. Keep the cooldown timestamp so the
+                        // same inaccessible peer is checked at most once per cooldown window.
                         pending.remove(chatId);
-                        lastRequestedAt.remove(chatId);
                         finish(NORMAL_DELAY_MS);
                     }
                 }
