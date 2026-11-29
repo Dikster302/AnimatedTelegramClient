@@ -169,7 +169,7 @@ public final class NativeStickerPickerDialog {
                     if ("search".equals(mode)) selectMode("sets");
                     return;
                 }
-                pendingSearch = NativeStickerPickerDialog.this::runSearch;
+                pendingSearch = () -> { pendingSearch = null; runSearch(); };
                 searchHandler.postDelayed(pendingSearch, 420L);
             }
         });
@@ -222,6 +222,8 @@ public final class NativeStickerPickerDialog {
     }
 
     private void selectMode(String value) {
+        if (pendingSearch != null) searchHandler.removeCallbacks(pendingSearch);
+        pendingSearch = null;
         final long generation = ++viewGeneration;
         mode = value;
         activeSetId = 0L;
