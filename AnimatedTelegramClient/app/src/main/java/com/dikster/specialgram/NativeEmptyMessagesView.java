@@ -16,9 +16,9 @@ public final class NativeEmptyMessagesView extends FrameLayout {
         super(context);
         LinearLayout content=new LinearLayout(context);content.setOrientation(LinearLayout.VERTICAL);
         content.setGravity(Gravity.CENTER);content.setPadding(dp(24),dp(12),dp(24),dp(12));
-        icon=new TextView(context);icon.setTextSize(36);icon.setGravity(Gravity.CENTER);
+        icon=new TextView(context);icon.setTextSize(36);icon.setGravity(Gravity.CENTER);icon.setIncludeFontPadding(false);
         title=new TextView(context);title.setTextSize(15);title.setGravity(Gravity.CENTER);
-        title.setTypeface(android.graphics.Typeface.DEFAULT,android.graphics.Typeface.BOLD);
+        title.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));
         title.setIncludeFontPadding(false);
         subtitle=new TextView(context);subtitle.setTextSize(13);subtitle.setGravity(Gravity.CENTER);
         subtitle.setIncludeFontPadding(false);
