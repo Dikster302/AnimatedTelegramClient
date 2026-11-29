@@ -22,20 +22,20 @@ public final class NativeChatsScreenView extends FrameLayout {
         public final List<TgContact> contacts;
         public final List<TgStory> stories,archivedStories;
         public final List<TgChatFolder> folders;
-        public final String query,contactsQuery,privacyLastSeen,privacyPhone,privacyPhoto;
+        public final String query,contactsQuery,privacyLastSeen,privacyPhone,privacyPhoto,profileMusic;
         public final boolean sortNewest,compactChats;
         public final TgAccount account;
         public final String operationError,themeName,accentName,wallpaperName,headerWallpaper;
         public final float glass,fontScale,bubbleRadius;
         public final int background,panel,text,muted,accent,panelLight;
 
-        public State(List<TgChat> chats,List<TgContact> contacts,List<TgStory> stories,List<TgStory> archivedStories,
+        public State(List<TgChat> chats,List<TgContact> contacts,List<TgStory> stories,List<TgStory> archivedStories,String profileMusic,
                 String query,String contactsQuery,boolean sortNewest,boolean compactChats,TgAccount account,
                 String operationError,String privacyLastSeen,String privacyPhone,String privacyPhoto,
                 String themeName,float glass,float fontScale,String accentName,float bubbleRadius,
                 String wallpaperName,String headerWallpaper,int background,int panel,int text,
                 int muted,int accent,int panelLight,List<TgChatFolder> folders){
-            this.chats=copy(chats);this.contacts=copy(contacts);this.stories=copy(stories);this.archivedStories=copy(archivedStories);
+            this.chats=copy(chats);this.contacts=copy(contacts);this.stories=copy(stories);this.archivedStories=copy(archivedStories);this.profileMusic=safe(profileMusic);
             this.folders=copy(folders);
             this.query=safe(query);this.contactsQuery=safe(contactsQuery);this.sortNewest=sortNewest;
             this.compactChats=compactChats;this.account=account;this.operationError=operationError;
@@ -574,7 +574,7 @@ public final class NativeChatsScreenView extends FrameLayout {
                 +"|"+(account==null?"":account.getBio())
                 +"|"+(account==null?"":account.getAvatarPath())
                 +"|"+(account==null?"":account.getPhotoPaths().toString())
-                +"|"+(account!=null&&account.isPremium())+"|"+state.stories.hashCode()+"|"+state.archivedStories.hashCode();
+                +"|"+(account!=null&&account.isPremium())+"|"+state.stories.hashCode()+"|"+state.archivedStories.hashCode()+"|"+state.profileMusic;
         if(profilePanel!=null&&profileKey.equals(profileRenderKey))return;
         profileRenderKey=profileKey;
         contentHost.removeAllViews();
@@ -653,9 +653,9 @@ public final class NativeChatsScreenView extends FrameLayout {
         musicStatus.addView(musicGlyph,new LinearLayout.LayoutParams(dp(28),dp(28)));
         LinearLayout musicText=new LinearLayout(getContext());
         musicText.setOrientation(LinearLayout.VERTICAL);
-        TextView musicTitle=new TextView(getContext());musicTitle.setText("Музыкальный статус");
+        TextView musicTitle=new TextView(getContext());musicTitle.setText("Музыка в профиле");
         musicTitle.setTextColor(state.text);musicTitle.setTextSize(13);
-        TextView musicSubtitle=new TextView(getContext());musicSubtitle.setText("Не установлен");
+        TextView musicSubtitle=new TextView(getContext());musicSubtitle.setText(state.profileMusic.isEmpty()?"Музыка не добавлена":state.profileMusic);
         musicSubtitle.setTextColor(state.muted);musicSubtitle.setTextSize(11);
         musicText.addView(musicTitle);musicText.addView(musicSubtitle);
         LinearLayout.LayoutParams musicTextParams=new LinearLayout.LayoutParams(0,LayoutParams.WRAP_CONTENT,1f);
