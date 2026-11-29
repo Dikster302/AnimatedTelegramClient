@@ -22,14 +22,14 @@ public final class SpecialgramTheme {
     public static final int STORY_RING_END = ACCENT;
 
     public static final float SCREEN_HORIZONTAL_PADDING_DP = 16f;
-    public static final float CHAT_ROW_HEIGHT_DP = 70f;
+    public static final float CHAT_ROW_HEIGHT_DP = 76f;
     public static final float CHAT_AVATAR_SIZE_DP = 52f;
     public static final float HEADER_AVATAR_SIZE_DP = 42f;
     public static final float STORY_AVATAR_SIZE_DP = 62f;
     public static final float MESSAGE_TEXT_SIZE_SP = 16f;
     public static final float HEADER_TITLE_SIZE_SP = 20f;
     public static final float COMPOSER_CONTROL_SIZE_DP = 48f;
-    public static final float BOTTOM_BAR_HEIGHT_DP = 64f;
+    public static final float BOTTOM_BAR_HEIGHT_DP = 56f;
     public static final float MESSAGE_BUBBLE_RADIUS_DP = 18f;
     public static final float MESSAGE_BUBBLE_JOIN_RADIUS_DP = 4f;
     public static final float STORY_RING_WIDTH_DP = 3f;
