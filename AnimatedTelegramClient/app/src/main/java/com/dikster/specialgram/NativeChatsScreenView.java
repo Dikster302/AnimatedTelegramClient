@@ -574,7 +574,7 @@ public final class NativeChatsScreenView extends FrameLayout {
                 +"|"+(account==null?"":account.getBio())
                 +"|"+(account==null?"":account.getAvatarPath())
                 +"|"+(account==null?"":account.getPhotoPaths().toString())
-                +"|"+(account!=null&&account.isPremium());
+                +"|"+(account!=null&&account.isPremium())+"|"+state.stories.hashCode();
         if(profilePanel!=null&&profileKey.equals(profileRenderKey))return;
         profileRenderKey=profileKey;
         contentHost.removeAllViews();
@@ -845,7 +845,7 @@ public final class NativeChatsScreenView extends FrameLayout {
             super.onDraw(canvas);
             float w=getWidth(),h=getHeight();
             paint.setStyle(android.graphics.Paint.Style.STROKE);
-            paint.setStrokeWidth(dp(1.2f));
+            paint.setStrokeWidth(dp(1));
             paint.setColor((light&0x00FFFFFF)|0x24000000);
             for(int i=0;i<7;i++){
                 float radius=dp(34+i*22);
