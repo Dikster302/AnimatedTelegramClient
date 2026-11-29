@@ -1,0 +1,246 @@
+package com.dikster.specialgram;
+
+import android.app.Activity;
+import android.app.Dialog;
+import android.graphics.Color;
+import android.graphics.Outline;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewOutlineProvider;
+import android.view.Window;
+import android.view.WindowManager;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import androidx.camera.core.CameraSelector;
+import androidx.camera.core.Preview;
+import androidx.camera.lifecycle.ProcessCameraProvider;
+import androidx.camera.view.PreviewView;
+import androidx.camera.video.FileOutputOptions;
+import androidx.camera.video.Quality;
+import androidx.camera.video.QualitySelector;
+import androidx.camera.video.Recorder;
+import androidx.camera.video.Recording;
+import androidx.camera.video.VideoCapture;
+import androidx.camera.video.VideoRecordEvent;
+import androidx.core.content.ContextCompat;
+import androidx.lifecycle.LifecycleOwner;
+
+import com.google.common.util.concurrent.ListenableFuture;
+import java.io.File;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/** In-chat, press-and-hold video-note recorder with a circular live preview. */
+public final class NativeVideoNoteRecorderDialog {
+    public interface Listener { void onRecorded(File file); void onError(String message); }
+
+    private NativeVideoNoteRecorderDialog() {}
+
+    public static void show(Activity activity, int accent, Listener listener) {
+        new Session(activity, accent, listener).show();
+    }
+
+    private static final class Session {
+        private final Activity activity;
+        private final int accent;
+        private final Listener listener;
+        private final Dialog dialog;
+        private final Handler handler = new Handler(Looper.getMainLooper());
+        private final ExecutorService cameraExecutor = Executors.newSingleThreadExecutor();
+        private final PreviewView previewView;
+        private final TextView holdButton, hint, timer, close;
+        private final File output;
+        private ProcessCameraProvider cameraProvider;
+        private Recording recording;
+        private boolean cameraReady, recordingStarted, stopping, cancelled, completed;
+        private long startedAt;
+
+        Session(Activity activity, int accent, Listener listener) {
+            this.activity=activity; this.accent=accent; this.listener=listener;
+            dialog=new Dialog(activity);
+            dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+            output=new File(activity.getCacheDir(),"specialgram_note_"+System.currentTimeMillis()+".mp4");
+            LinearLayout panel=new LinearLayout(activity);
+            panel.setOrientation(LinearLayout.VERTICAL);
+            panel.setGravity(Gravity.CENTER_HORIZONTAL);
+            panel.setPadding(dp(20),dp(14),dp(20),dp(22));
+            panel.setBackground(round(0xF21B2028,dp(26)));
+
+            FrameLayout top=new FrameLayout(activity);
+            close=new TextView(activity);close.setText("✕");close.setTextColor(Color.WHITE);
+            close.setTextSize(20);close.setGravity(Gravity.CENTER);close.setBackground(ripple(0x33333333));
+            FrameLayout.LayoutParams closeLp=new FrameLayout.LayoutParams(dp(44),dp(44),Gravity.END|Gravity.TOP);
+            top.addView(close,closeLp);
+            close.setOnClickListener(v->cancel());
+            panel.addView(top,new LinearLayout.LayoutParams(-1,dp(46)));
+
+            previewView=new PreviewView(activity);
+            previewView.setImplementationMode(PreviewView.ImplementationMode.COMPATIBLE);
+            previewView.setScaleType(PreviewView.ScaleType.FILL_CENTER);
+            previewView.setBackground(round(Color.BLACK,dp(160)));
+            previewView.setClipToOutline(true);
+            previewView.setOutlineProvider(new ViewOutlineProvider(){
+                @Override public void getOutline(View view, Outline outline){
+                    outline.setOval(0,0,view.getWidth(),view.getHeight());
+                }
+            });
+            LinearLayout.LayoutParams previewLp=new LinearLayout.LayoutParams(dp(264),dp(264));
+            previewLp.topMargin=dp(4);
+            panel.addView(previewView,previewLp);
+
+            timer=new TextView(activity);timer.setText("00:00");timer.setTextColor(Color.WHITE);
+            timer.setTextSize(15);timer.setGravity(Gravity.CENTER);
+            LinearLayout.LayoutParams timerLp=new LinearLayout.LayoutParams(-1,dp(34));
+            timerLp.topMargin=dp(8);panel.addView(timer,timerLp);
+
+            hint=new TextView(activity);hint.setText("Удерживайте кнопку, чтобы записать кружок");
+            hint.setTextColor(0xFFCED3DA);hint.setTextSize(13);hint.setGravity(Gravity.CENTER);
+            LinearLayout.LayoutParams hintLp=new LinearLayout.LayoutParams(-1,dp(42));
+            panel.addView(hint,hintLp);
+
+            holdButton=new TextView(activity);holdButton.setText("●");holdButton.setTextSize(30);
+            holdButton.setTextColor(Color.WHITE);holdButton.setGravity(Gravity.CENTER);
+            holdButton.setBackground(round(accent,dp(40)));
+            holdButton.setContentDescription("Удерживайте для записи видеокружка");
+            LinearLayout.LayoutParams buttonLp=new LinearLayout.LayoutParams(dp(76),dp(76));
+            buttonLp.topMargin=dp(8);panel.addView(holdButton,buttonLp);
+            holdButton.setOnTouchListener((v,event)->{
+                if(event.getAction()==MotionEvent.ACTION_DOWN){startRecording();return true;}
+                if(event.getAction()==MotionEvent.ACTION_UP||event.getAction()==MotionEvent.ACTION_CANCEL){
+                    stopRecording(false);return true;
+                }
+                return true;
+            });
+            dialog.setContentView(panel);
+            dialog.setCancelable(false);
+            Window window=dialog.getWindow();
+            if(window!=null){
+                window.setBackgroundDrawableResource(android.R.color.transparent);
+                window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+                WindowManager.LayoutParams params=window.getAttributes();
+                params.dimAmount=.62f;params.width=WindowManager.LayoutParams.MATCH_PARENT;
+                params.height=WindowManager.LayoutParams.WRAP_CONTENT;params.gravity=Gravity.CENTER;
+                window.setAttributes(params);
+            }
+        }
+
+        void show(){
+            dialog.show();
+            Window window=dialog.getWindow();
+            if(window!=null)window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,WindowManager.LayoutParams.WRAP_CONTENT);
+            initializeCamera();
+        }
+
+        private void initializeCamera(){
+            ListenableFuture<ProcessCameraProvider> future=ProcessCameraProvider.getInstance(activity);
+            future.addListener(()->{
+                if(cancelled||!dialog.isShowing())return;
+                try{
+                    cameraProvider=future.get();
+                    Preview preview=new Preview.Builder().build();
+                    preview.setSurfaceProvider(previewView.getSurfaceProvider());
+                    Recorder recorder=new Recorder.Builder()
+                            .setQualitySelector(QualitySelector.from(Quality.SD)).build();
+                    VideoCapture<Recorder> capture=VideoCapture.withOutput(recorder);
+                    cameraProvider.unbindAll();
+                    cameraProvider.bindToLifecycle((LifecycleOwner)activity,CameraSelector.DEFAULT_FRONT_CAMERA,
+                            preview,capture);
+                    videoCapture=capture;
+                    cameraReady=true;
+                    hint.setText("Удерживайте кнопку, чтобы записать кружок");
+                }catch(Exception error){fail("Не удалось запустить камеру: "+message(error));}
+            },ContextCompat.getMainExecutor(activity));
+        }
+
+        private VideoCapture<Recorder> videoCapture;
+
+        private void startRecording(){
+            if(!cameraReady||recording!=null||cancelled||completed){
+                if(!cameraReady)hint.setText("Подключаем камеру…");
+                return;
+            }
+            try{
+                if(output.exists())output.delete();
+                FileOutputOptions options=new FileOutputOptions.Builder(output).build();
+                androidx.camera.video.PendingRecording pending=videoCapture.getOutput()
+                        .prepareRecording(activity,options);
+                if(ContextCompat.checkSelfPermission(activity,android.Manifest.permission.RECORD_AUDIO)
+                        ==android.content.pm.PackageManager.PERMISSION_GRANTED)pending=pending.withAudioEnabled();
+                recordingStarted=false;stopping=false;startedAt=System.currentTimeMillis();
+                recording=pending.start(ContextCompat.getMainExecutor(activity),event->{
+                    if(event instanceof VideoRecordEvent.Start){
+                        recordingStarted=true;hint.setText("Идёт запись · отпустите для отправки");
+                        holdButton.setText("■");
+                        handler.post(tick);
+                    }else if(event instanceof VideoRecordEvent.Finalize){
+                        handler.removeCallbacks(tick);
+                        recording=null;
+                        VideoRecordEvent.Finalize result=(VideoRecordEvent.Finalize)event;
+                        if(cancelled){deleteOutput();shutdown();return;}
+                        if(result.hasError()||!output.isFile()||output.length()==0L){
+                            fail("Не удалось записать видеокружок");
+                            return;
+                        }
+                        completed=true;
+                        dialog.dismiss();shutdown();
+                        if(listener!=null)listener.onRecorded(output);
+                    }
+                });
+                hint.setText("Запуск записи…");
+            }catch(Exception error){fail("Не удалось начать запись: "+message(error));}
+        }
+
+        private final Runnable tick=new Runnable(){
+            @Override public void run(){
+                if(recording==null||stopping)return;
+                long seconds=Math.min(60L,(System.currentTimeMillis()-startedAt)/1000L);
+                timer.setText(String.format(java.util.Locale.ROOT,"%02d:%02d",seconds/60,seconds%60));
+                if(seconds>=60L)stopRecording(false);
+                else handler.postDelayed(this,200L);
+            }
+        };
+
+        private void stopRecording(boolean cancel){
+            if(cancel){cancelled=true;deleteOutput();}
+            if(recording==null)return;
+            if(stopping)return;
+            stopping=true;handler.removeCallbacks(tick);
+            try{recording.stop();}catch(Exception error){if(!cancelled)fail("Не удалось завершить запись: "+message(error));}
+            hint.setText(cancelled?"Запись отменена":"Обрабатываем кружок…");
+        }
+
+        private void cancel(){
+            if(completed)return;
+            cancelled=true;stopRecording(true);
+            if(recording==null){deleteOutput();shutdown();}
+            dialog.dismiss();
+        }
+
+        private void fail(String message){
+            cancelled=true;stopRecording(true);deleteOutput();dialog.dismiss();shutdown();
+            if(listener!=null)listener.onError(message);
+        }
+
+        private void deleteOutput(){if(output.exists())output.delete();}
+        private void shutdown(){
+            handler.removeCallbacks(tick);
+            try{if(cameraProvider!=null)cameraProvider.unbindAll();}catch(Exception ignored){}
+            cameraExecutor.shutdown();
+        }
+        private String message(Exception e){return e.getMessage()==null?"ошибка камеры":e.getMessage();}
+        private GradientDrawable round(int color,int radius){
+            GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(radius);return d;
+        }
+        private android.graphics.drawable.Drawable ripple(int color){
+            return new android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(color),
+                    round(0x33222222,dp(24)),null);
+        }
+        private int dp(int value){return Math.round(value*activity.getResources().getDisplayMetrics().density);}
+    }
+}
