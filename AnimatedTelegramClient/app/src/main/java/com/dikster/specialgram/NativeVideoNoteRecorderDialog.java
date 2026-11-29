@@ -55,7 +55,7 @@ public final class NativeVideoNoteRecorderDialog {
         private final Handler handler = new Handler(Looper.getMainLooper());
         private final LifecycleRegistry lifecycle = new LifecycleRegistry(this);
         private final PreviewView previewView;
-        private final TextView holdButton, hint, timer, close, switchCamera;
+        private final TextView holdButton, hint, timer, close, switchCamera, torchButton;
         private final File output;
         private ProcessCameraProvider cameraProvider;
         private Camera camera;
@@ -88,6 +88,12 @@ public final class NativeVideoNoteRecorderDialog {
             top.addView(switchCamera,new FrameLayout.LayoutParams(dp(48),dp(44),Gravity.START|Gravity.TOP));
             switchCamera.setContentDescription("Переключить камеру");
             switchCamera.setOnClickListener(v->toggleCamera());
+            torchButton=new TextView(activity);torchButton.setText("⚡");torchButton.setTextColor(Color.WHITE);
+            torchButton.setTextSize(20);torchButton.setGravity(Gravity.CENTER);
+            torchButton.setBackground(ripple(0x33333333));torchButton.setVisibility(View.GONE);
+            top.addView(torchButton,new FrameLayout.LayoutParams(dp(48),dp(44),Gravity.CENTER_HORIZONTAL|Gravity.TOP));
+            torchButton.setContentDescription("Включить вспышку");
+            torchButton.setOnClickListener(v->toggleTorch());
             panel.addView(top,new LinearLayout.LayoutParams(-1,dp(46)));
 
             previewView=new PreviewView(activity);
@@ -210,12 +216,30 @@ public final class NativeVideoNoteRecorderDialog {
                             preview,capture);
                     videoCapture=capture;
                     cameraReady=true;
+                    updateTorchAvailability();
                     hint.setText("Удерживайте кнопку, чтобы записать кружок");
                 }catch(Exception error){fail("Не удалось запустить камеру: "+message(error));}
             },ContextCompat.getMainExecutor(activity));
         }
 
         private VideoCapture<Recorder> videoCapture;
+
+        private void updateTorchAvailability(){
+            boolean available=!frontCamera&&camera!=null&&camera.getCameraInfo().hasFlashUnit();
+            torchButton.setVisibility(available?View.VISIBLE:View.GONE);
+            if(!available)torchEnabled=false;
+        }
+
+        private void toggleTorch(){
+            if(camera==null||!camera.getCameraInfo().hasFlashUnit())return;
+            torchEnabled=!torchEnabled;
+            try{
+                camera.getCameraControl().enableTorch(torchEnabled);
+                torchButton.setText(torchEnabled?"⚡":"⚡");
+                torchButton.setAlpha(torchEnabled?1f:.62f);
+                torchButton.setContentDescription(torchEnabled?"Выключить вспышку":"Включить вспышку");
+            }catch(RuntimeException error){torchEnabled=false;}
+        }
 
         private void toggleCamera(){
             if(!cameraReady||recording!=null||cameraProvider==null)return;
@@ -231,6 +255,9 @@ public final class NativeVideoNoteRecorderDialog {
                         frontCamera?CameraSelector.DEFAULT_FRONT_CAMERA:CameraSelector.DEFAULT_BACK_CAMERA,
                         preview,capture);
                 videoCapture=capture;
+                torchButton.setVisibility(View.GONE);
+                torchButton.setText("⚡");
+                updateTorchAvailability();
                 switchCamera.animate().rotationBy(180f).setDuration(220L).start();
             }catch(Exception error){fail("Не удалось переключить камеру: "+message(error));}
         }
