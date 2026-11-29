@@ -18,6 +18,7 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.camera.core.CameraSelector;
+import androidx.camera.core.Camera;
 import androidx.camera.core.Preview;
 import androidx.camera.lifecycle.ProcessCameraProvider;
 import androidx.camera.view.PreviewView;
@@ -35,8 +36,6 @@ import androidx.lifecycle.LifecycleRegistry;
 
 import com.google.common.util.concurrent.ListenableFuture;
 import java.io.File;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 /** In-chat, press-and-hold video-note recorder with a circular live preview. */
 public final class NativeVideoNoteRecorderDialog {
@@ -54,12 +53,13 @@ public final class NativeVideoNoteRecorderDialog {
         private final Listener listener;
         private final Dialog dialog;
         private final Handler handler = new Handler(Looper.getMainLooper());
-        private final ExecutorService cameraExecutor = Executors.newSingleThreadExecutor();
         private final LifecycleRegistry lifecycle = new LifecycleRegistry(this);
         private final PreviewView previewView;
-        private final TextView holdButton, hint, timer, close;
+        private final TextView holdButton, hint, timer, close, switchCamera;
         private final File output;
         private ProcessCameraProvider cameraProvider;
+        private Camera camera;
+        private boolean frontCamera=true;
         private Recording recording;
         private boolean cameraReady, stopping, cancelled, completed, locked, gestureMoved;
         private float gestureStartX, gestureStartY;
@@ -82,6 +82,12 @@ public final class NativeVideoNoteRecorderDialog {
             FrameLayout.LayoutParams closeLp=new FrameLayout.LayoutParams(dp(44),dp(44),Gravity.END|Gravity.TOP);
             top.addView(close,closeLp);
             close.setOnClickListener(v->cancel());
+            switchCamera=new TextView(activity);switchCamera.setText("↻");switchCamera.setTextColor(Color.WHITE);
+            switchCamera.setTextSize(25);switchCamera.setGravity(Gravity.CENTER);
+            switchCamera.setBackground(ripple(0x33333333));
+            top.addView(switchCamera,new FrameLayout.LayoutParams(dp(48),dp(44),Gravity.START|Gravity.TOP));
+            switchCamera.setContentDescription("Переключить камеру");
+            switchCamera.setOnClickListener(v->toggleCamera());
             panel.addView(top,new LinearLayout.LayoutParams(-1,dp(46)));
 
             previewView=new PreviewView(activity);
@@ -97,6 +103,15 @@ public final class NativeVideoNoteRecorderDialog {
             LinearLayout.LayoutParams previewLp=new LinearLayout.LayoutParams(dp(264),dp(264));
             previewLp.topMargin=dp(4);
             panel.addView(previewView,previewLp);
+            previewView.setOnClickListener(v->{
+                if(camera==null)return;
+                try{
+                    androidx.camera.core.MeteringPoint point=previewView.getMeteringPointFactory()
+                            .createPoint(previewView.getWidth()/2f,previewView.getHeight()/2f);
+                    camera.getCameraControl().startFocusAndMetering(
+                            new androidx.camera.core.FocusMeteringAction.Builder(point).build());
+                }catch(RuntimeException ignored){}
+            });
 
             timer=new TextView(activity);timer.setText("00:00");timer.setTextColor(Color.WHITE);
             timer.setTextSize(15);timer.setGravity(Gravity.CENTER);
@@ -157,8 +172,8 @@ public final class NativeVideoNoteRecorderDialog {
                 window.setBackgroundDrawableResource(android.R.color.transparent);
                 window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
                 WindowManager.LayoutParams params=window.getAttributes();
-                params.dimAmount=.62f;params.width=WindowManager.LayoutParams.MATCH_PARENT;
-                params.height=WindowManager.LayoutParams.WRAP_CONTENT;params.gravity=Gravity.CENTER;
+                params.dimAmount=.16f;params.width=WindowManager.LayoutParams.MATCH_PARENT;
+                params.height=WindowManager.LayoutParams.WRAP_CONTENT;params.gravity=Gravity.BOTTOM;
                 window.setAttributes(params);
             }
         }
@@ -172,6 +187,9 @@ public final class NativeVideoNoteRecorderDialog {
             lifecycle.setCurrentState(Lifecycle.State.RESUMED);
             Window window=dialog.getWindow();
             if(window!=null)window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,WindowManager.LayoutParams.WRAP_CONTENT);
+            View decor=dialog.getWindow()==null?null:dialog.getWindow().getDecorView();
+            if(decor!=null){decor.setTranslationY(dp(80));decor.setAlpha(.85f);
+                decor.animate().translationY(0f).alpha(1f).setDuration(220L).start();}
             initializeCamera();
         }
 
@@ -187,7 +205,8 @@ public final class NativeVideoNoteRecorderDialog {
                             .setQualitySelector(QualitySelector.from(Quality.SD)).build();
                     VideoCapture<Recorder> capture=VideoCapture.withOutput(recorder);
                     cameraProvider.unbindAll();
-                    cameraProvider.bindToLifecycle(this,CameraSelector.DEFAULT_FRONT_CAMERA,
+                    camera=cameraProvider.bindToLifecycle(this,
+                            frontCamera?CameraSelector.DEFAULT_FRONT_CAMERA:CameraSelector.DEFAULT_BACK_CAMERA,
                             preview,capture);
                     videoCapture=capture;
                     cameraReady=true;
@@ -197,6 +216,24 @@ public final class NativeVideoNoteRecorderDialog {
         }
 
         private VideoCapture<Recorder> videoCapture;
+
+        private void toggleCamera(){
+            if(!cameraReady||recording!=null||cameraProvider==null)return;
+            frontCamera=!frontCamera;
+            try{
+                Preview preview=new Preview.Builder().build();
+                preview.setSurfaceProvider(previewView.getSurfaceProvider());
+                Recorder recorder=new Recorder.Builder()
+                        .setQualitySelector(QualitySelector.from(Quality.SD)).build();
+                VideoCapture<Recorder> capture=VideoCapture.withOutput(recorder);
+                cameraProvider.unbindAll();
+                camera=cameraProvider.bindToLifecycle(this,
+                        frontCamera?CameraSelector.DEFAULT_FRONT_CAMERA:CameraSelector.DEFAULT_BACK_CAMERA,
+                        preview,capture);
+                videoCapture=capture;
+                switchCamera.animate().rotationBy(180f).setDuration(220L).start();
+            }catch(Exception error){fail("Не удалось переключить камеру: "+message(error));}
+        }
 
         private void startRecording(){
             if(!cameraReady||recording!=null||cancelled||completed){
@@ -258,6 +295,8 @@ public final class NativeVideoNoteRecorderDialog {
             hint.setText(cancelled?"Запись отменена":"Обрабатываем кружок…");
             holdButton.setBackground(round(accent,dp(40)));
             holdButton.setText("●");
+            holdButton.setAlpha(1f);
+            holdButton.setTranslationY(0f);
         }
 
         private void cancel(){
@@ -280,7 +319,7 @@ public final class NativeVideoNoteRecorderDialog {
             holdButton.setTranslationY(0f);
             lifecycle.setCurrentState(Lifecycle.State.DESTROYED);
             try{if(cameraProvider!=null)cameraProvider.unbindAll();}catch(Exception ignored){}
-            cameraExecutor.shutdown();
+
         }
         private String message(Exception e){return e.getMessage()==null?"ошибка камеры":e.getMessage();}
         private GradientDrawable round(int color,int radius){
