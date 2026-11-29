@@ -109,9 +109,12 @@ public final class TdMessageMapper {
             TdApi.Sticker sticker = ((TdApi.MessageSticker) content).sticker;
             TdApi.File file = sticker.sticker;
             notifyMedia(media, file, message.id, "sticker");
+            String stickerMime=sticker.format instanceof TdApi.StickerFormatWebm
+                    ?"video/webm":sticker.format instanceof TdApi.StickerFormatTgs
+                    ?"application/x-tgsticker":"image/webp";
             return new TgMessage(message.id, safe(sticker.emoji).isEmpty() ? "Стикер" : sticker.emoji,
                     message.isOutgoing, message.date, read, "circle", "", replyId, replyText,
-                    reactions, "", "sticker", localPath(file), "", "image/webp",
+                    reactions, "", "sticker", localPath(file), "", stickerMime,
                     0, fileSize(file), message.isPinned);
         }
         if (content instanceof TdApi.MessageAnimation) {
