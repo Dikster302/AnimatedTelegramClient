@@ -20,9 +20,8 @@ import java.util.concurrent.Executors;
 /** Canvas-rendered avatar with Telegram-style story ring and online indicator. */
 public final class NativeAvatarView extends View {
     private static final int[] STORY_COLORS = {
-            Color.rgb(66, 199, 255), Color.rgb(101, 117, 255),
-            Color.rgb(179, 77, 255), Color.rgb(101, 117, 255),
-            Color.rgb(66, 199, 255)
+            Color.rgb(124, 77, 255), Color.rgb(51, 144, 236),
+            Color.rgb(124, 77, 255)
     };
     private static final ExecutorService AVATAR_LOADER=Executors.newFixedThreadPool(2);
     private static final Handler MAIN_HANDLER=new Handler(Looper.getMainLooper());
@@ -120,7 +119,7 @@ public final class NativeAvatarView extends View {
         float size = Math.min(width, height);
         float centerX = width / 2f;
         float centerY = height / 2f;
-        float ringWidth = dp(2f);
+        float ringWidth = dp(3f);
         float inset = hasStory ? dp(3.5f) : 0f;
         float radius = size / 2f - (hasStory ? ringWidth + inset : 0f);
         if (radius <= 0f) return;
