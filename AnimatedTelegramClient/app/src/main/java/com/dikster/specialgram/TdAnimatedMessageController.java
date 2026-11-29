@@ -5,12 +5,17 @@ import java.util.List;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** Schedules incremental edits used by the animated-text message effect. */
 public final class TdAnimatedMessageController implements AutoCloseable {
-    public interface ResultCallback { void onResult(TdApi.Object result); }
+    public interface ResultCallback {
+        void onResult(TdApi.Object result);
+        default void onError(TdApi.Error error) { }
+    }
     public interface Requester {
-        void send(TdApi.Function<?> function, ResultCallback callback);
+        void send(TdApi.Function<?> function, ResultCallback callback, boolean reportError);
     }
     public interface SendListener {
         void onSent(TdApi.Message message, List<String> characters);
@@ -19,7 +24,11 @@ public final class TdAnimatedMessageController implements AutoCloseable {
         void onTextProgress(long chatId, long messageId, String text);
     }
 
-    private static final long STEP_DELAY_MS = 50L;
+    private static final long STEP_DELAY_MS = 180L;
+    private static final long MAX_RETRY_DELAY_MS = 120_000L;
+    private static final int MAX_RETRIES = 5;
+    private static final Pattern RETRY_AFTER =
+            Pattern.compile("retry after\\s+(\\d+)", Pattern.CASE_INSENSITIVE);
     private final Requester requester;
     private final TextProgressListener progressListener;
     private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor(task -> {
@@ -29,13 +38,14 @@ public final class TdAnimatedMessageController implements AutoCloseable {
     });
 
     public TdAnimatedMessageController(Requester requester, TextProgressListener progressListener) {
+        if (requester == null) throw new IllegalArgumentException("requester == null");
         this.requester = requester;
         this.progressListener = progressListener;
     }
 
     public void sendAnimated(long chatId, String text, Long replyToMessageId, SendListener listener) {
         String value = text == null ? "" : text.trim();
-        if (value.isEmpty()) return;
+        if (chatId <= 0 || value.isEmpty()) return;
         int[] codePoints = value.codePoints().toArray();
         java.util.ArrayList<String> characters = new java.util.ArrayList<>(codePoints.length);
         for (int codePoint : codePoints) characters.add(new String(Character.toChars(codePoint)));
@@ -44,35 +54,78 @@ public final class TdAnimatedMessageController implements AutoCloseable {
         TdApi.InputMessageText content = new TdApi.InputMessageText(
                 new TdApi.FormattedText(characters.get(0), null), null, true);
         requester.send(new TdApi.SendMessage(chatId, null, reply, null, null, content),
-                result -> {
-                    if (result instanceof TdApi.Message && listener != null)
-                        listener.onSent((TdApi.Message) result, characters);
-                });
+                new ResultCallback() {
+                    @Override public void onResult(TdApi.Object result) {
+                        if (result instanceof TdApi.Message && listener != null)
+                            listener.onSent((TdApi.Message) result, characters);
+                    }
+                }, true);
     }
 
     public void schedule(long chatId, long messageId, List<String> characters) {
-        if (characters == null || characters.size() < 2) return;
-        scheduleStep(chatId, messageId, characters, 1);
+        if (chatId <= 0 || messageId <= 0 || characters == null || characters.size() < 2) return;
+        scheduleStep(chatId, messageId, characters, 1, 0, STEP_DELAY_MS);
     }
 
-    /** Отправляет каждое изменение только после подтверждения предыдущего TDLib-запроса. */
-    private void scheduleStep(long chatId, long messageId, List<String> characters, int index) {
-        scheduler.schedule(() -> {
-            StringBuilder builder = new StringBuilder();
-            for (int i = 0; i <= index; i++) builder.append(characters.get(i));
-            String value = builder.toString();
+    /** Sends each edit only after the previous TDLib request has completed. */
+    private void scheduleStep(long chatId, long messageId, List<String> characters,
+                              int index, int attempt, long delayMs) {
+        if (index >= characters.size()) return;
+        try {
+            scheduler.schedule(() -> {
+                StringBuilder builder = new StringBuilder();
+                for (int i = 0; i <= index; i++) builder.append(characters.get(i));
+                String value = builder.toString();
 
-            if (progressListener != null)
-                progressListener.onTextProgress(chatId, messageId, value);
+                if (progressListener != null)
+                    progressListener.onTextProgress(chatId, messageId, value);
 
-            TdApi.InputMessageText content = new TdApi.InputMessageText(
-                    new TdApi.FormattedText(value, null), null, true);
-            requester.send(new TdApi.EditMessageText(chatId, messageId, null, content), result -> {
-                if (result instanceof TdApi.Error) return;
-                if (index + 1 < characters.size())
-                    scheduleStep(chatId, messageId, characters, index + 1);
-            });
-        }, STEP_DELAY_MS, TimeUnit.MILLISECONDS);
+                TdApi.InputMessageText content = new TdApi.InputMessageText(
+                        new TdApi.FormattedText(value, null), null, true);
+                requester.send(new TdApi.EditMessageText(chatId, messageId, null, content),
+                        new ResultCallback() {
+                            @Override public void onResult(TdApi.Object result) {
+                                if (result instanceof TdApi.Error) {
+                                    retryOrStop(chatId, messageId, characters, index, attempt,
+                                            (TdApi.Error) result);
+                                    return;
+                                }
+                                if (index + 1 < characters.size())
+                                    scheduleStep(chatId, messageId, characters, index + 1,
+                                            0, STEP_DELAY_MS);
+                            }
+
+                            @Override public void onError(TdApi.Error error) {
+                                retryOrStop(chatId, messageId, characters, index, attempt, error);
+                            }
+                        }, false);
+            }, Math.max(0L, delayMs), TimeUnit.MILLISECONDS);
+        } catch (RuntimeException rejected) {
+            // The queue is shutting down; do not crash the UI thread.
+        }
+    }
+
+    private void retryOrStop(long chatId, long messageId, List<String> characters,
+                             int index, int attempt, TdApi.Error error) {
+        if (error == null || attempt >= MAX_RETRIES) return;
+        if (error.code != 429 && error.code < 500) return;
+        int nextAttempt = attempt + 1;
+        scheduleStep(chatId, messageId, characters, index, nextAttempt,
+                retryDelay(error.message, nextAttempt));
+    }
+
+    private static long retryDelay(String message, int attempt) {
+        if (message != null) {
+            Matcher matcher = RETRY_AFTER.matcher(message);
+            if (matcher.find()) {
+                try {
+                    long seconds = Long.parseLong(matcher.group(1));
+                    if (seconds >= MAX_RETRY_DELAY_MS / 1_000L) return MAX_RETRY_DELAY_MS;
+                    return Math.max(1_000L, seconds * 1_000L);
+                } catch (NumberFormatException ignored) { }
+            }
+        }
+        return Math.min(MAX_RETRY_DELAY_MS, 500L << Math.min(attempt, 7));
     }
 
     @Override public void close() {
