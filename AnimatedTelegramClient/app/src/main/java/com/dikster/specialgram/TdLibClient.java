@@ -683,6 +683,43 @@ public final class TdLibClient implements AutoCloseable {
         preferences.edit().putStringSet("auto_delete_incoming_chats", stored).apply();
     }
 
+    /** Mutes a private-chat peer by blocking their sender identity and revoking any
+     * incoming messages that race with the block operation. This is account-level,
+     * server-enforced; it is not merely a local notification mute. */
+    public void setPrivateChatMuted(long chatId, boolean muted,
+                                    TdUserActionsController.Callback callback) {
+        if (chatId <= 0L) {
+            if (callback != null) callback.onError(new TdApi.Error(400, "Некорректный чат"));
+            return;
+        }
+        send(new TdApi.GetChat(chatId), result -> {
+            if (!(result instanceof TdApi.Chat)) {
+                if (callback != null) callback.onError(new TdApi.Error(500,
+                        "Не удалось определить собеседника личного чата"));
+                return;
+            }
+            Long userId = TdChatMapper.privateUserId((TdApi.Chat) result);
+            if (userId == null || userId <= 0L) {
+                if (callback != null) callback.onError(new TdApi.Error(400,
+                        "Команда ./mute работает только в личной переписке"));
+                return;
+            }
+            setUserBlocked(userId, muted, new TdUserActionsController.Callback() {
+                @Override public void onResult(TdApi.Object response) {
+                    // Keep the revoke-delete guard enabled while muted to cover messages
+                    // already in flight when Telegram applies the block list update.
+                    setAutoDeleteIncomingMessages(chatId, muted);
+                    if (callback != null) callback.onResult(response);
+                }
+                @Override public void onError(TdApi.Error error) {
+                    if (callback != null) callback.onError(error);
+                }
+            });
+        }, error -> {
+            if (callback != null) callback.onError(error);
+        }, false);
+    }
+
     private boolean isAutoDeleteIncomingEnabled(long chatId) {
         if (chatId <= 0L) return false;
         android.content.SharedPreferences preferences =
