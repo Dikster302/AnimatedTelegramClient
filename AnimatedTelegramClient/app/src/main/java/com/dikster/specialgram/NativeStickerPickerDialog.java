@@ -265,6 +265,18 @@ public final class NativeStickerPickerDialog {
         installButton.setVisibility(View.GONE);
         grid.removeAllViews();
         setStrip.removeAllViews();
+        String directName = query;
+        int linkIndex = directName.toLowerCase(java.util.Locale.ROOT).indexOf("addstickers/");
+        if (linkIndex >= 0) directName = directName.substring(linkIndex + "addstickers/".length());
+        int queryIndex = directName.indexOf('?');
+        if (queryIndex >= 0) directName = directName.substring(0, queryIndex);
+        if (directName.matches("[A-Za-z0-9_]{3,64}")) {
+            final String expectedName = directName;
+            td.searchStickerSetByName(expectedName, callback(result -> {
+                if (!"search".equals(mode) || activeSetId != 0L) return;
+                if (result instanceof TdApi.StickerSet) showFullSet((TdApi.StickerSet) result);
+            }, "Не удалось открыть набор по ссылке"));
+        }
         final boolean[] setsDone = {false};
         final boolean[] stickersDone = {false};
         final boolean[] setsFound = {false};
@@ -324,9 +336,18 @@ public final class NativeStickerPickerDialog {
                 showMessage("Не удалось открыть набор");
                 return;
             }
-            TdApi.Sticker[] stickers = ((TdApi.StickerSet) result).stickers;
-            showStickerList(stickers);
+            showFullSet((TdApi.StickerSet) result);
         }, "Не удалось загрузить набор"));
+    }
+
+    private void showFullSet(TdApi.StickerSet set) {
+        if (set == null) return;
+        activeSetId = set.id;
+        activeSetInstalled = set.isInstalled;
+        installButton.setVisibility(View.VISIBLE);
+        installButton.setText(activeSetInstalled ? "Удалить" : "Добавить");
+        sectionTitle.setText(set.title == null ? "Набор стикеров" : set.title);
+        showStickerList(set.stickers);
     }
 
     private void changeInstallation() {
