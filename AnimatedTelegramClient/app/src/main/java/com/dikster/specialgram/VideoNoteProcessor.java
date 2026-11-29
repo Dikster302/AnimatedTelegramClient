@@ -139,7 +139,14 @@ public final class VideoNoteProcessor {
             input.readFully(tail);
             String value=new String(tail,StandardCharsets.US_ASCII);
             int start=value.lastIndexOf(marker);
-            if(start<0)return "circle";
+            if(start<16)return "circle";
+            byte[] expectedUserType=new byte[]{
+                    0x53,0x50,0x47,0x52,0x41,0x4D,0x56,0x4E,
+                    0x4F,0x54,0x45,0x53,0x48,0x41,0x50,0x45
+            };
+            for(int i=0;i<expectedUserType.length;i++){
+                if(value.charAt(start-16+i)!=(char)(expectedUserType[i]&0xFF))return "circle";
+            }
             int end=value.indexOf(';',start+marker.length());
             if(end<0)return "circle";
             return normalizeShape(value.substring(start+marker.length(),end));
