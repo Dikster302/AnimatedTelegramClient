@@ -131,67 +131,147 @@ public final class NativeConversationHeaderView extends LinearLayout {
         setContentDescription("Открыть профиль: "+name+(empty(presence)?"":", "+presence));
     }
 
+    private boolean soundMuted=false;
+
+    /** Compact graphite action popup matching the agreed Telegram-like layout. */
     private void showMenu(View anchor) {
         Dialog dialog=new Dialog(getContext());
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        LinearLayout sheet=new LinearLayout(getContext());
-        sheet.setOrientation(VERTICAL);
-        sheet.setPadding(dp(18),dp(10),dp(18),dp(18));
-        GradientDrawable surface=new GradientDrawable();
-        surface.setColor(Color.luminance(textColor)>.5f?0xF21D2732:0xF2FFFFFF);
-        surface.setCornerRadii(new float[]{dp(22),dp(22),dp(22),dp(22),0,0,0,0});
-        sheet.setBackground(surface);
-        View handle=new View(getContext());
-        GradientDrawable handleBg=new GradientDrawable();
-        handleBg.setColor(Color.luminance(textColor)>.5f?0x66FFFFFF:0x55000000);handleBg.setCornerRadius(dp(3));
-        handle.setBackground(handleBg);
-        LayoutParams hp=new LayoutParams(dp(38),dp(5));
-        hp.gravity=Gravity.CENTER_HORIZONTAL;hp.bottomMargin=dp(12);
-        sheet.addView(handle,hp);
+        LinearLayout menuRoot=new LinearLayout(getContext());
+        menuRoot.setOrientation(VERTICAL);
+        menuRoot.setPadding(dp(8),dp(8),dp(8),dp(8));
+        menuRoot.setBackground(roundBackground(panelColor,22f));
 
-        LinearLayout heading=new LinearLayout(getContext());
-        heading.setGravity(Gravity.CENTER_VERTICAL);
-        TextView headingTitle=text(getContext(),"Действия чата",textColor,18,true);
-        heading.addView(headingTitle,new LayoutParams(0,dp(44),1f));
-        TextView close=text(getContext(),"×",mutedColor,25,false);
-        close.setGravity(Gravity.CENTER);
-        close.setContentDescription("Закрыть меню чата");
-        close.setBackground(SpecialgramUi.ripple(getContext(),Color.luminance(textColor)>.5f?0x22FFFFFF:0x18000000,Color.TRANSPARENT,22f));
-        heading.addView(close,new LayoutParams(dp(44),dp(44)));
-        sheet.addView(heading);
-        close.setOnClickListener(v->dialog.dismiss());
+        addNotificationRow(menuRoot,dialog);
+        View separator=new View(getContext());
+        separator.setBackgroundColor(Color.luminance(panelColor)>.5f?0xFFD5D8DB:0xFF454A4F);
+        LayoutParams sep=new LayoutParams(LayoutParams.MATCH_PARENT,dp(1));
+        sep.topMargin=dp(5);sep.bottomMargin=dp(5);
+        menuRoot.addView(separator,sep);
 
-        addMenuAction(sheet,"←","Назад",dialog::dismiss);
-        addMenuAction(sheet,"♫̸","Выключить звук",()->{
-            dialog.dismiss();showMuteDurationSheet();
-        });
-        addMenuAction(sheet,"◷","Выключить на время",()->{
-            dialog.dismiss();showMuteDurationSheet();
-        });
-        addMenuAction(sheet,"⌕","Поиск по переписке",()->{
+        addMenuAction(menuRoot,"⌕","Поиск",()->{
             dialog.dismiss();if(listener!=null)listener.onSearch();
-        });
-        addMenuAction(sheet,"▤","Очистить историю",()->{
-            dialog.dismiss();if(listener!=null)listener.onClearHistory();
-        });
-        addMenuAction(sheet,animatedMode?"✓":"◷",
-                animatedMode?"Отключить постепенную отправку":"Включить постепенную отправку",()->{
-            dialog.dismiss();if(listener!=null)listener.onToggleAnimated();
-        });
+        },false);
+        addMenuAction(menuRoot,"♙","Отправить свой телефон",()->dialog.dismiss(),false);
+        addMenuAction(menuRoot,"▧","Изменить обои",()->{
+            dialog.dismiss();showWallpaperSheet();
+        },false);
+        addMenuAction(menuRoot,"▤","Удалить чат",()->dialog.dismiss(),false);
 
-        dialog.setContentView(sheet);dialog.setCancelable(true);
+        dialog.setContentView(menuRoot);dialog.setCancelable(true);
         Window window=dialog.getWindow();
         if(window!=null)window.setBackgroundDrawableResource(android.R.color.transparent);
         dialog.show();
         if(window!=null){
             window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
             WindowManager.LayoutParams params=window.getAttributes();
-            params.dimAmount=.34f;params.width=WindowManager.LayoutParams.MATCH_PARENT;
-            params.height=WindowManager.LayoutParams.WRAP_CONTENT;params.gravity=Gravity.BOTTOM;
-            window.setAttributes(params);
-            window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,WindowManager.LayoutParams.WRAP_CONTENT);
+            params.dimAmount=.16f;params.width=dp(292);params.height=WindowManager.LayoutParams.WRAP_CONTENT;
+            params.gravity=Gravity.TOP|Gravity.RIGHT;params.x=dp(8);params.y=dp(58);
+            window.setAttributes(params);window.setLayout(dp(292),WindowManager.LayoutParams.WRAP_CONTENT);
         }
-        com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(sheet);
+        com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(menuRoot);
+    }
+
+    private void addNotificationRow(LinearLayout parent,Dialog owner){
+        LinearLayout row=new LinearLayout(getContext());
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setMinimumHeight(dp(52));
+        row.setPadding(dp(10),0,dp(8),0);
+        row.setBackground(SpecialgramUi.ripple(getContext(),0x22FFFFFF,Color.TRANSPARENT,14f));
+        TextView sound=text(getContext(),soundMuted?"♩":"♫",textColor,20,true);
+        sound.setGravity(Gravity.CENTER);
+        sound.setContentDescription(soundMuted?"Включить звук":"Выключить звук");
+        row.addView(sound,new LayoutParams(dp(34),dp(48)));
+        TextView label=text(getContext(),"Уведомления",textColor,15,false);
+        LayoutParams labelParams=new LayoutParams(0,LayoutParams.WRAP_CONTENT,1f);
+        labelParams.leftMargin=dp(8);row.addView(label,labelParams);
+        TextView arrow=text(getContext(),"›",mutedColor,24,false);
+        arrow.setGravity(Gravity.CENTER);
+        row.addView(arrow,new LayoutParams(dp(28),dp(48)));
+        sound.setOnClickListener(v->{soundMuted=!soundMuted;sound.setText(soundMuted?"♩":"♫");
+            sound.setContentDescription(soundMuted?"Включить звук":"Выключить звук");});
+        label.setOnClickListener(v->{owner.dismiss();showNotificationSettingsSheet();});
+        arrow.setOnClickListener(v->{owner.dismiss();showNotificationSettingsSheet();});
+        row.setOnClickListener(v->{owner.dismiss();showNotificationSettingsSheet();});
+        parent.addView(row,new LayoutParams(LayoutParams.MATCH_PARENT,dp(52)));
+    }
+
+    private void showNotificationSettingsSheet(){
+        Dialog dialog=new Dialog(getContext());
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        LinearLayout panel=new LinearLayout(getContext());panel.setOrientation(VERTICAL);
+        panel.setPadding(dp(18),dp(12),dp(18),dp(14));panel.setBackground(roundBackground(panelColor,24f));
+        TextView heading=text(getContext(),"Уведомления и звук",textColor,17,true);
+        heading.setGravity(Gravity.CENTER_VERTICAL);
+        panel.addView(heading,new LayoutParams(LayoutParams.MATCH_PARENT,dp(46)));
+        addMenuAction(panel,"♫","Звук уведомлений",()->{soundMuted=!soundMuted;},false);
+        addMenuAction(panel,"◷","Выключить на время",()->{dialog.dismiss();showMuteDurationSheet();},false);
+        addMenuAction(panel,"⌁","Настроить уведомления",()->{},false);
+        showBottomDialog(dialog,panel);
+    }
+
+    private void showWallpaperSheet(){
+        Dialog dialog=new Dialog(getContext());
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        LinearLayout panel=new LinearLayout(getContext());panel.setOrientation(VERTICAL);
+        panel.setPadding(dp(16),dp(12),dp(16),dp(16));panel.setBackground(roundBackground(panelColor,26f));
+
+        LinearLayout top=new LinearLayout(getContext());top.setGravity(Gravity.CENTER_VERTICAL);
+        TextView close=text(getContext(),"×",Color.WHITE,26,false);close.setGravity(Gravity.CENTER);
+        close.setBackground(SpecialgramUi.ripple(getContext(),0x22FFFFFF,Color.TRANSPARENT,24f));
+        top.addView(close,new LayoutParams(dp(42),dp(48)));
+        TextView title=text(getContext(),"Выбрать тему",Color.WHITE,17,true);
+        LayoutParams titleLp=new LayoutParams(0,dp(48),1f);titleLp.leftMargin=dp(8);
+        top.addView(title,titleLp);
+        LinearLayout modes=new LinearLayout(getContext());modes.setGravity(Gravity.CENTER);modes.setOrientation(HORIZONTAL);
+        TextView sun=text(getContext(),"☼",Color.WHITE,23,true);sun.setGravity(Gravity.CENTER);
+        TextView moon=text(getContext(),"☾",Color.WHITE,23,true);moon.setGravity(Gravity.CENTER);
+        modes.addView(sun,new LayoutParams(dp(38),dp(44)));modes.addView(moon,new LayoutParams(dp(38),dp(44)));
+        top.addView(modes,new LayoutParams(dp(76),dp(48)));
+        panel.addView(top,new LayoutParams(LayoutParams.MATCH_PARENT,dp(48)));
+        close.setOnClickListener(v->dialog.dismiss());
+        sun.setOnClickListener(v->{sun.setAlpha(1f);moon.setAlpha(.48f);});
+        moon.setOnClickListener(v->{moon.setAlpha(1f);sun.setAlpha(.48f);});
+
+        HorizontalScrollView themesScroll=new HorizontalScrollView(getContext());
+        themesScroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout themes=new LinearLayout(getContext());themes.setOrientation(HORIZONTAL);
+        String[] names={"По теме","Графит","Ночь","Север","Градиент","Радуга"};
+        int[] colors={0xFF34383D,0xFF25292E,0xFF171B24,0xFF34424A,0xFF48516A,0xFF56436B};
+        for(int i=0;i<names.length;i++){
+            LinearLayout card=new LinearLayout(getContext());card.setOrientation(VERTICAL);
+            card.setGravity(Gravity.CENTER);card.setPadding(dp(8),dp(8),dp(8),dp(8));
+            GradientDrawable bg=roundBackground(colors[i],16f);card.setBackground(bg);
+            TextView preview=text(getContext(),"Aa",Color.WHITE,19,true);preview.setGravity(Gravity.CENTER);
+            card.addView(preview,new LayoutParams(LayoutParams.MATCH_PARENT,dp(54)));
+            TextView name=text(getContext(),names[i],Color.WHITE,11,false);name.setGravity(Gravity.CENTER);
+            card.addView(name,new LayoutParams(LayoutParams.MATCH_PARENT,dp(24)));
+            LayoutParams cardLp=new LayoutParams(dp(82),dp(104));cardLp.rightMargin=dp(8);
+            themes.addView(card,cardLp);
+        }
+        themesScroll.addView(themes,new HorizontalScrollView.LayoutParams(LayoutParams.WRAP_CONTENT,LayoutParams.WRAP_CONTENT));
+        LayoutParams scrollLp=new LayoutParams(LayoutParams.MATCH_PARENT,dp(112));scrollLp.topMargin=dp(12);
+        panel.addView(themesScroll,scrollLp);
+        TextView gallery=text(getContext(),"▧   Выбрать обои из галереи",Color.WHITE,15,false);
+        gallery.setGravity(Gravity.CENTER_VERTICAL);gallery.setPadding(dp(12),0,dp(12),0);
+        gallery.setBackground(SpecialgramUi.ripple(getContext(),0x22FFFFFF,Color.TRANSPARENT,14f));
+        LayoutParams galleryLp=new LayoutParams(LayoutParams.MATCH_PARENT,dp(52));galleryLp.topMargin=dp(10);
+        panel.addView(gallery,galleryLp);
+        gallery.setOnClickListener(v->dialog.dismiss());
+        showBottomDialog(dialog,panel);
+    }
+
+    private void showBottomDialog(Dialog dialog,LinearLayout panel){
+        dialog.setContentView(panel);dialog.setCancelable(true);
+        Window window=dialog.getWindow();
+        if(window!=null)window.setBackgroundDrawableResource(android.R.color.transparent);
+        dialog.show();
+        if(window!=null){window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            WindowManager.LayoutParams p=window.getAttributes();p.dimAmount=.24f;
+            p.width=WindowManager.LayoutParams.MATCH_PARENT;p.height=WindowManager.LayoutParams.WRAP_CONTENT;
+            p.gravity=Gravity.BOTTOM;window.setAttributes(p);
+            window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,WindowManager.LayoutParams.WRAP_CONTENT);}
+        com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(panel);
     }
 
     private void showMuteDurationSheet(){
@@ -238,27 +318,21 @@ public final class NativeConversationHeaderView extends LinearLayout {
         com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(panel);
     }
 
-    private void addMenuAction(LinearLayout parent,String glyph,String title,Runnable action){
+    private void addMenuAction(LinearLayout parent,String glyph,String title,Runnable action,boolean arrow){
         LinearLayout item=new LinearLayout(getContext());
-        item.setGravity(Gravity.CENTER_VERTICAL);
-        item.setPadding(dp(8),0,dp(10),0);
-        item.setMinimumHeight(dp(54));
-        item.setFocusable(true);item.setClickable(true);
-        item.setBackground(SpecialgramUi.ripple(getContext(),Color.luminance(textColor)>.5f?0x22FFFFFF:0x18000000,
-                Color.luminance(textColor)>.5f?0xFF2B3948:0xFFF0F2F5,12f));
-        int iconKind="⌕".equals(glyph)?NativeActionGlyphView.SEARCH
-                :"▤".equals(glyph)?NativeActionGlyphView.HISTORY
-                :"✓".equals(glyph)?NativeActionGlyphView.CHECK:NativeActionGlyphView.TIMER;
-        NativeActionGlyphView icon=new NativeActionGlyphView(getContext(),iconKind,accentColor);
-        item.addView(icon,new LayoutParams(dp(42),dp(50)));
+        item.setGravity(Gravity.CENTER_VERTICAL);item.setPadding(dp(8),0,dp(10),0);
+        item.setMinimumHeight(dp(50));item.setFocusable(true);item.setClickable(true);
+        item.setBackground(SpecialgramUi.ripple(getContext(),0x22FFFFFF,Color.TRANSPARENT,12f));
+        TextView icon=text(getContext(),glyph,textColor,19,true);icon.setGravity(Gravity.CENTER);
+        item.addView(icon,new LayoutParams(dp(34),dp(48)));
         TextView label=text(getContext(),title,textColor,15,false);
-        LayoutParams lp=new LayoutParams(0,LayoutParams.WRAP_CONTENT,1f);
-        lp.leftMargin=dp(10);item.addView(label,lp);
-        TextView arrow=text(getContext(),"›",mutedColor,22,false);
-        item.addView(arrow,new LayoutParams(dp(26),dp(50)));
+        LayoutParams lp=new LayoutParams(0,LayoutParams.WRAP_CONTENT,1f);lp.leftMargin=dp(10);
+        item.addView(label,lp);
+        if(arrow){TextView chevron=text(getContext(),"›",mutedColor,22,false);
+            item.addView(chevron,new LayoutParams(dp(24),dp(48)));}
         item.setContentDescription(title);
-        item.setOnClickListener(v->{if(action!=null)action.run();});
-        parent.addView(item,new LayoutParams(LayoutParams.MATCH_PARENT,dp(54)));
+        if(action!=null)item.setOnClickListener(v->action.run());
+        parent.addView(item,new LayoutParams(LayoutParams.MATCH_PARENT,dp(50)));
     }
 
     private final class ArrowGlyph extends View {
