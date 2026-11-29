@@ -707,11 +707,8 @@ public final class NativeChatsScreenView extends FrameLayout {
             label.setIncludeFontPadding(false);
             item.addView(label);
             int tileColor=active?((state.accent&0x00FFFFFF)|0x2B000000):0x12FFFFFF;
-            GradientDrawable tile=new GradientDrawable();
-            tile.setColor(tileColor);
-            tile.setCornerRadius(dp(18));
-            tile.setStroke(dp(1),active?((state.accent&0x00FFFFFF)|0x55000000):0x18FFFFFF);
-            item.setBackground(SpecialgramUi.ripple(getContext(),0x33FFFFFF,tileColor,18f));
+            // A true capsule: radius equals half the tile height, so corners never look squared.
+            item.setBackground(SpecialgramUi.ripple(getContext(),0x33FFFFFF,tileColor,28f));
             item.setMinimumHeight(dp(54));
             item.setFocusable(true);item.setClickable(true);
             item.setSelected(active);
@@ -725,7 +722,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         bottomNavigation.setPadding(dp(8),0,dp(8),0);
         android.graphics.drawable.GradientDrawable glassBar=new android.graphics.drawable.GradientDrawable();
         glassBar.setColor((state.panel&0x00FFFFFF)|0xD9000000);
-        glassBar.setCornerRadius(dp(20));
+        glassBar.setCornerRadius(dp(33));
         glassBar.setStroke(dp(1),(state.text&0x00FFFFFF)|0x22000000);
         bottomNavigation.setBackground(glassBar);
         bottomNavigation.setClipToOutline(true);
