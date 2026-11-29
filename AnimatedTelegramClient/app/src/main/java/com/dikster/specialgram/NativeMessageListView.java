@@ -138,7 +138,7 @@ public final class NativeMessageListView extends LinearLayout {
             addView(dateHolder,new LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
             gap=new View(context);addView(gap,new LayoutParams(1,dp(6)));
             bubble=new NativeMessageBubbleView(context,messages.get(0),
-                    textColor,mutedColor,accentColor,incomingColor,outgoingColor,panelColor,
+                    Color.WHITE,0xFFD0D5DB,accentColor,incomingColor,outgoingColor,panelColor,
                     bubbleRadius,false,false,null);
             addView(bubble,new LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
         }
@@ -169,7 +169,9 @@ public final class NativeMessageListView extends LinearLayout {
                     if (listener != null) listener.onReaction(message, emoji);
                 }
             };
-            bubble.update(message,textColor,mutedColor,accentColor,incomingColor,outgoingColor,
+            // Incoming bubbles stay dark in every app theme, so their text must remain light
+            // even when the surrounding interface follows Android's light appearance.
+            bubble.update(message,Color.WHITE,0xFFD0D5DB,accentColor,incomingColor,outgoingColor,
                     panelColor,bubbleRadius,groupedPrevious,groupedNext,rowListener);
         }
     }
