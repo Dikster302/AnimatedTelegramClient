@@ -52,7 +52,7 @@ public final class NativeSettingsPanelView extends LinearLayout {
         void onCompactChats(boolean value);
         void onPickHeaderWallpaper();
         void onClearHeaderWallpaper();
-        void onSelectCosmicCover();
+        void onSelectCover(String preset);
     }
 
     private static final String[] THEMES={"Telegram","Светлая","Midnight","Aurora","Rose","Космос"};
@@ -260,10 +260,23 @@ public final class NativeSettingsPanelView extends LinearLayout {
         body.addView(coverPreview,previewParams);
         cover("Стандартная","Обычный фон Telegram",headerWallpaper==null,
                 ()->{if(listener!=null)listener.onClearHeaderWallpaper();});
-        cover("Космос","Градиент со звёздами","preset:cosmic".equals(headerWallpaper),
-                ()->{if(listener!=null)listener.onSelectCosmicCover();});
+        cover("Звёзды и волк","Волк на горном хребте под сияющим звёздным небом",
+                "preset:wolf".equals(headerWallpaper),
+                ()->{if(listener!=null)listener.onSelectCover("preset:wolf");});
+        cover("Космическая галактика","Фиолетовые туманности и мерцающие звёзды",
+                "preset:cosmic".equals(headerWallpaper),
+                ()->{if(listener!=null)listener.onSelectCover("preset:cosmic");});
+        cover("Северное сияние","Плавные изумрудные ленты над горами",
+                "preset:aurora".equals(headerWallpaper),
+                ()->{if(listener!=null)listener.onSelectCover("preset:aurora");});
+        cover("Неоновая туманность","Глубокий сине-фиолетовый космос",
+                "preset:nebula".equals(headerWallpaper),
+                ()->{if(listener!=null)listener.onSelectCover("preset:nebula");});
+        cover("Звёздный дождь","Анимированные метеоры на ночном небе",
+                "preset:meteor".equals(headerWallpaper),
+                ()->{if(listener!=null)listener.onSelectCover("preset:meteor");});
         cover("Моя фотография","Выбрать изображение из галереи",
-                headerWallpaper!=null&&!"preset:cosmic".equals(headerWallpaper),
+                headerWallpaper!=null&&!headerWallpaper.startsWith("preset:"),
                 ()->{if(listener!=null)listener.onPickHeaderWallpaper();});
     }
 
