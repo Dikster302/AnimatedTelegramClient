@@ -35,7 +35,7 @@ import java.util.LinkedHashSet;
  */
 public final class MainActivity extends Activity {
     private static final int PICK_PROFILE=11, PICK_HEADER=12, PICK_CHAT_PHOTO=13,
-            PICK_DOCUMENT=14, PICK_STORY_PHOTO=15, PICK_STORY_VIDEO=16, PICK_CONTACT=17, PICK_CHAT_GIF=18;
+            PICK_DOCUMENT=14, PICK_STORY_PHOTO=15, PICK_STORY_VIDEO=16, PICK_CONTACT=17, PICK_CHAT_GIF=18, PICK_CHAT_STICKER=19;
     private static final int BG=0xFF0F1115, PANEL=0xFF16181D, PANEL_LIGHT=0xFF1D2027,
             TEXT=Color.WHITE, MUTED=0xFF8B8D93, ACCENT=0xFF3390EC,
             INCOMING=0xFF2C2C35, OUTGOING=0xFF2B5278;
@@ -480,6 +480,7 @@ public final class MainActivity extends Activity {
             @Override public void onLoadOlderMessages(){td.loadOlderMessages(chatId());}
             @Override public void onSendPhoto(){pick(PICK_CHAT_PHOTO,"image/*");}
             @Override public void onSendGif(){pick(PICK_CHAT_GIF,"image/gif");}
+            @Override public void onSendSticker(){pick(PICK_CHAT_STICKER,"image/webp");}
             @Override public void onSendDocument(){pick(PICK_DOCUMENT,"*/*");}
             @Override public void onSendLocation(){
                 long targetChatId=selectedChat==null?0L:selectedChat.getId();
@@ -665,6 +666,9 @@ public final class MainActivity extends Activity {
                     if(selectedChat!=null)td.sendPhoto(selectedChat.getId(),MediaPreparation.prepareOutgoingMedia(this,uri,"specialgram_photo",10L*1024L*1024L).getAbsolutePath(),"");break;
                 case PICK_CHAT_GIF:
                     if(selectedChat!=null)td.sendAnimation(selectedChat.getId(),MediaPreparation.prepareOutgoingGif(this,uri).getAbsolutePath(),"");break;
+                case PICK_CHAT_STICKER:
+                    if(selectedChat!=null)td.sendSticker(selectedChat.getId(),
+                            MediaPreparation.prepareOutgoingSticker(this,uri).getAbsolutePath());break;
                 case PICK_DOCUMENT:
                     if(selectedChat!=null)td.sendDocument(selectedChat.getId(),MediaPreparation.prepareOutgoingMedia(this,uri,"specialgram_document",50L*1024L*1024L).getAbsolutePath(),"");break;
                 case PICK_STORY_PHOTO:td.postPhotoStory(MediaPreparation.prepareStoryPhoto(this,uri).getAbsolutePath(),"");break;
