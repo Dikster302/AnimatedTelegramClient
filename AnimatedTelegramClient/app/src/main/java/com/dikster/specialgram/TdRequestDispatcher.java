@@ -84,8 +84,13 @@ public final class TdRequestDispatcher {
         if(function instanceof TdApi.SetStoryReaction&&error.code==400
                 &&message.contains("reaction")&&message.contains("available for the story"))
             return true;
-        return function instanceof TdApi.GetChatActiveStories
+        if (error.code == 400 && message.contains("cant access the chat")
+                && (function instanceof TdApi.GetChatActiveStories
+                || function instanceof TdApi.GetChatHistory
+                || function instanceof TdApi.GetChat))
+            return true;
+        return function instanceof TdApi.RemoveNotificationGroup
                 && error.code == 400
-                && message.contains("cant access the chat");
+                && message.contains("notification identifier is invalid");
     }
 }
