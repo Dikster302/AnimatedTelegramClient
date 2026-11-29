@@ -127,8 +127,11 @@ public final class TdChatConversationController {
         listener.setSearchResults(new ArrayList<>());
         history.search(chatId, value, new TdChatHistoryController.Callback() {
             @Override public void onResult(TdApi.Object result) {
-                if (generation != session.getSearchGeneration() || !isActive(chatId)
-                        || !(result instanceof TdApi.FoundChatMessages)) return;
+                if (generation != session.getSearchGeneration() || !isActive(chatId)) return;
+                if (!(result instanceof TdApi.FoundChatMessages)) {
+                    listener.onOperationError("Telegram вернул некорректный результат поиска");
+                    return;
+                }
                 TdApi.Message[] found = ((TdApi.FoundChatMessages) result).messages;
                 long readMarker = readMarker(chatId);
                 List<TgMessage> mapped = new ArrayList<>(found.length);
@@ -151,7 +154,12 @@ public final class TdChatConversationController {
         final int generation=session.getSessionGeneration();
         history.searchProfileSection(chatId,tab,new TdChatHistoryController.Callback(){
             @Override public void onResult(TdApi.Object result){
-                if(!isCurrent(chatId,generation)||!(result instanceof TdApi.FoundChatMessages))return;
+                if(!isCurrent(chatId,generation))return;
+                if(!(result instanceof TdApi.FoundChatMessages)){
+                    listener.onOperationError("Не удалось загрузить раздел профиля");
+                    callback.onResult(new ArrayList<>());
+                    return;
+                }
                 TdApi.Message[] found=((TdApi.FoundChatMessages)result).messages;
                 long marker=readMarker(chatId);
                 List<TgMessage> mapped=new ArrayList<>(found.length);
@@ -181,7 +189,11 @@ public final class TdChatConversationController {
             @Override public void onResult(TdApi.Object result) {
                 session.clearLoading(chatId, generation);
                 if (session.getSessionGeneration() != generation) return;
-                if (!isActive(chatId) || !(result instanceof TdApi.Messages)) return;
+                if (!isActive(chatId)) return;
+                if (!(result instanceof TdApi.Messages)) {
+                    listener.onOperationError("Telegram вернул некорректную историю сообщений");
+                    return;
+                }
                 TdApi.Message[] loaded = ((TdApi.Messages) result).messages;
                 if (loaded.length == 0) {
                     session.markExhausted(chatId);
