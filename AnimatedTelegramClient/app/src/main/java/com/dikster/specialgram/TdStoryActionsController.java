@@ -14,6 +14,7 @@ public final class TdStoryActionsController {
     public interface Listener {
         void onStoryPosted(TdApi.Story story);
         void onValidationError(String message);
+        default void onOperationError(String message) { }
     }
 
     private final Requester requester;
@@ -25,16 +26,16 @@ public final class TdStoryActionsController {
     }
 
     public void open(long chatId, int storyId) {
-        requester.send(new TdApi.OpenStory(chatId, storyId), emptyCallback());
+        requester.send(new TdApi.OpenStory(chatId, storyId), emptyCallback("Не удалось открыть историю"));
     }
 
     public void close(long chatId, int storyId) {
-        requester.send(new TdApi.CloseStory(chatId, storyId), emptyCallback());
+        requester.send(new TdApi.CloseStory(chatId, storyId), emptyCallback("Не удалось закрыть историю"));
     }
 
     public void react(long chatId, int storyId, String emoji) {
         requester.send(new TdApi.SetStoryReaction(chatId, storyId,
-                new TdApi.ReactionTypeEmoji(emoji), true), emptyCallback());
+                new TdApi.ReactionTypeEmoji(emoji), true), emptyCallback("Не удалось отправить реакцию на историю"));
     }
 
     public void postPhoto(long userId, String path, String caption) {
@@ -62,15 +63,25 @@ public final class TdStoryActionsController {
                 privacy, new int[0], 86400, null, false, false), new Callback() {
             @Override public void onResult(TdApi.Object result) {
                 if (result instanceof TdApi.Story) listener.onStoryPosted((TdApi.Story) result);
+                else listener.onOperationError("Telegram не подтвердил публикацию истории");
             }
-            @Override public void onError(TdApi.Error error) { }
+            @Override public void onError(TdApi.Error error) {
+                listener.onOperationError(error == null || error.message == null
+                        ? "Не удалось опубликовать историю" : error.message);
+            }
         });
     }
 
-    private static Callback emptyCallback() {
+    private Callback emptyCallback(String fallback) {
         return new Callback() {
-            @Override public void onResult(TdApi.Object result) { }
-            @Override public void onError(TdApi.Error error) { }
+            @Override public void onResult(TdApi.Object result) {
+                if (!(result instanceof TdApi.Ok))
+                    listener.onOperationError(fallback);
+            }
+            @Override public void onError(TdApi.Error error) {
+                listener.onOperationError(error == null || error.message == null
+                        ? fallback : error.message);
+            }
         };
     }
 }
