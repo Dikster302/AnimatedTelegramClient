@@ -118,7 +118,7 @@ public final class NativeChatRowView extends LinearLayout {
         unread = new TextView(context);
         unread.setTextColor(Color.WHITE);
         unread.setTextSize(11);
-        unread.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        unread.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
         unread.setGravity(Gravity.CENTER);
         unread.setPadding(dp(6), 0, dp(6), 0);
         GradientDrawable badge = new GradientDrawable();
