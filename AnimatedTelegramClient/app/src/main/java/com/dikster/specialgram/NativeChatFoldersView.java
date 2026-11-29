@@ -63,9 +63,11 @@ public final class NativeChatFoldersView extends HorizontalScrollView {
             item.setOrientation(LinearLayout.VERTICAL);
             item.setGravity(Gravity.CENTER);
             item.setMinimumHeight(dp(48));
-            item.setPadding(dp(14),dp(5),dp(14),0);
+            item.setPadding(dp(16),0,dp(16),0);
             SpecialgramUi.ensureTouchTarget(item,48);
-            item.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,0x00000000,8f));
+            int pillColor=active?((accentColor&0x00FFFFFF)|0x2B000000):0x00000000;
+            // Folder tabs use the same fully rounded capsule geometry as the bottom bar.
+            item.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,pillColor,24f));
             item.setFocusable(true);
             item.setClickable(true);
             item.setContentDescription(folder+" — папка чатов");
@@ -80,18 +82,7 @@ public final class NativeChatFoldersView extends HorizontalScrollView {
             label.setGravity(Gravity.CENTER);
             if(active)label.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
             item.addView(label,new LinearLayout.LayoutParams(
-                    LayoutParams.WRAP_CONTENT,0,1f));
-            View indicator=new View(getContext());
-            GradientDrawable indicatorShape=new GradientDrawable();
-            indicatorShape.setColor(active?accentColor:0x00000000);
-            indicatorShape.setCornerRadius(dp(2));
-            indicator.setBackground(indicatorShape);
-            LinearLayout.LayoutParams indicatorParams=new LinearLayout.LayoutParams(
-                    LayoutParams.MATCH_PARENT,dp(3));
-            indicatorParams.topMargin=dp(3);
-            indicatorParams.leftMargin=dp(2);
-            indicatorParams.rightMargin=dp(2);
-            item.addView(indicator,indicatorParams);
+                    LayoutParams.WRAP_CONTENT,LayoutParams.MATCH_PARENT));
 
             item.setOnClickListener(v->{
                 com.dikster.specialgram.anim.SpecialgramAnimations.animateTabSelection(item);
