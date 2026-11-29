@@ -656,6 +656,13 @@ public final class NativeVideoNoteRecorderDialog {
         private void sendPreview(){
             if(completed||cancelled)return;
             completed=true;
+            View decor=dialog.getWindow()==null?null:dialog.getWindow().getDecorView();
+            if(decor==null){finishPreviewSend();return;}
+            decor.animate().alpha(0f).translationY(dp(44)).setDuration(160L)
+                    .withEndAction(this::finishPreviewSend).start();
+        }
+
+        private void finishPreviewSend(){
             dialog.dismiss();
             shutdown();
             if(listener!=null)listener.onRecorded(output);
