@@ -51,7 +51,7 @@ public final class TdFileDownloadQueue {
             schedule = !inFlight;
             if (schedule) inFlight = true;
         }
-        if (schedule) scheduler.schedule(this::requestNext, 0L, TimeUnit.MILLISECONDS);
+        if (schedule) scheduleRequest(0L);
     }
 
     public synchronized void markCompleted(int fileId) {
@@ -121,6 +121,21 @@ public final class TdFileDownloadQueue {
         }
     }
 
+    /** Schedules the next download without leaving the queue permanently locked
+     * when close() races with enqueue/callback delivery or the executor rejects work. */
+    private void scheduleRequest(long delayMs) {
+        try {
+            scheduler.schedule(this::requestNext, delayMs, TimeUnit.MILLISECONDS);
+        } catch (RuntimeException rejected) {
+            synchronized (this) {
+                inFlight = false;
+                for (Integer pendingId : pending) requested.remove(pendingId);
+                pending.clear();
+                retries.clear();
+            }
+        }
+    }
+
     private long retryDelay(String message, int attempt) {
         if (message != null) {
             Matcher matcher = RETRY_AFTER.matcher(message);
@@ -139,7 +154,7 @@ public final class TdFileDownloadQueue {
             if (closed) { inFlight = false; return; }
             if (pending.isEmpty()) { inFlight = false; return; }
         }
-        scheduler.schedule(this::requestNext, delayMs, TimeUnit.MILLISECONDS);
+        scheduleRequest(delayMs);
     }
 
     public synchronized void close() {
