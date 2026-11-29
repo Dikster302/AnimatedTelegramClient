@@ -531,6 +531,15 @@ public final class NativeVideoNoteRecorderDialog {
 
         private void stopRecording(boolean cancel){
             if(cancel){cancelled=true;deleteOutput();}
+            if(!cancel&&recording!=null&&recordingStarted){
+                long now=android.os.SystemClock.elapsedRealtime();
+                long elapsed=now-startedAt-pausedTotalMs-(paused?now-pauseStartedAt:0L);
+                if(elapsed<800L){
+                    cancel();
+                    if(listener!=null)listener.onError("Видеокружок должен быть не короче 0,8 секунды");
+                    return;
+                }
+            }
             if(recording==null)return;
             if(stopping)return;
             stopping=true;handler.removeCallbacks(tick);
