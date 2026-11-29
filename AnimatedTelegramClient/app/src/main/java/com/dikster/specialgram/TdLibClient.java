@@ -572,7 +572,8 @@ public final class TdLibClient implements AutoCloseable {
                         String detail=error.message.toLowerCase(java.util.Locale.ROOT);
                         if(detail.contains("reaction notifications are unsupported")
                                 ||detail.contains("ignore notification in unknown chat")
-                                ||detail.contains("unknown chat")){
+                                ||detail.contains("unknown chat")
+                                ||detail.contains("phone call notification is not supported")){
                             // TDLib deliberately drops these push payloads; they are not app failures.
                             return;
                         }
