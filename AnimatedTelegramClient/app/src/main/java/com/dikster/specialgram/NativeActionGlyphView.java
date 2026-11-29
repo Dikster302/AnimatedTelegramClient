@@ -16,6 +16,13 @@ public final class NativeActionGlyphView extends View {
     public static final int HISTORY=4;
     public static final int TIMER=5;
     public static final int CHECK=6;
+    public static final int PERSON=7;
+    public static final int GROUP=8;
+    public static final int ARCHIVE=9;
+    public static final int STAR=10;
+    public static final int SUN=11;
+    public static final int MOON=12;
+    public static final int SPARKLE=13;
 
     private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path=new Path();
@@ -90,6 +97,54 @@ public final class NativeActionGlyphView extends View {
         }else if(kind==CHECK){
             canvas.drawLine(cx-8*d,cy,cx-2*d,cy+6*d,paint);
             canvas.drawLine(cx-2*d,cy+6*d,cx+9*d,cy-7*d,paint);
+        }else if(kind==PERSON||kind==GROUP){
+            canvas.drawCircle(cx,cy-5*d,4*d,paint);
+            rect.set(cx-8*d,cy+1*d,cx+8*d,cy+12*d);
+            canvas.drawArc(rect,190,160,false,paint);
+            if(kind==GROUP){
+                canvas.drawCircle(cx-9*d,cy-3*d,3*d,paint);
+                canvas.drawCircle(cx+9*d,cy-3*d,3*d,paint);
+                rect.set(cx-13*d,cy+3*d,cx-5*d,cy+11*d);
+                canvas.drawArc(rect,195,145,false,paint);
+                rect.set(cx+5*d,cy+3*d,cx+13*d,cy+11*d);
+                canvas.drawArc(rect,200,145,false,paint);
+            }
+        }else if(kind==ARCHIVE){
+            rect.set(cx-10*d,cy-7*d,cx+10*d,cy+9*d);
+            canvas.drawRoundRect(rect,2*d,2*d,paint);
+            canvas.drawLine(cx-11*d,cy-9*d,cx+11*d,cy-9*d,paint);
+            canvas.drawLine(cx-4*d,cy-2*d,cx+4*d,cy-2*d,paint);
+            canvas.drawLine(cx-4*d,cy+2*d,cx+4*d,cy+2*d,paint);
+        }else if(kind==STAR){
+            path.reset();
+            for(int i=0;i<10;i++){
+                double angle=-Math.PI/2+i*Math.PI/5;
+                float radius=(i%2==0?10:4.5f)*d;
+                float x=cx+(float)Math.cos(angle)*radius;
+                float y=cy+(float)Math.sin(angle)*radius;
+                if(i==0)path.moveTo(x,y);else path.lineTo(x,y);
+            }
+            path.close();canvas.drawPath(path,paint);
+        }else if(kind==SUN||kind==MOON){
+            canvas.drawCircle(cx,cy,6*d,paint);
+            if(kind==SUN){
+                for(int i=0;i<8;i++){
+                    double angle=Math.PI*i/4;
+                    canvas.drawLine(cx+(float)Math.cos(angle)*9*d,cy+(float)Math.sin(angle)*9*d,
+                            cx+(float)Math.cos(angle)*12*d,cy+(float)Math.sin(angle)*12*d,paint);
+                }
+            }else{
+                paint.setStyle(Paint.Style.FILL);
+                paint.setColor(getBackground()==null?color:color);
+                canvas.drawCircle(cx+4*d,cy-4*d,6*d,paint);
+                paint.setStyle(Paint.Style.STROKE);
+                paint.setColor(color);
+            }
+        }else if(kind==SPARKLE){
+            canvas.drawLine(cx,cy-10*d,cx,cy+10*d,paint);
+            canvas.drawLine(cx-10*d,cy,cx+10*d,cy,paint);
+            canvas.drawLine(cx-7*d,cy-7*d,cx+7*d,cy+7*d,paint);
+            canvas.drawLine(cx-7*d,cy+7*d,cx+7*d,cy-7*d,paint);
         }
         paint.setStyle(Paint.Style.FILL);
     }
