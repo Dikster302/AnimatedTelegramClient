@@ -155,8 +155,7 @@ public final class NativeVoiceNoteRecorderDialog {
         }
         void send(){
             if(finished||output==null||!output.isFile())return;
-            finished=true;releasePlayer();byte[] wave=new byte[samples.size()];
-            for(int i=0;i<samples.size();i++)wave[i]=samples.get(i);
+            finished=true;releasePlayer();byte[] wave=packWaveform(samples);
             File file=output;int duration=durationSeconds;dialog.dismiss();
             if(listener!=null)listener.onRecorded(file,duration,wave);
         }
@@ -174,6 +173,19 @@ public final class NativeVoiceNoteRecorderDialog {
                 return true;
             });
             hint.setText("Удерживайте кнопку и говорите");timer.setText("00:00");
+        }
+        byte[] packWaveform(ArrayList<Byte> source){
+            if(source==null||source.isEmpty())return new byte[0];
+            final int count=100;
+            byte[] packed=new byte[63];
+            for(int i=0;i<count;i++){
+                int sourceIndex=(int)((long)i*source.size()/count);
+                int value=Math.max(0,Math.min(31,(source.get(Math.min(sourceIndex,source.size()-1))&0xFF)/4));
+                int bit=i*5,slot=bit/8,offset=bit%8;
+                packed[slot]|=(byte)(value<<offset);
+                if(offset>3&&slot+1<packed.length)packed[slot+1]|=(byte)(value>>(8-offset));
+            }
+            return packed;
         }
         void cancel(){if(finished)return;finished=true;handler.removeCallbacks(ticker);releaseRecorder();releasePlayer();if(output!=null&&output.exists())output.delete();}
         void fail(String error){if(listener!=null)listener.onError(error);}
