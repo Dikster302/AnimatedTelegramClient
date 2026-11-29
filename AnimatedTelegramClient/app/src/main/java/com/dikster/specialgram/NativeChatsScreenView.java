@@ -109,6 +109,7 @@ public final class NativeChatsScreenView extends FrameLayout {
     private NativeSettingsPanelView settingsPanel;
     private LinearLayout profilePanel,callsPanel;
     private String profileRenderKey="";
+    private int profileSection;
     private NativeStoryViewerDialogHost storyViewer;
     private NativeActionGlyphView composeButton;
     private TgStory viewingStory;
@@ -574,7 +575,7 @@ public final class NativeChatsScreenView extends FrameLayout {
                 +"|"+(account==null?"":account.getBio())
                 +"|"+(account==null?"":account.getAvatarPath())
                 +"|"+(account==null?"":account.getPhotoPaths().toString())
-                +"|"+(account!=null&&account.isPremium())+"|"+state.stories.hashCode()+"|"+state.archivedStories.hashCode()+"|"+state.profileMusic;
+                +"|"+(account!=null&&account.isPremium())+"|"+state.stories.hashCode()+"|"+state.archivedStories.hashCode()+"|"+state.profileMusic+"|"+profileSection;
         if(profilePanel!=null&&profileKey.equals(profileRenderKey))return;
         profileRenderKey=profileKey;
         contentHost.removeAllViews();
@@ -590,18 +591,37 @@ public final class NativeChatsScreenView extends FrameLayout {
                 new int[]{state.panelLight,state.panel,state.background});
         hero.setBackground(cover);
         hero.addView(new ProfilePatternView(getContext(),state.panelLight,state.accent),
-                new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT,dp(230),Gravity.TOP));
+                new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT,dp(250),Gravity.TOP));
+        // Telegram-style round controls sit over the patterned cover.
+        TextView profileArchiveButton=new TextView(getContext());
+        profileArchiveButton.setText("▦");profileArchiveButton.setTextSize(25);
+        profileArchiveButton.setTextColor(state.text);profileArchiveButton.setGravity(Gravity.CENTER);
+        profileArchiveButton.setBackground(SpecialgramUi.ripple(getContext(),0x22FFFFFF,0x33404A55,40f));
+        FrameLayout.LayoutParams archiveButtonParams=new FrameLayout.LayoutParams(dp(48),dp(48),Gravity.TOP|Gravity.LEFT);
+        archiveButtonParams.setMargins(dp(12),dp(46),0,0);
+        hero.addView(profileArchiveButton,archiveButtonParams);
+        profileArchiveButton.setContentDescription("Архив публикаций");
+        profileArchiveButton.setOnClickListener(v->{profileSection=1;profileRenderKey="";renderProfile();});
+        TextView profileMoreButton=new TextView(getContext());
+        profileMoreButton.setText("⋮");profileMoreButton.setTextSize(28);
+        profileMoreButton.setTextColor(state.text);profileMoreButton.setGravity(Gravity.CENTER);
+        profileMoreButton.setBackground(SpecialgramUi.ripple(getContext(),0x22FFFFFF,0x33404A55,40f));
+        FrameLayout.LayoutParams moreButtonParams=new FrameLayout.LayoutParams(dp(48),dp(48),Gravity.TOP|Gravity.RIGHT);
+        moreButtonParams.setMargins(0,dp(46),dp(12),0);
+        hero.addView(profileMoreButton,moreButtonParams);
+        profileMoreButton.setContentDescription("Настройки профиля");
+        profileMoreButton.setOnClickListener(v->{selectedTab=2;update(state,listener);});
         LinearLayout heroContent=new LinearLayout(getContext());
         heroContent.setOrientation(LinearLayout.VERTICAL);
         heroContent.setGravity(Gravity.CENTER_HORIZONTAL);
-        heroContent.setPadding(dp(20),dp(34),dp(20),dp(22));
+        heroContent.setPadding(dp(20),dp(80),dp(20),dp(18));
         FrameLayout.LayoutParams heroContentParams=new FrameLayout.LayoutParams(
                 LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT,Gravity.TOP);
         hero.addView(heroContent,heroContentParams);
 
         String name=account==null?"Мой аккаунт":account.getName();
         NativeAvatarView avatar=new NativeAvatarView(getContext(),
-                account==null?"":account.getAvatarPath(),first(name),0L,112,
+                account==null?"":account.getAvatarPath(),first(name),0L,104,
                 false,false,false,state.panelLight);
         avatar.setContentDescription("Открыть фотографии профиля");
         Runnable openMyPhotos=()->{
@@ -613,7 +633,7 @@ public final class NativeChatsScreenView extends FrameLayout {
             NativePhotoGalleryDialog.show(getContext(),photos,0);
         };
         avatar.setOnClickListener(v->openMyPhotos.run());
-        LinearLayout.LayoutParams avatarParams=new LinearLayout.LayoutParams(dp(112),dp(112));
+        LinearLayout.LayoutParams avatarParams=new LinearLayout.LayoutParams(dp(104),dp(104));
         heroContent.addView(avatar,avatarParams);
 
         TextView accountName=new TextView(getContext());
@@ -630,7 +650,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         heroContent.addView(accountName,nameParams);
 
         TextView status=new TextView(getContext());
-        status.setText(account!=null&&account.isPremium()?"✦ Telegram Premium":"Мой профиль");
+        status.setText(account!=null&&account.isPremium()?"✦ Telegram Premium":"В сети");
         status.setTextColor(account!=null&&account.isPremium()?0xFFB58CFF:state.muted);
         status.setTextSize(14);
         status.setGravity(Gravity.CENTER);
@@ -670,7 +690,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         actions.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams actionsParams=new LinearLayout.LayoutParams(
                 LayoutParams.MATCH_PARENT,dp(76));
-        actionsParams.topMargin=dp(28);
+        actionsParams.topMargin=dp(26);
         heroContent.addView(actions,actionsParams);
         addProfileAction(actions,"▧","Выбрать фото",()->openMyPhotos.run());
         addProfileAction(actions,"✎","Изменить",()->{
@@ -717,42 +737,7 @@ public final class NativeChatsScreenView extends FrameLayout {
             if(!account.getAvatarPath().isEmpty()&&!photos.contains(account.getAvatarPath()))
                 photos.add(0,account.getAvatarPath());
         }
-        if(!photos.isEmpty()){
-            TextView photosTitle=new TextView(getContext());
-            photosTitle.setText("Фотографии");
-            photosTitle.setTextColor(state.text);
-            photosTitle.setTextSize(19);
-            photosTitle.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));
-            photosTitle.setPadding(dp(20),dp(12),dp(20),dp(10));
-            profilePanel.addView(photosTitle);
-            android.widget.GridLayout photoGrid=new android.widget.GridLayout(getContext());
-            photoGrid.setColumnCount(3);
-            photoGrid.setPadding(dp(2),0,dp(2),dp(8));
-            for(int i=0;i<Math.min(photos.size(),9);i++){
-                final int index=i;
-                ImageView thumb=new ImageView(getContext());
-                thumb.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                try{
-                    android.graphics.BitmapFactory.Options bounds=new android.graphics.BitmapFactory.Options();
-                    bounds.inJustDecodeBounds=true;
-                    android.graphics.BitmapFactory.decodeFile(photos.get(i),bounds);
-                    android.graphics.BitmapFactory.Options opts=new android.graphics.BitmapFactory.Options();
-                    opts.inSampleSize=Math.max(1,Math.min(bounds.outWidth,bounds.outHeight)/dp(120));
-                    android.graphics.Bitmap bitmap=android.graphics.BitmapFactory.decodeFile(photos.get(i),opts);
-                    if(bitmap!=null)thumb.setImageBitmap(bitmap);
-                }catch(Exception ignored){}
-                android.widget.GridLayout.LayoutParams gp=new android.widget.GridLayout.LayoutParams();
-                gp.width=getResources().getDisplayMetrics().widthPixels/3-dp(2);
-                gp.height=gp.width;
-                gp.setMargins(dp(1),dp(1),dp(1),dp(1));
-                photoGrid.addView(thumb,gp);
-                thumb.setOnClickListener(v->NativePhotoGalleryDialog.show(getContext(),photos,index));
-            }
-            profilePanel.addView(photoGrid,new LinearLayout.LayoutParams(
-                    LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
-        }
-
-        // Real active stories published by this account; no synthetic publication tiles.
+        // Only real stories belonging to this account are displayed as publications.
         List<TgStory> ownStories=new ArrayList<>();
         if(account!=null){
             for(TgStory story:state.stories){
@@ -761,101 +746,68 @@ public final class NativeChatsScreenView extends FrameLayout {
                     ownStories.add(story);
             }
         }
-        TextView publicationsTitle=new TextView(getContext());
-        publicationsTitle.setText("Публикации");
-        publicationsTitle.setTextColor(state.text);
-        publicationsTitle.setTextSize(19);
-        publicationsTitle.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));
-        publicationsTitle.setPadding(dp(20),dp(18),dp(20),dp(10));
-        profilePanel.addView(publicationsTitle);
-        if(ownStories.isEmpty()){
-            TextView emptyStories=new TextView(getContext());
-            emptyStories.setText("Пока нет активных публикаций");
-            emptyStories.setTextColor(state.muted);emptyStories.setTextSize(14);
-            emptyStories.setPadding(dp(20),dp(12),dp(20),dp(18));
-            profilePanel.addView(emptyStories);
-        }else{
-            android.widget.HorizontalScrollView storiesScroll=new android.widget.HorizontalScrollView(getContext());
-            storiesScroll.setHorizontalScrollBarEnabled(false);
-            LinearLayout storiesRow=new LinearLayout(getContext());
-            storiesRow.setOrientation(LinearLayout.HORIZONTAL);
-            storiesRow.setPadding(dp(14),0,dp(14),dp(8));
-            for(TgStory story:ownStories){
-                LinearLayout storyTile=new LinearLayout(getContext());
-                storyTile.setOrientation(LinearLayout.VERTICAL);
-                storyTile.setGravity(Gravity.CENTER_HORIZONTAL);
-                ImageView preview=new ImageView(getContext());
-                preview.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                if(story.getPath()!=null&&!story.getPath().trim().isEmpty()){
-                    try{
-                        android.graphics.BitmapFactory.Options bounds=new android.graphics.BitmapFactory.Options();
-                        bounds.inJustDecodeBounds=true;android.graphics.BitmapFactory.decodeFile(story.getPath(),bounds);
-                        android.graphics.BitmapFactory.Options opts=new android.graphics.BitmapFactory.Options();
-                        opts.inSampleSize=Math.max(1,Math.min(bounds.outWidth,bounds.outHeight)/dp(150));
-                        android.graphics.Bitmap bitmap=android.graphics.BitmapFactory.decodeFile(story.getPath(),opts);
-                        if(bitmap!=null)preview.setImageBitmap(bitmap);
-                    }catch(Exception ignored){}
-                }
-                GradientDrawable previewBg=new GradientDrawable();previewBg.setColor(state.panelLight);
-                previewBg.setCornerRadius(dp(14));preview.setBackground(previewBg);
-                preview.setClipToOutline(true);
-                storyTile.addView(preview,new LinearLayout.LayoutParams(dp(104),dp(144)));
-                TextView caption=new TextView(getContext());
-                caption.setText(story.getCaption()==null||story.getCaption().trim().isEmpty()?"История":story.getCaption());
-                caption.setTextColor(state.text);caption.setTextSize(11);caption.setMaxLines(1);
-                caption.setEllipsize(android.text.TextUtils.TruncateAt.END);
-                LinearLayout.LayoutParams captionParams=new LinearLayout.LayoutParams(dp(104),LayoutParams.WRAP_CONTENT);
-                captionParams.topMargin=dp(6);storyTile.addView(caption,captionParams);
-                storyTile.setOnClickListener(v->{if(listener!=null)listener.onOpenStory(story);});
-                LinearLayout.LayoutParams tileParams=new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT,LayoutParams.WRAP_CONTENT);
-                tileParams.setMargins(dp(4),0,dp(4),0);storiesRow.addView(storyTile,tileParams);
-            }
-            storiesScroll.addView(storiesRow,new android.widget.HorizontalScrollView.LayoutParams(
-                    LayoutParams.WRAP_CONTENT,LayoutParams.WRAP_CONTENT));
-            profilePanel.addView(storiesScroll,new LinearLayout.LayoutParams(
-                    LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
-        }
 
-        TextView archiveTitle=new TextView(getContext());
-        archiveTitle.setText("Архив историй");
-        archiveTitle.setTextColor(state.text);archiveTitle.setTextSize(19);
-        archiveTitle.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));
-        archiveTitle.setPadding(dp(20),dp(18),dp(20),dp(8));
-        profilePanel.addView(archiveTitle);
-        if(state.archivedStories.isEmpty()){
-            TextView archiveHint=new TextView(getContext());
-            archiveHint.setText("Архив историй пуст");
-            archiveHint.setTextColor(state.muted);archiveHint.setTextSize(13);
-            archiveHint.setPadding(dp(20),dp(4),dp(20),dp(18));
-            profilePanel.addView(archiveHint);
-        }else{
-            android.widget.GridLayout archiveGrid=new android.widget.GridLayout(getContext());
-            archiveGrid.setColumnCount(3);
-            archiveGrid.setPadding(dp(2),0,dp(2),dp(12));
-            for(int i=0;i<Math.min(state.archivedStories.size(),30);i++){
-                TgStory story=state.archivedStories.get(i);
-                ImageView tile=new ImageView(getContext());
-                tile.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                if(story.getPath()!=null&&!story.getPath().trim().isEmpty()){
-                    try{
-                        android.graphics.BitmapFactory.Options bounds=new android.graphics.BitmapFactory.Options();
-                        bounds.inJustDecodeBounds=true;android.graphics.BitmapFactory.decodeFile(story.getPath(),bounds);
-                        android.graphics.BitmapFactory.Options opts=new android.graphics.BitmapFactory.Options();
-                        opts.inSampleSize=Math.max(1,Math.min(bounds.outWidth,bounds.outHeight)/dp(120));
-                        android.graphics.Bitmap bitmap=android.graphics.BitmapFactory.decodeFile(story.getPath(),opts);
-                        if(bitmap!=null)tile.setImageBitmap(bitmap);
-                    }catch(Exception ignored){}
-                }
-                GradientDrawable tileBg=new GradientDrawable();tileBg.setColor(state.panelLight);
-                tileBg.setCornerRadius(dp(10));tile.setBackground(tileBg);tile.setClipToOutline(true);
-                android.widget.GridLayout.LayoutParams gp=new android.widget.GridLayout.LayoutParams();
-                gp.width=getResources().getDisplayMetrics().widthPixels/3-dp(2);
-                gp.height=gp.width;gp.setMargins(dp(1),dp(1),dp(1),dp(1));
-                archiveGrid.addView(tile,gp);
-                tile.setOnClickListener(v->{if(listener!=null)listener.onOpenStory(story);});
+        android.widget.HorizontalScrollView tabsScroll=new android.widget.HorizontalScrollView(getContext());
+        tabsScroll.setHorizontalScrollBarEnabled(false);
+        tabsScroll.setFillViewport(false);
+        LinearLayout tabs=new LinearLayout(getContext());
+        tabs.setOrientation(LinearLayout.HORIZONTAL);
+        tabs.setGravity(Gravity.CENTER_VERTICAL);
+        tabs.setPadding(dp(5),dp(4),dp(5),dp(4));
+        GradientDrawable tabsBg=new GradientDrawable();tabsBg.setColor(state.panel);
+        tabsBg.setCornerRadius(dp(32));tabsBg.setStroke(dp(1),0x1FFFFFFF);
+        tabs.setBackground(tabsBg);
+        String[] sectionNames={"Публикации","Архив публикаций","Фотографии"};
+        for(int i=0;i<sectionNames.length;i++){
+            final int section=i;
+            TextView tab=new TextView(getContext());
+            tab.setText(sectionNames[i]);tab.setTextSize(14);
+            tab.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));
+            tab.setGravity(Gravity.CENTER);
+            tab.setSingleLine(true);
+            tab.setPadding(dp(14),dp(8),dp(14),dp(8));
+            tab.setTextColor(profileSection==i?state.accent:state.muted);
+            if(profileSection==i){
+                GradientDrawable selected=new GradientDrawable();
+                selected.setColor((state.accent&0x00FFFFFF)|0x25200000);
+                selected.setCornerRadius(dp(26));tab.setBackground(selected);
             }
-            profilePanel.addView(archiveGrid,new LinearLayout.LayoutParams(
-                    LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
+            tab.setOnClickListener(v->{profileSection=section;profileRenderKey="";renderProfile();});
+            LinearLayout.LayoutParams tabParams=new LinearLayout.LayoutParams(
+                    LayoutParams.WRAP_CONTENT,LayoutParams.WRAP_CONTENT);
+            tabParams.setMargins(dp(2),0,dp(2),0);tabs.addView(tab,tabParams);
+        }
+        tabsScroll.addView(tabs,new android.widget.HorizontalScrollView.LayoutParams(
+                LayoutParams.WRAP_CONTENT,LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams tabsParams=new LinearLayout.LayoutParams(
+                LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT);
+        tabsParams.setMargins(dp(12),dp(16),dp(12),dp(12));
+        profilePanel.addView(tabsScroll,tabsParams);
+
+        if(profileSection==0){
+            if(ownStories.isEmpty()){
+                TextView emptyStories=new TextView(getContext());
+                emptyStories.setText("Пока нет публикаций");
+                emptyStories.setTextColor(state.muted);emptyStories.setTextSize(14);
+                emptyStories.setPadding(dp(20),dp(18),dp(20),dp(24));
+                profilePanel.addView(emptyStories);
+            }else addProfileStoryGrid(ownStories);
+        }else if(profileSection==1){
+            if(state.archivedStories.isEmpty()){
+                TextView archiveHint=new TextView(getContext());
+                archiveHint.setText("Архив публикаций пуст");
+                archiveHint.setTextColor(state.muted);archiveHint.setTextSize(14);
+                archiveHint.setPadding(dp(20),dp(18),dp(20),dp(24));
+                profilePanel.addView(archiveHint);
+            }else addProfileStoryGrid(state.archivedStories);
+        }else{
+            if(photos.isEmpty()){
+                TextView emptyPhotos=new TextView(getContext());
+                emptyPhotos.setText("Фотографий пока нет");
+                emptyPhotos.setTextColor(state.muted);emptyPhotos.setTextSize(14);
+                emptyPhotos.setPadding(dp(20),dp(18),dp(20),dp(24));
+                profilePanel.addView(emptyPhotos);
+            }else addProfilePhotoGrid(photos);
         }
 
         android.widget.ScrollView profileScroll=new android.widget.ScrollView(getContext());
@@ -865,6 +817,60 @@ public final class NativeChatsScreenView extends FrameLayout {
         profileScroll.addView(profilePanel,new android.widget.ScrollView.LayoutParams(
                 LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
         addContentWithTransition(profileScroll);
+    }
+
+    private void addProfileStoryGrid(List<TgStory> stories){
+        android.widget.GridLayout grid=new android.widget.GridLayout(getContext());
+        grid.setColumnCount(3);
+        grid.setPadding(dp(2),0,dp(2),dp(12));
+        int size=getResources().getDisplayMetrics().widthPixels/3-dp(2);
+        for(int i=0;i<stories.size();i++){
+            TgStory story=stories.get(i);
+            ImageView tile=new ImageView(getContext());
+            tile.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            if(story.getPath()!=null&&!story.getPath().trim().isEmpty()){
+                try{
+                    android.graphics.BitmapFactory.Options bounds=new android.graphics.BitmapFactory.Options();
+                    bounds.inJustDecodeBounds=true;android.graphics.BitmapFactory.decodeFile(story.getPath(),bounds);
+                    android.graphics.BitmapFactory.Options opts=new android.graphics.BitmapFactory.Options();
+                    opts.inSampleSize=Math.max(1,Math.min(bounds.outWidth,bounds.outHeight)/dp(180));
+                    android.graphics.Bitmap bitmap=android.graphics.BitmapFactory.decodeFile(story.getPath(),opts);
+                    if(bitmap!=null)tile.setImageBitmap(bitmap);
+                }catch(Exception ignored){}
+            }
+            GradientDrawable bg=new GradientDrawable();bg.setColor(state.panelLight);
+            bg.setCornerRadius(dp(2));tile.setBackground(bg);tile.setClipToOutline(true);
+            android.widget.GridLayout.LayoutParams params=new android.widget.GridLayout.LayoutParams();
+            params.width=size;params.height=size;params.setMargins(dp(1),dp(1),dp(1),dp(1));
+            grid.addView(tile,params);
+            tile.setOnClickListener(v->{if(listener!=null)listener.onOpenStory(story);});
+        }
+        profilePanel.addView(grid,new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
+    }
+
+    private void addProfilePhotoGrid(List<String> photos){
+        android.widget.GridLayout grid=new android.widget.GridLayout(getContext());
+        grid.setColumnCount(3);grid.setPadding(dp(2),0,dp(2),dp(12));
+        int size=getResources().getDisplayMetrics().widthPixels/3-dp(2);
+        for(int i=0;i<photos.size();i++){
+            final int index=i;
+            ImageView tile=new ImageView(getContext());tile.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            try{
+                android.graphics.BitmapFactory.Options bounds=new android.graphics.BitmapFactory.Options();
+                bounds.inJustDecodeBounds=true;android.graphics.BitmapFactory.decodeFile(photos.get(i),bounds);
+                android.graphics.BitmapFactory.Options opts=new android.graphics.BitmapFactory.Options();
+                opts.inSampleSize=Math.max(1,Math.min(bounds.outWidth,bounds.outHeight)/dp(180));
+                android.graphics.Bitmap bitmap=android.graphics.BitmapFactory.decodeFile(photos.get(i),opts);
+                if(bitmap!=null)tile.setImageBitmap(bitmap);
+            }catch(Exception ignored){}
+            GradientDrawable bg=new GradientDrawable();bg.setColor(state.panelLight);
+            bg.setCornerRadius(dp(2));tile.setBackground(bg);tile.setClipToOutline(true);
+            android.widget.GridLayout.LayoutParams params=new android.widget.GridLayout.LayoutParams();
+            params.width=size;params.height=size;params.setMargins(dp(1),dp(1),dp(1),dp(1));
+            grid.addView(tile,params);
+            tile.setOnClickListener(v->NativePhotoGalleryDialog.show(getContext(),photos,index));
+        }
+        profilePanel.addView(grid,new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
     }
 
     private final class ProfilePatternView extends View {
