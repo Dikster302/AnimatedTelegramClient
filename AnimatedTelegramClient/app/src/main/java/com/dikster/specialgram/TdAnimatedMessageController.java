@@ -22,6 +22,7 @@ public final class TdAnimatedMessageController implements AutoCloseable {
     }
     public interface TextProgressListener {
         void onTextProgress(long chatId, long messageId, String text);
+        default void onTextProgressError(long chatId, long messageId, TdApi.Error error) { }
     }
 
     private static final long STEP_DELAY_MS = 180L;
@@ -107,8 +108,12 @@ public final class TdAnimatedMessageController implements AutoCloseable {
 
     private void retryOrStop(long chatId, long messageId, List<String> characters,
                              int index, int attempt, TdApi.Error error) {
-        if (error == null || attempt >= MAX_RETRIES) return;
-        if (error.code != 429 && error.code < 500) return;
+        if (error == null) return;
+        if (attempt >= MAX_RETRIES || (error.code != 429 && error.code < 500)) {
+            if (progressListener != null)
+                progressListener.onTextProgressError(chatId, messageId, error);
+            return;
+        }
         int nextAttempt = attempt + 1;
         scheduleStep(chatId, messageId, characters, index, nextAttempt,
                 retryDelay(error.message, nextAttempt));
