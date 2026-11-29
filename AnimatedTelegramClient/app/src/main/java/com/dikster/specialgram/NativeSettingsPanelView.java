@@ -313,7 +313,7 @@ public final class NativeSettingsPanelView extends LinearLayout {
         FrameLayout.LayoutParams avatarParams=new FrameLayout.LayoutParams(dp(112),dp(112),Gravity.CENTER);
         avatarFrame.addView(avatar,avatarParams);
         CameraGlyph cameraAction=new CameraGlyph(getContext());
-        cameraAction.setBackground(round(accentColor,20));
+        cameraAction.setBackground(SpecialgramUi.ripple(getContext(),0x33FFFFFF,accentColor,20f));
         cameraAction.setElevation(dp(3));
         cameraAction.setFocusable(true);
         cameraAction.setClickable(true);
