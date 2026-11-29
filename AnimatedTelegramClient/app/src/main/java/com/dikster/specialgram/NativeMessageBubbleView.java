@@ -84,8 +84,11 @@ public final class NativeMessageBubbleView extends LinearLayout {
         LinearLayout bubble = new LinearLayout(getContext());
         bubble.setOrientation(VERTICAL);
         boolean videoNoteMessage="videoNote".equals(message.getMediaKind());
-        bubble.setPadding(videoNoteMessage?0:dp(11),videoNoteMessage?0:dp(7),
-                videoNoteMessage?0:dp(11),videoNoteMessage?0:dp(7));
+        boolean stickerMessage="sticker".equals(message.getMediaKind());
+        bubble.setPadding(videoNoteMessage||stickerMessage?0:dp(11),
+                videoNoteMessage||stickerMessage?0:dp(7),
+                videoNoteMessage||stickerMessage?0:dp(11),
+                videoNoteMessage||stickerMessage?0:dp(7));
         float r = dp(Math.max(radius, 26f));
         float join = dp(Math.max(11f, Math.min(14f, radius * 0.72f)));
         float topLeft = !message.getOutgoing() && previousGrouped ? join : r;
@@ -93,7 +96,7 @@ public final class NativeMessageBubbleView extends LinearLayout {
         float bottomLeft = !message.getOutgoing() && nextGrouped ? join : r;
         float bottomRight = message.getOutgoing() && nextGrouped ? join : r;
         GradientDrawable shape;
-        if (videoNoteMessage) {
+        if (videoNoteMessage || stickerMessage) {
             shape = new GradientDrawable(); shape.setColor(Color.TRANSPARENT);
         } else if (message.getOutgoing()) {
             shape = outgoingGradient(outgoingColor);
@@ -356,7 +359,11 @@ public final class NativeMessageBubbleView extends LinearLayout {
         image.setAdjustViewBounds(true);
         image.setMaxHeight(dp(maxHeight));
         image.setMaxWidth(dp(width));
-        image.setBackground(roundBackground(withAlpha(mutedColor,0.12f),12));
+        // Stickers are transparent artwork, not photos: never paint a placeholder tile
+        // behind their alpha channel.
+        image.setBackground(open
+                ? roundBackground(withAlpha(mutedColor,0.12f),12)
+                : new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
         image.setClipToOutline(true);
         image.setContentDescription(open?"Открыть фотографию":"Медиафайл");
         if (open) {
@@ -379,7 +386,7 @@ public final class NativeMessageBubbleView extends LinearLayout {
                         image.setImageBitmap(result);
                     }else{
                         image.setContentDescription("Не удалось загрузить изображение");
-                        image.setBackground(roundBackground(withAlpha(mutedColor,0.22f),12));
+                        if(open) image.setBackground(roundBackground(withAlpha(mutedColor,0.22f),12));
                     }
                 }else if(result!=null&&!result.isRecycled())result.recycle();
             });
