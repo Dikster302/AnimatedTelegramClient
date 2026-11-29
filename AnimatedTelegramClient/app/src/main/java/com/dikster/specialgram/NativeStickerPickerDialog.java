@@ -386,12 +386,11 @@ public final class NativeStickerPickerDialog {
     private void loadFavorites(Runnable onLoaded) {
         final long generation = viewGeneration;
         td.loadFavoriteStickers(callback(result -> {
-            if (generation != viewGeneration) return;
             favoriteIds.clear();
             TdApi.Sticker[] stickers = asStickers(result);
             if (stickers != null) for (TdApi.Sticker sticker : stickers)
                 if (sticker.sticker != null) favoriteIds.add(sticker.sticker.id);
-            if (onLoaded != null) onLoaded.run();
+            if (generation == viewGeneration && onLoaded != null) onLoaded.run();
         }, "Не удалось загрузить избранное"));
     }
 
