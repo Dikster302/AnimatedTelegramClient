@@ -642,6 +642,26 @@ public final class TdLibClient implements AutoCloseable {
     public void toggleChatUnread(long id, boolean unread) { operationsController.toggleChatUnread(id, unread); }
     public void toggleChatMuted(long id, boolean muted) { operationsController.toggleChatMuted(id, muted); }
 
+    /** Blocks or unblocks a private-chat user through Telegram's account block list. */
+    public void setUserBlocked(long userId, boolean blocked, TdUserActionsController.Callback callback) {
+        if (userId <= 0L) {
+            if (callback != null) callback.onError(new TdApi.Error(400, "Некорректный пользователь"));
+            return;
+        }
+        send(new TdApi.ToggleMessageSenderIsBlocked(new TdApi.MessageSenderUser(userId), blocked),
+                result -> {
+                    if (result instanceof TdApi.Ok) {
+                        TgProfile current = profile.getValue();
+                        if (current != null && current.getUserId() == userId)
+                            profile.setValue(current.withBlocked(blocked));
+                        if (callback != null) callback.onResult(result);
+                    } else if (callback != null) {
+                        callback.onError(new TdApi.Error(500, "Telegram не подтвердил изменение блокировки"));
+                    }
+                },
+                error -> { if (callback != null) callback.onError(error); }, true);
+    }
+
     public interface ChatPreviewCallback { void onLoaded(List<TgMessage> messages); }
     public void loadChatPreview(long chatId,ChatPreviewCallback callback){
         chatHistoryController.loadInitial(chatId,new TdChatHistoryController.Callback(){
