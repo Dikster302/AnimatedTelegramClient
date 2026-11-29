@@ -36,6 +36,8 @@ public final class TgChat {
     public boolean getHasStory(){return hasStory;}public boolean getHasUnviewedStory(){return hasUnviewedStory;}
     public boolean isPinned(){return pinned;}public boolean isMarkedAsUnread(){return markedAsUnread;}
     public boolean isMuted(){return muted;}public long getPinnedOrder(){return pinnedOrder;}
+    /** True only for a one-to-one private conversation, never groups or channels. */
+    public boolean isPrivateChat(){return "Личный чат".equals(kind);}
     @Override public boolean equals(Object o){if(this==o)return true;if(!(o instanceof TgChat))return false;
         TgChat v=(TgChat)o;return id==v.id&&lastDate==v.lastDate&&unreadCount==v.unreadCount&&archived==v.archived
                 &&online==v.online&&premium==v.premium&&lastReadOutboxMessageId==v.lastReadOutboxMessageId
