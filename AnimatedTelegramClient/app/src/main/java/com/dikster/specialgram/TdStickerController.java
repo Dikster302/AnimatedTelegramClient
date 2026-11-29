@@ -41,6 +41,11 @@ public final class TdStickerController {
         request(new TdApi.GetStickerSet(setId), callback);
     }
 
+    public void searchStickers(long chatId, String query, Callback callback) {
+        String value = query == null ? "" : query.trim();
+        request(new TdApi.GetStickers(new TdApi.StickerTypeRegular(), value, 100, chatId), callback);
+    }
+
     public void loadRecent(Callback callback) {
         request(new TdApi.GetRecentStickers(false), callback);
     }
