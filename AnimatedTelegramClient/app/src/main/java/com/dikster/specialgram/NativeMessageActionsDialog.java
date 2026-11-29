@@ -80,6 +80,18 @@ public final class NativeMessageActionsDialog {
                 ()->{if(listener!=null)listener.onDelete(message,false);dialog.dismiss();});
         root.addView(actions,new LinearLayout.LayoutParams(-1,dp(context,68)));
 
+        if(message.getText()!=null&&!message.getText().trim().isEmpty()){
+            addActionRow(context,root,"▢","Копировать текст",textColor,"⧉",mutedColor,()->{
+                android.content.ClipboardManager clipboard=(android.content.ClipboardManager)
+                        context.getSystemService(Context.CLIPBOARD_SERVICE);
+                if(clipboard!=null){
+                    clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Сообщение",message.getText()));
+                    android.widget.Toast.makeText(context,"Текст скопирован",android.widget.Toast.LENGTH_SHORT).show();
+                }
+                dialog.dismiss();
+            });
+        }
+
         if(message.isPinned()){
             addActionRow(context,root,"⚑","Открепить",textColor,"›",mutedColor,
                     ()->{if(listener!=null)listener.onPin(message);dialog.dismiss();});
