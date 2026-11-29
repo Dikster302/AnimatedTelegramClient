@@ -448,9 +448,11 @@ public final class NativeStickerPickerDialog {
         cell.setOrientation(LinearLayout.VERTICAL);
         cell.setGravity(Gravity.CENTER);
         cell.setPadding(dp(3), dp(4), dp(3), dp(4));
-        cell.setBackground(round(CARD, 12));
-        cell.setFocusable(true);
+        cell.setBackgroundColor(Color.TRANSPARENT);
+        cell.setFocusable(false);
         cell.setClickable(true);
+        cell.setStateListAnimator(null);
+        cell.setForeground(null);
         cell.setContentDescription("Стикер " + (sticker.emoji == null ? "" : sticker.emoji)
                 + ". Нажмите, чтобы отправить; удерживайте, чтобы изменить избранное");
         ImageView image = new ImageView(activity);
