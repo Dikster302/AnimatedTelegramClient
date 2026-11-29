@@ -21,6 +21,8 @@ public final class TdAccountActionsController {
     private final Listener listener;
 
     public TdAccountActionsController(Requester requester, Listener listener) {
+        if (requester == null) throw new IllegalArgumentException("requester == null");
+        if (listener == null) throw new IllegalArgumentException("listener == null");
         this.requester = requester;
         this.listener = listener;
     }
@@ -42,7 +44,7 @@ public final class TdAccountActionsController {
             return;
         }
 
-        requester.send(new TdApi.SetName(first, last), new Callback() {
+        safeSend(new TdApi.SetName(first, last), new Callback() {
             @Override public void onResult(TdApi.Object result) {
                 if (result instanceof TdApi.Ok) refreshAccount();
                 else listener.onValidationError("Telegram не подтвердил изменение имени");
@@ -52,7 +54,7 @@ public final class TdAccountActionsController {
             }
         });
 
-        requester.send(new TdApi.SetBio(about), new Callback() {
+        safeSend(new TdApi.SetBio(about), new Callback() {
             @Override public void onResult(TdApi.Object result) {
                 if (!(result instanceof TdApi.Ok)) {
                     listener.onValidationError("Telegram не подтвердил изменение описания");
@@ -62,7 +64,7 @@ public final class TdAccountActionsController {
                     listener.onBioUpdated(about);
                     return;
                 }
-                requester.send(new TdApi.GetUserFullInfo(userId), new Callback() {
+                safeSend(new TdApi.GetUserFullInfo(userId), new Callback() {
                     @Override public void onResult(TdApi.Object info) {
                         if (info instanceof TdApi.UserFullInfo) {
                             TdApi.FormattedText value = ((TdApi.UserFullInfo) info).bio;
@@ -88,7 +90,7 @@ public final class TdAccountActionsController {
             listener.onValidationError("Не выбран файл фотографии");
             return;
         }
-        requester.send(new TdApi.SetProfilePhoto(
+        safeSend(new TdApi.SetProfilePhoto(
                 new TdApi.InputChatPhotoStatic(new TdApi.InputFileLocal(path)), false),
                 new Callback() {
                     @Override public void onResult(TdApi.Object result) {
@@ -105,7 +107,7 @@ public final class TdAccountActionsController {
     }
 
     private void refreshAccount() {
-        requester.send(new TdApi.GetMe(), new Callback() {
+        safeSend(new TdApi.GetMe(), new Callback() {
             @Override public void onResult(TdApi.Object result) {
                 if (result instanceof TdApi.User) listener.onAccountUser((TdApi.User) result);
                 else listener.onValidationError("Не удалось обновить данные аккаунта после сохранения");
@@ -114,6 +116,17 @@ public final class TdAccountActionsController {
                 listener.onValidationError(errorText(error, "Изменения сохранены, но профиль не удалось обновить"));
             }
         });
+    }
+
+    /** Keeps synchronous dispatcher failures on the same error path as TDLib callbacks. */
+    private void safeSend(TdApi.Function<?> function, Callback callback) {
+        try {
+            requester.send(function, callback);
+        } catch (RuntimeException failure) {
+            callback.onError(new TdApi.Error(500,
+                    errorText(null, failure.getMessage() == null
+                            ? "Не удалось отправить запрос Telegram" : failure.getMessage())));
+        }
     }
 
     private static String errorText(TdApi.Error error, String fallback) {
