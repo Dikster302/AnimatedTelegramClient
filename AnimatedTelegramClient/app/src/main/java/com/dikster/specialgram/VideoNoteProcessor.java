@@ -26,6 +26,7 @@ public final class VideoNoteProcessor {
     public static void process(Context context,File input,Callback callback) {
         MediaMetadataRetriever metadata=new MediaMetadataRetriever();
         final int width,height,duration;
+        final long clipDurationMs;
         try {
             metadata.setDataSource(input.getAbsolutePath());
             int rawWidth=Integer.parseInt(metadata.extractMetadata(
@@ -38,8 +39,10 @@ public final class VideoNoteProcessor {
             width=(rotation==90||rotation==270)?rawHeight:rawWidth;
             height=(rotation==90||rotation==270)?rawWidth:rawHeight;
             String durationValue=metadata.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
-            duration=durationValue==null?0:(int)Math.ceil(Long.parseLong(durationValue)/1000.0);
-            if(width<=0||height<=0||duration<1||duration>60)
+            long sourceDuration=durationValue==null?0L:Long.parseLong(durationValue);
+            duration=sourceDuration<=0L?0:(int)Math.ceil(sourceDuration/1000.0);
+            clipDurationMs=Math.min(sourceDuration,60000L);
+            if(width<=0||height<=0||duration<1||sourceDuration>61000L)
                 throw new IllegalArgumentException("Неверная длительность или размер видеозаписи");
         } catch(Exception error) {
             metadata.release();
@@ -54,14 +57,16 @@ public final class VideoNoteProcessor {
         Crop crop=new Crop(-halfX,halfX,-halfY,halfY);
         Effects effects=new Effects(Collections.emptyList(),Arrays.asList(
                 crop,Presentation.createForWidthAndHeight(512,512,Presentation.LAYOUT_SCALE_TO_FIT)));
-        EditedMediaItem edited=new EditedMediaItem.Builder(
-                MediaItem.fromUri(Uri.fromFile(input))).setEffects(effects).build();
+        MediaItem clipped= new MediaItem.Builder().setUri(Uri.fromFile(input))
+                .setClippingConfiguration(new MediaItem.ClippingConfiguration.Builder()
+                        .setStartPositionMs(0L).setEndPositionMs(clipDurationMs).build()).build();
+        EditedMediaItem edited=new EditedMediaItem.Builder(clipped).setEffects(effects).build();
         File output=new File(context.getCacheDir(),"specialgram_note_square_"+System.currentTimeMillis()+".mp4");
         Transformer transformer=new Transformer.Builder(context)
                 .addListener(new Transformer.Listener(){
                     @Override public void onCompleted(Composition composition,ExportResult result) {
                         if(output.isFile()&&output.length()>0L){
-                            if(callback!=null)callback.onReady(output,duration);
+                            if(callback!=null)callback.onReady(output,Math.min(60,duration));
                         }else if(callback!=null)callback.onError("Не удалось подготовить видеокружок");
                     }
                     @Override public void onError(Composition composition,ExportResult result,ExportException exception) {
