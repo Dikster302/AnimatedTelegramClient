@@ -100,7 +100,12 @@ public final class TdContactsController {
             }
             inFlight = true;
         }
-        scheduler.schedule(this::requestNext, delayMs, TimeUnit.MILLISECONDS);
+        try {
+            scheduler.schedule(this::requestNext, delayMs, TimeUnit.MILLISECONDS);
+        } catch (RuntimeException failure) {
+            synchronized (this) { inFlight = false; }
+            if (!closed) listener.onLoadError("Не удалось запланировать загрузку контактов");
+        }
     }
 
     private void requestNext() {
@@ -118,42 +123,61 @@ public final class TdContactsController {
                 return;
             }
         }
-        requester.send(new TdApi.GetUser(userId), new Callback() {
-            @Override public void onResult(TdApi.Object result) {
-                retries.remove(userId);
-                if (result instanceof TdApi.User) {
-                    synchronized (TdContactsController.this) {
-                        completedUsers.add(userId);
-                        queued.remove(userId);
+        try {
+            requester.send(new TdApi.GetUser(userId), new Callback() {
+                @Override public void onResult(TdApi.Object result) {
+                    retries.remove(userId);
+                    if (result instanceof TdApi.User) {
+                        synchronized (TdContactsController.this) {
+                            if (closed) return;
+                            completedUsers.add(userId);
+                            queued.remove(userId);
+                        }
+                        listener.onUser((TdApi.User) result);
+                    } else {
+                        synchronized (TdContactsController.this) { queued.remove(userId); }
+                        listener.onLoadError("Telegram не вернул данные контакта (ID " + userId + ")");
                     }
-                    listener.onUser((TdApi.User) result);
-                } else {
-                    synchronized (TdContactsController.this) { queued.remove(userId); }
+                    completeOne(REQUEST_GAP_MS);
                 }
-                completeOne(REQUEST_GAP_MS);
-            }
 
-            @Override public void onError(TdApi.Error error) {
-                long delay = REQUEST_GAP_MS;
-                synchronized (TdContactsController.this) {
-                    if (error != null && error.code == 429) {
-                        int attempt = retries.getOrDefault(userId, 0) + 1;
-                        if (attempt <= MAX_RETRIES) {
-                            retries.put(userId, attempt);
-                            pending.addFirst(userId);
-                            delay = retryDelay(error.message, attempt);
+                @Override public void onError(TdApi.Error error) {
+                    long delay = REQUEST_GAP_MS;
+                    boolean reportFailure = false;
+                    synchronized (TdContactsController.this) {
+                        if (closed) { inFlight = false; return; }
+                        if (error != null && error.code == 429) {
+                            int attempt = retries.getOrDefault(userId, 0) + 1;
+                            if (attempt <= MAX_RETRIES) {
+                                retries.put(userId, attempt);
+                                pending.addFirst(userId);
+                                delay = retryDelay(error.message, attempt);
+                            } else {
+                                retries.remove(userId);
+                                queued.remove(userId);
+                                reportFailure = true;
+                            }
                         } else {
                             retries.remove(userId);
                             queued.remove(userId);
+                            reportFailure = true;
                         }
-                    } else {
-                        retries.remove(userId);
-                        queued.remove(userId);
                     }
+                    if (reportFailure) listener.onLoadError("Не удалось загрузить контакт (ID " + userId
+                            + "): " + (error == null || error.message == null
+                            ? "ошибка Telegram" : error.message));
+                    completeOne(delay);
                 }
-                completeOne(delay);
+            });
+        } catch (RuntimeException failure) {
+            synchronized (this) {
+                retries.remove(userId);
+                queued.remove(userId);
             }
-        });
+            listener.onLoadError("Ошибка запроса контакта (ID " + userId + "): "
+                    + (failure.getMessage() == null ? "ошибка TDLib" : failure.getMessage()));
+            completeOne(REQUEST_GAP_MS);
+        }
     }
 
     private void completeOne(long delayMs) {
