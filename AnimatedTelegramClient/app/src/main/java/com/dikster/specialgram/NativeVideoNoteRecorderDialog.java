@@ -6,6 +6,9 @@ import android.app.Dialog;
 import android.media.MediaPlayer;
 import android.os.Bundle;
 import android.graphics.Color;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.RectF;
 import android.graphics.Outline;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
@@ -62,6 +65,7 @@ public final class NativeVideoNoteRecorderDialog {
         private final PreviewView previewView;
         private final FrameLayout previewHolder;
         private final VideoView videoPreview;
+        private final ProgressRing progressRing;
         private final TextView holdButton, hint, timer, close, switchCamera, torchButton, pauseButton, sendButton;
         private final File output;
         private ProcessCameraProvider cameraProvider;
@@ -130,6 +134,9 @@ public final class NativeVideoNoteRecorderDialog {
                 }
             });
             previewHolder.addView(videoPreview,new FrameLayout.LayoutParams(-1,-1));
+            progressRing=new ProgressRing(activity,accent);
+            progressRing.setVisibility(View.GONE);
+            previewHolder.addView(progressRing,new FrameLayout.LayoutParams(-1,-1));
             LinearLayout.LayoutParams previewLp=new LinearLayout.LayoutParams(dp(264),dp(264));
             previewLp.topMargin=dp(4);
             panel.addView(previewHolder,previewLp);
@@ -403,6 +410,7 @@ public final class NativeVideoNoteRecorderDialog {
                 recording=pending.start(ContextCompat.getMainExecutor(activity),event->{
                     if(event instanceof VideoRecordEvent.Start){
                         startedAt=android.os.SystemClock.elapsedRealtime();
+                        progressRing.setProgress(0f);progressRing.setVisibility(View.VISIBLE);
                         hint.setText("Идёт запись · ← отмена · ↑ закрепить");
                         holdButton.setVisibility(View.VISIBLE);
                         holdButton.setText("■");
@@ -436,6 +444,7 @@ public final class NativeVideoNoteRecorderDialog {
                 long elapsed=Math.max(0L,android.os.SystemClock.elapsedRealtime()-startedAt-pausedTotalMs);
                 long seconds=Math.min(60L,elapsed/1000L);
                 timer.setText(String.format(java.util.Locale.ROOT,"%02d:%02d",seconds/60,seconds%60));
+                progressRing.setProgress(Math.min(1f,elapsed/60000f));
                 if(seconds>=60L)stopRecording(false);
                 else handler.postDelayed(this,200L);
             }
@@ -491,6 +500,7 @@ public final class NativeVideoNoteRecorderDialog {
 
         private void showPreview(){
             previewMode=true;
+            progressRing.setVisibility(View.GONE);
             releaseCamera();
             previewView.setVisibility(View.GONE);
             videoPreview.setVisibility(View.VISIBLE);
@@ -582,6 +592,33 @@ public final class NativeVideoNoteRecorderDialog {
             releaseCamera();
 
         }
+        private final class ProgressRing extends View {
+            private final Paint backgroundPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
+            private final Paint progressPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
+            private final RectF bounds=new RectF();
+            private float progress;
+            ProgressRing(Activity context,int color){
+                super(context);
+                backgroundPaint.setStyle(Paint.Style.STROKE);
+                backgroundPaint.setStrokeCap(Paint.Cap.ROUND);
+                backgroundPaint.setStrokeWidth(dp(3));
+                backgroundPaint.setColor(0x66FFFFFF);
+                progressPaint.setStyle(Paint.Style.STROKE);
+                progressPaint.setStrokeCap(Paint.Cap.ROUND);
+                progressPaint.setStrokeWidth(dp(3));
+                progressPaint.setColor(color);
+                setClickable(false);
+            }
+            void setProgress(float value){progress=Math.max(0f,Math.min(1f,value));invalidate();}
+            @Override protected void onDraw(Canvas canvas){
+                super.onDraw(canvas);
+                float inset=dp(3);
+                bounds.set(inset,inset,getWidth()-inset,getHeight()-inset);
+                canvas.drawArc(bounds,-90f,360f,false,backgroundPaint);
+                if(progress>0f)canvas.drawArc(bounds,-90f,360f*progress,false,progressPaint);
+            }
+        }
+
         private String message(Exception e){return e.getMessage()==null?"ошибка камеры":e.getMessage();}
         private GradientDrawable round(int color,int radius){
             GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(radius);return d;
