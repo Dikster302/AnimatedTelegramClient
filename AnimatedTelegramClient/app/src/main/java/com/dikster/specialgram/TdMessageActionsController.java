@@ -154,15 +154,13 @@ public final class TdMessageActionsController {
             reportError(new TdApi.Error(400,"Некорректный аудиофайл или длительность"));
             return;
         }
-        TdApi.InputAudio audio=new TdApi.InputAudio();
-        audio.audio=new TdApi.InputFileLocal(path);
-        audio.albumCoverThumbnail=null;
-        audio.duration=durationSeconds;
-        audio.title="Голосовое сообщение";
-        audio.performer="";
-        audio.caption=new TdApi.FormattedText("",null);
         TdApi.InputMessageAudio content=new TdApi.InputMessageAudio();
-        content.audio=audio;
+        content.audio=new TdApi.InputFileLocal(path);
+        content.albumCoverThumbnail=null;
+        content.duration=durationSeconds;
+        content.title="Голосовое сообщение";
+        content.performer="";
+        content.caption=new TdApi.FormattedText("",null);
         sendMessage(chatId,content);
     }
 
