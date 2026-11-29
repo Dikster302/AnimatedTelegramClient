@@ -568,6 +568,11 @@ public final class MainActivity extends Activity {
         String[] prefixes={"specialgram_profile_","specialgram_story_","specialgram_photo_",
                 "specialgram_document_","specialgram_video_","specialgram_capture_",
                 "specialgram_note_","specialgram_note_square_"};
+        File voiceDir=new File(cache,"voice-notes");
+        File[] voiceFiles=voiceDir.listFiles();
+        if(voiceFiles!=null)for(File voice:voiceFiles){
+            if(voice!=null&&voice.isFile()&&voice.lastModified()<cutoff)voice.delete();
+        }
         for(File file:files){
             if(file==null||!file.isFile()||file.lastModified()>=cutoff)continue;
             String name=file.getName();
