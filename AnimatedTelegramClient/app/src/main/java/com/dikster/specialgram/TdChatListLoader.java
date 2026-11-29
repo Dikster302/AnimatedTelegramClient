@@ -17,6 +17,7 @@ public final class TdChatListLoader implements AutoCloseable {
         void onError(TdApi.Error error);
     }
     public interface CompletionListener { void onAllChatListsLoaded(); }
+    public interface FailureListener { void onLoadFailed(String listName, TdApi.Error error); }
     public interface Requester {
         void request(TdApi.Function<?> function, Callback callback);
     }
@@ -39,6 +40,7 @@ public final class TdChatListLoader implements AutoCloseable {
 
     private final Requester requester;
     private final CompletionListener completionListener;
+    private final FailureListener failureListener;
     private final java.util.Set<String> completedLists = ConcurrentHashMap.newKeySet();
     private final AtomicBoolean completionNotified = new AtomicBoolean(false);
     private final ConcurrentLinkedQueue<Task> tasks = new ConcurrentLinkedQueue<>();
@@ -52,12 +54,18 @@ public final class TdChatListLoader implements AutoCloseable {
         return thread;
     });
 
-    public TdChatListLoader(Requester requester) { this(requester, null); }
+    public TdChatListLoader(Requester requester) { this(requester, null, null); }
 
     public TdChatListLoader(Requester requester, CompletionListener completionListener) {
+        this(requester, completionListener, null);
+    }
+
+    public TdChatListLoader(Requester requester, CompletionListener completionListener,
+                            FailureListener failureListener) {
         if (requester == null) throw new IllegalArgumentException("requester == null");
         this.requester = requester;
         this.completionListener = completionListener;
+        this.failureListener = failureListener;
     }
 
     private void markListCompleted(String key) {
@@ -115,7 +123,8 @@ public final class TdChatListLoader implements AutoCloseable {
                         // Keep loading until TDLib explicitly reports that the list is exhausted.
                         tasks.offer(task);
                     } else {
-                        markListCompleted(task.key);
+                        retryOrReport(task, new TdApi.Error(500,
+                                "Unexpected response while loading " + task.key));
                     }
                     finish(REQUEST_INTERVAL_MS);
                 }
@@ -138,6 +147,7 @@ public final class TdChatListLoader implements AutoCloseable {
                         } else {
                             loadingLists.remove(task.key);
                             transientRetries.remove(task.key);
+                            if (failureListener != null) failureListener.onLoadFailed(task.key, error);
                             finish(REQUEST_INTERVAL_MS);
                         }
                     }
@@ -145,6 +155,10 @@ public final class TdChatListLoader implements AutoCloseable {
             });
         } catch (RuntimeException failure) {
             loadingLists.remove(task.key);
+            transientRetries.remove(task.key);
+            if (failureListener != null) failureListener.onLoadFailed(task.key,
+                    new TdApi.Error(500, failure.getMessage() == null
+                            ? "Chat list request failed" : failure.getMessage()));
             finish(REQUEST_INTERVAL_MS);
         }
     }
