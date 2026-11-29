@@ -57,13 +57,14 @@ public final class TdMessageActionsController {
         android.graphics.BitmapFactory.Options bounds = new android.graphics.BitmapFactory.Options();
         bounds.inJustDecodeBounds = true;
         android.graphics.BitmapFactory.decodeFile(path, bounds);
+        TdApi.InputSticker inputSticker = new TdApi.InputSticker();
+        inputSticker.sticker = new TdApi.InputFileLocal(path);
+        inputSticker.thumbnail = null;
+        inputSticker.width = bounds.outWidth;
+        inputSticker.height = bounds.outHeight;
         TdApi.InputMessageSticker sticker = new TdApi.InputMessageSticker();
-        sticker.sticker = new TdApi.InputFileLocal(path);
-        sticker.thumbnail = null;
-        sticker.width = bounds.outWidth;
-        sticker.height = bounds.outHeight;
+        sticker.sticker = inputSticker;
         sticker.emoji = "🙂";
-        sticker.addedStickerFileIds = new int[0];
         safeSend(new TdApi.SendMessage(chatId, null, null, null, null, sticker),
                 new Callback() {
                     @Override public void onResult(TdApi.Object result) {
@@ -90,13 +91,15 @@ public final class TdMessageActionsController {
         }
         int durationMs=movie.duration();
         int durationSeconds=durationMs<=0?1:Math.max(1,(durationMs+999)/1000);
+        TdApi.InputAnimation inputAnimation=new TdApi.InputAnimation();
+        inputAnimation.animation=new TdApi.InputFileLocal(path);
+        inputAnimation.thumbnail=null;
+        inputAnimation.addedStickerFileIds=new int[0];
+        inputAnimation.duration=durationSeconds;
+        inputAnimation.width=movie.width();
+        inputAnimation.height=movie.height();
         TdApi.InputMessageAnimation animation=new TdApi.InputMessageAnimation();
-        animation.animation=new TdApi.InputFileLocal(path);
-        animation.thumbnail=null;
-        animation.addedStickerFileIds=new int[0];
-        animation.duration=durationSeconds;
-        animation.width=movie.width();
-        animation.height=movie.height();
+        animation.animation=inputAnimation;
         animation.caption=new TdApi.FormattedText(caption==null?"":caption,null);
         animation.showCaptionAboveMedia=false;
         animation.hasSpoiler=false;
@@ -203,11 +206,14 @@ public final class TdMessageActionsController {
             reportError(new TdApi.Error(400,"Голосовое сообщение должно быть корректным файлом OGG/Opus длительностью от 1 до 300 секунд"));
             return;
         }
+        TdApi.InputVoiceNote inputVoiceNote=new TdApi.InputVoiceNote();
+        inputVoiceNote.voiceNote=new TdApi.InputFileLocal(path);
+        inputVoiceNote.duration=durationSeconds;
+        inputVoiceNote.waveform=waveform==null?new byte[0]:waveform;
         TdApi.InputMessageVoiceNote voice=new TdApi.InputMessageVoiceNote();
-        voice.voiceNote=new TdApi.InputFileLocal(path);
-        voice.duration=durationSeconds;
-        voice.waveform=waveform==null?new byte[0]:waveform;
+        voice.voiceNote=inputVoiceNote;
         voice.caption=new TdApi.FormattedText("",null);
+        voice.selfDestructType=null;
         sendMessage(chatId,voice);
     }
 
@@ -218,12 +224,14 @@ public final class TdMessageActionsController {
             reportError(new TdApi.Error(400,"Некорректный аудиофайл или длительность"));
             return;
         }
+        TdApi.InputAudio inputAudio=new TdApi.InputAudio();
+        inputAudio.audio=new TdApi.InputFileLocal(path);
+        inputAudio.albumCoverThumbnail=null;
+        inputAudio.duration=durationSeconds;
+        inputAudio.title="Голосовое сообщение";
+        inputAudio.performer="";
         TdApi.InputMessageAudio content=new TdApi.InputMessageAudio();
-        content.audio=new TdApi.InputFileLocal(path);
-        content.albumCoverThumbnail=null;
-        content.duration=durationSeconds;
-        content.title="Голосовое сообщение";
-        content.performer="";
+        content.audio=inputAudio;
         content.caption=new TdApi.FormattedText("",null);
         sendMessage(chatId,content);
     }
@@ -235,7 +243,7 @@ public final class TdMessageActionsController {
             reportError(new TdApi.Error(400,"Некорректные координаты геопозиции"));return;
         }
         TdApi.Location location=new TdApi.Location(latitude,longitude,accuracy);
-        sendMessage(chatId,new TdApi.InputMessageLocation(location,0,0,0));
+        sendMessage(chatId,new TdApi.InputMessageLocation(location));
     }
 
     public void sendContact(long chatId,String phoneNumber,String firstName,String lastName){
