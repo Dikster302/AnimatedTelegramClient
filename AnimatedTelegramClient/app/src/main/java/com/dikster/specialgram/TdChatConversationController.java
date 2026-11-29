@@ -70,11 +70,11 @@ public final class TdChatConversationController {
             }
         });
 
-        loadInitialHistory(chatId,generation,false);
+        loadInitialHistory(chatId,generation,0);
 
     }
 
-    private void loadInitialHistory(long chatId,int generation,boolean retried){
+    private void loadInitialHistory(long chatId,int generation,int attempt){
         history.loadInitial(chatId,new TdChatHistoryController.Callback(){
             @Override public void onResult(TdApi.Object result){
                 if(!isCurrent(chatId,generation))return;
@@ -85,12 +85,14 @@ public final class TdChatConversationController {
                 TdApi.Message[] loaded=((TdApi.Messages)result).messages;
                 // TDLib can briefly return an empty first page while the chat is being opened.
                 // Retry once automatically so the user never has to leave and re-enter the chat.
-                if(loaded.length==0&&!retried){
+                if(loaded.length==0 && attempt<5){
+                    long[] retryDelays={350L,700L,1400L,2400L,4000L};
                     new Handler(Looper.getMainLooper()).postDelayed(
-                            ()->{if(isCurrent(chatId,generation))loadInitialHistory(chatId,generation,true);},420L);
+                            ()->{if(isCurrent(chatId,generation))loadInitialHistory(chatId,generation,attempt+1);},
+                            retryDelays[attempt]);
                     return;
                 }
-                if(loaded.length<50)session.markExhausted(chatId);
+                if(loaded.length>0 && loaded.length<50)session.markExhausted(chatId);
                 long readMarker=readMarker(chatId);
                 List<TgMessage> mapped=new ArrayList<>(loaded.length);
                 for(TdApi.Message message:loaded)mapped.add(listener.mapMessage(message,readMarker));
