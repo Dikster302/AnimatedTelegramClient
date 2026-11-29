@@ -72,7 +72,8 @@ public final class NativeEntryPanel extends LinearLayout {
         brand.setText("Specialgram");
         brand.setTextColor(textColor);
         brand.setTextSize(17);
-        brand.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        brand.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+        brand.setIncludeFontPadding(false);
         brand.setGravity(Gravity.CENTER);
         LayoutParams brandParams = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
         brandParams.bottomMargin = dp(24);
@@ -80,7 +81,8 @@ public final class NativeEntryPanel extends LinearLayout {
 
         titleView = new TextView(context);
         titleView.setTextSize(23);
-        titleView.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        titleView.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+        titleView.setIncludeFontPadding(false);
         titleView.setGravity(Gravity.CENTER);
         content.addView(titleView, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 
@@ -119,7 +121,8 @@ public final class NativeEntryPanel extends LinearLayout {
         submit = new Button(context);
         submit.setAllCaps(false);
         submit.setTextSize(15);
-        submit.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        submit.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+        submit.setIncludeFontPadding(false);
         submit.setTextColor(Color.WHITE);
         submit.setPadding(dp(12), 0, dp(12), 0);
         submit.setBackground(buttonBackground(accentColor,textColor));
@@ -270,7 +273,8 @@ public final class NativeEntryPanel extends LinearLayout {
         heading.setText(title);
         heading.setTextColor(textColor);
         heading.setTextSize(19);
-        heading.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        heading.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+        heading.setIncludeFontPadding(false);
         heading.setGravity(Gravity.CENTER);
         root.addView(heading, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
         TextView detail = new TextView(context);
