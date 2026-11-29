@@ -656,7 +656,13 @@ public final class NativeVideoNoteRecorderDialog {
         }
 
         private void fail(String message){
-            cancelled=true;stopRecording(true);deleteOutput();dialog.dismiss();shutdown();
+            if(completed)return;
+            cancelled=true;
+            boolean finalizationPending=recording!=null;
+            stopRecording(true);
+            deleteOutput();
+            dialog.dismiss();
+            if(!finalizationPending)shutdown();
             if(listener!=null)listener.onError(message);
         }
 
