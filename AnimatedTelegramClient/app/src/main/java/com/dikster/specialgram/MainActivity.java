@@ -528,7 +528,17 @@ public final class MainActivity extends Activity {
             for(int result:grantResults)granted&=result==android.content.pm.PackageManager.PERMISSION_GRANTED;
             Runnable action=pendingPermissionAction;pendingPermissionAction=null;
             if(granted&&action!=null)action.run();
-            else Toast.makeText(this,"Для записи видео нужны доступ к камере и микрофону",Toast.LENGTH_LONG).show();
+            else{
+                boolean needsCamera=false,needsAudio=false;
+                if(permissions!=null)for(String permission:permissions){
+                    if(android.Manifest.permission.CAMERA.equals(permission))needsCamera=true;
+                    if(android.Manifest.permission.RECORD_AUDIO.equals(permission))needsAudio=true;
+                }
+                String message=needsCamera&&needsAudio?"Для записи видеокружка нужны доступ к камере и микрофону"
+                        :needsAudio?"Для голосового сообщения нужен доступ к микрофону"
+                        :"Необходимо разрешить доступ для выбранного действия";
+                Toast.makeText(this,message,Toast.LENGTH_LONG).show();
+            }
         }
     }
 
