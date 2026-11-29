@@ -77,7 +77,9 @@ public final class TdRequestDispatcher {
         if (function instanceof TdApi.LoadChats && error.code == 404) return true;
         String message=error.message==null?"":error.message.toLowerCase(java.util.Locale.ROOT);
         if(function instanceof TdApi.ProcessPushNotification&&error.code==406
-                &&(message.contains("unknown chat")||message.contains("reaction notifications are unsupported")))
+                &&(message.contains("unknown chat")
+                ||message.contains("reaction notifications are unsupported")
+                ||message.contains("phone call notification is not supported")))
             return true;
         if(function instanceof TdApi.SetStoryReaction&&error.code==400
                 &&message.contains("reaction")&&message.contains("available for the story"))
