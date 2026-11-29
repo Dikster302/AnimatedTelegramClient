@@ -16,11 +16,15 @@ public final class NativeChatEmptyStateView extends FrameLayout {
         content.setOrientation(LinearLayout.VERTICAL);
         content.setGravity(Gravity.CENTER);
         content.setPadding(dp(24),dp(20),dp(24),dp(20));
-        icon=new TextView(context);icon.setTextSize(34);icon.setGravity(Gravity.CENTER);
+        icon=new TextView(context);icon.setTextSize(32);icon.setGravity(Gravity.CENTER);
+        icon.setTypeface(Typeface.create("sans-serif-light",Typeface.NORMAL));
+        icon.setIncludeFontPadding(false);
         title=new TextView(context);title.setTextSize(16);title.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
         title.setGravity(Gravity.CENTER);title.setTextColor(textColor);
+        title.setIncludeFontPadding(false);title.setMaxLines(2);
         subtitle=new TextView(context);subtitle.setTextSize(13);subtitle.setGravity(Gravity.CENTER);
-        subtitle.setTextColor(mutedColor);
+        subtitle.setTextColor(mutedColor);subtitle.setIncludeFontPadding(false);
+        subtitle.setMaxWidth(dp(280));subtitle.setMaxLines(2);
         content.addView(icon);
         LinearLayout.LayoutParams titleParams=new LinearLayout.LayoutParams(
                 LayoutParams.WRAP_CONTENT,LayoutParams.WRAP_CONTENT);
