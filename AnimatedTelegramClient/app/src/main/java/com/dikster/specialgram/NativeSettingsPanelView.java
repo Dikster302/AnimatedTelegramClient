@@ -807,7 +807,7 @@ public final class NativeSettingsPanelView extends LinearLayout {
     private View coverCard(String preset,String label){
         FrameLayout card=new FrameLayout(getContext());
         GradientDrawable border=new GradientDrawable();
-        border.setColor(panelColor);border.setCornerRadius(dp(14));
+        border.setColor(panelColor);border.setCornerRadius(dp(28));
         border.setStroke(preset.equals(headerWallpaper)?dp(2):dp(1),
                 preset.equals(headerWallpaper)?accentColor:withAlpha(mutedColor,.28f));
         card.setBackground(border);
