@@ -893,7 +893,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         private void drawSpider(android.graphics.Canvas canvas,float cx,float cy,float s,int alpha){
             int color=(light&0x00FFFFFF)|(alpha<<24);
             paint.setColor(color);paint.setStyle(android.graphics.Paint.Style.STROKE);
-            paint.setStrokeWidth(dp(1.25f));paint.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+            paint.setStrokeWidth(dp(1));paint.setStrokeCap(android.graphics.Paint.Cap.ROUND);
             paint.setStrokeJoin(android.graphics.Paint.Join.ROUND);
             for(int side=-1;side<=1;side+=2){
                 for(int leg=0;leg<4;leg++){
