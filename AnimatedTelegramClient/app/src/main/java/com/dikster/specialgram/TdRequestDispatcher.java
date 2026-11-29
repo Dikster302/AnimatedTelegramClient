@@ -75,10 +75,15 @@ public final class TdRequestDispatcher {
     private static boolean isExpectedTerminalError(TdApi.Function<?> function, TdApi.Error error) {
         if (error == null) return false;
         if (function instanceof TdApi.LoadChats && error.code == 404) return true;
+        String message=error.message==null?"":error.message.toLowerCase(java.util.Locale.ROOT);
+        if(function instanceof TdApi.ProcessPushNotification&&error.code==406
+                &&(message.contains("unknown chat")||message.contains("reaction notifications are unsupported")))
+            return true;
+        if(function instanceof TdApi.SetStoryReaction&&error.code==400
+                &&message.contains("reaction")&&message.contains("available for the story"))
+            return true;
         return function instanceof TdApi.GetChatActiveStories
                 && error.code == 400
-                && error.message != null
-                && error.message.toLowerCase(java.util.Locale.ROOT)
-                        .contains("cant access the chat");
+                && message.contains("cant access the chat");
     }
 }
