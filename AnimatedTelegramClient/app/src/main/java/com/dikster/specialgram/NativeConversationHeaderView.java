@@ -23,7 +23,9 @@ public final class NativeConversationHeaderView extends LinearLayout {
         void onClearHistory();
         void onToggleAnimated();
     }
-    private final TextView back, title, status, menu;
+    private final ArrowGlyph back;
+    private final MoreGlyph menu;
+    private final TextView title, status;
     private final SearchGlyph search;
     private final NativeAvatarView avatar;
     private Listener listener;
@@ -36,7 +38,8 @@ public final class NativeConversationHeaderView extends LinearLayout {
         setOrientation(HORIZONTAL);setGravity(Gravity.CENTER_VERTICAL);
         setBackground(SpecialgramUi.ripple(context,0x2233B5E5,panel,0f));
         setClickable(true);setFocusable(true);
-        back=text(context,"←",accent,27,false);back.setGravity(Gravity.CENTER);
+        back=new ArrowGlyph(context,accent);
+        back.setContentDescription("Назад");
         SpecialgramUi.ensureTouchTarget(back,48);
         back.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,24f));
         addView(back,new LayoutParams(dp(48),dp(56)));
@@ -58,7 +61,8 @@ public final class NativeConversationHeaderView extends LinearLayout {
         search.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,24f));
         addView(search,new LayoutParams(dp(48),dp(56)));
         search.setOnClickListener(v->{if(this.listener!=null)this.listener.onSearch();});
-        menu=text(context,"⋮",text,24,false);menu.setGravity(Gravity.CENTER);
+        menu=new MoreGlyph(context,text);
+        menu.setContentDescription("Действия чата");
         SpecialgramUi.ensureTouchTarget(menu,48);
         menu.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,24f));
         addView(menu,new LayoutParams(dp(48),dp(56)));
@@ -80,7 +84,7 @@ public final class NativeConversationHeaderView extends LinearLayout {
         title.setText(name);status.setText(presence==null?"":presence);
         status.setVisibility(empty(presence)?GONE:VISIBLE);
         status.setTextColor(online?0xFF35C759:mutedColor);
-        title.setTextColor(textColor);back.setTextColor(accentColor);menu.setTextColor(textColor);
+        title.setTextColor(textColor);back.setColor(accentColor);menu.setColor(textColor);
         search.setColor(textColor);
         avatar.update(path,first(name),chat.getId(),42,online,
                 chat.getHasStory(),!chat.getHasUnviewedStory(),panelColor);
@@ -163,6 +167,43 @@ public final class NativeConversationHeaderView extends LinearLayout {
         item.setContentDescription(title);
         item.setOnClickListener(v->{if(action!=null)action.run();});
         parent.addView(item,new LayoutParams(LayoutParams.MATCH_PARENT,dp(54)));
+    }
+
+    private final class ArrowGlyph extends View {
+        private final Paint glyphPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
+        private int color;
+        ArrowGlyph(Context context,int color){super(context);this.color=color;}
+        void setColor(int value){color=value;invalidate();}
+        @Override protected void onDraw(Canvas canvas){
+            super.onDraw(canvas);
+            float cx=getWidth()/2f,cy=getHeight()/2f;
+            glyphPaint.setColor(color);
+            glyphPaint.setStyle(Paint.Style.STROKE);
+            glyphPaint.setStrokeWidth(dp(2));
+            glyphPaint.setStrokeCap(Paint.Cap.ROUND);
+            glyphPaint.setStrokeJoin(Paint.Join.ROUND);
+            canvas.drawLine(cx+dp(8),cy,cx-dp(8),cy,glyphPaint);
+            canvas.drawLine(cx-dp(8),cy,cx-dp(1),cy-dp(7),glyphPaint);
+            canvas.drawLine(cx-dp(8),cy,cx-dp(1),cy+dp(7),glyphPaint);
+            glyphPaint.setStyle(Paint.Style.FILL);
+        }
+    }
+
+    private final class MoreGlyph extends View {
+        private final Paint glyphPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
+        private int color;
+        MoreGlyph(Context context,int color){super(context);this.color=color;}
+        void setColor(int value){color=value;invalidate();}
+        @Override protected void onDraw(Canvas canvas){
+            super.onDraw(canvas);
+            float cx=getWidth()/2f,cy=getHeight()/2f;
+            glyphPaint.setColor(color);
+            glyphPaint.setStyle(Paint.Style.FILL);
+            float radius=dp(1.7f);
+            canvas.drawCircle(cx,cy-dp(6),radius,glyphPaint);
+            canvas.drawCircle(cx,cy,radius,glyphPaint);
+            canvas.drawCircle(cx,cy+dp(6),radius,glyphPaint);
+        }
     }
 
     private final class SearchGlyph extends View {
