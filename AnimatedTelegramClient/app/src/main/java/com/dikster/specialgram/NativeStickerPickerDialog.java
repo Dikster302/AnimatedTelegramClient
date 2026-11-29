@@ -290,7 +290,7 @@ public final class NativeStickerPickerDialog {
     private void openSet(TdApi.StickerSetInfo info) {
         if (info == null) return;
         activeSetId = info.id;
-        activeSetInstalled = info.is_installed;
+        activeSetInstalled = info.isInstalled;
         installButton.setVisibility(View.VISIBLE);
         installButton.setText(activeSetInstalled ? "Удалить" : "Добавить");
         sectionTitle.setText(info.title == null ? "Набор стикеров" : info.title);
