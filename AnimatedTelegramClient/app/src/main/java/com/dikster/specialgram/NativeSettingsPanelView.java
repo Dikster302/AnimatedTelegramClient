@@ -904,7 +904,7 @@ public final class NativeSettingsPanelView extends LinearLayout {
     }
     private GradientDrawable round(int color,int radius){
         android.graphics.drawable.GradientDrawable d=new android.graphics.drawable.GradientDrawable();
-        d.setColor(color);d.setCornerRadius(dp(radius));return d;
+        d.setColor(color);d.setCornerRadius(dp(28));return d;
     }
     private int withAlpha(int color,float alpha){return (color&0x00FFFFFF)|(Math.max(0,Math.min(255,Math.round(alpha*255)))<<24);}
     private String pageTitle(){
