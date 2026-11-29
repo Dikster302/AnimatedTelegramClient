@@ -398,6 +398,7 @@ public final class MainActivity extends Activity {
             @Override public void onVideoNoteShape(String shape){videoNoteShape=shape;savePreferences();}
             @Override public void onRecordVideo(){
                 final long targetChatId=selectedChat==null?0L:selectedChat.getId();
+                final String targetVideoShape=videoNoteShape;
                 if(targetChatId==0L){
                     Toast.makeText(MainActivity.this,"Сначала откройте чат",Toast.LENGTH_SHORT).show();
                     return;
@@ -412,7 +413,7 @@ public final class MainActivity extends Activity {
                             }
                             VideoNoteProcessor.process(MainActivity.this,file,new VideoNoteProcessor.Callback(){
                                 @Override public void onReady(File squareFile,int durationSeconds){
-                                    td.sendVideoNote(targetChatId,squareFile.getAbsolutePath(),durationSeconds,512,videoNoteShape);
+                                    td.sendVideoNote(targetChatId,squareFile.getAbsolutePath(),durationSeconds,512,targetVideoShape);
                                 }
                                 @Override public void onError(String message){
                                     td.reportOperationError(message);
