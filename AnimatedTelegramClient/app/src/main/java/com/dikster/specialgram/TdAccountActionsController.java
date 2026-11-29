@@ -27,9 +27,10 @@ public final class TdAccountActionsController {
         this.listener = listener;
     }
 
-    public void updateProfile(String firstName, String lastName, String bio, long userId) {
+    public void updateProfile(String firstName, String lastName, String username, String bio, long userId) {
         String first = firstName == null ? "" : firstName.trim();
         String last = lastName == null ? "" : lastName.trim();
+        String handle = username == null ? "" : username.trim().replaceFirst("^@", "");
         String about = bio == null ? "" : bio.trim().replace('\n', ' ');
         if (first.isEmpty()) {
             listener.onValidationError("Имя не может быть пустым");
@@ -37,6 +38,10 @@ public final class TdAccountActionsController {
         }
         if (first.length() > 64 || last.length() > 64) {
             listener.onValidationError("Имя и фамилия должны быть не длиннее 64 символов");
+            return;
+        }
+        if (handle.length() > 32 || (!handle.isEmpty() && !handle.matches("[A-Za-z0-9_]{5,32}"))) {
+            listener.onValidationError("Имя пользователя: от 5 до 32 символов, только латинские буквы, цифры и _");
             return;
         }
         if (about.length() > 70) {
@@ -51,6 +56,16 @@ public final class TdAccountActionsController {
             }
             @Override public void onError(TdApi.Error error) {
                 listener.onValidationError(errorText(error, "Не удалось изменить имя"));
+            }
+        });
+
+        safeSend(new TdApi.SetUsername(handle), new Callback() {
+            @Override public void onResult(TdApi.Object result) {
+                if (result instanceof TdApi.Ok) refreshAccount();
+                else listener.onValidationError("Telegram не подтвердил изменение имени пользователя");
+            }
+            @Override public void onError(TdApi.Error error) {
+                listener.onValidationError(errorText(error, "Не удалось изменить имя пользователя"));
             }
         });
 
