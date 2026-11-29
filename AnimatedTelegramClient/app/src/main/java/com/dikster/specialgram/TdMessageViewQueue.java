@@ -35,7 +35,10 @@ public final class TdMessageViewQueue implements AutoCloseable {
     private long[] activeIds;
     private int activeRetries;
 
-    public TdMessageViewQueue(Requester requester){this.requester=requester;}
+    public TdMessageViewQueue(Requester requester){
+        if(requester==null)throw new IllegalArgumentException("requester == null");
+        this.requester=requester;
+    }
 
     public void enqueue(long chatId,long[] messageIds){
         if(messageIds==null||messageIds.length==0)return;
