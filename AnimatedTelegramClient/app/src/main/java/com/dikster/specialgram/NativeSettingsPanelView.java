@@ -469,6 +469,7 @@ public final class NativeSettingsPanelView extends LinearLayout {
         bioInput.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(70)});
         styleProfileInput(first);
         styleProfileInput(last);
+        styleProfileInput(username);
         styleProfileInput(bioInput);
 
         TextView bioCounter=text(account.getBio().length()+"/70",mutedColor,11,false);
