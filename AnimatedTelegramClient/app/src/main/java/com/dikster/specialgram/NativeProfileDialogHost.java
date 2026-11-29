@@ -620,7 +620,6 @@ public final class NativeProfileDialogHost extends FrameLayout {
     private String formatPhone(String phone){
         String digits=phone==null?"":phone.replaceAll("\\D","");
         if(digits.length()==11&&digits.startsWith("8"))digits="7"+digits.substring(1);
-        if(digits.length()==10)digits="7"+digits;
         if(digits.length()==11&&digits.startsWith("7"))return "+7 ("+digits.substring(1,4)+") "+digits.substring(4,7)+"-"+digits.substring(7,9)+"-"+digits.substring(9,11);
         return phone;
     }
