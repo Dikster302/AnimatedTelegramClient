@@ -274,6 +274,12 @@ public final class TdLibClient implements AutoCloseable {
                     @Override public void loadCachedMessages(long chatId, TdChatConversationController.CacheCallback callback) {
                         chatCacheRepository.loadMessages(chatId, callback::onLoaded);
                     }
+                    @Override public void openTdChat(long chatId) {
+                        send(new TdApi.OpenChat(chatId), null, null, false);
+                    }
+                    @Override public void closeTdChat(long chatId) {
+                        send(new TdApi.CloseChat(chatId), null, null, false);
+                    }
                     @Override public void setSearchResults(List<TgMessage> value) { searchResults.setValue(value); }
                     @Override public TgMessage mapMessage(TdApi.Message value, long marker) {
                         return mapping.map(value, marker);
@@ -642,7 +648,7 @@ public final class TdLibClient implements AutoCloseable {
         // Warm recent chat history in the background as soon as chats arrive from TDLib.
         // Each chat is capped at the same 500-message tail retained by the local cache.
         for (TgChat chat : snapshot) {
-            if (chat != null && chat.getId() > 0L && historyPrefetchQueued.add(chat.getId()))
+            if (chat != null && chat.getId() != 0L && historyPrefetchQueued.add(chat.getId()))
                 historyPrefetchQueue.offer(chat.getId());
         }
         startNextHistoryPrefetch();
