@@ -559,7 +559,11 @@ public final class NativeChatsScreenView extends FrameLayout {
         profilePanel.setOrientation(LinearLayout.VERTICAL);
         profilePanel.setGravity(Gravity.CENTER_HORIZONTAL);
         profilePanel.setPadding(dp(24),dp(26),dp(24),dp(24));
-        profilePanel.setBackgroundColor(state.background);
+        GradientDrawable profileGlass=new GradientDrawable();
+        profileGlass.setColor(state.panel);
+        profileGlass.setCornerRadius(dp(26));
+        profileGlass.setStroke(dp(1),(state.text&0x00FFFFFF)|0x22000000);
+        profilePanel.setBackground(profileGlass);
         String name=state.account==null?"Мой аккаунт":state.account.getName();
         NativeAvatarView avatar=new NativeAvatarView(getContext(),
                 state.account==null?"":state.account.getAvatarPath(),first(name),0L,104,
