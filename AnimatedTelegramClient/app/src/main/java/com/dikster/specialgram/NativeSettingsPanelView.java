@@ -37,7 +37,7 @@ import androidx.activity.OnBackPressedCallback;
 /** Native Java settings pages; Compose only supplies live account/preferences state. */
 public final class NativeSettingsPanelView extends LinearLayout {
     public interface Listener {
-        void onSaveMyProfile(String firstName,String lastName,String bio);
+        void onSaveMyProfile(String firstName,String lastName,String username,String bio);
         void onPickProfilePhoto();
         void onDismissOperationError();
         void onPrivacyLastSeen(String value);
@@ -448,9 +448,12 @@ public final class NativeSettingsPanelView extends LinearLayout {
 
         EditText first=edit(account.getFirstName(),"Имя",true);
         EditText last=edit(account.getLastName(),"Фамилия",true);
+        EditText username=edit(account.getUsername(),"Имя пользователя",true);
         EditText bioInput=edit(account.getBio(),"О себе",false);
         first.setSingleLine(true);
         last.setSingleLine(true);
+        username.setSingleLine(true);
+        username.setFilters(new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(32)});
         bioInput.setSingleLine(false);
         bioInput.setMinLines(2);
         bioInput.setMaxLines(4);
@@ -478,6 +481,9 @@ public final class NativeSettingsPanelView extends LinearLayout {
         LinearLayout.LayoutParams lastParams=match();
         lastParams.topMargin=dp(6);
         editCard.addView(last,lastParams);
+        LinearLayout.LayoutParams usernameParams=match();
+        usernameParams.topMargin=dp(6);
+        editCard.addView(username,usernameParams);
         LinearLayout.LayoutParams bioParams=match();
         bioParams.topMargin=dp(6);
         editCard.addView(bioInput,bioParams);
@@ -494,7 +500,7 @@ public final class NativeSettingsPanelView extends LinearLayout {
             }
             if(listener!=null){
                 listener.onSaveMyProfile(firstName,last.getText().toString().trim(),
-                        bioInput.getText().toString().replace("\n"," ").trim());
+                        username.getText().toString().trim(),bioInput.getText().toString().replace("\n"," ").trim());
                 saveKeyboardDismiss(first);
                 page="account";
                 render();
