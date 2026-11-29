@@ -27,6 +27,8 @@ public final class NativeGifView extends View {
         if(movie==null)setVisibility(INVISIBLE);
     }
 
+    public boolean isPlayable(){return movie!=null;}
+
     public void stop(){running=false;movie=null;invalidate();}
 
     @Override protected void onAttachedToWindow(){
