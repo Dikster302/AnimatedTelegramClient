@@ -21,6 +21,8 @@ public final class TdStoryActionsController {
     private final Listener listener;
 
     public TdStoryActionsController(Requester requester, Listener listener) {
+        if (requester == null) throw new IllegalArgumentException("requester == null");
+        if (listener == null) throw new IllegalArgumentException("listener == null");
         this.requester = requester;
         this.listener = listener;
     }
@@ -39,6 +41,11 @@ public final class TdStoryActionsController {
     }
 
     public void postPhoto(long userId, String path, String caption) {
+        if (userId <= 0 || path == null || path.trim().isEmpty()
+                || !new java.io.File(path).isFile()) {
+            listener.onValidationError("Фотография для истории не найдена");
+            return;
+        }
         TdApi.InputStoryContentPhoto content =
                 new TdApi.InputStoryContentPhoto(new TdApi.InputFileLocal(path), new int[0]);
         String value = caption == null ? "" : caption.trim();
@@ -47,6 +54,11 @@ public final class TdStoryActionsController {
     }
 
     public void postVideo(long userId, String path, double duration) {
+        if (userId <= 0 || path == null || path.trim().isEmpty()
+                || !new java.io.File(path).isFile()) {
+            listener.onValidationError("Видео для истории не найдено");
+            return;
+        }
         if (duration <= 0.0 || duration > 60.0) {
             listener.onValidationError("Длительность видеоистории должна быть от 1 до 60 секунд");
             return;
