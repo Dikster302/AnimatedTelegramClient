@@ -589,6 +589,8 @@ public final class NativeChatsScreenView extends FrameLayout {
         GradientDrawable cover=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                 new int[]{state.panelLight,state.panel,state.background});
         hero.setBackground(cover);
+        hero.addView(new ProfilePatternView(getContext(),state.panelLight,state.accent),
+                new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT,dp(230),Gravity.TOP));
         LinearLayout heroContent=new LinearLayout(getContext());
         heroContent.setOrientation(LinearLayout.VERTICAL);
         heroContent.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -636,6 +638,32 @@ public final class NativeChatsScreenView extends FrameLayout {
                 LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT);
         statusParams.topMargin=dp(4);
         heroContent.addView(status,statusParams);
+
+        // A compact music-status row, kept separate from account identity and actions.
+        LinearLayout musicStatus=new LinearLayout(getContext());
+        musicStatus.setOrientation(LinearLayout.HORIZONTAL);
+        musicStatus.setGravity(Gravity.CENTER_VERTICAL);
+        musicStatus.setPadding(dp(14),dp(9),dp(14),dp(9));
+        GradientDrawable musicSurface=new GradientDrawable();
+        musicSurface.setColor((state.panelLight&0x00FFFFFF)|0x55000000);
+        musicSurface.setCornerRadius(dp(18));
+        musicStatus.setBackground(musicSurface);
+        TextView musicGlyph=new TextView(getContext());
+        musicGlyph.setText("♫");musicGlyph.setTextColor(state.text);musicGlyph.setTextSize(20);
+        musicStatus.addView(musicGlyph,new LinearLayout.LayoutParams(dp(28),dp(28)));
+        LinearLayout musicText=new LinearLayout(getContext());
+        musicText.setOrientation(LinearLayout.VERTICAL);
+        TextView musicTitle=new TextView(getContext());musicTitle.setText("Музыкальный статус");
+        musicTitle.setTextColor(state.text);musicTitle.setTextSize(13);
+        TextView musicSubtitle=new TextView(getContext());musicSubtitle.setText("Не установлен");
+        musicSubtitle.setTextColor(state.muted);musicSubtitle.setTextSize(11);
+        musicText.addView(musicTitle);musicText.addView(musicSubtitle);
+        LinearLayout.LayoutParams musicTextParams=new LinearLayout.LayoutParams(0,LayoutParams.WRAP_CONTENT,1f);
+        musicTextParams.leftMargin=dp(8);musicStatus.addView(musicText,musicTextParams);
+        LinearLayout.LayoutParams musicParams=new LinearLayout.LayoutParams(
+                LayoutParams.WRAP_CONTENT,LayoutParams.WRAP_CONTENT);
+        musicParams.topMargin=dp(14);
+        heroContent.addView(musicStatus,musicParams);
 
         LinearLayout actions=new LinearLayout(getContext());
         actions.setOrientation(LinearLayout.HORIZONTAL);
@@ -724,6 +752,82 @@ public final class NativeChatsScreenView extends FrameLayout {
                     LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
         }
 
+        // Real active stories published by this account; no synthetic publication tiles.
+        List<TgStory> ownStories=new ArrayList<>();
+        if(account!=null){
+            for(TgStory story:state.stories){
+                if(story!=null&&account.getName()!=null
+                        &&account.getName().trim().equalsIgnoreCase(story.getOwnerName()==null?"":story.getOwnerName().trim()))
+                    ownStories.add(story);
+            }
+        }
+        TextView publicationsTitle=new TextView(getContext());
+        publicationsTitle.setText("Публикации");
+        publicationsTitle.setTextColor(state.text);
+        publicationsTitle.setTextSize(19);
+        publicationsTitle.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));
+        publicationsTitle.setPadding(dp(20),dp(18),dp(20),dp(10));
+        profilePanel.addView(publicationsTitle);
+        if(ownStories.isEmpty()){
+            TextView emptyStories=new TextView(getContext());
+            emptyStories.setText("Пока нет активных публикаций");
+            emptyStories.setTextColor(state.muted);emptyStories.setTextSize(14);
+            emptyStories.setPadding(dp(20),dp(12),dp(20),dp(18));
+            profilePanel.addView(emptyStories);
+        }else{
+            android.widget.HorizontalScrollView storiesScroll=new android.widget.HorizontalScrollView(getContext());
+            storiesScroll.setHorizontalScrollBarEnabled(false);
+            LinearLayout storiesRow=new LinearLayout(getContext());
+            storiesRow.setOrientation(LinearLayout.HORIZONTAL);
+            storiesRow.setPadding(dp(14),0,dp(14),dp(8));
+            for(TgStory story:ownStories){
+                LinearLayout storyTile=new LinearLayout(getContext());
+                storyTile.setOrientation(LinearLayout.VERTICAL);
+                storyTile.setGravity(Gravity.CENTER_HORIZONTAL);
+                ImageView preview=new ImageView(getContext());
+                preview.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                if(story.getPath()!=null&&!story.getPath().trim().isEmpty()){
+                    try{
+                        android.graphics.BitmapFactory.Options bounds=new android.graphics.BitmapFactory.Options();
+                        bounds.inJustDecodeBounds=true;android.graphics.BitmapFactory.decodeFile(story.getPath(),bounds);
+                        android.graphics.BitmapFactory.Options opts=new android.graphics.BitmapFactory.Options();
+                        opts.inSampleSize=Math.max(1,Math.min(bounds.outWidth,bounds.outHeight)/dp(150));
+                        android.graphics.Bitmap bitmap=android.graphics.BitmapFactory.decodeFile(story.getPath(),opts);
+                        if(bitmap!=null)preview.setImageBitmap(bitmap);
+                    }catch(Exception ignored){}
+                }
+                GradientDrawable previewBg=new GradientDrawable();previewBg.setColor(state.panelLight);
+                previewBg.setCornerRadius(dp(14));preview.setBackground(previewBg);
+                preview.setClipToOutline(true);
+                storyTile.addView(preview,new LinearLayout.LayoutParams(dp(104),dp(144)));
+                TextView caption=new TextView(getContext());
+                caption.setText(story.getCaption()==null||story.getCaption().trim().isEmpty()?"История":story.getCaption());
+                caption.setTextColor(state.text);caption.setTextSize(11);caption.setMaxLines(1);
+                caption.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                LinearLayout.LayoutParams captionParams=new LinearLayout.LayoutParams(dp(104),LayoutParams.WRAP_CONTENT);
+                captionParams.topMargin=dp(6);storyTile.addView(caption,captionParams);
+                storyTile.setOnClickListener(v->{if(listener!=null)listener.onOpenStory(story);});
+                LinearLayout.LayoutParams tileParams=new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT,LayoutParams.WRAP_CONTENT);
+                tileParams.setMargins(dp(4),0,dp(4),0);storiesRow.addView(storyTile,tileParams);
+            }
+            storiesScroll.addView(storiesRow,new android.widget.HorizontalScrollView.LayoutParams(
+                    LayoutParams.WRAP_CONTENT,LayoutParams.WRAP_CONTENT));
+            profilePanel.addView(storiesScroll,new LinearLayout.LayoutParams(
+                    LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
+        }
+
+        TextView archiveTitle=new TextView(getContext());
+        archiveTitle.setText("Архив историй");
+        archiveTitle.setTextColor(state.text);archiveTitle.setTextSize(19);
+        archiveTitle.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));
+        archiveTitle.setPadding(dp(20),dp(18),dp(20),dp(8));
+        profilePanel.addView(archiveTitle);
+        TextView archiveHint=new TextView(getContext());
+        archiveHint.setText("Архивные истории будут показаны после подключения отдельной загрузки архива Telegram.");
+        archiveHint.setTextColor(state.muted);archiveHint.setTextSize(13);
+        archiveHint.setPadding(dp(20),dp(4),dp(20),dp(18));
+        profilePanel.addView(archiveHint);
+
         android.widget.ScrollView profileScroll=new android.widget.ScrollView(getContext());
         profileScroll.setFillViewport(false);
         profileScroll.setClipToPadding(false);
@@ -731,6 +835,33 @@ public final class NativeChatsScreenView extends FrameLayout {
         profileScroll.addView(profilePanel,new android.widget.ScrollView.LayoutParams(
                 LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
         addContentWithTransition(profileScroll);
+    }
+
+    private final class ProfilePatternView extends View {
+        private final int light,accent;
+        private final android.graphics.Paint paint=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        ProfilePatternView(Context context,int light,int accent){super(context);this.light=light;this.accent=accent;}
+        @Override protected void onDraw(android.graphics.Canvas canvas){
+            super.onDraw(canvas);
+            float w=getWidth(),h=getHeight();
+            paint.setStyle(android.graphics.Paint.Style.STROKE);
+            paint.setStrokeWidth(dp(1.2f));
+            paint.setColor((light&0x00FFFFFF)|0x24000000);
+            for(int i=0;i<7;i++){
+                float radius=dp(34+i*22);
+                canvas.drawCircle(w*0.12f,h*0.12f,radius,paint);
+                canvas.drawCircle(w*0.88f,h*0.78f,radius,paint);
+            }
+            paint.setStyle(android.graphics.Paint.Style.FILL);
+            paint.setColor((accent&0x00FFFFFF)|0x18000000);
+            canvas.drawCircle(w*0.82f,h*0.12f,dp(54),paint);
+            canvas.drawCircle(w*0.18f,h*0.78f,dp(38),paint);
+            paint.setColor((light&0x00FFFFFF)|0x12000000);
+            for(int row=0;row<5;row++)for(int col=0;col<8;col++){
+                float x=dp(18)+col*dp(48),y=dp(18)+row*dp(42);
+                canvas.drawCircle(x,y,dp(1.6f),paint);
+            }
+        }
     }
 
     private void addProfileAction(LinearLayout parent,String glyph,String title,Runnable action){
