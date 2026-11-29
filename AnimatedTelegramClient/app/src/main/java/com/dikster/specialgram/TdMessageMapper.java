@@ -64,7 +64,7 @@ public final class TdMessageMapper {
             String name=(safe(contact.firstName)+" "+safe(contact.lastName)).trim();
             if(name.isEmpty())name="Контакт";
             String phone=safe(contact.phoneNumber);
-            return new TgMessage(message.id,phone.isEmpty()?name:name+"\\n"+phone,
+            return new TgMessage(message.id,phone.isEmpty()?name:name+"\n"+phone,
                     message.isOutgoing,message.date,read,"circle","",replyId,replyText,
                     reactions,"","contact","",name,"",0,0L,message.isPinned);
         }
