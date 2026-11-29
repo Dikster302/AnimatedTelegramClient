@@ -20,7 +20,7 @@ public final class NativeChatsScreenView extends FrameLayout {
     public static final class State {
         public final List<TgChat> chats;
         public final List<TgContact> contacts;
-        public final List<TgStory> stories;
+        public final List<TgStory> stories,archivedStories;
         public final List<TgChatFolder> folders;
         public final String query,contactsQuery,privacyLastSeen,privacyPhone,privacyPhoto;
         public final boolean sortNewest,compactChats;
@@ -29,13 +29,13 @@ public final class NativeChatsScreenView extends FrameLayout {
         public final float glass,fontScale,bubbleRadius;
         public final int background,panel,text,muted,accent,panelLight;
 
-        public State(List<TgChat> chats,List<TgContact> contacts,List<TgStory> stories,
+        public State(List<TgChat> chats,List<TgContact> contacts,List<TgStory> stories,List<TgStory> archivedStories,
                 String query,String contactsQuery,boolean sortNewest,boolean compactChats,TgAccount account,
                 String operationError,String privacyLastSeen,String privacyPhone,String privacyPhoto,
                 String themeName,float glass,float fontScale,String accentName,float bubbleRadius,
                 String wallpaperName,String headerWallpaper,int background,int panel,int text,
                 int muted,int accent,int panelLight,List<TgChatFolder> folders){
-            this.chats=copy(chats);this.contacts=copy(contacts);this.stories=copy(stories);
+            this.chats=copy(chats);this.contacts=copy(contacts);this.stories=copy(stories);this.archivedStories=copy(archivedStories);
             this.folders=copy(folders);
             this.query=safe(query);this.contactsQuery=safe(contactsQuery);this.sortNewest=sortNewest;
             this.compactChats=compactChats;this.account=account;this.operationError=operationError;
@@ -574,7 +574,7 @@ public final class NativeChatsScreenView extends FrameLayout {
                 +"|"+(account==null?"":account.getBio())
                 +"|"+(account==null?"":account.getAvatarPath())
                 +"|"+(account==null?"":account.getPhotoPaths().toString())
-                +"|"+(account!=null&&account.isPremium())+"|"+state.stories.hashCode();
+                +"|"+(account!=null&&account.isPremium())+"|"+state.stories.hashCode()+"|"+state.archivedStories.hashCode();
         if(profilePanel!=null&&profileKey.equals(profileRenderKey))return;
         profileRenderKey=profileKey;
         contentHost.removeAllViews();
@@ -822,11 +822,41 @@ public final class NativeChatsScreenView extends FrameLayout {
         archiveTitle.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));
         archiveTitle.setPadding(dp(20),dp(18),dp(20),dp(8));
         profilePanel.addView(archiveTitle);
-        TextView archiveHint=new TextView(getContext());
-        archiveHint.setText("Архивные истории будут показаны после подключения отдельной загрузки архива Telegram.");
-        archiveHint.setTextColor(state.muted);archiveHint.setTextSize(13);
-        archiveHint.setPadding(dp(20),dp(4),dp(20),dp(18));
-        profilePanel.addView(archiveHint);
+        if(state.archivedStories.isEmpty()){
+            TextView archiveHint=new TextView(getContext());
+            archiveHint.setText("Архив историй пуст");
+            archiveHint.setTextColor(state.muted);archiveHint.setTextSize(13);
+            archiveHint.setPadding(dp(20),dp(4),dp(20),dp(18));
+            profilePanel.addView(archiveHint);
+        }else{
+            android.widget.GridLayout archiveGrid=new android.widget.GridLayout(getContext());
+            archiveGrid.setColumnCount(3);
+            archiveGrid.setPadding(dp(2),0,dp(2),dp(12));
+            for(int i=0;i<Math.min(state.archivedStories.size(),30);i++){
+                TgStory story=state.archivedStories.get(i);
+                ImageView tile=new ImageView(getContext());
+                tile.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                if(story.getPath()!=null&&!story.getPath().trim().isEmpty()){
+                    try{
+                        android.graphics.BitmapFactory.Options bounds=new android.graphics.BitmapFactory.Options();
+                        bounds.inJustDecodeBounds=true;android.graphics.BitmapFactory.decodeFile(story.getPath(),bounds);
+                        android.graphics.BitmapFactory.Options opts=new android.graphics.BitmapFactory.Options();
+                        opts.inSampleSize=Math.max(1,Math.min(bounds.outWidth,bounds.outHeight)/dp(120));
+                        android.graphics.Bitmap bitmap=android.graphics.BitmapFactory.decodeFile(story.getPath(),opts);
+                        if(bitmap!=null)tile.setImageBitmap(bitmap);
+                    }catch(Exception ignored){}
+                }
+                GradientDrawable tileBg=new GradientDrawable();tileBg.setColor(state.panelLight);
+                tileBg.setCornerRadius(dp(10));tile.setBackground(tileBg);tile.setClipToOutline(true);
+                android.widget.GridLayout.LayoutParams gp=new android.widget.GridLayout.LayoutParams();
+                gp.width=getResources().getDisplayMetrics().widthPixels/3-dp(2);
+                gp.height=gp.width;gp.setMargins(dp(1),dp(1),dp(1),dp(1));
+                archiveGrid.addView(tile,gp);
+                tile.setOnClickListener(v->{if(listener!=null)listener.onOpenStory(story);});
+            }
+            profilePanel.addView(archiveGrid,new LinearLayout.LayoutParams(
+                    LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
+        }
 
         android.widget.ScrollView profileScroll=new android.widget.ScrollView(getContext());
         profileScroll.setFillViewport(false);
