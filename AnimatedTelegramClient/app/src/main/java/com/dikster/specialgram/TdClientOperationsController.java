@@ -233,6 +233,10 @@ public final class TdClientOperationsController {
         listener.clearOperationError();
         messageActions.sendVideo(chatId, path, shape);
     }
+    public void sendVideoNote(long chatId,String path,int duration,int length) {
+        listener.clearOperationError();
+        messageActions.sendVideoNote(chatId,path,duration,length);
+    }
     public void reactToMessage(long chatId, long messageId, String emoji) {
         listener.clearOperationError();
         messageActions.react(chatId, messageId, emoji,
