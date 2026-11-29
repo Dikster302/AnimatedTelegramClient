@@ -66,6 +66,7 @@ public final class TdLibClient implements AutoCloseable {
     private final TdStoryStateController storyStateController;
     private final TdStoryActionsController storyActions;
     private final TdMessageActionsController messageActions;
+    private final TdStickerController stickerController;
     private final TdMessageStateController messageStateController;
     private final TdFileStateController fileStateController;
     private final TdPushRegistrationController pushRegistrationController;
@@ -166,6 +167,10 @@ public final class TdLibClient implements AutoCloseable {
         });
         TdRequestDispatcher dispatcher = new TdRequestDispatcher(app, client);
         requestGateway = new TdRequestGateway(dispatcher, operationError::setValue);
+
+        stickerController = new TdStickerController((function, callback) ->
+                send(function, callback == null ? null : callback::onResult,
+                        callback == null ? null : callback::onError, false));
 
         userFullInfoQueue = new TdUserFullInfoQueue((function, callback) ->
                 send(function, callback::onResult, callback::onError, false),
@@ -900,6 +905,37 @@ public final class TdLibClient implements AutoCloseable {
     public void reportOperationError(String value) { operationsController.reportOperationError(value); }
     public void sendPhoto(long id, String path, String caption) { operationsController.sendPhoto(id, path, caption); }
     public void sendSticker(long id, String path) { operationsController.sendSticker(id, path); }
+    public void loadInstalledStickerSets(TdStickerController.Callback callback) {
+        stickerController.loadInstalled(callback);
+    }
+    public void loadTrendingStickerSets(TdStickerController.Callback callback) {
+        stickerController.loadTrending(callback);
+    }
+    public void searchStickerSets(String query, TdStickerController.Callback callback) {
+        stickerController.searchSets(query, callback);
+    }
+    public void loadStickerSet(long setId, TdStickerController.Callback callback) {
+        stickerController.loadSet(setId, callback);
+    }
+    public void loadRecentStickers(TdStickerController.Callback callback) {
+        stickerController.loadRecent(callback);
+    }
+    public void loadFavoriteStickers(TdStickerController.Callback callback) {
+        stickerController.loadFavorites(callback);
+    }
+    public void installStickerSet(long setId, boolean install, TdStickerController.Callback callback) {
+        stickerController.installSet(setId, install, callback);
+    }
+    public void downloadSticker(int fileId, TdStickerController.Callback callback) {
+        stickerController.downloadSticker(fileId, callback);
+    }
+    public void setStickerFavorite(int fileId, boolean favorite, TdStickerController.Callback callback) {
+        stickerController.setFavorite(fileId, favorite, callback);
+    }
+    public void sendSticker(long chatId, TdApi.Sticker sticker, TdStickerController.Callback callback) {
+        stickerController.send(chatId, sticker, callback);
+    }
+
     public void sendAnimation(long id,String path,String caption) { operationsController.sendAnimation(id,path,caption); }
     public void sendAudioFile(long id,String path,int duration) { operationsController.sendAudioFile(id,path,duration); }
     public void sendLocation(long id,double latitude,double longitude,float accuracy) { operationsController.sendLocation(id,latitude,longitude,accuracy); }
