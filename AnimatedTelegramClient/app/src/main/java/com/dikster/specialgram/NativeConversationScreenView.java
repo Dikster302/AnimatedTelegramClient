@@ -5,6 +5,7 @@ import android.graphics.Color;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
+import android.view.Gravity;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import java.util.ArrayList;
@@ -45,6 +46,7 @@ public final class NativeConversationScreenView extends FrameLayout {
 
     private final LinearLayout column;
     private final FrameLayout messageHost;
+    private final LinearLayout topOverlay;
     private final NativeChatWallpaperView wallpaper;
     private int bottomInset;
     private TgChat chat;
@@ -142,10 +144,14 @@ public final class NativeConversationScreenView extends FrameLayout {
             float bubbleRadius,Listener listener){
         super(context);
         column=new LinearLayout(context);column.setOrientation(LinearLayout.VERTICAL);
+        topOverlay=new LinearLayout(context);topOverlay.setOrientation(LinearLayout.VERTICAL);
+        topOverlay.setClipChildren(false);topOverlay.setClipToPadding(false);
         messageHost=new FrameLayout(context);
         wallpaper=new NativeChatWallpaperView(context,chatBackground,accent);
         addView(wallpaper,new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.MATCH_PARENT));
         addView(column,new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.MATCH_PARENT));
+        addView(topOverlay,new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT,
+                LayoutParams.WRAP_CONTENT,Gravity.TOP));
         update(chat,chats,messages,searchResults,profile,videoNoteShape,operationError,
                 background,chatBackground,panel,panelLight,text,muted,accent,incoming,outgoing,
                 bubbleRadius,listener);
@@ -214,19 +220,19 @@ public final class NativeConversationScreenView extends FrameLayout {
         if(header==null){
             header=new NativeConversationHeaderView(getContext(),chat,profile,animatedMode,textColor,
                     mutedColor,accentColor,panelColor,headerListener);
-            column.addView(header,new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
+            topOverlay.addView(header,new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
         }else header.update(chat,profile,animatedMode,textColor,mutedColor,accentColor,panelColor,headerListener);
 
         if(animatedSendBar==null){
             animatedSendBar=new NativeAnimatedSendBar(getContext(),animatedMode,textColor,mutedColor,
                     accentColor,panelColor,this::setAnimatedMode);
-            column.addView(animatedSendBar,1,new LinearLayout.LayoutParams(
+            topOverlay.addView(animatedSendBar,new LinearLayout.LayoutParams(
                     LayoutParams.MATCH_PARENT,dp(48)));
         }else{
             animatedSendBar.update(animatedMode,textColor,mutedColor,accentColor,panelColor,
                     this::setAnimatedMode);
-            if(animatedSendBar.getParent()!=column)
-                column.addView(animatedSendBar,1,new LinearLayout.LayoutParams(
+            if(animatedSendBar.getParent()!=topOverlay)
+                topOverlay.addView(animatedSendBar,new LinearLayout.LayoutParams(
                         LayoutParams.MATCH_PARENT,dp(48)));
         }
 
@@ -235,20 +241,20 @@ public final class NativeConversationScreenView extends FrameLayout {
                 searchBar=new NativeMessageSearchBarView(getContext(),searchQuery,searchIndex,
                         visibleMessages.size(),textColor,mutedColor,accentColor,panelColor,searchListener);
                 LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT);
-                p.setMargins(dp(10),dp(6),dp(10),dp(6));column.addView(searchBar,2,p);
+                p.setMargins(dp(10),dp(6),dp(10),dp(6));topOverlay.addView(searchBar,p);
             }else{
                 searchBar.update(searchQuery,searchIndex,visibleMessages.size(),textColor,mutedColor,
                         accentColor,panelColor,searchListener);
-                if(searchBar.getParent()!=column){
+                if(searchBar.getParent()!=topOverlay){
                     LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT);
-                    p.setMargins(dp(10),dp(6),dp(10),dp(6));column.addView(searchBar,2,p);
+                    p.setMargins(dp(10),dp(6),dp(10),dp(6));topOverlay.addView(searchBar,p);
                 }
             }
-        }else if(searchBar!=null&&searchBar.getParent()==column){column.removeView(searchBar);searchBar=null;}
+        }else if(searchBar!=null&&searchBar.getParent()==topOverlay){topOverlay.removeView(searchBar);searchBar=null;}
 
         if(messageHost.getParent()!=column){
             LinearLayout.LayoutParams bodyParams=new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,0,1f);
-            column.addView(messageHost,bodyParams);
+            column.addView(messageHost,0,bodyParams);
         }
         if(visibleMessages.isEmpty()){
             messageList=null;
