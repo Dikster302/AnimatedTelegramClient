@@ -3,6 +3,8 @@ package com.dikster.specialgram;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.content.res.ColorStateList;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
@@ -672,6 +674,16 @@ public final class NativeChatsScreenView extends FrameLayout {
         update(state,listener);
     }
 
+    private RippleDrawable navItemBackground(int color){
+        GradientDrawable content=new GradientDrawable();
+        content.setColor(color);
+        content.setCornerRadius(dp(33));
+        GradientDrawable mask=new GradientDrawable();
+        mask.setColor(Color.WHITE);
+        mask.setCornerRadius(dp(33));
+        return new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF),content,mask);
+    }
+
     private void renderBottomNavigation(){
         bottomNavigation.removeAllViews();
         String[] labels={"Чаты","Контакты","Настройки","Профиль"};
@@ -689,7 +701,7 @@ public final class NativeChatsScreenView extends FrameLayout {
             item.addView(label);
             int tileColor=active?((state.accent&0x00FFFFFF)|0x2B000000):0x12FFFFFF;
             // A true capsule: radius equals half the tile height, so corners never look squared.
-            item.setBackground(SpecialgramUi.ripple(getContext(),0x33FFFFFF,tileColor,28f));
+            item.setBackground(navItemBackground(tileColor));
             item.setMinimumHeight(dp(54));
             item.setFocusable(true);item.setClickable(true);
             item.setSelected(active);
