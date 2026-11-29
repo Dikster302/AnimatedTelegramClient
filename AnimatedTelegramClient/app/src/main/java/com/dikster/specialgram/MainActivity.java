@@ -74,6 +74,7 @@ public final class MainActivity extends Activity {
         super.onCreate(state);
         app=(SpecialgramApp)getApplication();
         td=app.getTd();
+        observeTdLibStateChanges();
         cleanupExpiredTemporaryMedia();
         Window window=getWindow();
         WindowCompat.setDecorFitsSystemWindows(window,false);
@@ -857,6 +858,25 @@ public final class MainActivity extends Activity {
     }
 
     private String safeMessage(Exception error){return error.getMessage()==null?"ошибка файла":error.getMessage();}
+
+    private void observeTdLibStateChanges(){
+        Runnable changed=()->handler.post(()->{
+            if(!isFinishing()&&td!=null)refreshNow();
+        });
+        td.getAuth().setChangeListener(changed);
+        td.getChats().setChangeListener(changed);
+        td.getChatFolders().setChangeListener(changed);
+        td.getMessages().setChangeListener(changed);
+        td.getSearchResults().setChangeListener(changed);
+        td.getStories().setChangeListener(changed);
+        td.getContacts().setChangeListener(changed);
+        td.getProfile().setChangeListener(changed);
+        td.getAccount().setChangeListener(changed);
+        td.getPrivacyLastSeen().setChangeListener(changed);
+        td.getPrivacyPhone().setChangeListener(changed);
+        td.getPrivacyPhoto().setChangeListener(changed);
+        td.getOperationError().setChangeListener(changed);
+    }
 
     private void refreshNow(){lastSnapshot=null;handler.removeCallbacks(refreshTask);handler.post(refreshTask);}
 
