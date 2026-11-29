@@ -14,6 +14,8 @@ import android.widget.HorizontalScrollView;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.TextView;
+import android.widget.Switch;
+import android.content.res.ColorStateList;
 
 /** Native conversation header with profile access and chat actions. */
 public final class NativeConversationHeaderView extends LinearLayout {
@@ -157,6 +159,7 @@ public final class NativeConversationHeaderView extends LinearLayout {
         addMenuAction(menuRoot,"▧","Изменить обои",()->{
             dialog.dismiss();showWallpaperSheet();
         },false);
+        addGradualSendToggle(menuRoot);
         addMenuAction(menuRoot,"▤","Удалить чат",()->dialog.dismiss(),false);
 
         dialog.setContentView(menuRoot);dialog.setCancelable(true);
@@ -171,6 +174,33 @@ public final class NativeConversationHeaderView extends LinearLayout {
             window.setAttributes(params);window.setLayout(dp(292),WindowManager.LayoutParams.WRAP_CONTENT);
         }
         com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(menuRoot);
+    }
+
+    private void addGradualSendToggle(LinearLayout parent){
+        LinearLayout row=new LinearLayout(getContext());
+        row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(8),0,dp(10),0);
+        row.setMinimumHeight(dp(50));
+        TextView glyph=text(getContext(),"⇄",textColor,19,true);glyph.setGravity(Gravity.CENTER);
+        row.addView(glyph,new LayoutParams(dp(34),dp(48)));
+        TextView label=text(getContext(),"Постепенная отправка",textColor,15,false);
+        LayoutParams labelLp=new LayoutParams(0,LayoutParams.WRAP_CONTENT,1f);
+        labelLp.leftMargin=dp(10);row.addView(label,labelLp);
+        Switch lever=new Switch(getContext());
+        lever.setShowText(false);
+        lever.setThumbTintList(new ColorStateList(
+                new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},
+                new int[]{0xFFFFFFFF,0xFFB8BDC2}));
+        lever.setTrackTintList(new ColorStateList(
+                new int[][]{new int[]{android.R.attr.state_checked},new int[]{}},
+                new int[]{0xFF7C8792,0xFF555B61}));
+        lever.setChecked(animatedMode);
+        row.addView(lever,new LayoutParams(LayoutParams.WRAP_CONTENT,dp(48)));
+        lever.setOnCheckedChangeListener((button,checked)->{
+            if(checked!=animatedMode&&listener!=null)listener.onToggleAnimated();
+            animatedMode=checked;
+        });
+        row.setContentDescription("Постепенная отправка");
+        parent.addView(row,new LayoutParams(LayoutParams.MATCH_PARENT,dp(50)));
     }
 
     private void addNotificationRow(LinearLayout parent,Dialog owner){
