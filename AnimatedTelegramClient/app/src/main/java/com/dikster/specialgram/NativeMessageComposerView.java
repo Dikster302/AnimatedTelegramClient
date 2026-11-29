@@ -110,7 +110,6 @@ public final class NativeMessageComposerView extends LinearLayout {
         record.setContentDescription("Записать видеосообщение");
         record.setFocusable(true);
         record.setOnClickListener(v->{if(this.listener!=null)this.listener.onRecordVideo();});
-        record.setOnLongClickListener(v->{if(this.listener!=null)this.listener.onChooseVideoShape();return true;});
         send=new SendGlyph(context);
         send.setTextColor(Color.WHITE);
         SpecialgramUi.ensureTouchTarget(send,48);
