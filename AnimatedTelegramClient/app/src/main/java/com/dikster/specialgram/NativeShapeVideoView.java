@@ -11,11 +11,15 @@ import android.media.MediaPlayer;
 import android.view.Surface;
 import android.view.TextureView;
 import android.widget.FrameLayout;
+import android.widget.TextView;
+import android.view.Gravity;
+import android.graphics.drawable.GradientDrawable;
 import java.io.IOException;
 
 /** Looping video surface clipped to Specialgram's custom message shapes. */
 public final class NativeShapeVideoView extends FrameLayout {
     private final TextureView texture;
+    private final TextView muteIndicator;
     private final String path;
     private final String shape;
     private final Paint progressPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -35,6 +39,17 @@ public final class NativeShapeVideoView extends FrameLayout {
             @Override public void onSurfaceTextureUpdated(SurfaceTexture value){}
         });
         addView(texture,new LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.MATCH_PARENT));
+        muteIndicator=new TextView(context);
+        muteIndicator.setText("🔇");muteIndicator.setTextSize(13);
+        muteIndicator.setGravity(Gravity.CENTER);
+        muteIndicator.setPadding(dp(6),dp(4),dp(6),dp(4));
+        GradientDrawable muteBg=new GradientDrawable();
+        muteBg.setColor(0xAA111820);muteBg.setShape(GradientDrawable.OVAL);
+        muteIndicator.setBackground(muteBg);
+        muteIndicator.setVisibility(GONE);
+        LayoutParams muteLp=new LayoutParams(LayoutParams.WRAP_CONTENT,dp(30),Gravity.TOP|Gravity.END);
+        muteLp.setMargins(0,dp(9),dp(9),0);
+        addView(muteIndicator,muteLp);
         setWillNotDraw(false);
     }
 
@@ -67,7 +82,11 @@ public final class NativeShapeVideoView extends FrameLayout {
     public void toggleMute(){
         muted=!muted;
         if(player!=null)try{player.setVolume(muted?0f:1f,muted?0f:1f);}catch(IllegalStateException ignored){}
+        muteIndicator.setVisibility(muted?VISIBLE:GONE);
+        muteIndicator.setAlpha(0f);
+        if(muted)muteIndicator.animate().alpha(1f).setDuration(140L).start();
         setContentDescription(muted?"Видеокружок без звука":"Видеокружок со звуком");
+        performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
     }
 
     private void release(){
