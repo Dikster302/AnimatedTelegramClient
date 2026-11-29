@@ -483,8 +483,7 @@ public final class MainActivity extends Activity {
             @Override public void onSendLocation(){
                 long targetChatId=selectedChat==null?0L:selectedChat.getId();
                 if(targetChatId<=0L){Toast.makeText(MainActivity.this,"Сначала откройте чат",Toast.LENGTH_SHORT).show();return;}
-                runWithPermissions(new String[]{android.Manifest.permission.ACCESS_COARSE_LOCATION,
-                        android.Manifest.permission.ACCESS_FINE_LOCATION},()->shareCurrentLocation(targetChatId));
+                runWithPermissions(new String[]{android.Manifest.permission.ACCESS_COARSE_LOCATION},()->shareCurrentLocation(targetChatId));
             }
             @Override public void onSendContact(){
                 long targetChatId=selectedChat==null?0L:selectedChat.getId();
@@ -543,7 +542,7 @@ public final class MainActivity extends Activity {
         if(manager==null){td.reportOperationError("Служба геопозиции недоступна");return;}
         try{
             Criteria criteria=new Criteria();
-            criteria.setAccuracy(Criteria.ACCURACY_FINE);
+            criteria.setAccuracy(Criteria.ACCURACY_COARSE);
             String provider=manager.getBestProvider(criteria,true);
             if(provider==null)provider=manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
                     ?LocationManager.NETWORK_PROVIDER:LocationManager.GPS_PROVIDER;
