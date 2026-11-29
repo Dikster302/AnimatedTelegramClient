@@ -267,11 +267,15 @@ public final class NativeStickerPickerDialog {
         setStrip.removeAllViews();
         String directName = query;
         int linkIndex = directName.toLowerCase(java.util.Locale.ROOT).indexOf("addstickers/");
-        if (linkIndex >= 0) directName = directName.substring(linkIndex + "addstickers/".length());
+        boolean directLink = linkIndex >= 0;
+        boolean directUsername = directName.startsWith("@");
+        if (directLink) directName = directName.substring(linkIndex + "addstickers/".length());
         int queryIndex = directName.indexOf('?');
         if (queryIndex >= 0) directName = directName.substring(0, queryIndex);
-        if (directName.matches("[A-Za-z0-9_]{3,64}")) {
-            final String expectedName = directName;
+        while (directName.endsWith("/")) directName = directName.substring(0, directName.length() - 1);
+        if ((directLink || directUsername) && directName.replaceFirst("^@", "")
+                .matches("[A-Za-z0-9_]{3,64}")) {
+            final String expectedName = directName.replaceFirst("^@", "");
             td.searchStickerSetByName(expectedName, callback(result -> {
                 if (!"search".equals(mode) || activeSetId != 0L) return;
                 if (result instanceof TdApi.StickerSet) showFullSet((TdApi.StickerSet) result);
