@@ -49,9 +49,13 @@ public final class NativeMessageListView extends LinearLayout {
             @Override public void onScrollStateChanged(android.widget.AbsListView view,int state){}
             @Override public void onScroll(android.widget.AbsListView view,int first,int visible,int total){
                 if(first>2)topTriggered=false;
-                if(first<previousFirstVisible&&first<=2&&!topTriggered&&!NativeMessageListView.this.searchMode){
+                // Trigger pagination as soon as the user reaches the first rows while moving
+                // toward older messages. Do not depend on a particular fling/scroll callback.
+                if(first<=2 && first<previousFirstVisible && !topTriggered
+                        && !NativeMessageListView.this.searchMode && total>0){
                     topTriggered=true;
-                    if(NativeMessageListView.this.listener!=null)NativeMessageListView.this.listener.onLoadOlder();
+                    if(NativeMessageListView.this.listener!=null)
+                        NativeMessageListView.this.listener.onLoadOlder();
                 }
                 previousFirstVisible=first;
             }
