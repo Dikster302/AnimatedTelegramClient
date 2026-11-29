@@ -55,6 +55,7 @@ public final class MainActivity extends Activity {
     private boolean compactChats=false,sortNewest=true;
     private long pendingNotificationChatId,pendingContactChatId,pendingMediaChatId;
     private Object[] lastSnapshot;
+    private int statusBarInset,bottomSystemInset;
 
     private final Runnable refreshTask=new Runnable(){
         @Override public void run(){
@@ -85,13 +86,11 @@ public final class MainActivity extends Activity {
         root=new FrameLayout(this);
         root.setBackgroundColor(BG);
         ViewCompat.setOnApplyWindowInsetsListener(root,(view,insets)->{
-            int top=insets.getInsets(WindowInsetsCompat.Type.statusBars()).top;
+            statusBarInset=insets.getInsets(WindowInsetsCompat.Type.statusBars()).top;
             int navigationBottom=insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom;
             int imeBottom=insets.getInsets(WindowInsetsCompat.Type.ime()).bottom;
-            // Edge-to-edge is enabled, so resize the app content using the IME inset.
-            // When the keyboard is hidden, reserve only the navigation-bar area.
-            int bottomInset=Math.max(navigationBottom,imeBottom);
-            view.setPadding(0,top,0,bottomInset);
+            bottomSystemInset=Math.max(navigationBottom,imeBottom);
+            applyRootInsets();
             return insets;
         });
         setContentView(root);
@@ -201,6 +200,9 @@ public final class MainActivity extends Activity {
                 if(chatsView.getParent()!=root)setScreenWithTransition(chatsView,false);
             }
         }else{
+            applyRootInsets();
+            getWindow().setNavigationBarColor(Color.TRANSPARENT);
+            if(Build.VERSION.SDK_INT>=29)getWindow().setNavigationBarContrastEnforced(false);
             TgChat current=findChat(chats,selectedChat.getId());
             if(current!=null)selectedChat=current;
             int basePanel=screenPanel(),basePanelLight=screenPanelLight();
@@ -214,6 +216,7 @@ public final class MainActivity extends Activity {
             }else conversationView.update(selectedChat,chats,messages,search,profile,videoNoteShape,error,
                     screenBackground(),chatBackground(),panel,panelLight,screenText(),screenMuted(),accentColor(),INCOMING,outgoingBubbleColor(),
                     bubbleRadius,conversationListener());
+            conversationView.setBottomInset(bottomSystemInset);
         }
     }
 
@@ -222,6 +225,11 @@ public final class MainActivity extends Activity {
      * translated a few dp; animations are hardware-friendly and short enough not
      * to delay navigation or interfere with chat scrolling.
      */
+    private void applyRootInsets(){
+        if(root!=null)root.setPadding(0,statusBarInset,0,selectedChat==null?bottomSystemInset:0);
+        if(conversationView!=null)conversationView.setBottomInset(selectedChat==null?0:bottomSystemInset);
+    }
+
     private void setScreenWithTransition(View screen, boolean fromRight){
         if(screen==null)return;
         screen.setAlpha(0f);
