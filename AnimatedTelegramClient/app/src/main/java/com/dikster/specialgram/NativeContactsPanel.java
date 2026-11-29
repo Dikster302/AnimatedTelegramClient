@@ -58,7 +58,7 @@ public final class NativeContactsPanel extends LinearLayout {
         searchBox.setPadding(dp(12),0,dp(8),0);
         GradientDrawable input = new GradientDrawable();
         input.setColor(panelColor);
-        input.setCornerRadius(dp(24));
+        input.setCornerRadius(dp(28));
         searchBox.setBackground(input);
         searchIcon=new SearchIconView(context,mutedColor);
         searchBox.addView(searchIcon,new LayoutParams(dp(22),dp(22)));
