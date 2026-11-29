@@ -292,6 +292,11 @@ public final class NativeConversationScreenView extends FrameLayout {
         }
     }
 
+    /** Called after the keyboard changes the available conversation viewport. */
+    public void scrollToLatestMessage(){
+        if(messageList!=null)messageList.scrollToLatest();
+    }
+
     /** Lets the activity unwind conversation-local navigation before leaving the chat. */
     public boolean handleBackPressed(){
         if(searchOpen){
