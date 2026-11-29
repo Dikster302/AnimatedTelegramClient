@@ -228,9 +228,9 @@ public final class TdClientOperationsController {
     }
     public void loadOlderMessages(long chatId) { conversation.loadOlderMessages(chatId); }
 
-    public void updateMyProfile(String firstName, String lastName, String bio) {
+    public void updateMyProfile(String firstName, String lastName, String username, String bio) {
         Long id = listener.myUserId();
-        accountActions.updateProfile(firstName, lastName, bio, id == null ? 0L : id);
+        accountActions.updateProfile(firstName, lastName, username, bio, id == null ? 0L : id);
     }
     public void setMyProfilePhoto(String path) {
         Long id = listener.myUserId();
