@@ -17,26 +17,28 @@ public final class NativeChatFoldersView extends HorizontalScrollView {
 
     private final List<String> folderNames = new ArrayList<>();
     private String selected="Все";
-    private int textColor,mutedColor,accentColor;
+    private int textColor,mutedColor,accentColor,panelColor;
     private Listener listener;
     private final LinearLayout content;
 
     public NativeChatFoldersView(Context context,String selected,List<TgChatFolder> folders,
-            int text,int muted,int accent,Listener listener){
+            int text,int muted,int accent,int panel,Listener listener){
         super(context);
         setHorizontalScrollBarEnabled(false);
         setFillViewport(true);
         setOverScrollMode(OVER_SCROLL_NEVER);
         setClipToPadding(false);
+        setClipToOutline(true);
+        setPadding(dp(4),dp(3),dp(4),dp(3));
         content=new LinearLayout(context);
         content.setOrientation(LinearLayout.HORIZONTAL);
-        content.setPadding(dp(8),dp(2),dp(8),dp(2));
+        content.setPadding(dp(2),0,dp(2),0);
         content.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         addView(content,new LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
-        update(selected,folders,text,muted,accent,listener);
+        update(selected,folders,text,muted,accent,panel,listener);
     }
 
-    public void update(String value,List<TgChatFolder> folders,int text,int muted,int accent,Listener callback){
+    public void update(String value,List<TgChatFolder> folders,int text,int muted,int accent,int panel,Listener callback){
         listener=callback;
         List<String> previousFolders = new ArrayList<>(folderNames);
         folderNames.clear();
@@ -48,7 +50,7 @@ public final class NativeChatFoldersView extends HorizontalScrollView {
         }
         String next=value==null||value.trim().isEmpty()||"Все".equals(value.trim())?"Все чаты":value.trim();
         if(selected.equals(next)&&textColor==text&&mutedColor==muted&&accentColor==accent
-                &&previousFolders.equals(folderNames)){
+                &&panelColor==panel&&previousFolders.equals(folderNames)){
             revealSelected();
             return;
         }
@@ -56,18 +58,35 @@ public final class NativeChatFoldersView extends HorizontalScrollView {
         textColor=text;
         mutedColor=muted;
         accentColor=accent;
+        panelColor=panel;
+        GradientDrawable glassRow=new GradientDrawable();
+        glassRow.setColor((panelColor&0x00FFFFFF)|0xD9000000);
+        glassRow.setCornerRadius(dp(26));
+        glassRow.setStroke(dp(1),(textColor&0x00FFFFFF)|0x26000000);
+        setBackground(glassRow);
         content.removeAllViews();
         for(String folder:folderNames){
             boolean active=folder.equals(selected);
             LinearLayout item=new LinearLayout(getContext());
             item.setOrientation(LinearLayout.VERTICAL);
             item.setGravity(Gravity.CENTER);
-            item.setMinimumHeight(dp(48));
-            item.setPadding(dp(16),0,dp(16),0);
-            SpecialgramUi.ensureTouchTarget(item,48);
-            int pillColor=active?((accentColor&0x00FFFFFF)|0x2B000000):0x00000000;
-            // Folder tabs use the same fully rounded capsule geometry as the bottom bar.
-            item.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,pillColor,24f));
+            item.setMinimumHeight(dp(40));
+            item.setPadding(dp(14),0,dp(14),0);
+            SpecialgramUi.ensureTouchTarget(item,40);
+            int pillColor=active?((accentColor&0x00FFFFFF)|0x3A000000):0x00000000;
+            if(active){
+                GradientDrawable selectedPill=new GradientDrawable();
+                selectedPill.setColor(pillColor);
+                selectedPill.setCornerRadius(dp(22));
+                selectedPill.setStroke(dp(1),(accentColor&0x00FFFFFF)|0x55000000);
+                GradientDrawable mask=new GradientDrawable();
+                mask.setColor(0xFFFFFFFF);
+                mask.setCornerRadius(dp(22));
+                item.setBackground(new android.graphics.drawable.RippleDrawable(
+                        android.content.res.ColorStateList.valueOf(0x33FFFFFF),selectedPill,mask));
+            }else{
+                item.setBackground(SpecialgramUi.ripple(getContext(),0x18FFFFFF,0x00000000,22f));
+            }
             item.setFocusable(true);
             item.setClickable(true);
             item.setContentDescription(folder+" — папка чатов");
@@ -75,7 +94,7 @@ public final class NativeChatFoldersView extends HorizontalScrollView {
 
             TextView label=new TextView(getContext());
             label.setText("Все чаты".equals(folder)?"Все":folder);
-            label.setTextColor(active?accentColor:textColor);
+            label.setTextColor(active?accentColor:mutedColor);
             label.setTextSize(14);
             label.setSingleLine(true);
             label.setIncludeFontPadding(false);
@@ -89,8 +108,8 @@ public final class NativeChatFoldersView extends HorizontalScrollView {
                 if(listener!=null)listener.onSelect(folder);
             });
             LinearLayout.LayoutParams itemParams=new LinearLayout.LayoutParams(
-                    LayoutParams.WRAP_CONTENT,dp(48));
-            itemParams.rightMargin=dp(6);
+                    LayoutParams.WRAP_CONTENT,dp(40));
+            itemParams.rightMargin=dp(2);
             content.addView(item,itemParams);
         }
         revealSelected();
@@ -111,13 +130,6 @@ public final class NativeChatFoldersView extends HorizontalScrollView {
                 }
             }
         });
-    }
-
-    private GradientDrawable rounded(int color,float radius){
-        GradientDrawable shape=new GradientDrawable();
-        shape.setColor(color);
-        shape.setCornerRadius(radius);
-        return shape;
     }
 
     private int dp(float value){
