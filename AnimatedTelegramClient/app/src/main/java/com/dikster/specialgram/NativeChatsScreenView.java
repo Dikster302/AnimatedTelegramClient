@@ -113,7 +113,7 @@ public final class NativeChatsScreenView extends FrameLayout {
     private List<TgStory> orderedStories=Collections.emptyList();
     private FrameLayout archiveOverlay;
     private float edgeTouchStartX,edgeTouchStartY;
-    private boolean edgeGesture,archiveSwipeGesture;
+    private boolean edgeGesture,archiveSwipeGesture,navSwipeActive;
     private boolean myProfilePhotosRequested;
 
     public NativeChatsScreenView(Context context,State state,Listener listener){
@@ -185,6 +185,23 @@ public final class NativeChatsScreenView extends FrameLayout {
 
     @Override public boolean dispatchTouchEvent(android.view.MotionEvent event){
         int action=event.getActionMasked();
+        float localNavY=event.getY()-bottomNavigation.getTop();
+        if(action==android.view.MotionEvent.ACTION_DOWN
+                &&event.getY()>=bottomNavigation.getTop()
+                &&event.getY()<=bottomNavigation.getBottom()){
+            navSwipeActive=true;
+            selectTab(tabFromNavX(event.getX()-bottomNavigation.getLeft()));
+            return true;
+        }
+        if(navSwipeActive){
+            if(action==android.view.MotionEvent.ACTION_MOVE){
+                selectTab(tabFromNavX(event.getX()-bottomNavigation.getLeft()));return true;
+            }
+            if(action==android.view.MotionEvent.ACTION_UP||action==android.view.MotionEvent.ACTION_CANCEL){
+                navSwipeActive=false;return true;
+            }
+            return true;
+        }
         if(action==android.view.MotionEvent.ACTION_DOWN){
             edgeTouchStartX=event.getX();
             edgeTouchStartY=event.getY();
@@ -662,6 +679,12 @@ public final class NativeChatsScreenView extends FrameLayout {
         addContentWithTransition(callsPanel);
     }
 
+    private int tabFromNavX(float x){
+        int width=Math.max(1,bottomNavigation.getWidth()-bottomNavigation.getPaddingLeft()-bottomNavigation.getPaddingRight());
+        float contentX=x-bottomNavigation.getPaddingLeft();
+        return Math.max(0,Math.min(3,(int)(contentX/width*4f)));
+    }
+
     private void selectTab(int tab){
         if(tab<0||tab>3||selectedTab==tab)return;
         selectedTab=tab;
@@ -683,11 +706,12 @@ public final class NativeChatsScreenView extends FrameLayout {
             label.setTextColor(active?state.accent:state.muted);label.setGravity(Gravity.CENTER);
             label.setIncludeFontPadding(false);
             item.addView(label);
+            int tileColor=active?((state.accent&0x00FFFFFF)|0x2B000000):0x12FFFFFF;
             GradientDrawable tile=new GradientDrawable();
-            tile.setColor(active?((state.accent&0x00FFFFFF)|0x2B000000):0x12FFFFFF);
+            tile.setColor(tileColor);
             tile.setCornerRadius(dp(18));
             tile.setStroke(dp(1),active?((state.accent&0x00FFFFFF)|0x55000000):0x18FFFFFF);
-            item.setBackground(SpecialgramUi.ripple(getContext(),0x33FFFFFF,tile.getColor().getDefaultColor(),18f));
+            item.setBackground(SpecialgramUi.ripple(getContext(),0x33FFFFFF,tileColor,18f));
             item.setMinimumHeight(dp(54));
             item.setFocusable(true);item.setClickable(true);
             item.setSelected(active);
@@ -707,28 +731,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         bottomNavigation.setClipToOutline(true);
         bottomNavigation.setElevation(dp(8));
         bottomNavigation.setPadding(dp(7),dp(5),dp(7),dp(5));
-        bottomNavigation.setOnTouchListener(new View.OnTouchListener(){
-            private int touchedTab=-1;
-            private int tabAt(float x){
-                int width=Math.max(1,bottomNavigation.getWidth());
-                return Math.max(0,Math.min(3,(int)(x/width*4f)));
-            }
-            @Override public boolean onTouch(View view,android.view.MotionEvent event){
-                if(event.getActionMasked()==android.view.MotionEvent.ACTION_DOWN){
-                    touchedTab=tabAt(event.getX());selectTab(touchedTab);return true;
-                }
-                if(event.getActionMasked()==android.view.MotionEvent.ACTION_MOVE){
-                    int next=tabAt(event.getX());
-                    if(next!=touchedTab){touchedTab=next;selectTab(next);}
-                    return true;
-                }
-                if(event.getActionMasked()==android.view.MotionEvent.ACTION_UP
-                        ||event.getActionMasked()==android.view.MotionEvent.ACTION_CANCEL){
-                    touchedTab=-1;return true;
-                }
-                return true;
-            }
-        });
+
     }
 
 
