@@ -723,12 +723,17 @@ public final class NativeChatsScreenView extends FrameLayout {
         String phone=account==null?"":account.getPhone();
         String bio=account==null?"":account.getBio();
         String username=account==null?"":account.getUsername();
-        if(!phone.isEmpty())addProfileInfoRow(info,phone,"Телефон",true);
-        if(!bio.trim().isEmpty())addProfileInfoRow(info,bio,"О себе",true);
-        if(!username.isEmpty())addProfileInfoRow(info,"@"+username,"Имя пользователя",true);
+        List<String[]> infoRows=new ArrayList<>();
+        if(!phone.isEmpty())infoRows.add(new String[]{phone,"Телефон"});
+        if(!bio.trim().isEmpty())infoRows.add(new String[]{bio,"О себе"});
+        if(!username.isEmpty())infoRows.add(new String[]{"@"+username,"Имя пользователя"});
         String birthday=account==null?"":formatProfileBirthday(account.getBirthdate());
-        if(!birthday.isEmpty())addProfileInfoRow(info,birthday,"День рождения",account.isVerified());
-        if(account!=null&&account.isVerified())addProfileInfoRow(info,"Подтверждённый аккаунт","Статус",false);
+        if(!birthday.isEmpty())infoRows.add(new String[]{birthday,"День рождения"});
+        if(account!=null&&account.isVerified())infoRows.add(new String[]{"Подтверждённый аккаунт","Статус"});
+        for(int i=0;i<infoRows.size();i++){
+            String[] row=infoRows.get(i);
+            addProfileInfoRow(info,row[0],row[1],i<infoRows.size()-1);
+        }
         if(info.getChildCount()==0){
             TextView empty=new TextView(getContext());
             empty.setText("Добавьте информацию о себе");
