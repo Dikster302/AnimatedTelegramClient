@@ -73,7 +73,8 @@ public final class NativeMessageComposerView extends LinearLayout {
         LinearLayout row=new LinearLayout(context);row.setGravity(Gravity.CENTER_VERTICAL);
         LayoutParams rowParams=new LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT);
         rowParams.topMargin=dp(5);addView(row,rowParams);
-        emojiButton=text(context,"☺",muted,25,false);emojiButton.setGravity(Gravity.CENTER);
+        emojiButton=new EmojiGlyph(context);
+        emojiButton.setTextColor(muted);
         SpecialgramUi.ensureTouchTarget(emojiButton,44);
         emojiButton.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,24f));
         emojiButton.setContentDescription("Открыть панель эмодзи");
@@ -294,6 +295,24 @@ public final class NativeMessageComposerView extends LinearLayout {
         item.setContentDescription(title+". "+subtitle);
         item.setOnClickListener(v->{dialog.dismiss();if(action!=null)action.run();});
         parent.addView(item,new LayoutParams(LayoutParams.MATCH_PARENT,dp(64)));
+    }
+
+    private final class EmojiGlyph extends TextView {
+        private final Paint emojiPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
+        EmojiGlyph(Context context){super(context);setText("");setGravity(Gravity.CENTER);}
+        @Override protected void onDraw(Canvas canvas){
+            float cx=getWidth()/2f,cy=getHeight()/2f,d=getResources().getDisplayMetrics().density;
+            emojiPaint.setColor(getCurrentTextColor());
+            emojiPaint.setStyle(Paint.Style.STROKE);
+            emojiPaint.setStrokeWidth(1.8f*d);
+            emojiPaint.setStrokeCap(Paint.Cap.ROUND);
+            canvas.drawCircle(cx,cy,dp(8),emojiPaint);
+            emojiPaint.setStyle(Paint.Style.FILL);
+            canvas.drawCircle(cx-dp(3),cy-dp(2),dp(1),emojiPaint);
+            canvas.drawCircle(cx+dp(3),cy-dp(2),dp(1),emojiPaint);
+            emojiPaint.setStyle(Paint.Style.STROKE);
+            canvas.drawArc(cx-dp(4),cy-dp(1),cx+dp(4),cy+dp(5),15f,150f,false,emojiPaint);
+        }
     }
 
     private final class SendGlyph extends TextView {
