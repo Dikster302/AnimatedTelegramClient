@@ -218,8 +218,13 @@ public final class NativeStickerPickerDialog {
                     "Не удалось загрузить недавние стикеры"));
         } else if ("favorites".equals(value)) {
             sectionTitle.setText("Избранные стикеры");
-            loadFavorites(() -> td.loadFavoriteStickers(callback(
-                    result -> showStickerList(asStickers(result)), "Не удалось загрузить избранное")));
+            td.loadFavoriteStickers(callback(result -> {
+                favoriteIds.clear();
+                TdApi.Sticker[] stickers = asStickers(result);
+                if (stickers != null) for (TdApi.Sticker sticker : stickers)
+                    if (sticker.sticker != null) favoriteIds.add(sticker.sticker.id);
+                showStickerList(stickers);
+            }, "Не удалось загрузить избранное"));
         }
     }
 
