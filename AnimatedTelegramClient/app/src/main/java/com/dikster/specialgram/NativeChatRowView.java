@@ -262,13 +262,13 @@ public final class NativeChatRowView extends LinearLayout {
         sheet.addView(divider, dpLine);
 
         addMenuAction(sheet, chat.isPinned() ? "Открепить чат" : "Закрепить чат",
-                chat.isPinned() ? "📌" : "⌖", () -> { if(pinAction!=null)pinAction.run(); },
+                chat.isPinned() ? "⌖" : "⌖", () -> { if(pinAction!=null)pinAction.run(); },
                 textColor, dialog);
         addMenuAction(sheet, chat.isMarkedAsUnread() ? "Отметить прочитанным" : "Отметить непрочитанным",
                 "●", () -> { if(unreadAction!=null)unreadAction.run(); },
                 textColor, dialog);
         addMenuAction(sheet, chat.isMuted() ? "Включить уведомления" : "Отключить уведомления",
-                chat.isMuted() ? "♫" : "🔕", () -> { if(muteAction!=null)muteAction.run(); },
+                chat.isMuted() ? "♫" : "♩", () -> { if(muteAction!=null)muteAction.run(); },
                 textColor, dialog);
         addMenuAction(sheet, chat.getArchived() ? "Вернуть из архива" : "В архив",
                 "▣", () -> { if(archiveAction!=null)archiveAction.run(); },
