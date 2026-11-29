@@ -115,7 +115,7 @@ public final class NativeVoiceNoteRecorderDialog {
             });
             lifecycleCallbacks=new Application.ActivityLifecycleCallbacks(){
                 @Override public void onActivityPaused(Activity value){
-                    if(value==activity&&recording){cancel();if(dialog.isShowing())dialog.dismiss();}
+                    if(value==activity){cancel();if(dialog.isShowing())dialog.dismiss();}
                 }
                 @Override public void onActivityDestroyed(Activity value){
                     if(value==activity){cancel();if(dialog.isShowing())dialog.dismiss();}
