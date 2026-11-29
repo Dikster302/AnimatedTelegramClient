@@ -323,7 +323,7 @@ public final class NativeChatsScreenView extends FrameLayout {
 
     private void renderArchiveHeader(){
         headerColumn.removeAllViews();
-        if(archiveToolbar==null){
+        {
             archiveToolbar=new LinearLayout(getContext());
             archiveToolbar.setOrientation(LinearLayout.HORIZONTAL);
             archiveToolbar.setGravity(Gravity.CENTER_VERTICAL);
