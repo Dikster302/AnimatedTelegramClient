@@ -323,7 +323,7 @@ public final class MainActivity extends Activity {
             @Override public void onWallpaper(String value){wallpaperName=value;savePreferences();refreshNow();}
             @Override public void onPickHeaderWallpaper(){pick(PICK_HEADER,"image/*");}
             @Override public void onClearHeaderWallpaper(){headerWallpaper=null;savePreferences();refreshNow();}
-            @Override public void onSelectCosmicCover(){headerWallpaper="preset:cosmic";savePreferences();refreshNow();}
+            @Override public void onSelectCover(String preset){headerWallpaper=preset;savePreferences();refreshNow();}
             @Override public void onOpen(TgChat chat){selectedChat=chat;td.openChat(chat.getId());refreshNow();}
             @Override public void onOpenContact(TgContact contact){
                 td.openContact(contact.getId(),new TdContactReadyListener(){
