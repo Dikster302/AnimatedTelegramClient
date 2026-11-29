@@ -52,6 +52,7 @@ public final class NativeEmptyStateGlyphView extends View {
                 path.cubicTo(cx+12*d,cy-11*d,cx+18*d,cy-4*d,cx+16*d,cy+3*d);
                 path.cubicTo(cx+16*d,cy+7*d,cx+12*d,cy+8*d,cx+8*d,cy+8*d);
                 path.lineTo(cx-12*d,cy+8*d);
+                path.close();
                 canvas.drawPath(path,paint);
                 break;
             case MESSAGE:
