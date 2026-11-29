@@ -66,6 +66,7 @@ public final class MainActivity extends Activity {
         super.onCreate(state);
         app=(SpecialgramApp)getApplication();
         td=app.getTd();
+        if(state!=null)pendingVideoChatId=state.getLong("pending_video_chat_id",0L);
         Window window=getWindow();
         WindowCompat.setDecorFitsSystemWindows(window,false);
         window.setStatusBarColor(Color.TRANSPARENT);
@@ -486,6 +487,11 @@ public final class MainActivity extends Activity {
     }
     private String safeMessage(Exception e){return e.getMessage()==null?"ошибка файла":e.getMessage();}
     private void refreshNow(){lastSnapshot=null;handler.removeCallbacks(refreshTask);handler.post(refreshTask);}
+
+    @Override protected void onSaveInstanceState(Bundle outState){
+        outState.putLong("pending_video_chat_id",pendingVideoChatId);
+        super.onSaveInstanceState(outState);
+    }
 
     @Override public void onBackPressed(){
         if(selectedChat!=null){
