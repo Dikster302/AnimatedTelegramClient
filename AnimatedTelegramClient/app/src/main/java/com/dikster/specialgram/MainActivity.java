@@ -412,7 +412,7 @@ public final class MainActivity extends Activity {
                             }
                             VideoNoteProcessor.process(MainActivity.this,file,new VideoNoteProcessor.Callback(){
                                 @Override public void onReady(File squareFile,int durationSeconds){
-                                    td.sendVideoNote(targetChatId,squareFile.getAbsolutePath(),durationSeconds,512);
+                                    td.sendVideoNote(targetChatId,squareFile.getAbsolutePath(),durationSeconds,512,videoNoteShape);
                                 }
                                 @Override public void onError(String message){
                                     td.reportOperationError(message);
