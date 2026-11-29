@@ -76,9 +76,11 @@ public final class TdFileDownloadQueue {
                     }
                     if (result instanceof TdApi.File) {
                         TdApi.File file = (TdApi.File) result;
-                        if (file.local != null && file.local.isDownloadingCompleted) {
+                        if (file.local != null && file.local.isDownloadingCompleted
+                                && file.local.path != null && !file.local.path.trim().isEmpty()
+                                && new java.io.File(file.local.path).isFile()) {
                             markCompleted(fileId);
-                        } else if (file.local == null) {
+                        } else if (file.local == null || file.local.isDownloadingCompleted) {
                             synchronized (TdFileDownloadQueue.this) {
                                 requested.remove(fileId);
                                 retries.remove(fileId);
