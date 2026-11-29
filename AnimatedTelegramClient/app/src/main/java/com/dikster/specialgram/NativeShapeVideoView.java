@@ -13,6 +13,7 @@ import android.view.TextureView;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.view.Gravity;
+import android.animation.ValueAnimator;
 import android.graphics.drawable.GradientDrawable;
 import java.io.IOException;
 
@@ -30,6 +31,7 @@ public final class NativeShapeVideoView extends FrameLayout {
     private Surface surface;
     private boolean muted;
     private boolean paused;
+    private float pauseOverlayAlpha;
 
     public NativeShapeVideoView(Context context,String path,String shape){
         super(context);this.path=path==null?"":path;this.shape=shape==null?"circle":shape;
@@ -73,7 +75,7 @@ public final class NativeShapeVideoView extends FrameLayout {
             player.setLooping(true);
             player.setOnPreparedListener(value->{
                 value.setVolume(muted?0f:1f,muted?0f:1f);
-                paused=false;loading=false;failed=false;
+                paused=false;pauseOverlayAlpha=0f;loading=false;failed=false;
                 setContentDescription(muted
                         ?"Видеокружок со звуком. Нажмите, чтобы приостановить"
                         :"Видеокружок. Нажмите, чтобы приостановить");
@@ -93,16 +95,26 @@ public final class NativeShapeVideoView extends FrameLayout {
         if(player==null)return;
         try{
             if(player.isPlaying()){
-                player.pause();paused=true;
+                player.pause();paused=true;animatePauseOverlay(true);
                 setContentDescription("Видеокружок приостановлен. Нажмите, чтобы продолжить");
             }else if(paused){
-                player.start();paused=false;
+                player.start();paused=false;animatePauseOverlay(false);
                 setContentDescription(muted?"Видеокружок без звука":"Видеокружок воспроизводится");
             }
             performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
             invalidate();
         }catch(IllegalStateException ignored){}
     }
+    private void animatePauseOverlay(boolean show){
+        ValueAnimator animator=ValueAnimator.ofFloat(pauseOverlayAlpha,show?1f:0f);
+        animator.setDuration(150L);
+        animator.addUpdateListener(value->{
+            pauseOverlayAlpha=(Float)value.getAnimatedValue();
+            invalidate();
+        });
+        animator.start();
+    }
+
     public void toggleMute(){
         muted=!muted;
         if(player!=null)try{player.setVolume(muted?0f:1f,muted?0f:1f);}catch(IllegalStateException ignored){}
@@ -162,9 +174,10 @@ public final class NativeShapeVideoView extends FrameLayout {
                 if(player.isPlaying())postInvalidateDelayed(100L);
             }catch(IllegalStateException ignored){}
         }
-        if(paused){
+        if(pauseOverlayAlpha>0f){
             progressPaint.setStyle(Paint.Style.FILL);
-            progressPaint.setColor(0x99000000);
+            progressPaint.setColor(Color.BLACK);
+            progressPaint.setAlpha(Math.round(153f*pauseOverlayAlpha));
             canvas.drawCircle(getWidth()/2f,getHeight()/2f,dp(25f),progressPaint);
             Path play=new Path();
             play.moveTo(getWidth()/2f-dp(6f),getHeight()/2f-dp(10f));
@@ -172,7 +185,9 @@ public final class NativeShapeVideoView extends FrameLayout {
             play.lineTo(getWidth()/2f-dp(6f),getHeight()/2f+dp(10f));
             play.close();
             progressPaint.setColor(Color.WHITE);
+            progressPaint.setAlpha(Math.round(255f*pauseOverlayAlpha));
             canvas.drawPath(play,progressPaint);
+            progressPaint.setAlpha(255);
         }
         canvas.restoreToCount(save);
     }
