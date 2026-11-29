@@ -57,7 +57,7 @@ public final class NativeMessageComposerView extends LinearLayout {
         replyBox=new LinearLayout(context);replyBox.setOrientation(HORIZONTAL);
         replyBox.setGravity(Gravity.CENTER_VERTICAL);
         replyBox.setPadding(dp(10),dp(6),dp(4),dp(6));
-        GradientDrawable replyBg=new GradientDrawable();replyBg.setColor(panelLight);replyBg.setCornerRadius(dp(10));
+        GradientDrawable replyBg=new GradientDrawable();replyBg.setColor(panelLight);replyBg.setCornerRadius(dp(28));
         replyBox.setBackground(replyBg);
         replyLabels=new LinearLayout(context);replyLabels.setOrientation(VERTICAL);
         replyTitle=text(context,"",accent,12,true);
@@ -96,7 +96,7 @@ public final class NativeMessageComposerView extends LinearLayout {
         input.setInputType(android.text.InputType.TYPE_CLASS_TEXT
                 | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
                 | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
-        GradientDrawable inputBg=new GradientDrawable();inputBg.setColor(panelLight);inputBg.setCornerRadius(dp(23));
+        GradientDrawable inputBg=new GradientDrawable();inputBg.setColor(panelLight);inputBg.setCornerRadius(dp(28));
         input.setBackground(inputBg);
         row.addView(input,new LayoutParams(0,LayoutParams.WRAP_CONTENT,1f));
         attachment=new AttachmentGlyph(context,muted);
@@ -201,7 +201,7 @@ public final class NativeMessageComposerView extends LinearLayout {
         sheet.setPadding(dp(16),dp(12),dp(16),dp(14));
         GradientDrawable surface=new GradientDrawable();
         surface.setColor(Color.luminance(textColor)>.5f?0xF21D2732:0xF2FFFFFF);
-        surface.setCornerRadii(new float[]{dp(22),dp(22),dp(22),dp(22),0,0,0,0});
+        surface.setCornerRadii(new float[]{dp(28),dp(28),dp(28),dp(28),0,0,0,0});
         sheet.setBackground(surface);
         View handle=new View(getContext());
         GradientDrawable handleBg=new GradientDrawable();
@@ -216,7 +216,7 @@ public final class NativeMessageComposerView extends LinearLayout {
         search.setHintTextColor(mutedColor);search.setHint("Найти эмодзи по символу");
         search.setCompoundDrawablePadding(dp(8));
         search.setPadding(dp(12),0,dp(12),0);
-        search.setBackground(roundBackground(panelLightColor,dp(12)));
+        search.setBackground(roundBackground(panelLightColor,dp(28)));
         sheet.addView(search,new LayoutParams(LayoutParams.MATCH_PARENT,dp(42)));
         String[][] groups={
             {"Частые","😀","😂","🥰","😍","😊","😉","😘","😎","🤔","😭","😡","👍","👎","👏","🙏","🔥","❤️","💜","✨","🎉","🚀","💯","🤝"},
@@ -240,7 +240,7 @@ public final class NativeMessageComposerView extends LinearLayout {
             final int index=i;
             TextView tab=text(getContext(),tabNames[i],i==0?accentColor:mutedColor,12,true);
             tab.setGravity(Gravity.CENTER);tab.setPadding(dp(10),0,dp(10),0);
-            tab.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,Color.TRANSPARENT,16f));
+            tab.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,Color.TRANSPARENT,28f));
             tabs.addView(tab,new LayoutParams(LayoutParams.WRAP_CONTENT,dp(42)));
             tab.setOnClickListener(v->{selected[0]=index;search.setText("");renderEmojiGrid(grid,groups[index],dialog);for(int j=0;j<tabs.getChildCount();j++)((TextView)tabs.getChildAt(j)).setTextColor(j==index?accentColor:mutedColor);});
         }
