@@ -108,7 +108,7 @@ public final class NativeChatsScreenView extends FrameLayout {
     private LinearLayout profilePanel,callsPanel;
     private String profileRenderKey="";
     private NativeStoryViewerDialogHost storyViewer;
-    private TextView composeButton;
+    private NativeActionGlyphView composeButton;
     private TgStory viewingStory;
     private List<TgStory> orderedStories=Collections.emptyList();
     private FrameLayout archiveOverlay;
@@ -405,11 +405,7 @@ public final class NativeChatsScreenView extends FrameLayout {
             return;
         }
         if(composeButton==null){
-            composeButton=new TextView(getContext());
-            composeButton.setText("✎");
-            composeButton.setTextSize(27);
-            composeButton.setTextColor(Color.WHITE);
-            composeButton.setGravity(Gravity.CENTER);
+            composeButton=new NativeActionGlyphView(getContext(),NativeActionGlyphView.COMPOSE,Color.WHITE);
             composeButton.setContentDescription("Новое сообщение");
             composeButton.setFocusable(true);
             composeButton.setClickable(true);
