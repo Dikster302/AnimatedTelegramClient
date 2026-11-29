@@ -471,6 +471,28 @@ public final class MainActivity extends Activity {
             @Override public void onLoadOlderMessages(){td.loadOlderMessages(chatId());}
             @Override public void onSendPhoto(){pick(PICK_CHAT_PHOTO,"image/*");}
             @Override public void onSendDocument(){pick(PICK_DOCUMENT,"*/*");}
+            @Override public void onRecordVoice(){
+                final long targetChatId=selectedChat==null?0L:selectedChat.getId();
+                if(targetChatId<=0L){
+                    Toast.makeText(MainActivity.this,"Сначала откройте чат",Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                runWithPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO},()->{
+                    NativeVoiceNoteRecorderDialog.show(MainActivity.this,accentColor(),
+                            new NativeVoiceNoteRecorderDialog.Listener(){
+                        @Override public void onRecorded(File file,int durationSeconds,byte[] waveform){
+                            if(file==null||!file.isFile()){
+                                td.reportOperationError("Не удалось сохранить голосовое сообщение");
+                                return;
+                            }
+                            td.sendVoiceNote(targetChatId,file.getAbsolutePath(),durationSeconds,waveform);
+                        }
+                        @Override public void onError(String message){
+                            Toast.makeText(MainActivity.this,message,Toast.LENGTH_LONG).show();
+                        }
+                    });
+                });
+            }
         };
     }
 
