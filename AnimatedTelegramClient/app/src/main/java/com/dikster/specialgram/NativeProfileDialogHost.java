@@ -270,7 +270,8 @@ public final class NativeProfileDialogHost extends FrameLayout {
         }
         if(currentProfile!=null&&currentProfile.getCommonGroups()>0)
             addInfo(info,"Общие группы",String.valueOf(currentProfile.getCommonGroups()));
-        addInfo(info,"ID",String.valueOf(currentChat.getId()));
+        long profileId=currentProfile!=null&&currentProfile.getUserId()>0L?currentProfile.getUserId():currentChat.getId();
+        addInfo(info,"ID",String.valueOf(profileId));
         body.addView(info,wrap());
 
         TextView tabsTitle=label("Материалы",textColor,17,true);
