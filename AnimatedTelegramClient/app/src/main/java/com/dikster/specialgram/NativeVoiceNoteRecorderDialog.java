@@ -124,6 +124,7 @@ public final class NativeVoiceNoteRecorderDialog {
                 recorder.setAudioSource(MediaRecorder.AudioSource.MIC);
                 recorder.setOutputFormat(MediaRecorder.OutputFormat.OGG);
                 recorder.setAudioEncoder(MediaRecorder.AudioEncoder.OPUS);
+                recorder.setAudioChannels(1);
                 recorder.setAudioSamplingRate(48000);recorder.setAudioEncodingBitRate(32000);
                 recorder.setOutputFile(output.getAbsolutePath());recorder.prepare();recorder.start();
                 startedAt=SystemClock.elapsedRealtime();recording=true;locked=false;samples.clear();
