@@ -138,10 +138,13 @@ public final class NativeMessageBubbleView extends LinearLayout {
             if(animationPath.toLowerCase(Locale.US).endsWith(".gif")
                     ||"image/gif".equalsIgnoreCase(message.getMediaMimeType())){
                 gifView=new NativeGifView(getContext(),animationPath);
-                bubble.addView(gifView,new LayoutParams(dp(230),dp(230)));
+                if(gifView.isPlayable())bubble.addView(gifView,new LayoutParams(dp(230),dp(230)));
+                else bubble.addView(text("Не удалось воспроизвести GIF",mutedColor,13,false));
             }else addVideo(bubble,animationPath,false);
             if (!empty(message.getText()) && !"GIF".equals(message.getText()))
                 bubble.addView(text(message.getText(), textColor, 14, false));
+        } else if ("animation".equals(kind)) {
+            bubble.addView(text("GIF загружается…",mutedColor,13,false));
         } else if ("videoNote".equals(kind)) {
             addVideo(bubble,message.getVideoPath(),true);
         } else if (!empty(message.getVideoPath())) {
