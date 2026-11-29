@@ -21,6 +21,7 @@ public final class NativeChatListView extends LinearLayout {
         void onToggleUnread(TgChat chat);
         void onToggleMute(TgChat chat);
         void onPreview(TgChat chat);
+        void onRevealArchive();
     }
 
     private final ListView list;
@@ -29,14 +30,45 @@ public final class NativeChatListView extends LinearLayout {
     private Listener listener;
     private boolean compact;
     private int textColor,mutedColor,accentColor,panelColor;
+    private float verticalSwipeStartY,verticalSwipeStartX;
+    private boolean archivePullCandidate,archivePullActive;
+    private final int verticalTouchSlop;
 
     public NativeChatListView(Context context,List<TgChat> chats,boolean compact,
             int text,int muted,int accent,int panel,Listener listener){
         super(context);setOrientation(VERTICAL);
+        verticalTouchSlop=ViewConfiguration.get(context).getScaledTouchSlop();
         list=new ListView(context);list.setDivider(null);list.setDividerHeight(0);
         list.setSelector(android.R.color.transparent);list.setCacheColorHint(Color.TRANSPARENT);
         list.setPadding(0,0,0,dp(8));list.setClipToPadding(false);
         adapter=new ChatAdapter();list.setAdapter(adapter);
+        list.setOnTouchListener((view,event)->{
+            int action=event.getActionMasked();
+            if(action==MotionEvent.ACTION_DOWN){
+                verticalSwipeStartX=event.getX();verticalSwipeStartY=event.getY();
+                archivePullCandidate=!list.canScrollVertically(-1);
+                archivePullActive=false;
+                return false;
+            }
+            if(action==MotionEvent.ACTION_MOVE&&archivePullCandidate){
+                float dx=event.getX()-verticalSwipeStartX;
+                float dy=event.getY()-verticalSwipeStartY;
+                if(dy>verticalTouchSlop*1.5f&&dy>Math.abs(dx)*1.2f){
+                    archivePullActive=true;archivePullCandidate=false;
+                    if(listener!=null)listener.onRevealArchive();
+                    return true;
+                }
+            }
+            if(archivePullActive){
+                if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL){
+                    archivePullActive=false;archivePullCandidate=false;
+                }
+                return true;
+            }
+            if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL)
+                archivePullCandidate=false;
+            return false;
+        });
         addView(list,new LayoutParams(LayoutParams.MATCH_PARENT,0,1f));
         update(chats,compact,text,muted,accent,panel,listener);
     }
