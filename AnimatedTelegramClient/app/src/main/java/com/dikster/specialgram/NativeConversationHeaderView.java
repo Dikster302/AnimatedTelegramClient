@@ -47,7 +47,7 @@ public final class NativeConversationHeaderView extends LinearLayout {
 
         back=new ArrowGlyph(context,text);
         back.setContentDescription("Назад");
-        back.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,26f));
+        back.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,panel,28f));
         SpecialgramUi.ensureTouchTarget(back,48);
         LayoutParams backParams=new LayoutParams(dp(52),dp(52));
         backParams.rightMargin=dp(6);
@@ -56,7 +56,7 @@ public final class NativeConversationHeaderView extends LinearLayout {
         LinearLayout capsule=new LinearLayout(context);
         capsule.setOrientation(HORIZONTAL);capsule.setGravity(Gravity.CENTER_VERTICAL);
         capsule.setPadding(dp(8),dp(4),dp(5),dp(4));
-        capsule.setBackgroundColor(Color.TRANSPARENT);
+        capsule.setBackground(roundBackground(panel,28f));
         capsule.setClipToPadding(true);
         LayoutParams capsuleParams=new LayoutParams(0,dp(52),1f);
         capsuleParams.rightMargin=dp(6);
@@ -77,25 +77,28 @@ public final class NativeConversationHeaderView extends LinearLayout {
         labels.addView(title,new LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
         labels.addView(status,new LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
 
-        premiumMark=text(context,"✦",Color.WHITE,18,true);
+        premiumMark=text(context,"✦",Color.WHITE,14,true);
+        premiumMark.setBackground(roundBackground(accent,14f));
         premiumMark.setGravity(Gravity.CENTER);
         premiumMark.setVisibility(GONE);
-        capsule.addView(premiumMark,new LayoutParams(dp(25),dp(40)));
+        LayoutParams premiumParams=new LayoutParams(dp(26),dp(26));
+        premiumParams.leftMargin=dp(4);capsule.addView(premiumMark,premiumParams);
 
         LinearLayout actions=new LinearLayout(context);
         actions.setOrientation(HORIZONTAL);actions.setGravity(Gravity.CENTER);
         actions.setBackgroundColor(Color.TRANSPARENT);
-        LayoutParams actionsParams=new LayoutParams(dp(88),dp(52));
+        LayoutParams actionsParams=new LayoutParams(dp(92),dp(52));
         addView(actions,actionsParams);
 
         call=new CallGlyph(context,text);
         call.setContentDescription("Позвонить");
-        call.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,24f));
+        call.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,panel,28f));
         SpecialgramUi.ensureTouchTarget(call,42);
-        actions.addView(call,new LayoutParams(dp(42),dp(48)));
+        LayoutParams callParams=new LayoutParams(dp(42),dp(48));callParams.rightMargin=dp(4);
+        actions.addView(call,callParams);
         menu=new MoreGlyph(context,text);
         menu.setContentDescription("Действия чата");
-        menu.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,24f));
+        menu.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,panel,28f));
         SpecialgramUi.ensureTouchTarget(menu,42);
         actions.addView(menu,new LayoutParams(dp(42),dp(48)));
 
@@ -124,6 +127,7 @@ public final class NativeConversationHeaderView extends LinearLayout {
         else if(!empty(presence))presence=presence.replaceFirst("(?i)^был\\(а\\)\\s*","был(а) ");
         title.setText(name);status.setText(presence==null?"":presence);
         premiumMark.setVisibility(profile!=null&&profile.isPremium()?VISIBLE:GONE);
+        premiumMark.setBackground(roundBackground(accentColor,14f));
         status.setVisibility(empty(presence)?GONE:VISIBLE);
         status.setTextColor(mutedColor);
         title.setTextColor(textColor);back.setColor(textColor);menu.setColor(textColor);call.setColor(textColor);
