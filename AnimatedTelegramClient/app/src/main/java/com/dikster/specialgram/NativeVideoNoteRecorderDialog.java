@@ -78,6 +78,7 @@ public final class NativeVideoNoteRecorderDialog {
         private Application.ActivityLifecycleCallbacks activityCallbacks;
         private Recording recording;
         private boolean cameraReady, recordingStarted, stopping, cancelled, completed, locked, gestureMoved, cancelArmed;
+        private boolean cameraSwitchAnimating;
         private boolean zoomGestureActive, zoomedGesture;
         private ValueAnimator zoomResetAnimator;
         private boolean paused, previewMode, previewMuted;
@@ -428,31 +429,45 @@ public final class NativeVideoNoteRecorderDialog {
         }
 
         private void toggleCamera(){
-            if(!cameraReady||recording!=null||cameraProvider==null)return;
+            if(!cameraReady||recording!=null||cameraProvider==null||cameraSwitchAnimating)return;
             if(torchEnabled){torchEnabled=false;restoreScreenFlash();torchButton.setTextColor(Color.WHITE);}
             if(zoomResetAnimator!=null)zoomResetAnimator.cancel();
-            frontCamera=!frontCamera;
+            cameraSwitchAnimating=true;
+            switchCamera.setEnabled(false);
             switchCamera.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
-            try{
-                Preview preview=new Preview.Builder().build();
-                preview.setSurfaceProvider(previewView.getSurfaceProvider());
-                Recorder recorder=new Recorder.Builder()
-                        .setQualitySelector(QualitySelector.from(Quality.SD)).build();
-                VideoCapture<Recorder> capture=VideoCapture.withOutput(recorder);
-                cameraProvider.unbindAll();
-                camera=cameraProvider.bindToLifecycle(this,
-                        frontCamera?CameraSelector.DEFAULT_FRONT_CAMERA:CameraSelector.DEFAULT_BACK_CAMERA,
-                        preview,capture);
-                videoCapture=capture;
-                torchButton.setVisibility(View.GONE);
-                torchButton.setText("⚡");
-                updateTorchAvailability();
-                switchCamera.animate().rotationBy(180f).setDuration(220L).start();
-            }catch(Exception error){fail("Не удалось переключить камеру: "+message(error));}
+            previewHolder.animate().cancel();
+            previewHolder.setCameraDistance(dp(264)*8f);
+            previewHolder.animate().rotationY(90f).setDuration(140L).withEndAction(()->{
+                frontCamera=!frontCamera;
+                try{
+                    Preview preview=new Preview.Builder().build();
+                    preview.setSurfaceProvider(previewView.getSurfaceProvider());
+                    Recorder recorder=new Recorder.Builder()
+                            .setQualitySelector(QualitySelector.from(Quality.SD)).build();
+                    VideoCapture<Recorder> capture=VideoCapture.withOutput(recorder);
+                    cameraProvider.unbindAll();
+                    camera=cameraProvider.bindToLifecycle(this,
+                            frontCamera?CameraSelector.DEFAULT_FRONT_CAMERA:CameraSelector.DEFAULT_BACK_CAMERA,
+                            preview,capture);
+                    videoCapture=capture;
+                    torchButton.setVisibility(View.GONE);
+                    torchButton.setText("⚡");
+                    updateTorchAvailability();
+                    previewHolder.setRotationY(-90f);
+                    previewHolder.animate().rotationY(0f).setDuration(220L).withEndAction(()->{
+                        cameraSwitchAnimating=false;
+                        switchCamera.setEnabled(cameraReady&&recording==null);
+                    }).start();
+                    switchCamera.animate().rotationBy(180f).setDuration(360L).start();
+                }catch(Exception error){
+                    cameraSwitchAnimating=false;
+                    fail("Не удалось переключить камеру: "+message(error));
+                }
+            }).start();
         }
 
         private void startRecording(){
-            if(!cameraReady||recording!=null||cancelled||completed){
+            if(!cameraReady||cameraSwitchAnimating||recording!=null||cancelled||completed){
                 if(!cameraReady)hint.setText("Подключаем камеру…");
                 return;
             }
@@ -648,6 +663,8 @@ public final class NativeVideoNoteRecorderDialog {
             if(previewMode)try{videoPreview.stopPlayback();}catch(RuntimeException ignored){}
             previewMediaPlayer=null;
             holdButton.animate().cancel();
+            previewHolder.animate().cancel();
+            cameraSwitchAnimating=false;
             holdButton.setAlpha(1f);
             holdButton.setTranslationY(0f);
             lifecycle.setCurrentState(Lifecycle.State.DESTROYED);
