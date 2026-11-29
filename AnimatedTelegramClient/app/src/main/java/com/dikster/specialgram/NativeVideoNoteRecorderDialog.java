@@ -453,7 +453,6 @@ public final class NativeVideoNoteRecorderDialog {
             releaseCamera();
             previewView.setVisibility(View.GONE);
             videoPreview.setVisibility(View.VISIBLE);
-            videoPreview.setVideoPath(output.getAbsolutePath());
             videoPreview.setOnPreparedListener(player->{
                 player.setLooping(true);
                 videoPreview.start();
@@ -462,6 +461,7 @@ public final class NativeVideoNoteRecorderDialog {
                 hint.setText("Предпросмотр недоступен, но кружок можно отправить");
                 return true;
             });
+            videoPreview.setVideoPath(output.getAbsolutePath());
             videoPreview.setOnClickListener(v->togglePauseOrPreview());
             switchCamera.setVisibility(View.GONE);
             torchButton.setVisibility(View.GONE);
@@ -473,9 +473,11 @@ public final class NativeVideoNoteRecorderDialog {
             sendButton.setText("Отправить");
             sendButton.setContentDescription("Отправить видеокружок");
             hint.setText("Предпросмотр видеокружка");
+            long previewElapsed=android.os.SystemClock.elapsedRealtime()-startedAt-pausedTotalMs
+                    -(paused?android.os.SystemClock.elapsedRealtime()-pauseStartedAt:0L);
+            int previewSeconds=(int)Math.min(60L,Math.max(0L,previewElapsed/1000L));
             timer.setText(String.format(java.util.Locale.ROOT,"%02d:%02d",
-                    Math.min(60,((int)Math.ceil((System.currentTimeMillis()-startedAt-pausedTotalMs)/1000.0)))/60,
-                    Math.min(60,((int)Math.ceil((System.currentTimeMillis()-startedAt-pausedTotalMs)/1000.0)))%60));
+                    previewSeconds/60,previewSeconds%60));
         }
 
         private void sendPreview(){
