@@ -48,7 +48,7 @@ public final class NativeConversationHeaderView extends LinearLayout {
         LinearLayout labels=new LinearLayout(context);labels.setOrientation(VERTICAL);
         LayoutParams lp=new LayoutParams(0,LayoutParams.WRAP_CONTENT,1f);lp.leftMargin=dp(11);
         addView(labels,lp);
-        title=text(context,"",text,17,true);title.setSingleLine(true);
+        title=text(context,"",text,17,true);title.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));title.setSingleLine(true);
         title.setIncludeFontPadding(false);
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         status=text(context,"",muted,14,false);status.setSingleLine(true);
@@ -226,7 +226,8 @@ public final class NativeConversationHeaderView extends LinearLayout {
 
     private TextView text(Context c,String value,int color,int size,boolean bold){
         TextView v=new TextView(c);v.setText(value);v.setTextColor(color);v.setTextSize(size);
-        if(bold)v.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return v;
+        v.setIncludeFontPadding(false);
+        if(bold)v.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));return v;
     }
     private String first(String value){return value==null||value.isEmpty()?"?":value.substring(0,1).toUpperCase();}
     private boolean empty(String value){return value==null||value.trim().isEmpty();}
