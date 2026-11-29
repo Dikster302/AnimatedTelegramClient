@@ -48,7 +48,7 @@ public final class NativeConversationScreenView extends FrameLayout {
     private String videoNoteShape="circle",operationError,draft="",searchQuery="",lastShownError;
     private TgMessage replyingTo,selectedMessage;
     private boolean animatedMode=true,profileVisible,searchOpen;
-    private long animatedPreferenceChatId;
+    private long animatedPreferenceChatId,draftPreferenceChatId,persistedReplyMessageId;
     private int searchIndex;
     private int chatBackgroundColor,panelColor,panelLightColor,textColor,mutedColor,accentColor,incomingColor,outgoingColor;
     private float bubbleRadius;
@@ -90,11 +90,15 @@ public final class NativeConversationScreenView extends FrameLayout {
         @Override public void onLoadOlder(){if(listener!=null)listener.onLoadOlderMessages();}
     };
     private final NativeMessageComposerView.Listener composerListener=new NativeMessageComposerView.Listener(){
-        @Override public void onDraftChanged(String value){draft=value==null?"":value;if(listener!=null)listener.onDraftChanged(draft);}
+        @Override public void onDraftChanged(String value){
+            draft=value==null?"":value;
+            persistDraftState();
+            if(listener!=null)listener.onDraftChanged(draft);
+        }
         @Override public void onSend(String value){
             String text=value==null?"":value.trim();if(text.isEmpty())return;
             Long replyId=replyingTo==null?null:replyingTo.getId();
-            draft="";replyingTo=null;render();
+            draft="";replyingTo=null;persistedReplyMessageId=0L;persistDraftState();render();
             if(listener!=null)listener.onSend(text,animatedMode,replyId);
         }
         @Override public void onSendPhoto(){if(listener!=null)listener.onSendPhoto();}
@@ -105,7 +109,7 @@ public final class NativeConversationScreenView extends FrameLayout {
                     textColor,mutedColor,accentColor,
                     shape->{if(listener!=null)listener.onVideoNoteShape(shape);});
         }
-        @Override public void onClearReply(){replyingTo=null;render();}
+        @Override public void onClearReply(){replyingTo=null;persistedReplyMessageId=0L;persistDraftState();render();}
     };
 
     public NativeConversationScreenView(Context context,TgChat chat,List<TgChat> chats,
@@ -128,7 +132,14 @@ public final class NativeConversationScreenView extends FrameLayout {
             List<TgMessage> searchResults,TgProfile profile,String videoNoteShape,String operationError,
             int background,int chatBackground,int panel,int panelLight,int text,int muted,int accent,
             int incoming,int outgoing,float bubbleRadius,Listener callback){
-        this.listener=callback;this.chat=chat;
+        this.listener=callback;
+        long nextChatId=chat==null?0L:chat.getId();
+        if(nextChatId!=draftPreferenceChatId){
+            if(draftPreferenceChatId>0L)persistDraftState();
+            draftPreferenceChatId=nextChatId;
+            loadDraftState(nextChatId);
+        }
+        this.chat=chat;
         if(chat!=null&&animatedPreferenceChatId!=chat.getId()){
             animatedPreferenceChatId=chat.getId();
             animatedMode=getContext().getSharedPreferences("chat_features",Context.MODE_PRIVATE)
@@ -136,6 +147,9 @@ public final class NativeConversationScreenView extends FrameLayout {
         }
         this.chats=copy(chats);this.messages=copy(messages);this.searchResults=copy(searchResults);
         this.profile=profile;this.videoNoteShape=videoNoteShape==null?"circle":videoNoteShape;
+        if(replyingTo==null&&persistedReplyMessageId!=0L){
+            for(TgMessage message:this.messages)if(message.getId()==persistedReplyMessageId){replyingTo=message;break;}
+        }
         this.operationError=operationError;this.chatBackgroundColor=chatBackground;
         this.panelColor=panel;this.panelLightColor=panelLight;this.textColor=text;this.mutedColor=muted;
         this.accentColor=accent;this.incomingColor=incoming;this.outgoingColor=outgoing;
@@ -246,6 +260,26 @@ public final class NativeConversationScreenView extends FrameLayout {
 
     private String animatedPreferenceKey(long chatId){return "animated_send_"+chatId;}
 
+    /** Drafts are isolated by chat and survive screen recreation and process restarts. */
+    private void loadDraftState(long chatId){
+        draft="";replyingTo=null;persistedReplyMessageId=0L;
+        if(chatId<=0L)return;
+        android.content.SharedPreferences prefs=getContext().getSharedPreferences("chat_drafts",Context.MODE_PRIVATE);
+        draft=prefs.getString("draft_"+chatId,"");
+        persistedReplyMessageId=prefs.getLong("reply_"+chatId,0L);
+    }
+
+    private void persistDraftState(){
+        if(draftPreferenceChatId<=0L)return;
+        android.content.SharedPreferences.Editor editor=getContext()
+                .getSharedPreferences("chat_drafts",Context.MODE_PRIVATE).edit();
+        editor.putString("draft_"+draftPreferenceChatId,draft==null?"":draft);
+        long replyId=replyingTo==null?persistedReplyMessageId:replyingTo.getId();
+        if(replyId>0L)editor.putLong("reply_"+draftPreferenceChatId,replyId);
+        else editor.remove("reply_"+draftPreferenceChatId);
+        editor.apply();
+    }
+
     private List<TgMessage> computeVisibleMessages(){
         List<TgMessage> ordered=new ArrayList<>(messages);
         ordered.sort((a,b)->Integer.compare(a.getDate(),b.getDate()));
@@ -308,7 +342,9 @@ public final class NativeConversationScreenView extends FrameLayout {
         NativeMessageActionsDialog.show(getContext(),message,chats,chat.getId(),textColor,mutedColor,
                 accentColor,new NativeMessageActionsDialog.Listener(){
             @Override public void onDismiss(){selectedMessage=null;}
-            @Override public void onReply(TgMessage value){replyingTo=value;render();}
+            @Override public void onReply(TgMessage value){
+                replyingTo=value;persistedReplyMessageId=value==null?0L:value.getId();persistDraftState();render();
+            }
             @Override public void onReaction(TgMessage value,String emoji){if(listener!=null)listener.onReactToMessage(value,emoji);}
             @Override public void onForward(TgMessage value,TgChat destination){if(listener!=null)listener.onForwardMessage(value,destination);}
             @Override public void onPin(TgMessage value){if(listener!=null)listener.onPinMessage(value);}
