@@ -917,6 +917,9 @@ public final class TdLibClient implements AutoCloseable {
     public void loadStickerSet(long setId, TdStickerController.Callback callback) {
         stickerController.loadSet(setId, callback);
     }
+    public void searchStickers(long chatId, String query, TdStickerController.Callback callback) {
+        stickerController.searchStickers(chatId, query, callback);
+    }
     public void loadRecentStickers(TdStickerController.Callback callback) {
         stickerController.loadRecent(callback);
     }
