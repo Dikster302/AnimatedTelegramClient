@@ -414,25 +414,25 @@ public final class MainActivity extends Activity {
             @Override public void onPinMessage(TgMessage message){td.pinMessage(chatId(),message.getId(),!message.isPinned());}
             @Override public void onVideoNoteShape(String shape){videoNoteShape=shape;savePreferences();}
             @Override public void onRecordVideo(){
+                final long targetChatId=selectedChat==null?0L:selectedChat.getId();
+                if(targetChatId==0L){
+                    Toast.makeText(MainActivity.this,"Сначала откройте чат",Toast.LENGTH_SHORT).show();
+                    return;
+                }
                 runWithPermissions(new String[]{android.Manifest.permission.CAMERA,android.Manifest.permission.RECORD_AUDIO},()->{
-                    try{
-                        pendingVideoChatId=selectedChat==null?0L:selectedChat.getId();
-                        if(pendingVideoChatId==0L)throw new IllegalStateException("Сначала откройте чат");
-                        pendingVideoCaptureFile=new File(getCacheDir(),
-                                "specialgram_capture_"+System.currentTimeMillis()+".mp4");
-                        pendingVideoUri=androidx.core.content.FileProvider.getUriForFile(
-                                MainActivity.this,getPackageName()+".fileprovider",pendingVideoCaptureFile);
-                        Intent intent=new Intent(MediaStore.ACTION_VIDEO_CAPTURE);
-                        intent.putExtra(MediaStore.EXTRA_DURATION_LIMIT,60);
-                        intent.putExtra(MediaStore.EXTRA_VIDEO_QUALITY,1);
-                        intent.putExtra(MediaStore.EXTRA_OUTPUT,pendingVideoUri);
-                        intent.setClipData(android.content.ClipData.newRawUri("Specialgram video",pendingVideoUri));
-                        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-                        startActivityForResult(intent,CAPTURE_VIDEO);
-                    }catch(Exception e){
-                        clearPendingVideoCapture(true);
-                        td.reportOperationError("Не удалось открыть камеру: "+safeMessage(e));
-                    }
+                    NativeVideoNoteRecorderDialog.show(MainActivity.this,accentColor(),
+                            new NativeVideoNoteRecorderDialog.Listener(){
+                        @Override public void onRecorded(File file){
+                            if(file==null||!file.isFile()){
+                                td.reportOperationError("Не удалось сохранить видеокружок");
+                                return;
+                            }
+                            td.sendVideo(targetChatId,file.getAbsolutePath(),videoNoteShape);
+                        }
+                        @Override public void onError(String message){
+                            Toast.makeText(MainActivity.this,message,Toast.LENGTH_LONG).show();
+                        }
+                    });
                 });
             }
             @Override public void onDismissOperationError(){td.clearOperationError();}
