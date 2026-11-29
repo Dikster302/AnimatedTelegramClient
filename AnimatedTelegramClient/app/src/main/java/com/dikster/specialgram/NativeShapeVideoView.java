@@ -48,13 +48,13 @@ public final class NativeShapeVideoView extends FrameLayout {
         muteIndicator=new TextView(context);
         muteIndicator.setText("🔇");muteIndicator.setTextSize(13);
         muteIndicator.setGravity(Gravity.CENTER);
-        muteIndicator.setPadding(dp(6),dp(4),dp(6),dp(4));
+        muteIndicator.setPadding(Math.round(dp(6)),Math.round(dp(4)),Math.round(dp(6)),Math.round(dp(4)));
         GradientDrawable muteBg=new GradientDrawable();
         muteBg.setColor(0xAA111820);muteBg.setShape(GradientDrawable.OVAL);
         muteIndicator.setBackground(muteBg);
         muteIndicator.setVisibility(GONE);
         LayoutParams muteLp=new LayoutParams(LayoutParams.WRAP_CONTENT,dp(30),Gravity.TOP|Gravity.END);
-        muteLp.setMargins(0,dp(9),dp(9),0);
+        muteLp.setMargins(0,Math.round(dp(9)),Math.round(dp(9)),0);
         addView(muteIndicator,muteLp);
         loadingPaint.setStyle(Paint.Style.STROKE);
         loadingPaint.setStrokeWidth(dp(3));
