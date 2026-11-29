@@ -420,6 +420,8 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int request,int resultCode,Intent data){
         super.onActivityResult(request,resultCode,data);
+        if(request==CAPTURE_VIDEO&&(resultCode!=RESULT_OK||data==null||data.getData()==null))
+            pendingVideoChatId=0L;
         if(resultCode!=RESULT_OK||data==null||data.getData()==null)return;
         Uri uri=data.getData();
         try{getContentResolver().takePersistableUriPermission(uri,data.getFlags()&Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception ignored){}
