@@ -541,7 +541,8 @@ public final class TdLibClient implements AutoCloseable {
             @Override public void setChats(List<TgChat> value) { TdLibClient.this.setChats(value); }
             @Override public void enqueueChatStories(long chatId) { storyQueue.enqueue(chatId); }
             @Override public void onPrivateChatUser(long userId, long chatId) {
-                userToChat.put(userId, chatId); contactsController.enqueueUser(userId);
+                // Keep chat peers separate from the address-book contact list.
+                userToChat.put(userId, chatId);
             }
             @Override public void onChatPhoto(int fileId, long chatId) {
                 fileToChat.put(fileId, chatId); fileDownloadQueue.enqueue(fileId);
