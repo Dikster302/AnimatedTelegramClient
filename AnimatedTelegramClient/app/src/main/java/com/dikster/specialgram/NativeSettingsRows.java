@@ -2,6 +2,8 @@ package com.dikster.specialgram;
 
 import android.content.Context;
 import android.graphics.Color;
+import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
@@ -31,7 +33,8 @@ public final class NativeSettingsRows {
         labels.addView(detail);
         row.addView(labels, new LinearLayout.LayoutParams(0,
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
-        row.addView(text(c, "›", mutedColor, 25, false));
+        row.addView(new ChevronView(c,mutedColor),
+                new LinearLayout.LayoutParams(dp(c,16),dp(c,24)));
         row.setOnClickListener(v -> { if (click != null) click.run(); });
         root.addView(row);
         root.addView(divider(c, mutedColor));
@@ -141,6 +144,21 @@ public final class NativeSettingsRows {
     }
 
     public interface ChoiceListener { void onSelect(String value); }
+
+    private static final class ChevronView extends View {
+        private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final int color;
+        ChevronView(Context context,int color){super(context);this.color=color;}
+        @Override protected void onDraw(Canvas canvas){
+            super.onDraw(canvas);
+            float cx=getWidth()/2f,cy=getHeight()/2f,d=getResources().getDisplayMetrics().density;
+            paint.setColor(color);paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(1.8f*d);paint.setStrokeCap(Paint.Cap.ROUND);
+            paint.setStrokeJoin(Paint.Join.ROUND);
+            canvas.drawLine(cx-2*d,cy-5*d,cx+3*d,cy,paint);
+            canvas.drawLine(cx+3*d,cy,cx-2*d,cy+5*d,paint);
+        }
+    }
 
     private static LinearLayout vertical(Context c) {
         LinearLayout view = new LinearLayout(c);
