@@ -258,7 +258,8 @@ public final class NativeVideoNoteRecorderDialog {
                 }
             });
             dialog.setContentView(panel);
-            dialog.setCancelable(false);
+            dialog.setCancelable(true);
+            dialog.setCanceledOnTouchOutside(false);
             dialog.setOnDismissListener(ignored->{
                 if(!completed&&!cancelled){
                     cancelled=true;
