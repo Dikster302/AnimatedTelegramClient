@@ -61,7 +61,8 @@ public final class NativeVideoNoteRecorderDialog {
         private final File output;
         private ProcessCameraProvider cameraProvider;
         private Recording recording;
-        private boolean cameraReady, recordingStarted, stopping, cancelled, completed;
+        private boolean cameraReady, stopping, cancelled, completed, locked, gestureMoved;
+        private float gestureStartX, gestureStartY;
         private long startedAt;
 
         Session(Activity activity, int accent, Listener listener) {
@@ -114,11 +115,40 @@ public final class NativeVideoNoteRecorderDialog {
             LinearLayout.LayoutParams buttonLp=new LinearLayout.LayoutParams(dp(76),dp(76));
             buttonLp.topMargin=dp(8);panel.addView(holdButton,buttonLp);
             holdButton.setOnTouchListener((v,event)->{
-                if(event.getAction()==MotionEvent.ACTION_DOWN){startRecording();return true;}
-                if(event.getAction()==MotionEvent.ACTION_UP||event.getAction()==MotionEvent.ACTION_CANCEL){
-                    stopRecording(false);return true;
+                switch(event.getActionMasked()){
+                    case MotionEvent.ACTION_DOWN:
+                        gestureStartX=event.getRawX();gestureStartY=event.getRawY();
+                        gestureMoved=false;
+                        if(locked){stopRecording(false);return true;}
+                        startRecording();
+                        holdButton.animate().scaleX(.90f).scaleY(.90f).setDuration(90L).start();
+                        return true;
+                    case MotionEvent.ACTION_MOVE:
+                        if(recording!=null&&!locked){
+                            float dx=event.getRawX()-gestureStartX;
+                            float dy=event.getRawY()-gestureStartY;
+                            if(dx < -dp(92)){
+                                gestureMoved=true;hint.setText("Отпустите, чтобы отменить");
+                                holdButton.setAlpha(.55f);
+                            }else if(dy < -dp(92)){
+                                gestureMoved=true;locked=true;
+                                hint.setText("Запись закреплена · нажмите ■ для отправки");
+                                holdButton.setAlpha(1f);
+                                holdButton.animate().translationY(-dp(12)).setDuration(140L).start();
+                            }
+                        }
+                        return true;
+                    case MotionEvent.ACTION_UP:
+                    case MotionEvent.ACTION_CANCEL:
+                        holdButton.animate().scaleX(1f).scaleY(1f).setDuration(100L).start();
+                        if(locked)return true;
+                        float dx=event.getRawX()-gestureStartX;
+                        if(dx < -dp(92)||gestureMoved&&hint.getText().toString().contains("отменить")){
+                            cancel();
+                        }else stopRecording(false);
+                        return true;
+                    default:return true;
                 }
-                return true;
             });
             dialog.setContentView(panel);
             dialog.setCancelable(false);
@@ -180,11 +210,16 @@ public final class NativeVideoNoteRecorderDialog {
                         .prepareRecording(activity,options);
                 if(ContextCompat.checkSelfPermission(activity,android.Manifest.permission.RECORD_AUDIO)
                         ==android.content.pm.PackageManager.PERMISSION_GRANTED)pending=pending.withAudioEnabled();
-                recordingStarted=false;stopping=false;startedAt=System.currentTimeMillis();
+                stopping=false;locked=false;startedAt=System.currentTimeMillis();
                 recording=pending.start(ContextCompat.getMainExecutor(activity),event->{
                     if(event instanceof VideoRecordEvent.Start){
-                        recordingStarted=true;hint.setText("Идёт запись · отпустите для отправки");
+                        hint.setText("Идёт запись · ← отмена · ↑ закрепить");
                         holdButton.setText("■");
+                        holdButton.setBackground(round(0xFFE53935,dp(40)));
+                        holdButton.animate().scaleX(1.08f).scaleY(1.08f).setDuration(180L).withEndAction(()->{
+                            if(recording!=null)holdButton.animate().scaleX(1f).scaleY(1f)
+                                    .setDuration(180L).start();
+                        }).start();
                         handler.post(tick);
                     }else if(event instanceof VideoRecordEvent.Finalize){
                         handler.removeCallbacks(tick);
@@ -221,6 +256,8 @@ public final class NativeVideoNoteRecorderDialog {
             stopping=true;handler.removeCallbacks(tick);
             try{recording.stop();}catch(Exception error){if(!cancelled)fail("Не удалось завершить запись: "+message(error));}
             hint.setText(cancelled?"Запись отменена":"Обрабатываем кружок…");
+            holdButton.setBackground(round(accent,dp(40)));
+            holdButton.setText("●");
         }
 
         private void cancel(){
@@ -238,6 +275,9 @@ public final class NativeVideoNoteRecorderDialog {
         private void deleteOutput(){if(output.exists())output.delete();}
         private void shutdown(){
             handler.removeCallbacks(tick);
+            holdButton.animate().cancel();
+            holdButton.setAlpha(1f);
+            holdButton.setTranslationY(0f);
             lifecycle.setCurrentState(Lifecycle.State.DESTROYED);
             try{if(cameraProvider!=null)cameraProvider.unbindAll();}catch(Exception ignored){}
             cameraExecutor.shutdown();
