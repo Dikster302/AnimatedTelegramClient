@@ -183,8 +183,20 @@ public final class TdLibClient implements AutoCloseable {
                 send(function, callback::onResult, callback::onError, false),
                 (userId, info) -> {
                     if (myUserId != null && myUserId == userId) {
-                        account.setValue(TgModelStateController.withBio(account.getValue(),
-                                info.bio == null ? "" : info.bio.text));
+                        TgAccount latestAccount = TgModelStateController.withBio(account.getValue(),
+                                info.bio == null ? "" : info.bio.text);
+                        if (latestAccount != null) {
+                            TdApi.Birthdate birthdate = info.birthdate;
+                            String birthdayValue = "";
+                            if (birthdate != null && birthdate.month > 0 && birthdate.day > 0) {
+                                birthdayValue = birthdate.year > 0
+                                        ? String.format(Locale.ROOT, "%04d-%02d-%02d",
+                                                birthdate.year, birthdate.month, birthdate.day)
+                                        : String.format(Locale.ROOT, "--%02d-%02d",
+                                                birthdate.month, birthdate.day);
+                            }
+                            account.setValue(latestAccount.withBirthdate(birthdayValue));
+                        }
                         TdApi.Audio audio = info.firstProfileAudio;
                         String music = "";
                         if (audio != null) {
