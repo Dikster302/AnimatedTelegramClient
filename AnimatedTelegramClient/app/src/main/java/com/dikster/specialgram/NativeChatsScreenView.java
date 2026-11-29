@@ -432,7 +432,7 @@ public final class NativeChatsScreenView extends FrameLayout {
                     ((android.view.ViewGroup)folders.getParent()).removeView(folders);
                 listColumn.addView(folders,0,new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,dp(48)));
             }
-            folders.update(folder,state.folders,state.text,state.muted,state.accent,
+            folders.update(folder,state.folders,state.text,state.muted,state.accent,state.panel,
                     value->{folder=value;update(state,listener);});
         }
         List<TgChat> filtered=TdChatListFilter.filter(state.chats,state.query,state.sortNewest,unreadOnly,folder,state.folders);
