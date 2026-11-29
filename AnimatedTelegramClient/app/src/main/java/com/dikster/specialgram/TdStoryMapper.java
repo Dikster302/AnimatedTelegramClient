@@ -20,17 +20,19 @@ public final class TdStoryMapper {
         boolean video = false;
         if (source.content instanceof TdApi.StoryContentPhoto) {
             TdApi.Photo photo = ((TdApi.StoryContentPhoto) source.content).photo;
-            if (photo.sizes != null) for (TdApi.PhotoSize size : photo.sizes) {
+            if (photo != null && photo.sizes != null) for (TdApi.PhotoSize size : photo.sizes) {
                 if (size == null || size.photo == null) continue;
                 long area = size.width * (long) size.height;
                 if (area > bestArea) { bestArea = area; file = size.photo; }
             }
         } else if (source.content instanceof TdApi.StoryContentVideo) {
-            file = ((TdApi.StoryContentVideo) source.content).video.video;
+            TdApi.Video videoContent = ((TdApi.StoryContentVideo) source.content).video;
+            file = videoContent == null ? null : videoContent.video;
             video = true;
         }
         String path = file == null ? "unsupported" :
-                file.local.isDownloadingCompleted ? safe(file.local.path) : "";
+                file.local != null && file.local.isDownloadingCompleted
+                        ? safe(file.local.path) : "";
         String caption = source.caption == null ? "" : safe(source.caption.text);
         TgStory story = new TgStory(source.posterChatId, source.id,
                 ownerName == null || ownerName.isEmpty() ? "История" : ownerName,
