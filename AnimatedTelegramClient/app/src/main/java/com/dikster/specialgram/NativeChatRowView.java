@@ -58,7 +58,7 @@ public final class NativeChatRowView extends LinearLayout {
         setOrientation(HORIZONTAL);
         setGravity(Gravity.CENTER_VERTICAL);
         setPadding(dp(16), dp(compact ? 5 : 8), dp(16), dp(compact ? 5 : 8));
-        setMinimumHeight(dp(compact?62:70));
+        setMinimumHeight(dp(compact?62:76));
         setBackground(SpecialgramUi.ripple(context, 0x2233B5E5, Color.TRANSPARENT, 0f));
         setClickable(true);
         setFocusable(true);
