@@ -20,15 +20,15 @@ public final class TdChatHistoryController {
     }
 
     public void loadChat(long chatId, Callback callback) {
-        send(chatId > 0 ? new TdApi.GetChat(chatId) : null, callback);
+        send(chatId != 0 ? new TdApi.GetChat(chatId) : null, callback);
     }
 
     public void loadInitial(long chatId, Callback callback) {
-        send(chatId > 0 ? new TdApi.GetChatHistory(chatId, 0, 0, 50, false) : null, callback);
+        send(chatId != 0 ? new TdApi.GetChatHistory(chatId, 0, 0, 50, false) : null, callback);
     }
 
     public void search(long chatId, String query, Callback callback) {
-        send(chatId > 0 ? new TdApi.SearchChatMessages(chatId, null,
+        send(chatId != 0 ? new TdApi.SearchChatMessages(chatId, null,
                 query == null ? "" : query.trim(), null, 0L, 0, 50, null) : null, callback);
     }
 
@@ -44,11 +44,11 @@ public final class TdChatHistoryController {
             case "Избранное": filter=new TdApi.SearchMessagesFilterPinned();break;
             default: filter=new TdApi.SearchMessagesFilterEmpty();break;
         }
-        send(chatId > 0 ? new TdApi.SearchChatMessages(chatId,null,"",null,0L,0,50,filter) : null,callback);
+        send(chatId != 0 ? new TdApi.SearchChatMessages(chatId,null,"",null,0L,0,50,filter) : null,callback);
     }
 
     public void loadOlder(long chatId, long oldestMessageId, Callback callback) {
-        send(chatId > 0 && oldestMessageId > 0
+        send(chatId != 0 && oldestMessageId > 0
                 ? new TdApi.GetChatHistory(chatId, oldestMessageId, 0, 50, false) : null, callback);
     }
 
