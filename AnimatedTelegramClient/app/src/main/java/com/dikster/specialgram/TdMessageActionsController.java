@@ -147,6 +147,25 @@ public final class TdMessageActionsController {
         sendMessage(chatId,voice);
     }
 
+    public void sendAudioFile(long chatId,String path,int durationSeconds){
+        if(chatId<=0L||path==null||path.trim().isEmpty()||!new java.io.File(path).isFile()
+                ||!path.toLowerCase(java.util.Locale.US).endsWith(".m4a")
+                ||durationSeconds<1||durationSeconds>300){
+            reportError(new TdApi.Error(400,"Некорректный аудиофайл или длительность"));
+            return;
+        }
+        TdApi.InputAudio audio=new TdApi.InputAudio();
+        audio.audio=new TdApi.InputFileLocal(path);
+        audio.albumCoverThumbnail=null;
+        audio.duration=durationSeconds;
+        audio.title="Голосовое сообщение";
+        audio.performer="";
+        audio.caption=new TdApi.FormattedText("",null);
+        TdApi.InputMessageAudio content=new TdApi.InputMessageAudio();
+        content.audio=audio;
+        sendMessage(chatId,content);
+    }
+
     public void sendContact(long chatId,String phoneNumber,String firstName,String lastName){
         String phone=phoneNumber==null?"":phoneNumber.trim();
         String first=firstName==null?"":firstName.trim();
