@@ -147,6 +147,25 @@ public final class TdMessageActionsController {
         sendMessage(chatId,voice);
     }
 
+    public void sendContact(long chatId,String phoneNumber,String firstName,String lastName){
+        String phone=phoneNumber==null?"":phoneNumber.trim();
+        String first=firstName==null?"":firstName.trim();
+        String last=lastName==null?"":lastName.trim();
+        if(chatId<=0L||phone.isEmpty()||(first.isEmpty()&&last.isEmpty())){
+            reportError(new TdApi.Error(400,"Для отправки контакта нужны имя и номер телефона"));
+            return;
+        }
+        TdApi.Contact contact=new TdApi.Contact();
+        contact.phoneNumber=phone;
+        contact.firstName=first;
+        contact.lastName=last;
+        contact.vcard="";
+        contact.userId=0L;
+        TdApi.InputMessageContact content=new TdApi.InputMessageContact();
+        content.contact=contact;
+        sendMessage(chatId,content);
+    }
+
     public void sendText(long chatId, String text, Long replyToMessageId) {
         String value = text == null ? "" : text.trim();
         if (value.isEmpty()) return;
