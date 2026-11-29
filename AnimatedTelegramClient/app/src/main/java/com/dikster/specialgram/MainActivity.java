@@ -189,7 +189,8 @@ public final class MainActivity extends Activity {
             int screenPanel=(baseSurface&0x00FFFFFF)|((int)(255f*(1f-glass*.45f))<<24);
             int screenPanelLight=(baseSurfaceLight&0x00FFFFFF)|((int)(255f*(1f-glass*.52f))<<24);
             root.setBackgroundColor(screenBg);
-            getWindow().setNavigationBarColor(screenBg);
+            getWindow().setNavigationBarColor(Color.TRANSPARENT);
+            if(Build.VERSION.SDK_INT>=29)getWindow().setNavigationBarContrastEnforced(false);
             androidx.core.view.WindowInsetsControllerCompat bars=
                     WindowCompat.getInsetsController(getWindow(),getWindow().getDecorView());
             bars.setAppearanceLightStatusBars(isLightTheme());
@@ -232,7 +233,9 @@ public final class MainActivity extends Activity {
      * to delay navigation or interfere with chat scrolling.
      */
     private void applyRootInsets(){
-        if(root!=null)root.setPadding(0,statusBarInset,0,selectedChat==null?bottomSystemInset:0);
+        // Draw the chat list all the way behind the transparent system navigation area.
+        if(root!=null)root.setPadding(0,statusBarInset,0,0);
+        if(chatsView!=null)chatsView.setBottomInset(selectedChat==null?bottomSystemInset:0);
         if(conversationView!=null)conversationView.setBottomInset(selectedChat==null?0:bottomSystemInset);
     }
 
