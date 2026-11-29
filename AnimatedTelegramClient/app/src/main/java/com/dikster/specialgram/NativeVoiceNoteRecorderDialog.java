@@ -165,10 +165,25 @@ public final class NativeVoiceNoteRecorderDialog {
             releaseRecorder();if(output!=null)output.delete();output=null;
             samples.clear();locked=false;action.setText("●");action.setBackground(round(accent,dp(42)));
             action.setOnTouchListener((v,e)->{
-                if(e.getActionMasked()==MotionEvent.ACTION_DOWN){downX=e.getRawX();downY=e.getRawY();startRecording();return true;}
-                if(e.getActionMasked()==MotionEvent.ACTION_UP&&recording&&!locked){
-                    if(e.getRawX()-downX < -dp(90))cancelRecording();else stopRecording();
-                    return true;
+                switch(e.getActionMasked()){
+                    case MotionEvent.ACTION_DOWN:
+                        downX=e.getRawX();downY=e.getRawY();lockedTap=locked;
+                        if(!recording&&!finished)startRecording();
+                        return true;
+                    case MotionEvent.ACTION_MOVE:
+                        if(recording&&!locked){
+                            float dx=e.getRawX()-downX,dy=e.getRawY()-downY;
+                            if(dx < -dp(90)){hint.setText("Отпустите, чтобы отменить");action.setText("×");}
+                            else if(dy < -dp(90)){locked=true;hint.setText("Запись закреплена");action.setText("■");}
+                        }
+                        return true;
+                    case MotionEvent.ACTION_UP:
+                        if(recording&&locked){if(lockedTap)stopRecording();lockedTap=false;return true;}
+                        if(recording){if(e.getRawX()-downX < -dp(90))cancelRecording();else stopRecording();}
+                        return true;
+                    case MotionEvent.ACTION_CANCEL:
+                        if(recording&&!locked)cancelRecording();
+                        return true;
                 }
                 return true;
             });
