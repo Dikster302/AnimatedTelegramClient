@@ -258,8 +258,6 @@ public final class NativeSettingsPanelView extends LinearLayout {
         previewParams.height=dp(132);
         previewParams.bottomMargin=dp(12);
         body.addView(coverPreview,previewParams);
-        cover("Стандартная","Обычный фон Telegram",headerWallpaper==null,
-                ()->{if(listener!=null)listener.onClearHeaderWallpaper();});
         heading("Анимированные обложки");
         HorizontalScrollView galleryScroll=new HorizontalScrollView(getContext());
         galleryScroll.setHorizontalScrollBarEnabled(false);
@@ -808,8 +806,7 @@ public final class NativeSettingsPanelView extends LinearLayout {
         FrameLayout card=new FrameLayout(getContext());
         GradientDrawable border=new GradientDrawable();
         border.setColor(panelColor);border.setCornerRadius(dp(14));
-        border.setStroke("".equals(headerWallpaper) ? dp(1):("".equals(preset)?dp(1):
-                (preset.equals(headerWallpaper)?dp(2):dp(1))),
+        border.setStroke(preset.equals(headerWallpaper)?dp(2):dp(1),
                 preset.equals(headerWallpaper)?accentColor:withAlpha(mutedColor,.28f));
         card.setBackground(border);
         card.setClipToOutline(true);
