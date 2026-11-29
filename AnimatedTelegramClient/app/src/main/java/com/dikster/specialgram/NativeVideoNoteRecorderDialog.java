@@ -76,6 +76,7 @@ public final class NativeVideoNoteRecorderDialog {
         private Application.ActivityLifecycleCallbacks activityCallbacks;
         private Recording recording;
         private boolean cameraReady, recordingStarted, stopping, cancelled, completed, locked, gestureMoved;
+        private boolean zoomGestureActive;
         private boolean paused, previewMode, previewMuted;
         private MediaPlayer previewMediaPlayer;
         private float gestureStartX, gestureStartY;
@@ -140,18 +141,11 @@ public final class NativeVideoNoteRecorderDialog {
             LinearLayout.LayoutParams previewLp=new LinearLayout.LayoutParams(dp(264),dp(264));
             previewLp.topMargin=dp(4);
             panel.addView(previewHolder,previewLp);
-            previewView.setOnClickListener(v->{
-                if(camera==null)return;
-                try{
-                    androidx.camera.core.MeteringPoint point=previewView.getMeteringPointFactory()
-                            .createPoint(previewView.getWidth()/2f,previewView.getHeight()/2f);
-                    camera.getCameraControl().startFocusAndMetering(
-                            new androidx.camera.core.FocusMeteringAction.Builder(point).build());
-                    previewView.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
-                }catch(RuntimeException ignored){}
-            });
             ScaleGestureDetector zoomGesture=new ScaleGestureDetector(activity,
                     new ScaleGestureDetector.SimpleOnScaleGestureListener(){
+                @Override public boolean onScaleBegin(ScaleGestureDetector detector){
+                    zoomGestureActive=true;return true;
+                }
                 @Override public boolean onScale(ScaleGestureDetector detector){
                     if(camera==null)return false;
                     androidx.lifecycle.LiveData<androidx.camera.core.ZoomState> state=
@@ -163,9 +157,24 @@ public final class NativeVideoNoteRecorderDialog {
                     camera.getCameraControl().setZoomRatio(ratio);
                     return true;
                 }
+                @Override public void onScaleEnd(ScaleGestureDetector detector){
+                    zoomGestureActive=false;
+                }
             });
-            previewView.setOnTouchListener((view,event)->zoomGesture.onTouchEvent(event)
-                    &&zoomGesture.isInProgress());
+            previewView.setOnTouchListener((view,event)->{
+                zoomGesture.onTouchEvent(event);
+                if(event.getActionMasked()==MotionEvent.ACTION_UP&&!zoomGestureActive&&!zoomGesture.isInProgress()
+                        &&camera!=null){
+                    try{
+                        androidx.camera.core.MeteringPoint point=previewView.getMeteringPointFactory()
+                                .createPoint(event.getX(),event.getY());
+                        camera.getCameraControl().startFocusAndMetering(
+                                new androidx.camera.core.FocusMeteringAction.Builder(point).build());
+                        previewView.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
+                    }catch(RuntimeException ignored){}
+                }
+                return true;
+            });
 
             timer=new TextView(activity);timer.setText("00:00");timer.setTextColor(Color.WHITE);
             timer.setTextSize(15);timer.setGravity(Gravity.CENTER);
