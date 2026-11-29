@@ -141,6 +141,7 @@ public final class NativeVideoNoteRecorderDialog {
                         gestureStartX=event.getRawX();gestureStartY=event.getRawY();
                         gestureMoved=false;
                         if(locked){stopRecording(false);return true;}
+                        holdButton.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
                         startRecording();
                         holdButton.animate().scaleX(.90f).scaleY(.90f).setDuration(90L).start();
                         return true;
@@ -153,6 +154,7 @@ public final class NativeVideoNoteRecorderDialog {
                                 holdButton.setAlpha(.55f);
                             }else if(dy < -dp(92)){
                                 gestureMoved=true;locked=true;
+                                holdButton.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
                                 hint.setText("Запись закреплена · нажмите ■ для отправки");
                                 holdButton.setAlpha(1f);
                                 holdButton.animate().translationY(-dp(12)).setDuration(140L).start();
@@ -235,7 +237,7 @@ public final class NativeVideoNoteRecorderDialog {
             torchEnabled=!torchEnabled;
             try{
                 camera.getCameraControl().enableTorch(torchEnabled);
-                torchButton.setText(torchEnabled?"⚡":"⚡");
+                torchButton.setTextColor(torchEnabled?0xFFFFD54F:Color.WHITE);
                 torchButton.setAlpha(torchEnabled?1f:.62f);
                 torchButton.setContentDescription(torchEnabled?"Выключить вспышку":"Включить вспышку");
             }catch(RuntimeException error){torchEnabled=false;}
