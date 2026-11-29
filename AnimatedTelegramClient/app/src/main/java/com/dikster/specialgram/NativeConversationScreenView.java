@@ -48,7 +48,9 @@ public final class NativeConversationScreenView extends FrameLayout {
     private String videoNoteShape="circle",operationError,draft="",searchQuery="",lastShownError;
     private TgMessage replyingTo,selectedMessage;
     private boolean animatedMode=true,profileVisible,searchOpen;
-    private long animatedPreferenceChatId,draftPreferenceChatId,persistedReplyMessageId;
+    private long animatedPreferenceChatId,draftPreferenceChatId,persistedReplyMessageId,pendingSendChatId;
+    private String pendingSendText;
+    private Long pendingSendReplyId;
     private int searchIndex;
     private int chatBackgroundColor,panelColor,panelLightColor,textColor,mutedColor,accentColor,incomingColor,outgoingColor;
     private float bubbleRadius;
@@ -98,6 +100,9 @@ public final class NativeConversationScreenView extends FrameLayout {
         @Override public void onSend(String value){
             String text=value==null?"":value.trim();if(text.isEmpty())return;
             Long replyId=replyingTo==null?null:replyingTo.getId();
+            if(!text.startsWith("./")){
+                pendingSendText=text;pendingSendReplyId=replyId;pendingSendChatId=chat==null?0L:chat.getId();
+            }
             draft="";replyingTo=null;persistedReplyMessageId=0L;persistDraftState();render();
             if(listener!=null)listener.onSend(text,animatedMode,replyId);
         }
@@ -147,6 +152,20 @@ public final class NativeConversationScreenView extends FrameLayout {
         }
         this.chats=copy(chats);this.messages=copy(messages);this.searchResults=copy(searchResults);
         this.profile=profile;this.videoNoteShape=videoNoteShape==null?"circle":videoNoteShape;
+        if(pendingSendText!=null&&nextChatId==pendingSendChatId){
+            boolean confirmed=false;
+            for(TgMessage message:this.messages){
+                if(message.getOutgoing()&&pendingSendText.equals(message.getText())){confirmed=true;break;}
+            }
+            if(confirmed){pendingSendText=null;pendingSendReplyId=null;pendingSendChatId=0L;}
+            else if(operationError!=null&&!operationError.trim().isEmpty()){
+                draft=pendingSendText;persistedReplyMessageId=pendingSendReplyId==null?0L:pendingSendReplyId;
+                replyingTo=null;persistDraftState();
+                pendingSendText=null;pendingSendReplyId=null;pendingSendChatId=0L;
+            }
+        }else if(pendingSendText!=null&&nextChatId!=pendingSendChatId){
+            pendingSendText=null;pendingSendReplyId=null;pendingSendChatId=0L;
+        }
         if(replyingTo==null&&persistedReplyMessageId!=0L){
             for(TgMessage message:this.messages)if(message.getId()==persistedReplyMessageId){replyingTo=message;break;}
         }
