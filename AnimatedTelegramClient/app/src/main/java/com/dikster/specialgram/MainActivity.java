@@ -4,6 +4,10 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.database.Cursor;
+import android.location.Criteria;
+import android.location.Location;
+import android.location.LocationListener;
+import android.location.LocationManager;
 import android.provider.ContactsContract;
 import android.graphics.Color;
 import android.net.Uri;
@@ -476,6 +480,12 @@ public final class MainActivity extends Activity {
             @Override public void onLoadOlderMessages(){td.loadOlderMessages(chatId());}
             @Override public void onSendPhoto(){pick(PICK_CHAT_PHOTO,"image/*");}
             @Override public void onSendDocument(){pick(PICK_DOCUMENT,"*/*");}
+            @Override public void onSendLocation(){
+                long targetChatId=selectedChat==null?0L:selectedChat.getId();
+                if(targetChatId<=0L){Toast.makeText(MainActivity.this,"Сначала откройте чат",Toast.LENGTH_SHORT).show();return;}
+                runWithPermissions(new String[]{android.Manifest.permission.ACCESS_COARSE_LOCATION,
+                        android.Manifest.permission.ACCESS_FINE_LOCATION},()->shareCurrentLocation(targetChatId));
+            }
             @Override public void onSendContact(){
                 long targetChatId=selectedChat==null?0L:selectedChat.getId();
                 if(targetChatId<=0L){
@@ -528,8 +538,64 @@ public final class MainActivity extends Activity {
         if(selectedChat!=null)td.sendTypingAction(selectedChat.getId(),false);
         td.closeProfile();td.closeChat();selectedChat=null;conversationView=null;lastSnapshot=null;refreshNow();
     }
+    private void shareCurrentLocation(long chatId){
+        LocationManager manager=(LocationManager)getSystemService(LOCATION_SERVICE);
+        if(manager==null){td.reportOperationError("Служба геопозиции недоступна");return;}
+        try{
+            Criteria criteria=new Criteria();
+            criteria.setAccuracy(Criteria.ACCURACY_FINE);
+            String provider=manager.getBestProvider(criteria,true);
+            if(provider==null)provider=manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
+                    ?LocationManager.NETWORK_PROVIDER:LocationManager.GPS_PROVIDER;
+            Location cached=manager.getLastKnownLocation(provider);
+            if(cached!=null&&System.currentTimeMillis()-cached.getTime()<=120000L
+                    &&cached.hasAccuracy()&&cached.getAccuracy()<=100f){
+                td.sendLocation(chatId,cached.getLatitude(),cached.getLongitude(),cached.getAccuracy());
+                return;
+            }
+            if(pendingLocationListener!=null)manager.removeUpdates(pendingLocationListener);
+            if(pendingLocationTimeout!=null)handler.removeCallbacks(pendingLocationTimeout);
+            final String selectedProvider=provider;
+            pendingLocationListener=new LocationListener(){
+                @Override public void onLocationChanged(Location location){
+                    finishLocationRequest(manager);
+                    if(location==null){td.reportOperationError("Не удалось определить геопозицию");return;}
+                    td.sendLocation(chatId,location.getLatitude(),location.getLongitude(),
+                            location.hasAccuracy()?location.getAccuracy():0f);
+                }
+                @Override public void onProviderDisabled(String name){}
+                @Override public void onProviderEnabled(String name){}
+                @Override public void onStatusChanged(String name,int status,android.os.Bundle extras){}
+            };
+            LocationListener listener=pendingLocationListener;
+            pendingLocationTimeout=()->{
+                finishLocationRequest(manager);
+                td.reportOperationError("Не удалось получить геопозицию. Проверьте GPS и попробуйте ещё раз.");
+            };
+            manager.requestSingleUpdate(selectedProvider,listener,Looper.getMainLooper());
+            handler.postDelayed(pendingLocationTimeout,20000L);
+        }catch(SecurityException denied){
+            td.reportOperationError("Нет разрешения на доступ к геопозиции");
+        }catch(Exception failure){
+            td.reportOperationError("Не удалось получить геопозицию: "+safeMessage(failure));
+        }
+    }
+
+    private void finishLocationRequest(LocationManager manager){
+        if(pendingLocationListener!=null){
+            try{manager.removeUpdates(pendingLocationListener);}catch(Exception ignored){}
+            pendingLocationListener=null;
+        }
+        if(pendingLocationTimeout!=null){
+            handler.removeCallbacks(pendingLocationTimeout);
+            pendingLocationTimeout=null;
+        }
+    }
+
     private static final int REQUEST_MEDIA_CAPTURE_PERMISSIONS=1107;
     private Runnable pendingPermissionAction;
+    private LocationListener pendingLocationListener;
+    private Runnable pendingLocationTimeout;
     private void runWithPermissions(String[] permissions,Runnable action){
         java.util.ArrayList<String> missing=new java.util.ArrayList<>();
         for(String permission:permissions){
@@ -564,6 +630,9 @@ public final class MainActivity extends Activity {
                 }
                 String message=needsCamera&&needsAudio?"Для записи видеокружка нужны доступ к камере и микрофону"
                         :needsAudio?"Для голосового сообщения нужен доступ к микрофону"
+                        :permissions!=null&&(java.util.Arrays.asList(permissions).contains(android.Manifest.permission.ACCESS_FINE_LOCATION)
+                        ||java.util.Arrays.asList(permissions).contains(android.Manifest.permission.ACCESS_COARSE_LOCATION))
+                        ?"Для отправки геопозиции разрешите доступ к местоположению"
                         :"Необходимо разрешить доступ для выбранного действия";
                 Toast.makeText(this,message,Toast.LENGTH_LONG).show();
             }
@@ -703,6 +772,8 @@ public final class MainActivity extends Activity {
         super.onBackPressed();
     }
     @Override protected void onDestroy(){
+        LocationManager locationManager=(LocationManager)getSystemService(LOCATION_SERVICE);
+        if(locationManager!=null)finishLocationRequest(locationManager);
         handler.removeCallbacks(refreshTask);
         super.onDestroy();
     }
