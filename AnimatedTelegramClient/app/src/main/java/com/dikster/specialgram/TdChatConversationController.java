@@ -19,6 +19,7 @@ public final class TdChatConversationController {
         void setSearchResults(List<TgMessage> messages);
         TgMessage mapMessage(TdApi.Message message, long readMarker);
         void enqueueViewedMessages(long chatId, long[] messageIds);
+        default void onOperationError(String message) { }
     }
 
     private final TdChatSessionController session;
@@ -44,7 +45,11 @@ public final class TdChatConversationController {
 
         history.loadChat(chatId, new TdChatHistoryController.Callback() {
             @Override public void onResult(TdApi.Object result) {
-                if (!(result instanceof TdApi.Chat) || !isCurrent(chatId, generation)) return;
+                if (!isCurrent(chatId, generation)) return;
+                if (!(result instanceof TdApi.Chat)) {
+                    listener.onOperationError("Не удалось открыть чат: Telegram вернул некорректный ответ");
+                    return;
+                }
                 TdApi.Chat chat = (TdApi.Chat) result;
                 List<TgChat> updatedChats = new ArrayList<>();
                 for (TgChat item : listener.chats()) updatedChats.add(item.getId() == chatId
@@ -56,12 +61,20 @@ public final class TdChatConversationController {
                         : item);
                 listener.setMessages(updatedMessages);
             }
-            @Override public void onError(TdApi.Error error) { }
+            @Override public void onError(TdApi.Error error) {
+                if (isCurrent(chatId, generation))
+                    listener.onOperationError(error == null ? "Не удалось загрузить чат"
+                            : "Не удалось загрузить чат: " + error.message);
+            }
         });
 
         history.loadInitial(chatId, new TdChatHistoryController.Callback() {
             @Override public void onResult(TdApi.Object result) {
-                if (!(result instanceof TdApi.Messages) || !isCurrent(chatId, generation)) return;
+                if (!isCurrent(chatId, generation)) return;
+                if (!(result instanceof TdApi.Messages)) {
+                    listener.onOperationError("Не удалось загрузить историю переписки");
+                    return;
+                }
                 TdApi.Message[] loaded = ((TdApi.Messages) result).messages;
                 if (loaded.length < 50) session.markExhausted(chatId);
                 long readMarker = readMarker(chatId);
@@ -90,7 +103,11 @@ public final class TdChatConversationController {
                     listener.enqueueViewedMessages(chatId, ids);
                 }
             }
-            @Override public void onError(TdApi.Error error) { }
+            @Override public void onError(TdApi.Error error) {
+                if (isCurrent(chatId, generation))
+                    listener.onOperationError(error == null ? "Не удалось загрузить историю переписки"
+                            : "Не удалось загрузить историю: " + error.message);
+            }
         });
     }
 
@@ -119,7 +136,11 @@ public final class TdChatConversationController {
                 mapped.sort((a, b) -> Integer.compare(a.getDate(), b.getDate()));
                 listener.setSearchResults(mapped);
             }
-            @Override public void onError(TdApi.Error error) { }
+            @Override public void onError(TdApi.Error error) {
+                if (generation == session.getSearchGeneration() && isActive(chatId))
+                    listener.onOperationError(error == null ? "Не удалось выполнить поиск по переписке"
+                            : "Ошибка поиска: " + error.message);
+            }
         });
     }
 
@@ -138,7 +159,13 @@ public final class TdChatConversationController {
                 mapped.sort((a,b)->Integer.compare(b.getDate(),a.getDate()));
                 callback.onResult(mapped);
             }
-            @Override public void onError(TdApi.Error error){if(isCurrent(chatId,generation))callback.onResult(new ArrayList<>());}
+            @Override public void onError(TdApi.Error error){
+                if(isCurrent(chatId,generation)){
+                    listener.onOperationError(error == null ? "Не удалось загрузить раздел профиля"
+                            : "Не удалось загрузить раздел профиля: " + error.message);
+                    callback.onResult(new ArrayList<>());
+                }
+            }
         });
     }
 
@@ -183,6 +210,9 @@ public final class TdChatConversationController {
             }
             @Override public void onError(TdApi.Error error) {
                 session.clearLoading(chatId, generation);
+                if (isCurrent(chatId, generation))
+                    listener.onOperationError(error == null ? "Не удалось загрузить предыдущие сообщения"
+                            : "Не удалось загрузить предыдущие сообщения: " + error.message);
             }
         });
     }
