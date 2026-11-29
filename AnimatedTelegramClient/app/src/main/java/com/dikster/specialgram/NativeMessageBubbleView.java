@@ -120,7 +120,9 @@ public final class NativeMessageBubbleView extends LinearLayout {
         } else if ("sticker".equals(kind)) {
             if (!empty(message.getMediaPath())) {
                 String stickerPath=message.getMediaPath();
-                if(stickerPath.toLowerCase(Locale.US).endsWith(".webm")
+                String stickerMime=safe(message.getMediaMimeType()).toLowerCase(Locale.US);
+                if(stickerMime.startsWith("video/")
+                        ||stickerPath.toLowerCase(Locale.US).endsWith(".webm")
                         ||stickerPath.toLowerCase(Locale.US).endsWith(".mp4")){
                     addVideo(stickerBubbleContainer(bubble),stickerPath,false);
                 }else addImage(bubble,stickerPath,156,156,false);
