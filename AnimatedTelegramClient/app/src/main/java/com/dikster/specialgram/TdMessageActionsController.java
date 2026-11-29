@@ -186,11 +186,19 @@ public final class TdMessageActionsController {
         contact.phoneNumber=phone;
         contact.firstName=first;
         contact.lastName=last;
-        contact.vcard="";
+        contact.vcard="BEGIN:VCARD\r\nVERSION:3.0\r\nN:"+escapeVCard(last)+";"+escapeVCard(first)
+                +";;;;\r\nFN:"+escapeVCard((first+" "+last).trim())
+                +"\r\nTEL;TYPE=CELL:"+escapeVCard(phone)+"\r\nEND:VCARD";
         contact.userId=0L;
         TdApi.InputMessageContact content=new TdApi.InputMessageContact();
         content.contact=contact;
         sendMessage(chatId,content);
+    }
+
+    private static String escapeVCard(String value){
+        if(value==null)return "";
+        return value.replace("\\","\\\\").replace(";","\\;")
+                .replace(",","\\,").replace("\r","").replace("\n","\\n");
     }
 
     public void sendText(long chatId, String text, Long replyToMessageId) {
