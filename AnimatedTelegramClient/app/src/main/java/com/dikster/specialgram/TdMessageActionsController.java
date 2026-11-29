@@ -41,6 +41,33 @@ public final class TdMessageActionsController {
         sendMessage(chatId, content);
     }
 
+    public void sendSticker(long chatId, String path) {
+        if (!isReadableMedia(chatId, path, 5L * 1024L * 1024L)) return;
+        if (!path.toLowerCase(java.util.Locale.US).endsWith(".webp")) {
+            reportError(new TdApi.Error(400, "Стикер должен быть в формате WebP"));
+            return;
+        }
+        android.graphics.Bitmap bitmap = android.graphics.BitmapFactory.decodeFile(path);
+        if (bitmap == null) {
+            reportError(new TdApi.Error(400, "Не удалось декодировать файл стикера"));
+            return;
+        }
+        int width = bitmap.getWidth(), height = bitmap.getHeight();
+        bitmap.recycle();
+        if (width <= 0 || height <= 0 || width > 4096 || height > 4096) {
+            reportError(new TdApi.Error(400, "Недопустимый размер стикера"));
+            return;
+        }
+        TdApi.InputMessageSticker sticker = new TdApi.InputMessageSticker();
+        sticker.sticker = new TdApi.InputFileLocal(path);
+        sticker.thumbnail = null;
+        sticker.width = width;
+        sticker.height = height;
+        sticker.emoji = "🙂";
+        sticker.addedStickerFileIds = new int[0];
+        sendMessage(chatId, sticker);
+    }
+
     public void sendAnimation(long chatId,String path,String caption){
         if(chatId<=0L||path==null||path.trim().isEmpty()||!new java.io.File(path).isFile()
                 ||!path.toLowerCase(java.util.Locale.US).endsWith(".gif")){
