@@ -28,6 +28,7 @@ public final class NativeMessageComposerView extends LinearLayout {
         void onSend(String value);
         void onSendPhoto();
         void onSendDocument();
+        void onSendContact();
         void onRecordVoice();
         void onRecordVideo();
         void onChooseVideoShape();
@@ -268,6 +269,8 @@ public final class NativeMessageComposerView extends LinearLayout {
                 ()->{if(listener!=null)listener.onSendDocument();},dialog);
         addAttachmentOption(sheet,"🎙","Голосовое сообщение","Записать голос и прослушать перед отправкой",
                 ()->{if(listener!=null)listener.onRecordVoice();},dialog);
+        addAttachmentOption(sheet,"♙","Контакт","Поделиться номером телефона из адресной книги",
+                ()->{if(listener!=null)listener.onSendContact();},dialog);
         dialog.setContentView(sheet);dialog.setCancelable(true);
         Window window=dialog.getWindow();
         if(window!=null)window.setBackgroundDrawableResource(android.R.color.transparent);
