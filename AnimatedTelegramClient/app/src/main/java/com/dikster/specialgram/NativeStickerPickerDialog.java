@@ -424,7 +424,12 @@ public final class NativeStickerPickerDialog {
             if (stickers != null) for (TdApi.Sticker sticker : stickers)
                 if (sticker.sticker != null) favoriteIds.add(sticker.sticker.id);
             if (generation == viewGeneration && onLoaded != null) onLoaded.run();
-        }, "Не удалось загрузить избранное"));
+        }, message -> {
+            if (generation != viewGeneration) return;
+            Toast.makeText(activity, message == null ? "Не удалось загрузить избранное" : message,
+                    Toast.LENGTH_LONG).show();
+            if (onLoaded != null) onLoaded.run();
+        }));
     }
 
     private void showStickerList(TdApi.Sticker[] stickers) {
