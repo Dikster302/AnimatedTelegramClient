@@ -147,6 +147,12 @@ public final class NativeSettingsPanelView extends LinearLayout {
         backCallback.setEnabled(true);
     }
 
+    public void openAccountEditPage(){
+        page="account-edit";
+        render();
+        backCallback.setEnabled(true);
+    }
+
     private void render(){
         root.removeAllViews();body.removeAllViews();
         if(!"main".equals(page)){
