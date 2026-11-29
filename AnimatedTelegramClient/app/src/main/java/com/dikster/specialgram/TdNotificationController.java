@@ -74,6 +74,13 @@ public final class TdNotificationController {
                     if (notification != null) group.notifications.put(notification.id, notification);
                 }
             }
+            // TDLib can send a final group update after its last notification was removed.
+            // Drop the empty state instead of retaining dead groups for the lifetime of the app.
+            if (group.totalCount == 0 && group.notifications.isEmpty()) {
+                manager.cancel(SUMMARY_ID_BASE + group.id);
+                groups.remove(group.id);
+                return true;
+            }
             postGroup(group);
             return true;
         }
