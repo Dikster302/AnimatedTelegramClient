@@ -164,15 +164,15 @@ public final class NativeConversationScreenView extends FrameLayout {
             }
             if(confirmed){
                 clearPersistedPendingDraft(pendingSendChatId,pendingSendText);
-                pendingSendText=null;pendingSendReplyId=null;pendingSendChatId=0L;pendingSendStartedAtSeconds=0L;pendingSendStartedAtSeconds=0L;
+                pendingSendText=null;pendingSendReplyId=null;pendingSendChatId=0L;pendingSendStartedAtSeconds=0L;
             }
             else if(operationError!=null&&!operationError.trim().isEmpty()){
                 draft=pendingSendText;persistedReplyMessageId=pendingSendReplyId==null?0L:pendingSendReplyId;
                 replyingTo=null;persistDraftState();
-                pendingSendText=null;pendingSendReplyId=null;pendingSendChatId=0L;
+                pendingSendText=null;pendingSendReplyId=null;pendingSendChatId=0L;pendingSendStartedAtSeconds=0L;
             }
         }else if(pendingSendText!=null&&nextChatId!=pendingSendChatId){
-            pendingSendText=null;pendingSendReplyId=null;pendingSendChatId=0L;
+            pendingSendText=null;pendingSendReplyId=null;pendingSendChatId=0L;pendingSendStartedAtSeconds=0L;
         }
         if(replyingTo==null&&persistedReplyMessageId!=0L){
             for(TgMessage message:this.messages)if(message.getId()==persistedReplyMessageId){replyingTo=message;break;}
