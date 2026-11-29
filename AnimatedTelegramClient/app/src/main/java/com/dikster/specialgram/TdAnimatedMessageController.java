@@ -27,7 +27,7 @@ public final class TdAnimatedMessageController implements AutoCloseable {
         default void onTextProgressError(long chatId, long messageId, TdApi.Error error) { }
     }
 
-    private static final long STEP_DELAY_MS = 180L;
+    private static final long STEP_DELAY_MS = 40L;
     private static final long MAX_RETRY_DELAY_MS = 900_000L;
     private static final int MAX_RETRIES = 5;
     private static final Pattern RETRY_AFTER =
