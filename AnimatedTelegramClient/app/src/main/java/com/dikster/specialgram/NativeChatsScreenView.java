@@ -118,7 +118,9 @@ public final class NativeChatsScreenView extends FrameLayout {
     private LinearLayout archiveToolbar,archivePreview;
     private boolean archivePeekVisible;
     private String previousFolder="Все чаты";
-    private boolean archiveScreen,navSwipeActive;
+    private boolean archiveScreen,navSwipeActive,folderSwipeCandidate,folderSwipeActive;
+    private float folderSwipeStartX,folderSwipeStartY;
+    private final int folderSwipeTouchSlop;
     private int bottomSystemInset;
     private boolean myProfilePhotosRequested;
     private int profileScrollY;
@@ -126,6 +128,7 @@ public final class NativeChatsScreenView extends FrameLayout {
 
     public NativeChatsScreenView(Context context,State state,Listener listener){
         super(context);
+        folderSwipeTouchSlop=android.view.ViewConfiguration.get(context).getScaledTouchSlop();
         root=new LinearLayout(context);root.setOrientation(LinearLayout.VERTICAL);
         addView(root,new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.MATCH_PARENT));
         headerHost=new FrameLayout(context);
@@ -225,6 +228,7 @@ public final class NativeChatsScreenView extends FrameLayout {
                 &&event.getY()>=bottomNavigation.getTop()
                 &&event.getY()<=bottomNavigation.getBottom()){
             navSwipeActive=true;
+            folderSwipeCandidate=false;folderSwipeActive=false;
             selectTab(tabFromNavX(event.getX()-bottomNavigation.getLeft()));
             return true;
         }
@@ -237,7 +241,46 @@ public final class NativeChatsScreenView extends FrameLayout {
             }
             return true;
         }
+        if(action==android.view.MotionEvent.ACTION_DOWN){
+            folderSwipeCandidate=selectedTab==0&&!archiveScreen
+                    &&event.getY()>=contentHost.getTop()&&event.getY()<=contentHost.getBottom();
+            folderSwipeActive=false;
+            folderSwipeStartX=event.getX();folderSwipeStartY=event.getY();
+        }else if(action==android.view.MotionEvent.ACTION_MOVE&&folderSwipeCandidate){
+            float dx=event.getX()-folderSwipeStartX;
+            float dy=event.getY()-folderSwipeStartY;
+            if(Math.abs(dx)>folderSwipeTouchSlop*1.5f&&Math.abs(dx)>Math.abs(dy)*1.25f){
+                folderSwipeActive=true;folderSwipeCandidate=false;
+                selectAdjacentFolder(dx);
+                return true;
+            }
+        }
+        if(folderSwipeActive){
+            if(action==android.view.MotionEvent.ACTION_UP||action==android.view.MotionEvent.ACTION_CANCEL){
+                folderSwipeActive=false;return true;
+            }
+            return true;
+        }
+        if(action==android.view.MotionEvent.ACTION_UP||action==android.view.MotionEvent.ACTION_CANCEL)
+            folderSwipeCandidate=false;
         return super.dispatchTouchEvent(event);
+    }
+
+    private void selectAdjacentFolder(float swipeDx){
+        if(state==null||archiveScreen||selectedTab!=0)return;
+        List<String> names=new ArrayList<>();
+        names.add("Все чаты");
+        if(state.folders!=null)for(TgChatFolder item:state.folders){
+            if(item==null||item.getTitle()==null||item.getTitle().trim().isEmpty())continue;
+            String name=item.getTitle().trim();
+            if(!names.contains(name))names.add(name);
+        }
+        int current=names.indexOf(folder);
+        if(current<0)current=0;
+        int target=current+(swipeDx<0?1:-1);
+        if(target<0||target>=names.size())return;
+        folder=names.get(target);
+        update(state,listener);
     }
 
     private void openArchiveScreen(){
@@ -512,6 +555,9 @@ public final class NativeChatsScreenView extends FrameLayout {
                         state.accent,state.panel,chatListListener());
                 listColumn.addView(chatList,new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,0,1f));
             }else chatList.update(filtered,state.compactChats,state.text,state.muted,state.accent,state.panel,chatListListener());
+            // The navigation capsule overlays the bottom of contentHost. Reserve space
+            // inside the scrollable list without changing the capsule's size or appearance.
+            chatList.setBottomSafeInset(dp(66+9+12)+bottomSystemInset);
         }
     }
     /** Floating compose action opens the contact picker, like Telegram's new-message flow. */
