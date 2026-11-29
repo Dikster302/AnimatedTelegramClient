@@ -3,6 +3,7 @@ package com.dikster.specialgram;
 import org.drinkless.tdlib.TdApi;
 import java.util.ArrayDeque;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -27,6 +28,7 @@ public final class TdStoryContentQueue implements AutoCloseable {
     private static final long REQUEST_GAP_MS = 1_500L;
     private static final long MAX_BACKOFF_MS = 900_000L;
     private static final int MAX_RETRIES = 5;
+    private static final int MAX_COMPLETED_STORIES = 4096;
     private static final Pattern RETRY_AFTER =
             Pattern.compile("(?:retry after\\s+|FLOOD_WAIT_)(\\d+)", Pattern.CASE_INSENSITIVE);
 
@@ -48,7 +50,7 @@ public final class TdStoryContentQueue implements AutoCloseable {
     private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
     private final ArrayDeque<Item> pending = new ArrayDeque<>();
     private final Set<String> queued = new HashSet<>();
-    private final Set<String> completed = new HashSet<>();
+    private final Set<String> completed = new LinkedHashSet<>();
     private boolean inFlight;
     private boolean closed;
 
@@ -90,7 +92,15 @@ public final class TdStoryContentQueue implements AutoCloseable {
                     synchronized (TdStoryContentQueue.this) {
                         if (closed) { inFlight = false; return; }
                         queued.remove(item.key());
-                        if (result instanceof TdApi.Story) completed.add(item.key());
+                        if (result instanceof TdApi.Story) {
+                            completed.add(item.key());
+                            while (completed.size() > MAX_COMPLETED_STORIES) {
+                                java.util.Iterator<String> iterator = completed.iterator();
+                                if (!iterator.hasNext()) break;
+                                iterator.next();
+                                iterator.remove();
+                            }
+                        }
                     }
                     if (result instanceof TdApi.Story) listener.onStory((TdApi.Story) result, item.viewed);
                     else listener.onError(new TdApi.Error(500,
