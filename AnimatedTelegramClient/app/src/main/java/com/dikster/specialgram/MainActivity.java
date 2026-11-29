@@ -545,7 +545,7 @@ public final class MainActivity extends Activity {
             criteria.setAccuracy(Criteria.ACCURACY_COARSE);
             String provider=manager.getBestProvider(criteria,true);
             if(provider==null)provider=manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
-                    ?LocationManager.NETWORK_PROVIDER:LocationManager.GPS_PROVIDER;
+                    ?LocationManager.NETWORK_PROVIDER:LocationManager.PASSIVE_PROVIDER;
             Location cached=manager.getLastKnownLocation(provider);
             if(cached!=null&&System.currentTimeMillis()-cached.getTime()<=120000L
                     &&cached.hasAccuracy()&&cached.getAccuracy()<=100f){
@@ -770,6 +770,12 @@ public final class MainActivity extends Activity {
         if(chatsView!=null&&chatsView.handleBackPressed())return;
         super.onBackPressed();
     }
+    @Override protected void onStop(){
+        LocationManager locationManager=(LocationManager)getSystemService(LOCATION_SERVICE);
+        if(locationManager!=null)finishLocationRequest(locationManager);
+        super.onStop();
+    }
+
     @Override protected void onDestroy(){
         LocationManager locationManager=(LocationManager)getSystemService(LOCATION_SERVICE);
         if(locationManager!=null)finishLocationRequest(locationManager);
