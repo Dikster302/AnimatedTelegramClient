@@ -149,5 +149,9 @@ public final class TdMessageMapper {
         return file == null || file.local == null ? "" : safe(file.local.path);
     }
 
+    private static long fileSize(TdApi.File file) {
+        return file == null ? 0L : file.size;
+    }
+
     private static String safe(String value) { return value == null ? "" : value; }
 }
