@@ -23,6 +23,7 @@ public final class NativeConversationHeaderView extends LinearLayout {
         void onClearHistory();
         void onToggleAnimated();
         default void onMuteForSeconds(int seconds) { }
+        default void onStartCall() { onOpenProfile(); }
     }
     private final ArrowGlyph back;
     private final MoreGlyph menu;
