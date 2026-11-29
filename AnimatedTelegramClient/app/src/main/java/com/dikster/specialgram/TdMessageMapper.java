@@ -59,15 +59,22 @@ public final class TdMessageMapper {
         }
         boolean read = message.isOutgoing && message.id <= readMarker;
 
-        if(content instanceof TdApi.MessageLocation){
-            TdApi.MessageLocation shared=((TdApi.MessageLocation)content);
-            TdApi.Location point=shared.location;
+        if(content instanceof TdApi.MessageLiveLocation){
+            TdApi.LiveLocation live=((TdApi.MessageLiveLocation)content).location;
+            TdApi.Location point=live==null?null:live.location;
             String coordinates=point==null?"":Double.toString(point.latitude)+","+Double.toString(point.longitude);
-            String label=shared.livePeriod>0?"📍 Геопозиция в реальном времени":"📍 Местоположение";
-            return new TgMessage(message.id,label,message.isOutgoing,message.date,read,
+            int livePeriod=live==null?0:live.livePeriod;
+            return new TgMessage(message.id,"📍 Геопозиция в реальном времени",
+                    message.isOutgoing,message.date,read,"circle","",replyId,replyText,
+                    reactions,"","location",coordinates,"live","application/geo+json",
+                    livePeriod,0L,message.isPinned);
+        }
+        if(content instanceof TdApi.MessageLocation){
+            TdApi.Location point=((TdApi.MessageLocation)content).location;
+            String coordinates=point==null?"":Double.toString(point.latitude)+","+Double.toString(point.longitude);
+            return new TgMessage(message.id,"📍 Местоположение",message.isOutgoing,message.date,read,
                     "circle","",replyId,replyText,reactions,"","location",coordinates,
-                    shared.livePeriod>0?"live":"", "application/geo+json",shared.livePeriod,
-                    0L,message.isPinned);
+                    "", "application/geo+json",0,0L,message.isPinned);
         }
         if(content instanceof TdApi.MessageContact){
             TdApi.Contact contact=((TdApi.MessageContact)content).contact;
