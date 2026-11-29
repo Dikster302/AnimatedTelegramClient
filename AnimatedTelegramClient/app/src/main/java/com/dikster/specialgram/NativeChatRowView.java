@@ -223,7 +223,7 @@ public final class NativeChatRowView extends LinearLayout {
         sheet.setPadding(dp(18), dp(10), dp(18), dp(18));
         GradientDrawable surface = new GradientDrawable();
         surface.setColor(Color.luminance(textColor)>.5f?0xF21D2732:0xF2FFFFFF);
-        surface.setCornerRadii(new float[]{dp(22),dp(22),dp(22),dp(22),0,0,0,0});
+        surface.setCornerRadii(new float[]{dp(28),dp(28),dp(28),dp(28),0,0,0,0});
         sheet.setBackground(surface);
 
         View handle = new View(getContext());
