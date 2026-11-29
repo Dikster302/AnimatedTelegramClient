@@ -167,6 +167,15 @@ public final class NativeFeatureSelfTest {
         check(lines,stateCounts,"Состояние профиля доступно",td.getProfile()!=null);
         check(lines,stateCounts,"Состояние аккаунта доступно",td.getAccount()!=null);
         check(lines,stateCounts,"Журнал диагностики доступен",true);
+        String[] videoShapes={"circle","square","rounded","heart","star","hexagon"};
+        for(String shape:videoShapes){
+            boolean roundTrip=false;
+            try {
+                String encoded=NativeCore.encodeVideoShape(shape);
+                roundTrip=shape.equals(NativeCore.decodeVideoShape(encoded));
+            } catch(RuntimeException ignored) { }
+            check(lines,stateCounts,"Кодек формы видеокружка: "+shape,roundTrip);
+        }
         passed+=stateCounts[0]; failed+=stateCounts[1];
         boolean ready=auth==Auth.Ready;
         lines.add((ready?"✓":"! ")+"Telegram авторизация: "+(ready?"активна":auth==null?"нет состояния":auth.getClass().getSimpleName()));
