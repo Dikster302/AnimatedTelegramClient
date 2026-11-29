@@ -79,7 +79,7 @@ public final class NativeChatRowView extends LinearLayout {
 
         title = new TextView(context);
         title.setTextSize(16);
-        title.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        title.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
         title.setSingleLine(true);
         title.setIncludeFontPadding(false);
         title.setEllipsize(TextUtils.TruncateAt.END);
@@ -246,13 +246,15 @@ public final class NativeChatRowView extends LinearLayout {
         heading.addView(labels, labelParams);
         TextView name = new TextView(getContext());
         name.setText(chat.getTitle()); name.setTextColor(textColor);
-        name.setTextSize(16); name.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        name.setTextSize(16); name.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+        name.setIncludeFontPadding(false);
         name.setSingleLine(true); name.setEllipsize(TextUtils.TruncateAt.END);
         labels.addView(name);
         TextView subtitle = new TextView(getContext());
         subtitle.setText(chat.getPreview().isEmpty() ? chat.getStatus() : chat.getPreview());
         subtitle.setTextColor(mutedColor); subtitle.setTextSize(12);
         subtitle.setSingleLine(true); subtitle.setEllipsize(TextUtils.TruncateAt.END);
+        subtitle.setIncludeFontPadding(false);
         labels.addView(subtitle);
         sheet.addView(heading);
         View divider = new View(getContext());
