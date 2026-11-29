@@ -397,7 +397,8 @@ public final class NativeMessageComposerView extends LinearLayout {
     private GradientDrawable round(int color){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setShape(GradientDrawable.OVAL);return d;}
     private TextView text(Context c,String value,int color,int size,boolean bold){
         TextView v=new TextView(c);v.setText(value);v.setTextColor(color);v.setTextSize(size);
-        if(bold)v.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return v;
+        v.setIncludeFontPadding(false);
+        if(bold)v.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));return v;
     }
     private int dp(int value){return Math.round(value*getResources().getDisplayMetrics().density);}
 }
