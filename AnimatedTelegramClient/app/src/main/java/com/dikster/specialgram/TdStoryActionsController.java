@@ -36,8 +36,27 @@ public final class TdStoryActionsController {
     }
 
     public void react(long chatId, int storyId, String emoji) {
+        if(emoji==null||emoji.trim().isEmpty()){
+            listener.onValidationError("Выбери реакцию на историю");
+            return;
+        }
         safeSend(new TdApi.SetStoryReaction(chatId, storyId,
-                new TdApi.ReactionTypeEmoji(emoji), true), emptyCallback("Не удалось отправить реакцию на историю"));
+                new TdApi.ReactionTypeEmoji(emoji), true), new Callback(){
+            @Override public void onResult(TdApi.Object result){
+                if(!(result instanceof TdApi.Ok))
+                    listener.onOperationError("Telegram не подтвердил отправку реакции");
+            }
+            @Override public void onError(TdApi.Error error){
+                String message=error==null||error.message==null?"":error.message.toLowerCase(java.util.Locale.ROOT);
+                if(error!=null&&error.code==400&&message.contains("reaction")
+                        &&message.contains("available for the story")){
+                    listener.onOperationError("Для этой истории реакции недоступны");
+                    return;
+                }
+                listener.onOperationError(error==null||error.message==null
+                        ?"Не удалось отправить реакцию на историю":error.message);
+            }
+        });
     }
 
     public void postPhoto(long userId, String path, String caption) {
