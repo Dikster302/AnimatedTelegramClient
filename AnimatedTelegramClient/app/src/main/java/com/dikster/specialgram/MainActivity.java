@@ -8,7 +8,6 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.provider.MediaStore;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
@@ -19,8 +18,6 @@ import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.ViewCompat;
 import java.io.File;
-import java.io.InputStream;
-import java.io.OutputStream;
 import java.util.List;
 
 /**
@@ -29,7 +26,7 @@ import java.util.List;
  */
 public final class MainActivity extends Activity {
     private static final int PICK_PROFILE=11, PICK_HEADER=12, PICK_CHAT_PHOTO=13,
-            PICK_DOCUMENT=14, PICK_STORY_PHOTO=15, PICK_STORY_VIDEO=16, CAPTURE_VIDEO=17;
+            PICK_DOCUMENT=14, PICK_STORY_PHOTO=15, PICK_STORY_VIDEO=16;
     private static final int BG=0xFF0F1115, PANEL=0xFF16181D, PANEL_LIGHT=0xFF1D2027,
             TEXT=Color.WHITE, MUTED=0xFF8B8D93, ACCENT=0xFF3390EC,
             INCOMING=0xFF2C2C35, OUTGOING=0xFF2B5278;
@@ -47,9 +44,6 @@ public final class MainActivity extends Activity {
     private float glass=.35f,fontScale=1f,bubbleRadius=18f;
     private boolean compactChats=false,sortNewest=true;
     private Object[] lastSnapshot;
-    private Uri pendingVideoUri;
-    private File pendingVideoCaptureFile;
-    private long pendingVideoChatId;
 
     private final Runnable refreshTask=new Runnable(){
         @Override public void run(){
@@ -68,17 +62,6 @@ public final class MainActivity extends Activity {
         app=(SpecialgramApp)getApplication();
         td=app.getTd();
         cleanupExpiredTemporaryMedia();
-        if(state!=null){
-            pendingVideoChatId=state.getLong("pending_video_chat_id",0L);
-            String capturePath=state.getString("pending_video_capture_path");
-            if(capturePath!=null&&!capturePath.trim().isEmpty()){
-                pendingVideoCaptureFile=new File(capturePath);
-                if(pendingVideoCaptureFile.isFile())
-                    pendingVideoUri=androidx.core.content.FileProvider.getUriForFile(
-                            this,getPackageName()+".fileprovider",pendingVideoCaptureFile);
-                else pendingVideoCaptureFile=null;
-            }
-        }
         Window window=getWindow();
         WindowCompat.setDecorFitsSystemWindows(window,false);
         window.setStatusBarColor(Color.TRANSPARENT);
@@ -485,27 +468,6 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int request,int resultCode,Intent data){
         super.onActivityResult(request,resultCode,data);
-        if(request==CAPTURE_VIDEO){
-            if(resultCode!=RESULT_OK){
-                pendingVideoChatId=0L;
-                clearPendingVideoCapture(true);
-                return;
-            }
-            Uri captureResult=data!=null&&data.getData()!=null?data.getData():pendingVideoUri;
-            long targetChatId=pendingVideoChatId;
-            pendingVideoChatId=0L;
-            try{
-                if(captureResult==null||targetChatId==0L)
-                    throw new IllegalStateException("Камера не вернула записанное видео");
-                sendCapturedVideo(captureResult,targetChatId);
-                clearPendingVideoCapture(true);
-            }catch(Exception error){
-                clearPendingVideoCapture(true);
-                td.reportOperationError("Не удалось обработать файл: "+safeMessage(error));
-            }
-            lastSnapshot=null;refreshNow();
-            return;
-        }
         if(resultCode!=RESULT_OK||data==null||data.getData()==null)return;
         Uri uri=data.getData();
         try{getContentResolver().takePersistableUriPermission(uri,data.getFlags()&Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception ignored){}
@@ -532,7 +494,8 @@ public final class MainActivity extends Activity {
         if(files==null)return;
         long cutoff=System.currentTimeMillis()-48L*60L*60L*1000L;
         String[] prefixes={"specialgram_profile_","specialgram_story_","specialgram_photo_",
-                "specialgram_document_","specialgram_video_","specialgram_capture_"};
+                "specialgram_document_","specialgram_video_","specialgram_capture_",
+                "specialgram_note_","specialgram_note_square_"};
         for(File file:files){
             if(file==null||!file.isFile()||file.lastModified()>=cutoff)continue;
             String name=file.getName();
@@ -546,66 +509,7 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private void clearPendingVideoCapture(boolean deleteFile){
-        if(deleteFile&&pendingVideoCaptureFile!=null){
-            //noinspection ResultOfMethodCallIgnored
-            pendingVideoCaptureFile.delete();
-        }
-        pendingVideoCaptureFile=null;
-        pendingVideoUri=null;
-    }
-
-    private void sendCapturedVideo(Uri uri,long targetChatId)throws Exception{
-        if(targetChatId==0L)throw new IllegalStateException("Чат для отправки видео не выбран");
-        File target=new File(getCacheDir(),"specialgram_video_"+System.currentTimeMillis()+".mp4");
-        try{
-            try(InputStream input=getContentResolver().openInputStream(uri);
-                OutputStream output=new java.io.FileOutputStream(target)){
-                if(input==null)throw new IllegalStateException("Камера не вернула видеофайл");
-                byte[] buffer=new byte[65536];int n;long total=0L;
-                while((n=input.read(buffer))!=-1){
-                    total+=n;
-                    if(total>100L*1024L*1024L)
-                        throw new IllegalArgumentException("Размер записанного видео превышает 100 МБ");
-                    output.write(buffer,0,n);
-                }
-            }
-            if(!target.isFile()||target.length()==0L)
-                throw new IllegalStateException("Камера вернула пустой видеофайл");
-            android.media.MediaExtractor extractor=new android.media.MediaExtractor();
-            try{
-                extractor.setDataSource(target.getAbsolutePath());
-                boolean hasVideo=false;
-                long durationUs=0L;
-                for(int i=0;i<extractor.getTrackCount();i++){
-                    android.media.MediaFormat format=extractor.getTrackFormat(i);
-                    String mime=format.getString(android.media.MediaFormat.KEY_MIME);
-                    if(mime!=null&&mime.startsWith("video/")){
-                        hasVideo=true;
-                        if(format.containsKey(android.media.MediaFormat.KEY_DURATION))
-                            durationUs=Math.max(durationUs,format.getLong(android.media.MediaFormat.KEY_DURATION));
-                    }
-                }
-                if(!hasVideo)throw new IllegalArgumentException("В записи отсутствует видеодорожка");
-                if(durationUs<=0L||durationUs>60_000_000L)
-                    throw new IllegalArgumentException("Длительность видео должна быть от 1 до 60 секунд");
-            }finally{extractor.release();}
-            td.sendVideo(targetChatId,target.getAbsolutePath(),videoNoteShape);
-        }catch(Exception error){
-            //noinspection ResultOfMethodCallIgnored
-            target.delete();
-            throw error;
-        }
-    }
-    private String safeMessage(Exception e){return e.getMessage()==null?"ошибка файла":e.getMessage();}
     private void refreshNow(){lastSnapshot=null;handler.removeCallbacks(refreshTask);handler.post(refreshTask);}
-
-    @Override protected void onSaveInstanceState(Bundle outState){
-        outState.putLong("pending_video_chat_id",pendingVideoChatId);
-        outState.putString("pending_video_capture_path",
-                pendingVideoCaptureFile==null?null:pendingVideoCaptureFile.getAbsolutePath());
-        super.onSaveInstanceState(outState);
-    }
 
     @Override public void onBackPressed(){
         if(selectedChat!=null){
