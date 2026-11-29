@@ -18,8 +18,6 @@ public final class TdUserStatusFormatter {
             Calendar now=Calendar.getInstance();
             Calendar seen=Calendar.getInstance();
             seen.setTime(lastSeen);
-            boolean sameDay=now.get(Calendar.YEAR)==seen.get(Calendar.YEAR)
-                    &&now.get(Calendar.DAY_OF_YEAR)==seen.get(Calendar.DAY_OF_YEAR);
             Calendar yesterday=(Calendar)now.clone();
             yesterday.add(Calendar.DAY_OF_YEAR,-1);
             boolean wasYesterday=yesterday.get(Calendar.YEAR)==seen.get(Calendar.YEAR)
