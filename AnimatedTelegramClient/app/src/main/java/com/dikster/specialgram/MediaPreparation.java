@@ -216,6 +216,7 @@ public final class MediaPreparation {
             String candidate = name.substring(name.lastIndexOf('.') + 1);
             if (candidate.matches("[A-Za-z0-9]{1,8}")) extension = "." + candidate;
         }
+        if ("specialgram_animation".equals(prefix)) extension = ".gif";
         File target = new File(context.getCacheDir(),
                 prefix + "_" + System.currentTimeMillis() + extension);
         try {
