@@ -23,7 +23,7 @@ import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 
-/** Hold-to-record Ogg/Opus voice notes with cancel, lock, preview and explicit send. */
+/** Hold-to-record Telegram-compatible voice notes with cancel, lock, preview and explicit send. */
 public final class NativeVoiceNoteRecorderDialog {
     public interface Listener {
         void onRecorded(File file,int durationSeconds,byte[] waveform);
