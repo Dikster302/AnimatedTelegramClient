@@ -293,7 +293,7 @@ public final class NativeStickerPickerDialog {
         final boolean[] setsFound = {false};
         final boolean[] stickersFound = {false};
         td.searchStickerSets(query, callback(result -> {
-            if (!"search".equals(mode) || activeSetId != 0L) return;
+            if (generation != viewGeneration || !"search".equals(mode) || activeSetId != 0L) return;
             visibleSets.clear();
             TdApi.StickerSetInfo[] sets = asSets(result);
             if (sets != null) for (TdApi.StickerSetInfo set : sets) visibleSets.add(set);
@@ -306,7 +306,7 @@ public final class NativeStickerPickerDialog {
                 showMessage("Выберите набор, чтобы просмотреть стикеры");
         }, "Не удалось выполнить поиск наборов"));
         td.searchStickers(chatId, query, callback(result -> {
-            if (!"search".equals(mode) || activeSetId != 0L) return;
+            if (generation != viewGeneration || !"search".equals(mode) || activeSetId != 0L) return;
             TdApi.Sticker[] stickers = asStickers(result);
             stickersFound[0] = stickers != null && stickers.length > 0;
             stickersDone[0] = true;
@@ -458,19 +458,29 @@ public final class NativeStickerPickerDialog {
             return true;
         });
         if (favoriteIds.contains(fileId)) emoji.setText("♥ " + emoji.getText());
-        int previewFileId = fileId;
-        if (!(sticker.format instanceof TdApi.StickerFormatWebp)
-                && sticker.thumbnail != null && sticker.thumbnail.file != null
-                && sticker.thumbnail.file.id > 0) {
-            previewFileId = sticker.thumbnail.file.id;
-        }
+        final long previewGeneration = viewGeneration;
+        int previewFileId = sticker.thumbnail != null && sticker.thumbnail.file != null
+                && sticker.thumbnail.file.id > 0 ? sticker.thumbnail.file.id : fileId;
         td.downloadSticker(previewFileId, callback(result -> {
-            if (!(result instanceof TdApi.File)) return;
+            if (previewGeneration != viewGeneration || !dialog.isShowing()
+                    || cell.getParent() == null || !(result instanceof TdApi.File)) return;
             TdApi.File file = (TdApi.File) result;
             String localPath = file.local == null ? "" : file.local.path;
             if (localPath.isEmpty() || !new File(localPath).isFile()) return;
-            android.graphics.Bitmap bitmap = BitmapFactory.decodeFile(localPath);
-            if (bitmap != null) image.setImageBitmap(bitmap);
+            BitmapFactory.Options bounds = new BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            BitmapFactory.decodeFile(localPath, bounds);
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return;
+            int sample = 1;
+            while (Math.max(bounds.outWidth / (sample * 2), bounds.outHeight / (sample * 2)) > dp(144))
+                sample *= 2;
+            BitmapFactory.Options options = new BitmapFactory.Options();
+            options.inSampleSize = sample;
+            android.graphics.Bitmap bitmap = BitmapFactory.decodeFile(localPath, options);
+            if (bitmap != null && !bitmap.isRecycled()
+                    && previewGeneration == viewGeneration && dialog.isShowing()
+                    && cell.getParent() != null) image.setImageBitmap(bitmap);
+            else if (bitmap != null && !bitmap.isRecycled()) bitmap.recycle();
         }, ignored -> { }));
     }
 
