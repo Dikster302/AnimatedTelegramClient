@@ -53,8 +53,6 @@ public final class NativeChatsHeaderView extends LinearLayout {
         menuButton.setContentDescription("Открыть меню Specialgram");
         menuButton.setBackground(ripple());
         menuButton.setOnClickListener(this::showMenu);
-        addView(menuButton,new LayoutParams(dp(48),dp(48)));
-
         BrandLogoView brandLogo=new BrandLogoView(context);
         addView(brandLogo,new LayoutParams(dp(42),dp(42)));
 
@@ -87,6 +85,7 @@ public final class NativeChatsHeaderView extends LinearLayout {
             if (this.listener != null) this.listener.onSearch();
         });
         addView(searchButton,new LayoutParams(dp(48),dp(48)));
+        addView(menuButton,new LayoutParams(dp(48),dp(48)));
 
         update(tab,count,unread,newest,textColor,account,this.themeName,listener);
     }
@@ -288,14 +287,9 @@ public final class NativeChatsHeaderView extends LinearLayout {
         void setColor(int value){color=value;invalidate();}
         @Override protected void onDraw(Canvas canvas){
             super.onDraw(canvas);
-            float cx=getWidth()/2f,cy=getHeight()/2f,half=dp(8);
-            paint.setColor(color);paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(dp(2));paint.setStrokeCap(Paint.Cap.ROUND);
-            for(int i=-1;i<=1;i++){
-                float y=cy+i*dp(6);
-                canvas.drawLine(cx-half,y,cx+half,y,paint);
-            }
-            paint.setStyle(Paint.Style.FILL);
+            float cx=getWidth()/2f,cy=getHeight()/2f;
+            paint.setColor(color);paint.setStyle(Paint.Style.FILL);
+            for(int i=-1;i<=1;i++)canvas.drawCircle(cx,cy+i*dp(6),dp(1.8f),paint);
         }
     }
 
