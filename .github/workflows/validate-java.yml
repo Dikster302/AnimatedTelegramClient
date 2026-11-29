@@ -52,4 +52,4 @@ jobs:
         env:
           TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
           TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
-        run: gradle --no-daemon compileDebugKotlin compileDebugJavaWithJavac
+        run: gradle --no-daemon externalNativeBuildDebug compileDebugKotlin compileDebugJavaWithJavac
