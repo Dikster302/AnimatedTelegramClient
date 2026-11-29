@@ -21,8 +21,10 @@ public final class TdUserMapper {
     private static String avatarPath(TdApi.User user) {
         if (user == null || user.profilePhoto == null || user.profilePhoto.small == null
                 || user.profilePhoto.small.local == null
-                || !user.profilePhoto.small.local.isDownloadingCompleted) return "";
-        return safe(user.profilePhoto.small.local.path);
+                || !user.profilePhoto.small.local.isDownloadingCompleted
+                || user.profilePhoto.small.local.path == null
+                || !new java.io.File(user.profilePhoto.small.local.path).isFile()) return "";
+        return user.profilePhoto.small.local.path;
     }
 
     public static TgAccount toAccount(TdApi.User user, TgAccount previous) {
