@@ -59,7 +59,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         void onContactsQuery(String query);
         void onSort(boolean newestFirst);
         void onCompactChats(boolean compact);
-        void onSaveMyProfile(String firstName,String lastName,String bio);
+        void onSaveMyProfile(String firstName,String lastName,String username,String bio);
         void onPickProfilePhoto();
         void onLoadMyProfilePhotos();
         void onDismissOperationError();
@@ -529,7 +529,7 @@ public final class NativeChatsScreenView extends FrameLayout {
     }
     private NativeSettingsPanelView.Listener settingsListener(){
         return new NativeSettingsPanelView.Listener(){
-            @Override public void onSaveMyProfile(String first,String last,String bio){if(listener!=null)listener.onSaveMyProfile(first,last,bio);}
+            @Override public void onSaveMyProfile(String first,String last,String username,String bio){if(listener!=null)listener.onSaveMyProfile(first,last,username,bio);}
             @Override public void onPickProfilePhoto(){if(listener!=null)listener.onPickProfilePhoto();}
             @Override public void onDismissOperationError(){if(listener!=null)listener.onDismissOperationError();}
             @Override public void onPrivacyLastSeen(String value){if(listener!=null)listener.onPrivacyLastSeen(value);}
