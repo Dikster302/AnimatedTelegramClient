@@ -54,11 +54,11 @@ public final class VideoNoteProcessor {
             if(width<=0||height<=0||duration<1||sourceDuration>61000L)
                 throw new IllegalArgumentException("Неверная длительность или размер видеозаписи");
         } catch(Exception error) {
-            metadata.release();
+            releaseMetadata(metadata);
             if(callback!=null)callback.onError("Не удалось прочитать видеозапись");
             return;
         }
-        metadata.release();
+        releaseMetadata(metadata);
 
         float halfX=1f,halfY=1f;
         if(width>height)halfX=(float)height/(float)width;
@@ -98,6 +98,11 @@ public final class VideoNoteProcessor {
             if(callback!=null)callback.onError("Не удалось обработать видеокружок");
         }
     }
+    private static void releaseMetadata(MediaMetadataRetriever metadata) {
+        try { metadata.release(); }
+        catch (java.io.IOException ignored) { }
+    }
+
     private static String normalizeShape(String shape) {
         if("square".equals(shape)||"rounded".equals(shape)||"heart".equals(shape)
                 ||"star".equals(shape)||"hexagon".equals(shape))return shape;
