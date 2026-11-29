@@ -1,0 +1,180 @@
+package com.dikster.specialgram;
+
+import android.app.Activity;
+import android.app.Dialog;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.media.MediaPlayer;
+import android.media.MediaRecorder;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.Window;
+import android.view.WindowManager;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import java.io.File;
+import java.io.IOException;
+import java.util.ArrayList;
+
+/** Hold-to-record Ogg/Opus voice notes with cancel, lock, preview and explicit send. */
+public final class NativeVoiceNoteRecorderDialog {
+    public interface Listener {
+        void onRecorded(File file,int durationSeconds,byte[] waveform);
+        void onError(String message);
+    }
+    private NativeVoiceNoteRecorderDialog() {}
+
+    public static void show(Activity activity,int accent,Listener listener) {
+        if(activity==null||activity.isFinishing())return;
+        if(Build.VERSION.SDK_INT<29){
+            if(listener!=null)listener.onError("Запись голосовых сообщений в формате Opus требует Android 10 или новее.");
+            return;
+        }
+        new Session(activity,accent,listener).show();
+    }
+
+    private static final class Session {
+        final Activity activity; final int accent; final Listener listener;
+        final Handler handler=new Handler(Looper.getMainLooper());
+        final ArrayList<Byte> samples=new ArrayList<>();
+        Dialog dialog; TextView action,hint,timer,previewButton,sendButton,cancelButton;
+        MediaRecorder recorder; MediaPlayer player; File output;
+        long startedAt; boolean recording,locked,previewing,finished,muted;
+        int durationSeconds;
+        final Runnable ticker=new Runnable(){@Override public void run(){
+            if(!recording||recorder==null)return;
+            long elapsed=SystemClock.elapsedRealtime()-startedAt;
+            timer.setText(String.format(java.util.Locale.ROOT,"%02d:%02d",elapsed/60000,(elapsed/1000)%60));
+            try{int amp=recorder.getMaxAmplitude();samples.add((byte)Math.min(127,Math.max(0,(int)(Math.log10(1+amp)/4.8*127))));}
+            catch(RuntimeException ignored){samples.add((byte)0);}
+            if(elapsed>=300000L){stopRecording();return;}
+            handler.postDelayed(this,100L);
+        }};
+
+        Session(Activity activity,int accent,Listener listener){this.activity=activity;this.accent=accent;this.listener=listener;}
+
+        void show(){
+            dialog=new Dialog(activity);dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+            LinearLayout root=new LinearLayout(activity);root.setOrientation(LinearLayout.VERTICAL);
+            root.setPadding(dp(22),dp(18),dp(22),dp(18));
+            root.setBackground(round(0xF2222C38,dp(22)));
+            TextView title=text("Голосовое сообщение",Color.WHITE,18,true);
+            root.addView(title,new LinearLayout.LayoutParams(-1,dp(36)));
+            hint=text("Удерживайте кнопку и говорите",0xFFB7C2CE,13,false);
+            root.addView(hint,new LinearLayout.LayoutParams(-1,dp(28)));
+            timer=text("00:00",Color.WHITE,30,true);timer.setGravity(Gravity.CENTER);
+            root.addView(timer,new LinearLayout.LayoutParams(-1,dp(70)));
+            action=text("●",Color.WHITE,30,true);action.setGravity(Gravity.CENTER);
+            action.setBackground(round(accent,dp(42)));action.setContentDescription("Удерживайте для записи голосового сообщения");
+            LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(dp(82),dp(82));ap.gravity=Gravity.CENTER;
+            ap.topMargin=dp(8);ap.bottomMargin=dp(14);root.addView(action,ap);
+            LinearLayout controls=new LinearLayout(activity);controls.setGravity(Gravity.CENTER);
+            previewButton=control("Прослушать");sendButton=control("Отправить");cancelButton=control("Отмена");
+            controls.addView(previewButton,weight());controls.addView(sendButton,weight());controls.addView(cancelButton,weight());
+            root.addView(controls,new LinearLayout.LayoutParams(-1,dp(50)));
+            previewButton.setEnabled(false);previewButton.setAlpha(.45f);
+            sendButton.setEnabled(false);sendButton.setAlpha(.45f);
+            previewButton.setOnClickListener(v->togglePreview());
+            sendButton.setOnClickListener(v->send());
+            cancelButton.setOnClickListener(v->cancel());
+            action.setOnTouchListener((v,e)->{
+                switch(e.getActionMasked()){
+                    case MotionEvent.ACTION_DOWN:
+                        if(!recording&&!finished){startRecording();return true;}return true;
+                    case MotionEvent.ACTION_MOVE:
+                        if(recording&&!locked){
+                            float dx=e.getRawX()-downX,dy=e.getRawY()-downY;
+                            if(dx < -dp(90)){hint.setText("Отпустите, чтобы отменить");action.setText("×");}
+                            else if(dy < -dp(90)){locked=true;hint.setText("Запись закреплена");action.setText("■");}
+                        }return true;
+                    case MotionEvent.ACTION_UP:
+                        if(recording&&!locked){
+                            if(e.getRawX()-downX < -dp(90))cancelRecording();
+                            else stopRecording();
+                        }return true;
+                    case MotionEvent.ACTION_CANCEL:
+                        if(recording&&!locked)cancelRecording();return true;
+                }return true;
+            });
+            action.setOnClickListener(v->{if(recording&&locked)stopRecording();});
+            dialog.setContentView(root);dialog.setCancelable(true);
+            dialog.setOnCancelListener(d->cancel());
+            Window w=dialog.getWindow();if(w!=null)w.setBackgroundDrawableResource(android.R.color.transparent);
+            dialog.show();
+            if(w!=null){w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);WindowManager.LayoutParams p=w.getAttributes();
+                p.dimAmount=.36f;p.width=WindowManager.LayoutParams.MATCH_PARENT;p.height=WindowManager.LayoutParams.WRAP_CONTENT;
+                p.gravity=Gravity.BOTTOM;w.setAttributes(p);w.setLayout(p.width,p.height);}
+            com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(root);
+        }
+        float downX,downY;
+        void startRecording(){
+            try{
+                File dir=new File(activity.getCacheDir(),"voice-notes");if(!dir.exists()&&!dir.mkdirs())throw new IOException("Не удалось создать каталог записи");
+                output=new File(dir,"voice-"+System.currentTimeMillis()+".ogg");
+                recorder=Build.VERSION.SDK_INT>=31?new MediaRecorder(activity):new MediaRecorder();
+                recorder.setAudioSource(MediaRecorder.AudioSource.MIC);
+                recorder.setOutputFormat(MediaRecorder.OutputFormat.OGG);
+                recorder.setAudioEncoder(MediaRecorder.AudioEncoder.OPUS);
+                recorder.setAudioSamplingRate(48000);recorder.setAudioEncodingBitRate(32000);
+                recorder.setOutputFile(output.getAbsolutePath());recorder.prepare();recorder.start();
+                startedAt=SystemClock.elapsedRealtime();recording=true;locked=false;samples.clear();
+                action.setText("■");action.setBackground(round(0xFFE53935,dp(42)));
+                hint.setText("Идёт запись · ← отмена · ↑ закрепить");
+                previewButton.setEnabled(false);sendButton.setEnabled(false);
+                previewButton.setAlpha(.45f);sendButton.setAlpha(.45f);
+                handler.post(ticker);
+            }catch(Exception error){releaseRecorder();fail("Не удалось начать запись: "+message(error));}
+        }
+        void stopRecording(){
+            if(!recording)return;recording=false;handler.removeCallbacks(ticker);
+            durationSeconds=(int)Math.max(1,(SystemClock.elapsedRealtime()-startedAt+999)/1000);
+            try{recorder.stop();}catch(RuntimeException error){cancelRecording();fail("Запись не сохранилась. Попробуйте ещё раз.");return;}
+            releaseRecorder();
+            if(output==null||!output.isFile()||output.length()<256){cancelRecording();fail("Запись получилась пустой.");return;}
+            action.setText("▶");action.setBackground(round(accent,dp(42)));
+            action.setOnTouchListener(null);hint.setText("Прослушайте запись или отправьте её");
+            previewButton.setEnabled(true);sendButton.setEnabled(true);previewButton.setAlpha(1f);sendButton.setAlpha(1f);
+            timer.setText(String.format(java.util.Locale.ROOT,"%02d:%02d",durationSeconds/60,durationSeconds%60));
+        }
+        void togglePreview(){
+            if(output==null||!output.isFile())return;
+            try{
+                if(player!=null&&player.isPlaying()){player.pause();previewButton.setText("Продолжить");return;}
+                releasePlayer();player=new MediaPlayer();player.setDataSource(output.getAbsolutePath());
+                player.setOnCompletionListener(mp->{releasePlayer();previewButton.setText("Прослушать");});
+                player.prepare();player.start();previewButton.setText("Пауза");
+            }catch(Exception error){releasePlayer();fail("Не удалось прослушать запись: "+message(error));}
+        }
+        void send(){
+            if(finished||output==null||!output.isFile())return;
+            finished=true;releasePlayer();byte[] wave=new byte[samples.size()];
+            for(int i=0;i<samples.size();i++)wave[i]=samples.get(i);
+            File file=output;int duration=durationSeconds;dialog.dismiss();
+            if(listener!=null)listener.onRecorded(file,duration,wave);
+        }
+        void cancelRecording(){
+            recording=false;handler.removeCallbacks(ticker);
+            try{if(recorder!=null)recorder.stop();}catch(RuntimeException ignored){}
+            releaseRecorder();if(output!=null)output.delete();output=null;
+            samples.clear();locked=false;action.setText("●");action.setBackground(round(accent,dp(42)));
+            action.setOnTouchListener((v,e)->{if(e.getActionMasked()==MotionEvent.ACTION_DOWN){downX=e.getRawX();downY=e.getRawY();startRecording();return true;}return true;});
+            hint.setText("Удерживайте кнопку и говорите");timer.setText("00:00");
+        }
+        void cancel(){if(finished)return;finished=true;handler.removeCallbacks(ticker);releaseRecorder();releasePlayer();if(output!=null&&output.exists())output.delete();}
+        void fail(String error){if(listener!=null)listener.onError(error);}
+        void releaseRecorder(){if(recorder!=null){try{recorder.reset();}catch(RuntimeException ignored){}try{recorder.release();}catch(RuntimeException ignored){}recorder=null;}}
+        void releasePlayer(){if(player!=null){try{player.stop();}catch(RuntimeException ignored){}try{player.release();}catch(RuntimeException ignored){}player=null;}}
+        TextView control(String value){TextView v=text(value,Color.WHITE,13,true);v.setGravity(Gravity.CENTER);v.setBackground(round(0xFF344252,dp(12)));return v;}
+        LinearLayout.LayoutParams weight(){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(46),1f);p.setMargins(dp(3),0,dp(3),0);return p;}
+        TextView text(String value,int color,int size,boolean bold){TextView v=new TextView(activity);v.setText(value);v.setTextColor(color);v.setTextSize(size);v.setGravity(Gravity.CENTER_VERTICAL);v.setIncludeFontPadding(false);if(bold)v.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));return v;}
+        GradientDrawable round(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(radius);return d;}
+        int dp(int value){return Math.round(value*activity.getResources().getDisplayMetrics().density);}
+        String message(Exception e){return e.getMessage()==null?"ошибка аудиозаписи":e.getMessage();}
+    }
+}
