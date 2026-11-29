@@ -202,7 +202,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         LinearLayout top=new LinearLayout(getContext());top.setGravity(Gravity.CENTER_VERTICAL);
         top.setPadding(dp(20),dp(18),dp(14),dp(14));
         TextView title=new TextView(getContext());title.setText("Архив");title.setTextSize(20);
-        title.setTypeface(android.graphics.Typeface.DEFAULT,android.graphics.Typeface.BOLD);
+        title.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));
         title.setTextColor(state.text);
         top.addView(title,new LinearLayout.LayoutParams(0,LayoutParams.WRAP_CONTENT,1f));
         TextView close=new TextView(getContext());close.setText("×");close.setTextSize(28);
@@ -556,7 +556,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         profilePanel.addView(avatar,new LinearLayout.LayoutParams(dp(104),dp(104)));
         TextView accountName=new TextView(getContext());accountName.setText(name);
         accountName.setTextColor(state.text);accountName.setTextSize(22);
-        accountName.setTypeface(android.graphics.Typeface.DEFAULT,android.graphics.Typeface.BOLD);
+        accountName.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));
         LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT,LayoutParams.WRAP_CONTENT);
         np.topMargin=dp(14);profilePanel.addView(accountName,np);
         if(state.account!=null&&state.account.isPremium()){
@@ -579,7 +579,7 @@ public final class NativeChatsScreenView extends FrameLayout {
             bp.topMargin=dp(16);profilePanel.addView(about,bp);
         }
         TextView edit=new TextView(getContext());edit.setText("Редактировать профиль");
-        edit.setTextColor(Color.WHITE);edit.setTextSize(15);edit.setGravity(Gravity.CENTER);
+        edit.setTextColor(Color.WHITE);edit.setTextSize(15);edit.setIncludeFontPadding(false);edit.setGravity(Gravity.CENTER);
         GradientDrawable action=new GradientDrawable();action.setColor(state.accent);action.setCornerRadius(dp(14));
         edit.setBackground(SpecialgramUi.ripple(getContext(),0x33FFFFFF,state.accent,14f));
         edit.setContentDescription("Редактировать профиль");
@@ -614,7 +614,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         callsPanel.addView(iconFrame,new LinearLayout.LayoutParams(dp(88),dp(88)));
         TextView title=new TextView(getContext());title.setText("Звонки");
         title.setTextColor(state.text);title.setTextSize(20);
-        title.setTypeface(android.graphics.Typeface.DEFAULT,android.graphics.Typeface.BOLD);
+        title.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));
         LinearLayout.LayoutParams titleParams=new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT,LayoutParams.WRAP_CONTENT);
         titleParams.topMargin=dp(18);callsPanel.addView(title,titleParams);
         TextView message=new TextView(getContext());
