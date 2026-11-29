@@ -24,7 +24,7 @@ public final class NativeClearHistoryDialog {
         LinearLayout sheet=new LinearLayout(context);
         sheet.setOrientation(LinearLayout.VERTICAL);
         sheet.setPadding(dp(context,20),dp(context,18),dp(context,20),dp(context,18));
-        sheet.setBackground(round(panelColor,dp(context,22)));
+        sheet.setBackground(round(panelColor,dp(context,28)));
 
         TextView title=label(context,"Очистить переписку?",textColor,19,true);
         sheet.addView(title,new LinearLayout.LayoutParams(-1,dp(context,34)));
