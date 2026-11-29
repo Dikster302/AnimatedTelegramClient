@@ -19,35 +19,52 @@ public final class TdRequestDispatcher {
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     public TdRequestDispatcher(Context context, Client client) {
+        if (context == null) throw new IllegalArgumentException("context == null");
+        if (client == null) throw new IllegalArgumentException("client == null");
         this.app = context.getApplicationContext();
         this.client = client;
     }
 
     public void send(TdApi.Function<?> function, Listener listener) {
-        client.send(function, result -> mainHandler.post(() -> {
-            // TDLib вызывает completion callbacks на собственном потоке.
-            // Все контроллеры, включая те, что уведомляют UI, получают результат на main thread.
-            if (result instanceof TdApi.Error) {
-                TdApi.Error error = (TdApi.Error) result;
-                if (!isExpectedTerminalError(function, error)) {
-                    DiagnosticsJournal.record(app, function.getClass().getSimpleName(),
-                            error.code, error.message);
-                    FirebaseCrashlytics.getInstance().log("TDLib request failed: "
-                            + function.getClass().getSimpleName() + ", code=" + error.code);
-                    FirebaseCrashlytics.getInstance().setCustomKey(
-                            "tdlib_function", function.getClass().getSimpleName());
-                    FirebaseCrashlytics.getInstance().setCustomKey("tdlib_error_code", error.code);
-                    if (error.code != 429) {
-                        FirebaseCrashlytics.getInstance().recordException(new IllegalStateException(
-                                "TDLib request failed: " + function.getClass().getSimpleName()
-                                        + ", code=" + error.code));
-                    }
+        if (listener == null) {
+            if (function == null) return;
+        }
+        if (function == null) {
+            if (listener != null) mainHandler.post(() ->
+                    listener.onError(new TdApi.Error(400, "TDLib function is null")));
+            return;
+        }
+        try {
+            client.send(function, result -> mainHandler.post(() ->
+                    dispatchResult(function, listener, result)));
+        } catch (RuntimeException failure) {
+            if (listener != null) mainHandler.post(() ->
+                    listener.onError(new TdApi.Error(500, failure.getMessage() == null
+                            ? "TDLib request could not be dispatched" : failure.getMessage())));
+        }
+    }
+
+    private void dispatchResult(TdApi.Function<?> function, Listener listener, TdApi.Object result) {
+        if (result instanceof TdApi.Error) {
+            TdApi.Error error = (TdApi.Error) result;
+            if (!isExpectedTerminalError(function, error)) {
+                DiagnosticsJournal.record(app, function.getClass().getSimpleName(),
+                        error.code, error.message);
+                FirebaseCrashlytics.getInstance().log("TDLib request failed: "
+                        + function.getClass().getSimpleName() + ", code=" + error.code);
+                FirebaseCrashlytics.getInstance().setCustomKey(
+                        "tdlib_function", function.getClass().getSimpleName());
+                FirebaseCrashlytics.getInstance().setCustomKey("tdlib_error_code", error.code);
+                if (error.code != 429) {
+                    FirebaseCrashlytics.getInstance().recordException(new IllegalStateException(
+                            "TDLib request failed: " + function.getClass().getSimpleName()
+                                    + ", code=" + error.code));
                 }
             }
-            if (listener == null) return;
-            if (result instanceof TdApi.Error) listener.onError((TdApi.Error) result);
-            else listener.onResult(result);
-        }));
+        }
+        if (listener == null) return;
+        if (result instanceof TdApi.Error) listener.onError((TdApi.Error) result);
+        else listener.onResult(result);
     }
 
     /**
