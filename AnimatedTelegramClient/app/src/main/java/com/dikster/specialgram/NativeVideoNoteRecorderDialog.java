@@ -468,6 +468,8 @@ public final class NativeVideoNoteRecorderDialog {
                 recording=pending.start(ContextCompat.getMainExecutor(activity),event->{
                     if(event instanceof VideoRecordEvent.Start){
                         recordingStarted=true;
+                        Window recordingWindow=dialog.getWindow();
+                        if(recordingWindow!=null)recordingWindow.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                         startedAt=android.os.SystemClock.elapsedRealtime();
                         holdButton.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
                         progressRing.setProgress(0f);progressRing.setVisibility(View.VISIBLE);
@@ -655,6 +657,8 @@ public final class NativeVideoNoteRecorderDialog {
                 activityCallbacks=null;
             }
             restoreScreenFlash();
+            Window recordingWindow=dialog.getWindow();
+            if(recordingWindow!=null)recordingWindow.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             releaseCamera();
 
         }
