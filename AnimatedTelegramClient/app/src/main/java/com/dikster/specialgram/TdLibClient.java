@@ -66,6 +66,7 @@ public final class TdLibClient implements AutoCloseable {
     private final TdStoryStateController storyStateController;
     private final TdStoryActionsController storyActions;
     private final TdMessageActionsController messageActions;
+    private final TdMessageMappingController mapping;
     private final TdStickerController stickerController;
     private final TdMessageStateController messageStateController;
     private final TdFileStateController fileStateController;
@@ -130,7 +131,7 @@ public final class TdLibClient implements AutoCloseable {
                 storyStateRef[0].updateChatStories((TdApi.ChatActiveStories) result);
         });
 
-        TdMessageMappingController mapping = new TdMessageMappingController(
+        mapping = new TdMessageMappingController(
                 new TdMessageMappingController.Listener() {
                     @Override public String replyText(long messageId) {
                         for (TgMessage item : messages.getValue())
