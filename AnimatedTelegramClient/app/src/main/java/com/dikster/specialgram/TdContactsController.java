@@ -48,6 +48,7 @@ public final class TdContactsController {
     private boolean inFlight;
     private boolean contactsRequested;
     private boolean closed;
+    private int contactsRequestRetries;
     private int failedUsers;
     private String lastUserFailure = "";
 
@@ -62,35 +63,80 @@ public final class TdContactsController {
         synchronized (this) {
             if (closed || contactsRequested) return;
             contactsRequested = true;
+            contactsRequestRetries = 0;
         }
+        requestContacts();
+    }
+
+    private void requestContacts() {
+        synchronized (this) { if (closed || !contactsRequested) return; }
         try {
             requester.send(new TdApi.GetContacts(), new Callback() {
                 @Override public void onResult(TdApi.Object result) {
-                    synchronized (TdContactsController.this) { if (closed) return; }
+                    synchronized (TdContactsController.this) {
+                        if (closed) return;
+                        contactsRequestRetries = 0;
+                        if (!(result instanceof TdApi.Users)) contactsRequested = false;
+                    }
                     if (!(result instanceof TdApi.Users)) {
-                        synchronized (TdContactsController.this) { contactsRequested = false; }
                         listener.onLoadError("Telegram вернул некорректный список контактов");
                         return;
                     }
                     long[] ids = ((TdApi.Users) result).userIds;
                     if (ids != null) for (long id : ids) enqueueUser(id);
                 }
+
                 @Override public void onError(TdApi.Error error) {
+                    long delay = 0L;
+                    boolean retry = false;
                     synchronized (TdContactsController.this) {
                         if (closed) return;
-                        contactsRequested = false;
+                        if (error != null && error.code == 429
+                                && contactsRequestRetries < MAX_RETRIES) {
+                            contactsRequestRetries++;
+                            retry = true;
+                            delay = retryDelay(error.message, contactsRequestRetries);
+                        } else {
+                            contactsRequested = false;
+                            contactsRequestRetries = 0;
+                        }
                     }
-                    listener.onLoadError(error == null || error.message == null
+                    if (retry) scheduleContactsRetry(delay);
+                    else listener.onLoadError(error == null || error.message == null
                             ? "Не удалось загрузить контакты" : error.message);
                 }
             });
         } catch (RuntimeException failure) {
+            boolean retry;
+            long delay;
+            synchronized (this) {
+                if (closed) return;
+                retry = contactsRequestRetries < MAX_RETRIES;
+                if (retry) {
+                    contactsRequestRetries++;
+                    delay = retryDelay(null, contactsRequestRetries);
+                } else {
+                    contactsRequested = false;
+                    contactsRequestRetries = 0;
+                    delay = 0L;
+                }
+            }
+            if (retry) scheduleContactsRetry(delay);
+            else listener.onLoadError("Ошибка запроса контактов: "
+                    + (failure.getMessage() == null ? "ошибка TDLib" : failure.getMessage()));
+        }
+    }
+
+    private void scheduleContactsRetry(long delayMs) {
+        try {
+            scheduler.schedule(this::requestContacts, delayMs, TimeUnit.MILLISECONDS);
+        } catch (RuntimeException rejected) {
             synchronized (this) {
                 contactsRequested = false;
+                contactsRequestRetries = 0;
                 if (closed) return;
             }
-            listener.onLoadError("Ошибка запроса контактов: "
-                    + (failure.getMessage() == null ? "ошибка TDLib" : failure.getMessage()));
+            listener.onLoadError("Не удалось повторить загрузку контактов");
         }
     }
 
@@ -247,7 +293,8 @@ public final class TdContactsController {
             if (matcher.find()) {
                 try {
                     long seconds = Long.parseLong(matcher.group(1));
-                    return Math.min(MAX_BACKOFF_MS, Math.max(1_000L, seconds * 1_000L));
+                    if (seconds >= MAX_BACKOFF_MS / 1_000L) return MAX_BACKOFF_MS;
+                    return Math.max(1_000L, seconds * 1_000L);
                 } catch (NumberFormatException ignored) { }
             }
         }
