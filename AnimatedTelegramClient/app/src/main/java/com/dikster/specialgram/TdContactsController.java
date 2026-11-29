@@ -48,6 +48,8 @@ public final class TdContactsController {
     private boolean inFlight;
     private boolean contactsRequested;
     private boolean closed;
+    private int failedUsers;
+    private String lastUserFailure = "";
 
     public TdContactsController(Requester requester, Listener listener) {
         if (requester == null) throw new IllegalArgumentException("requester == null");
@@ -97,6 +99,10 @@ public final class TdContactsController {
         boolean shouldSchedule;
         synchronized (this) {
             if (closed || completedUsers.contains(userId) || !queued.add(userId)) return;
+            if (!loading && pending.isEmpty()) {
+                failedUsers = 0;
+                lastUserFailure = "";
+            }
             pending.addLast(userId);
             loading = true;
             shouldSchedule = !inFlight;
@@ -105,14 +111,28 @@ public final class TdContactsController {
     }
 
     private void scheduleNext(long delayMs) {
+        String summary = null;
         synchronized (this) {
             if (closed || !loading || inFlight) return;
             if (pending.isEmpty()) {
                 loading = false;
                 queued.clear();
-                return;
+                if (failedUsers > 0) {
+                    summary = "Не удалось загрузить " + failedUsers + " контактов"
+                            + (lastUserFailure.isEmpty() ? "" : ". Последняя ошибка: " + lastUserFailure);
+                    failedUsers = 0;
+                    lastUserFailure = "";
+                }
+            } else {
+                inFlight = true;
             }
-            inFlight = true;
+        }
+        if (summary != null) {
+            listener.onLoadError(summary);
+            return;
+        }
+        synchronized (this) {
+            if (closed || !loading || !inFlight) return;
         }
         try {
             scheduler.schedule(this::requestNext, delayMs, TimeUnit.MILLISECONDS);
@@ -127,6 +147,14 @@ public final class TdContactsController {
                 if (closed) return;
             }
             listener.onLoadError("Не удалось запланировать загрузку контактов");
+        }
+    }
+
+    private void recordUserFailure(String message) {
+        synchronized (this) {
+            if (closed) return;
+            failedUsers++;
+            lastUserFailure = message == null ? "" : message;
         }
     }
 
@@ -158,7 +186,7 @@ public final class TdContactsController {
                         listener.onUser((TdApi.User) result);
                     } else {
                         synchronized (TdContactsController.this) { queued.remove(userId); }
-                        listener.onLoadError("Telegram не вернул данные контакта (ID " + userId + ")");
+                        recordUserFailure("Telegram не вернул данные контакта (ID " + userId + ")");
                     }
                     completeOne(REQUEST_GAP_MS);
                 }
@@ -185,7 +213,7 @@ public final class TdContactsController {
                             reportFailure = true;
                         }
                     }
-                    if (reportFailure) listener.onLoadError("Не удалось загрузить контакт (ID " + userId
+                    if (reportFailure) recordUserFailure("Не удалось загрузить контакт (ID " + userId
                             + "): " + (error == null || error.message == null
                             ? "ошибка Telegram" : error.message));
                     completeOne(delay);
@@ -196,7 +224,7 @@ public final class TdContactsController {
                 retries.remove(userId);
                 queued.remove(userId);
             }
-            listener.onLoadError("Ошибка запроса контакта (ID " + userId + "): "
+            recordUserFailure("Ошибка запроса контакта (ID " + userId + "): "
                     + (failure.getMessage() == null ? "ошибка TDLib" : failure.getMessage()));
             completeOne(REQUEST_GAP_MS);
         }
