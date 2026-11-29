@@ -567,11 +567,15 @@ public final class TdLibClient implements AutoCloseable {
             @Override public void sendPushNotification(TdApi.Function<?> function) {
                 send(function, null, error -> {
                     if (error == null) return;
-                    if (error.code == 406 && error.message != null
-                            && error.message.toLowerCase(java.util.Locale.ROOT).contains("reaction")) {
-                        DiagnosticsJournal.record(app, "PushNotification", error.code,
-                                "Unsupported reaction notification ignored");
-                        return;
+                    if (error.code == 406 && error.message != null) {
+                        String detail=error.message.toLowerCase(java.util.Locale.ROOT);
+                        if(detail.contains("reaction notifications are unsupported")
+                                ||detail.contains("ignore notification in unknown chat")
+                                ||detail.contains("unknown chat")){
+                            DiagnosticsJournal.record(app,"PushNotification",error.code,
+                                    "TDLib ignored an unsupported or unknown-chat push notification");
+                            return;
+                        }
                     }
                     DiagnosticsJournal.record(app, "PushNotification", error.code, error.message);
                 }, false);
