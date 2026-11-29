@@ -48,7 +48,7 @@ public final class NativeConversationHeaderView extends LinearLayout {
         LinearLayout labels=new LinearLayout(context);labels.setOrientation(VERTICAL);
         LayoutParams lp=new LayoutParams(0,LayoutParams.WRAP_CONTENT,1f);lp.leftMargin=dp(11);
         addView(labels,lp);
-        title=text(context,"",text,18,true);title.setSingleLine(true);
+        title=text(context,"",text,17,true);title.setSingleLine(true);
         title.setIncludeFontPadding(false);
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         status=text(context,"",muted,14,false);status.setSingleLine(true);
