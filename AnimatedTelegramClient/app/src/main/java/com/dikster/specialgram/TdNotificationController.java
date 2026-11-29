@@ -93,6 +93,7 @@ public final class TdNotificationController {
     private void restore(TdApi.NotificationGroup source) {
         GroupState group = new GroupState(source.id, source.chatId);
         group.totalCount = Math.max(0, source.totalCount);
+        group.silent = true;
         if (source.notifications != null) {
             for (TdApi.Notification notification : source.notifications) {
                 if (notification != null) group.notifications.put(notification.id, notification);
@@ -157,7 +158,8 @@ public final class TdNotificationController {
                 .setContentIntent(contentIntent)
                 .setDeleteIntent(deleteIntent)
                 .setGroup(groupKey(group))
-                .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_SUMMARY)
+                .setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_CHILDREN)
+                .setCategory(NotificationCompat.CATEGORY_MESSAGE)
                 .setAutoCancel(true)
                 .setOnlyAlertOnce(true)
                 .setWhen(Math.max(0L, notification.date) * 1000L)
