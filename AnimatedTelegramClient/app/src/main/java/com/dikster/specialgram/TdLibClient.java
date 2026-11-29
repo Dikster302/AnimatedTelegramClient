@@ -899,6 +899,7 @@ public final class TdLibClient implements AutoCloseable {
     public void setMyProfilePhoto(String path) { operationsController.setMyProfilePhoto(path); }
     public void reportOperationError(String value) { operationsController.reportOperationError(value); }
     public void sendPhoto(long id, String path, String caption) { operationsController.sendPhoto(id, path, caption); }
+    public void sendSticker(long id, String path) { operationsController.sendSticker(id, path); }
     public void sendAnimation(long id,String path,String caption) { operationsController.sendAnimation(id,path,caption); }
     public void sendAudioFile(long id,String path,int duration) { operationsController.sendAudioFile(id,path,duration); }
     public void sendLocation(long id,double latitude,double longitude,float accuracy) { operationsController.sendLocation(id,latitude,longitude,accuracy); }
