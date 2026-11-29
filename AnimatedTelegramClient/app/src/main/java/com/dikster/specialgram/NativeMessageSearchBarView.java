@@ -29,7 +29,7 @@ public final class NativeMessageSearchBarView extends LinearLayout {
         super(context);
         setOrientation(HORIZONTAL);setGravity(Gravity.CENTER_VERTICAL);
         setPadding(dp(8),dp(5),dp(6),dp(5));
-        input=new EditText(context);input.setSingleLine(true);input.setTextSize(14);input.setTextColor(text);input.setHintTextColor(muted);input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
+        input=new EditText(context);input.setSingleLine(true);input.setTextSize(14);input.setIncludeFontPadding(false);input.setTextColor(text);input.setHintTextColor(muted);input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
         input.setPadding(dp(12),dp(7),dp(12),dp(7));input.setHint("Поиск в переписке");
         input.setContentDescription("Поиск по сообщениям в чате");
         GradientDrawable bg=new GradientDrawable();bg.setColor(panel);bg.setCornerRadius(dp(18));
@@ -77,7 +77,8 @@ public final class NativeMessageSearchBarView extends LinearLayout {
     }
 
     private TextView text(Context c,String value,int color,int size){
-        TextView v=new TextView(c);v.setText(value);v.setTextColor(color);v.setTextSize(size);return v;
+        TextView v=new TextView(c);v.setText(value);v.setTextColor(color);v.setTextSize(size);
+        v.setIncludeFontPadding(false);return v;
     }
     private int dp(int value){return Math.round(value*getResources().getDisplayMetrics().density);}
 }
