@@ -467,7 +467,10 @@ public final class TdLibClient implements AutoCloseable {
         });
         chatListLoader = new TdChatListLoader((function, callback) ->
                 send(function, callback::onResult, callback::onError, false),
-                () -> chatCacheRepository.replaceAll(chats.getValue()));
+                () -> chatCacheRepository.replaceAll(chats.getValue()),
+                (listName, error) -> operationError.setValue("Не удалось загрузить список чатов ("
+                        + listName + "): " + (error == null || error.message == null
+                        ? "ошибка Telegram" : error.message)));
         chatFolderStateController = new TdChatFolderStateController(
                 new TdChatFolderStateController.Listener() {
                     @Override public List<TgChatFolder> folders() { return chatFolders.getValue(); }
