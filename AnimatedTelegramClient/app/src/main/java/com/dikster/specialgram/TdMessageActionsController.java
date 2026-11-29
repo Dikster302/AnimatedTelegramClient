@@ -57,13 +57,56 @@ public final class TdMessageActionsController {
             reportError(new TdApi.Error(400, "Видеофайл не найден или параметры отправки некорректны"));
             return;
         }
+        android.media.MediaExtractor extractor = new android.media.MediaExtractor();
+        int durationSeconds = 0, width = 0, height = 0;
+        try {
+            extractor.setDataSource(path);
+            android.media.MediaFormat videoFormat = null;
+            for (int i = 0; i < extractor.getTrackCount(); i++) {
+                android.media.MediaFormat candidate = extractor.getTrackFormat(i);
+                String mime = candidate.getString(android.media.MediaFormat.KEY_MIME);
+                if (mime != null && mime.startsWith("video/")) {
+                    videoFormat = candidate;
+                    break;
+                }
+            }
+            if (videoFormat == null || !"video/avc".equals(
+                    videoFormat.getString(android.media.MediaFormat.KEY_MIME))
+                    || !videoFormat.containsKey(android.media.MediaFormat.KEY_DURATION)) {
+                reportError(new TdApi.Error(400, "Для отправки видео требуется MP4 с кодеком H.264"));
+                return;
+            }
+            long durationUs = videoFormat.getLong(android.media.MediaFormat.KEY_DURATION);
+            if (durationUs <= 0L || durationUs > 60_000_000L) {
+                reportError(new TdApi.Error(400, "Длительность видео должна быть от 1 до 60 секунд"));
+                return;
+            }
+            durationSeconds = (int) Math.max(1L, (durationUs + 999_999L) / 1_000_000L);
+            width = videoFormat.getInteger(android.media.MediaFormat.KEY_WIDTH);
+            height = videoFormat.getInteger(android.media.MediaFormat.KEY_HEIGHT);
+            int rotation = videoFormat.containsKey(android.media.MediaFormat.KEY_ROTATION)
+                    ? videoFormat.getInteger(android.media.MediaFormat.KEY_ROTATION) : 0;
+            if (rotation == 90 || rotation == 270) {
+                int swap = width; width = height; height = swap;
+            }
+            if (width <= 0 || height <= 0) {
+                reportError(new TdApi.Error(400, "Не удалось определить разрешение видео"));
+                return;
+            }
+        } catch (Exception failure) {
+            reportError(new TdApi.Error(400, "Не удалось прочитать видеофайл: "
+                    + (failure.getMessage() == null ? "ошибка формата" : failure.getMessage())));
+            return;
+        } finally {
+            extractor.release();
+        }
         TdApi.InputVideo video = new TdApi.InputVideo();
         video.video = new TdApi.InputFileLocal(path);
         video.thumbnail = null;
         video.addedStickerFileIds = new int[0];
-        video.duration = 0;
-        video.width = 0;
-        video.height = 0;
+        video.duration = durationSeconds;
+        video.width = width;
+        video.height = height;
         video.supportsStreaming = true;
         TdApi.InputMessageVideo content = new TdApi.InputMessageVideo();
         content.video = video;
