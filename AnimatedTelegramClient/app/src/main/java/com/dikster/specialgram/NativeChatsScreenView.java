@@ -152,7 +152,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         // Keep the compose action fully above the navigation capsule, not behind it.
         if(composeButton!=null&&composeButton.getParent()==contentHost){
             FrameLayout.LayoutParams fab=(FrameLayout.LayoutParams)composeButton.getLayoutParams();
-            int safeBottom=dp(66+9+14)+bottomSystemInset;
+            int safeBottom=dp(66+9+34)+bottomSystemInset;
             if(fab.bottomMargin!=safeBottom){
                 fab.bottomMargin=safeBottom;
                 composeButton.setLayoutParams(fab);
@@ -477,7 +477,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         if(composeButton.getParent()!=contentHost){
             FrameLayout.LayoutParams params=new FrameLayout.LayoutParams(dp(56),dp(56),
                     Gravity.RIGHT|Gravity.BOTTOM);
-            params.setMargins(0,0,dp(18),dp(66+9+14)+bottomSystemInset);
+            params.setMargins(0,0,dp(18),dp(66+9+34)+bottomSystemInset);
             contentHost.addView(composeButton,params);
             composeButton.setAlpha(0f);
             composeButton.setScaleX(.88f);
@@ -721,10 +721,8 @@ public final class NativeChatsScreenView extends FrameLayout {
             label.setTextColor(active?state.accent:state.muted);label.setGravity(Gravity.CENTER);
             label.setIncludeFontPadding(false);
             item.addView(label);
-            int tileColor=active?((state.accent&0x00FFFFFF)|0x52000000)
-                    :((state.panelLight&0x00FFFFFF)|0x30000000);
-            // A true capsule: radius equals half the tile height, so corners never look squared.
-            item.setBackground(navItemBackground(tileColor));
+            // Solid surface follows the selected theme; selection is indicated by icon/text.
+            item.setBackground(navItemBackground(state.background));
             item.setMinimumHeight(dp(54));
             item.setFocusable(true);item.setClickable(true);
             item.setSelected(active);
@@ -737,15 +735,11 @@ public final class NativeChatsScreenView extends FrameLayout {
             itemParams.setMargins(dp(3),dp(3),dp(3),dp(3));
             bottomNavigation.addView(item,itemParams);
         }
-        bottomNavigation.setPadding(dp(5),dp(2),dp(5),dp(2));
-        // Theme-colored glass tray behind the four independently tinted capsules.
-        GradientDrawable tray=new GradientDrawable();
-        tray.setColor((state.panel&0x00FFFFFF)|0xE6000000);
-        tray.setCornerRadius(dp(36));
-        tray.setStroke(dp(1),(state.panelLight&0x00FFFFFF)|0x66000000);
-        bottomNavigation.setBackground(tray);
-        bottomNavigation.setClipToOutline(true);
-        bottomNavigation.setElevation(dp(10));
+        // No shared tray: the chat list remains visible behind and below the floating capsules.
+        bottomNavigation.setPadding(0,0,0,0);
+        bottomNavigation.setBackgroundColor(Color.TRANSPARENT);
+        bottomNavigation.setClipToOutline(false);
+        bottomNavigation.setElevation(0f);
     }
 
 
