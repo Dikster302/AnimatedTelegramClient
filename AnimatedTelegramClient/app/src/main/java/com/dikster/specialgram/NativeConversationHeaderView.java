@@ -319,7 +319,7 @@ public final class NativeConversationHeaderView extends LinearLayout {
         android.widget.NumberPicker wheel=new android.widget.NumberPicker(getContext());
         String[] durations={"30 минут","1 час","2 часа","4 часа","8 часов","12 часов","1 день","2 дня","1 неделя"};
         wheel.setMinValue(0);wheel.setMaxValue(durations.length-1);wheel.setDisplayedValues(durations);
-        wheel.setWrapSelectorWheel(true);wheel.setVisibleItemCount(5);
+        wheel.setWrapSelectorWheel(true);
         wheel.setDescendantFocusability(android.widget.NumberPicker.FOCUS_BLOCK_DESCENDANTS);
         panel.addView(wheel,new LayoutParams(LayoutParams.MATCH_PARENT,dp(190)));
         View dividerTop=new View(getContext());dividerTop.setBackgroundColor(0xFF2797E8);
