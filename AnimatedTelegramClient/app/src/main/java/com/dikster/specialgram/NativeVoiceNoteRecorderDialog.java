@@ -45,7 +45,7 @@ public final class NativeVoiceNoteRecorderDialog {
         final ArrayList<Byte> samples=new ArrayList<>();
         Dialog dialog; TextView action,hint,timer,previewButton,sendButton,cancelButton;
         MediaRecorder recorder; MediaPlayer player; File output;
-        long startedAt; boolean recording,locked,previewing,finished,muted;
+        long startedAt; boolean recording,locked,lockedTap,previewing,finished,muted;
         int durationSeconds;
         final Runnable ticker=new Runnable(){@Override public void run(){
             if(!recording||recorder==null)return;
@@ -131,7 +131,7 @@ public final class NativeVoiceNoteRecorderDialog {
                 previewButton.setEnabled(false);sendButton.setEnabled(false);
                 previewButton.setAlpha(.45f);sendButton.setAlpha(.45f);
                 handler.post(ticker);
-            }catch(Exception error){releaseRecorder();fail("Не удалось начать запись: "+message(error));}
+            }catch(Exception error){releaseRecorder();if(output!=null)output.delete();output=null;fail("Не удалось начать запись: "+message(error));}
         }
         void stopRecording(){
             if(!recording)return;recording=false;handler.removeCallbacks(ticker);
