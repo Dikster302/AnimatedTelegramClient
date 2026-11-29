@@ -4,6 +4,8 @@ import org.drinkless.tdlib.TdApi;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 
 /** Applies TDLib chat-list and read-marker updates to immutable UI state. */
 public final class TdChatStateController {
@@ -15,6 +17,8 @@ public final class TdChatStateController {
             this.messages = messages;
         }
     }
+
+    private static final ConcurrentMap<Long, String> PRE_ACTIVITY_STATUS = new ConcurrentHashMap<>();
 
     private TdChatStateController() { }
 
@@ -90,12 +94,22 @@ public final class TdChatStateController {
     public static List<TgChat> updateActivity(List<TgChat> source, long chatId, String activity) {
         List<TgChat> result = new ArrayList<>(source.size());
         for (TgChat c : source) {
-            if (c.getId() == chatId) result.add(new TgChat(c.getId(), c.getTitle(), c.getPreview(),
+            if (c.getId() == chatId) {
+                String status;
+                if (activity == null || activity.isEmpty()) status = PRE_ACTIVITY_STATUS.remove(chatId);
+                else {
+                    if (!c.getStatus().startsWith("печатает") && !c.getStatus().startsWith("записывает")
+                            && !c.getStatus().startsWith("отправляет") && !c.getStatus().startsWith("выбирает"))
+                        PRE_ACTIVITY_STATUS.putIfAbsent(chatId, c.getStatus());
+                    status = activity;
+                }
+                if (status == null) status = "";
+                result.add(new TgChat(c.getId(), c.getTitle(), c.getPreview(),
                     c.getLastDate(), c.getUnreadCount(), c.getAvatarPath(), c.getKind(), c.getArchived(),
-                    activity == null || activity.isEmpty() ? "" : activity, c.isOnline(),
+                    status, c.isOnline(),
                     c.isPremium(), c.getLastReadOutboxMessageId(), c.getHasStory(), c.getHasUnviewedStory(),
                     c.isPinned(), c.isMarkedAsUnread(), c.isMuted(), c.getPinnedOrder()));
-            else result.add(c);
+            } else result.add(c);
         }
         return result;
     }
