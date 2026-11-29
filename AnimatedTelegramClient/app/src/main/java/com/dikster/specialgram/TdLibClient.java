@@ -24,6 +24,7 @@ public final class TdLibClient implements AutoCloseable {
     private final TdLibClientState<List<TgMessage>> searchResults = new TdLibClientState<>(Collections.emptyList());
     private final TdLibClientState<List<TgStory>> stories = new TdLibClientState<>(Collections.emptyList());
     private final TdLibClientState<List<TgStory>> archivedStories = new TdLibClientState<>(Collections.emptyList());
+    private final TdLibClientState<String> profileMusic = new TdLibClientState<>("");
     private final AtomicBoolean archivedStoriesRequested = new AtomicBoolean(false);
     private final TdLibClientState<List<TgContact>> contacts = new TdLibClientState<>(Collections.emptyList());
     private final TdLibClientState<TgProfile> profile = new TdLibClientState<>(null);
@@ -181,9 +182,19 @@ public final class TdLibClient implements AutoCloseable {
         userFullInfoQueue = new TdUserFullInfoQueue((function, callback) ->
                 send(function, callback::onResult, callback::onError, false),
                 (userId, info) -> {
-                    if (myUserId != null && myUserId == userId)
+                    if (myUserId != null && myUserId == userId) {
                         account.setValue(TgModelStateController.withBio(account.getValue(),
                                 info.bio == null ? "" : info.bio.text));
+                        TdApi.Audio audio = info.firstProfileAudio;
+                        String music = "";
+                        if (audio != null) {
+                            String title = audio.title == null ? "" : audio.title.trim();
+                            String performer = audio.performer == null ? "" : audio.performer.trim();
+                            music = title;
+                            if (!performer.isEmpty()) music = music.isEmpty() ? performer : music + " · " + performer;
+                        }
+                        profileMusic.setValue(music);
+                    }
                 });
 
         accountStateController = new TdAccountStateController(new TdAccountStateController.Listener() {
@@ -746,6 +757,7 @@ public final class TdLibClient implements AutoCloseable {
     public TdLibClientState<List<TgMessage>> getSearchResults() { return searchResults; }
     public TdLibClientState<List<TgStory>> getStories() { return stories; }
     public TdLibClientState<List<TgStory>> getArchivedStories() { return archivedStories; }
+    public TdLibClientState<String> getProfileMusic() { return profileMusic; }
 
     /** Loads the current account story archive once after TDLib authorization. */
     public void loadMyArchivedStories() {
