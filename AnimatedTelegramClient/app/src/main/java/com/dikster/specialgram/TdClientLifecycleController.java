@@ -21,6 +21,9 @@ public final class TdClientLifecycleController {
             if (action == null) continue;
             try { action.run(); } catch (RuntimeException ignored) { }
         }
-        if (client != null) client.send(new TdApi.Close(), null);
+        if (client != null) {
+            try { client.send(new TdApi.Close(), null); }
+            catch (RuntimeException ignored) { }
+        }
     }
 }
