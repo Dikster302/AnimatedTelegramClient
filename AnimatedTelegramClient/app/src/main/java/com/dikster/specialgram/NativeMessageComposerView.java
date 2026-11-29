@@ -110,7 +110,8 @@ public final class NativeMessageComposerView extends LinearLayout {
         record.setFocusable(true);
         record.setOnClickListener(v->{if(this.listener!=null)this.listener.onRecordVideo();});
         record.setOnLongClickListener(v->{if(this.listener!=null)this.listener.onChooseVideoShape();return true;});
-        send=text(context,"➤",Color.WHITE,21,true);send.setGravity(Gravity.CENTER);
+        send=new SendGlyph(context);
+        send.setTextColor(Color.WHITE);
         SpecialgramUi.ensureTouchTarget(send,48);
         LayoutParams sendParams=new LayoutParams(dp(48),dp(49));sendParams.leftMargin=dp(5);
         row.addView(send,sendParams);
@@ -293,6 +294,32 @@ public final class NativeMessageComposerView extends LinearLayout {
         item.setContentDescription(title+". "+subtitle);
         item.setOnClickListener(v->{dialog.dismiss();if(action!=null)action.run();});
         parent.addView(item,new LayoutParams(LayoutParams.MATCH_PARENT,dp(64)));
+    }
+
+    private final class SendGlyph extends TextView {
+        private final Paint sendPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path sendPath=new Path();
+        SendGlyph(Context context){super(context);setText("");setGravity(Gravity.CENTER);}
+        @Override protected void onDraw(Canvas canvas){
+            float cx=getWidth()/2f,cy=getHeight()/2f,d=getResources().getDisplayMetrics().density;
+            sendPaint.setColor(getCurrentTextColor());
+            sendPaint.setStyle(Paint.Style.FILL);
+            sendPath.reset();
+            sendPath.moveTo(cx-9*d,cy-1*d);
+            sendPath.lineTo(cx+9*d,cy-8*d);
+            sendPath.cubicTo(cx+10*d,cy-8.5f*d,cx+10.5f*d,cy-8*d,cx+10*d,cy-6.5f*d);
+            sendPath.lineTo(cx+3*d,cy+9*d);
+            sendPath.cubicTo(cx+2.5f*d,cy+10*d,cx+1.5f*d,cy+9.5f*d,cx+1*d,cy+8*d);
+            sendPath.lineTo(cx-1*d,cy+2*d);
+            sendPath.lineTo(cx-6*d,cy+2*d);
+            sendPath.cubicTo(cx-9*d,cy+2*d,cx-10*d,cy+0.5f*d,cx-9*d,cy-1*d);
+            sendPath.close();
+            canvas.drawPath(sendPath,sendPaint);
+            sendPaint.setStyle(Paint.Style.STROKE);
+            sendPaint.setStrokeWidth(1.35f*d);
+            sendPaint.setStrokeCap(Paint.Cap.ROUND);
+            canvas.drawLine(cx-1*d,cy+2*d,cx+5*d,cy-4*d,sendPaint);
+        }
     }
 
     private final class RecordGlyph extends View {
