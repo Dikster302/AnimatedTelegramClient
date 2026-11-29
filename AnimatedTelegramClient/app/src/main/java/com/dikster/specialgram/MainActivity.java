@@ -3,6 +3,7 @@ package com.dikster.specialgram;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.database.Cursor;
 import android.location.Criteria;
 import android.location.Location;
@@ -36,9 +37,9 @@ import java.util.LinkedHashSet;
 public final class MainActivity extends Activity {
     private static final int PICK_PROFILE=11, PICK_HEADER=12, PICK_CHAT_PHOTO=13,
             PICK_DOCUMENT=14, PICK_STORY_PHOTO=15, PICK_STORY_VIDEO=16, PICK_CONTACT=17, PICK_CHAT_GIF=18, PICK_CHAT_STICKER=19;
-    private static final int BG=0xFF0F1115, PANEL=0xFF16181D, PANEL_LIGHT=0xFF1D2027,
-            TEXT=Color.WHITE, MUTED=0xFF8B8D93, ACCENT=0xFF3390EC,
-            INCOMING=0xFF2C2C35, OUTGOING=0xFF2B5278;
+    private static final int BG=0xFF191A17, PANEL=0xFF22231F, PANEL_LIGHT=0xFF2B2C27,
+            TEXT=0xFFF2F1EB, MUTED=0xFFA3A49A, ACCENT=0xFFB7B9A8,
+            INCOMING=0xFF30312C, OUTGOING=0xFF46513F;
 
     private final Handler handler=new Handler(Looper.getMainLooper());
     private SpecialgramApp app;
@@ -79,6 +80,7 @@ public final class MainActivity extends Activity {
         WindowCompat.getInsetsController(window,window.getDecorView()).setAppearanceLightStatusBars(false);
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         loadPreferences();
+        syncSystemBars();
         pendingNotificationChatId=getIntent().getLongExtra("specialgram_notification_chat_id",0L);
         root=new FrameLayout(this);
         root.setBackgroundColor(BG);
@@ -148,6 +150,7 @@ public final class MainActivity extends Activity {
 
     @SuppressWarnings("unchecked")
     private void render(Object[] s){
+        syncSystemBars();
         Auth auth=(Auth)s[0];
         if(auth==Auth.Loading){showLoading("Подключаемся к Telegram…","Пожалуйста, подождите");return;}
         if(auth==Auth.Phone){showAuth("Ваш номер телефона","Введите номер в международном формате",phone,"Продолжить",false,()->{td.clearOperationError();td.phone(phone);},v->phone=v,(String)s[11]);return;}
@@ -231,13 +234,32 @@ public final class MainActivity extends Activity {
                 .start();
     }
 
-    private boolean isLightTheme(){return "Светлая".equalsIgnoreCase(themeName);}
+    private void syncSystemBars(){
+        Window window=getWindow();
+        if(window==null)return;
+        int surface=screenBackground();
+        window.setNavigationBarColor(surface);
+        androidx.core.view.WindowInsetsControllerCompat bars=
+                WindowCompat.getInsetsController(window,window.getDecorView());
+        bars.setAppearanceLightStatusBars(isLightTheme());
+        bars.setAppearanceLightNavigationBars(isLightTheme());
+    }
+    private boolean followsSystemTheme(){return "Telegram".equalsIgnoreCase(themeName)||"По теме".equalsIgnoreCase(themeName);}
+    private boolean systemIsLight(){
+        return (getResources().getConfiguration().uiMode&Configuration.UI_MODE_NIGHT_MASK)
+                ==Configuration.UI_MODE_NIGHT_NO;
+    }
+    private boolean isLightTheme(){
+        if("Светлая".equalsIgnoreCase(themeName))return true;
+        if(followsSystemTheme())return systemIsLight();
+        return false;
+    }
     private int screenBackground(){
         if("Midnight".equalsIgnoreCase(themeName))return 0xFF000000;
         if("Aurora".equalsIgnoreCase(themeName))return 0xFF101D25;
         if("Rose".equalsIgnoreCase(themeName))return 0xFF21151F;
         if("Космос".equalsIgnoreCase(themeName))return 0xFF111022;
-        return isLightTheme()?0xFFF1F3F5:BG;
+        return isLightTheme()?0xFFF2F2EE:BG;
     }
     private int screenPanel(){
         if("Midnight".equalsIgnoreCase(themeName))return 0xFF090909;
@@ -251,10 +273,10 @@ public final class MainActivity extends Activity {
         if("Aurora".equalsIgnoreCase(themeName))return 0xFF24404A;
         if("Rose".equalsIgnoreCase(themeName))return 0xFF3B2938;
         if("Космос".equalsIgnoreCase(themeName))return 0xFF2A2848;
-        return isLightTheme()?0xFFE7EBEF:PANEL_LIGHT;
+        return isLightTheme()?0xFFE9E9E3:PANEL_LIGHT;
     }
-    private int screenText(){return isLightTheme()?0xFF17212B:TEXT;}
-    private int screenMuted(){return isLightTheme()?0xFF6B7785:
+    private int screenText(){return isLightTheme()?0xFF24251F:TEXT;}
+    private int screenMuted(){return isLightTheme()?0xFF73746B:
             ("Aurora".equalsIgnoreCase(themeName)?0xFF91B7B8:
             ("Rose".equalsIgnoreCase(themeName)?0xFFB99AAE:
             ("Космос".equalsIgnoreCase(themeName)?0xFFA7A3CB:MUTED)));}
@@ -272,7 +294,7 @@ public final class MainActivity extends Activity {
         }
     }
     private int chatBackground(){
-        switch(wallpaperName){case "Глубокая ночь":return 0xFF080F1A;case "Океан":return 0xFF0A2028;
+        switch(wallpaperName){case "Глубокая ночь":return 0xFF11120F;case "Океан":return 0xFF0A2028;
             case "Сумерки":return 0xFF211629;default:return screenBackground();}
     }
 
