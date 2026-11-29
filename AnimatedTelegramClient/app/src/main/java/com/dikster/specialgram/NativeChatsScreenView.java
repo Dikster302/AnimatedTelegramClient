@@ -574,7 +574,7 @@ public final class NativeChatsScreenView extends FrameLayout {
                 +"|"+(account==null?"":account.getPhone())
                 +"|"+(account==null?"":account.getBio())
                 +"|"+(account==null?"":account.getAvatarPath())
-                +"|"+(account==null?"":account.getPhotoPaths().toString())
+                +"|"+(account==null?"":account.getPhotoPaths().toString())+"|"+(account==null?"":account.getBirthdate())
                 +"|"+(account!=null&&account.isPremium())+"|"+state.stories.hashCode()+"|"+state.archivedStories.hashCode()+"|"+state.profileMusic+"|"+profileSection;
         if(profilePanel!=null&&profileKey.equals(profileRenderKey))return;
         profileRenderKey=profileKey;
@@ -719,6 +719,8 @@ public final class NativeChatsScreenView extends FrameLayout {
         if(!phone.isEmpty())addProfileInfoRow(info,phone,"Телефон",true);
         if(!bio.trim().isEmpty())addProfileInfoRow(info,bio,"О себе",true);
         if(!username.isEmpty())addProfileInfoRow(info,"@"+username,"Имя пользователя",true);
+        String birthday=account==null?"":formatProfileBirthday(account.getBirthdate());
+        if(!birthday.isEmpty())addProfileInfoRow(info,birthday,"День рождения",account.isVerified());
         if(account!=null&&account.isVerified())addProfileInfoRow(info,"Подтверждённый аккаунт","Статус",false);
         if(info.getChildCount()==0){
             TextView empty=new TextView(getContext());
@@ -932,6 +934,33 @@ public final class NativeChatsScreenView extends FrameLayout {
         parent.addView(item,params);
         item.setFocusable(true);item.setClickable(true);
         item.setOnClickListener(v->{SpecialgramAnimations.animateTabSelection(item);action.run();});
+    }
+
+    private String formatProfileBirthday(String value){
+        if(value==null||value.trim().isEmpty())return "";
+        try{
+            String[] parts=value.split("-");
+            if(parts.length!=3)return "";
+            int year=parts[0].equals("--")?0:Integer.parseInt(parts[0]);
+            int month=Integer.parseInt(parts[1]);
+            int day=Integer.parseInt(parts[2]);
+            java.util.Calendar date=java.util.Calendar.getInstance();
+            date.clear();date.set(year>0?year:2000,month-1,day);
+            java.text.SimpleDateFormat format=new java.text.SimpleDateFormat(
+                    year>0?"dd MMM yyyy":"dd MMM",new java.util.Locale("ru"));
+            String result=format.format(date.getTime());
+            if(year<=0)return result;
+            java.util.Calendar today=java.util.Calendar.getInstance();
+            int age=today.get(java.util.Calendar.YEAR)-year;
+            if(today.get(java.util.Calendar.MONTH)<month-1
+                    ||(today.get(java.util.Calendar.MONTH)==month-1
+                    &&today.get(java.util.Calendar.DAY_OF_MONTH)<day))age--;
+            if(age<0)return result;
+            int mod100=age%100,mod10=age%10;
+            String years=(mod100>=11&&mod100<=14)?"лет":mod10==1?"год":
+                    (mod10>=2&&mod10<=4)?"года":"лет";
+            return result+" ("+age+" "+years+")";
+        }catch(Exception ignored){return "";}
     }
 
     private void addProfileInfoRow(LinearLayout parent,String value,String caption,boolean divider){
