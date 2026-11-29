@@ -33,7 +33,7 @@ public final class NativeChatPreviewDialog {
         header.setPadding(dp(context,18),dp(context,12),dp(context,14),dp(context,10));
         LinearLayout titles=new LinearLayout(context);titles.setOrientation(LinearLayout.VERTICAL);
         TextView name=new TextView(context);name.setText(chat.getTitle());name.setTextColor(text);
-        name.setTextSize(17);name.setTypeface(android.graphics.Typeface.DEFAULT,android.graphics.Typeface.BOLD);
+        name.setTextSize(17);name.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));
         name.setSingleLine(true);name.setEllipsize(android.text.TextUtils.TruncateAt.END);name.setIncludeFontPadding(false);
         titles.addView(name);
         TextView hint=new TextView(context);hint.setText("Предпросмотр · сообщения не прочитаны");
