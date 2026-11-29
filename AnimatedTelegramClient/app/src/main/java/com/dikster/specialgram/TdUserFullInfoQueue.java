@@ -3,6 +3,7 @@ package com.dikster.specialgram;
 import org.drinkless.tdlib.TdApi;
 import java.util.ArrayDeque;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
@@ -24,7 +25,7 @@ public final class TdUserFullInfoQueue implements AutoCloseable {
     public interface Listener { void onUserFullInfo(long userId,TdApi.UserFullInfo info); }
 
     private static final long GAP_MS=300L,MAX_BACKOFF_MS=900_000L;
-    private static final int MAX_RETRIES=5;
+    private static final int MAX_RETRIES=5,MAX_COMPLETED_USERS=2048;
     private static final Pattern RETRY_AFTER=Pattern.compile("retry after\\s+(\\d+)",Pattern.CASE_INSENSITIVE);
     private final Requester requester;
     private final Listener listener;
@@ -32,7 +33,7 @@ public final class TdUserFullInfoQueue implements AutoCloseable {
         Thread thread=new Thread(r,"specialgram-user-full-info");thread.setDaemon(true);return thread;
     });
     private final ArrayDeque<Long> pending=new ArrayDeque<>();
-    private final Set<Long> queued=new HashSet<>(),completed=new HashSet<>();
+    private final Set<Long> queued=new HashSet<>(),completed=new LinkedHashSet<>();
     private final Map<Long,Integer> retries=new HashMap<>();
     private boolean inFlight,closed;
 
@@ -76,7 +77,15 @@ public final class TdUserFullInfoQueue implements AutoCloseable {
                         if(closed){inFlight=false;return;}
                         retries.remove(userId);
                         queued.remove(userId);
-                        if(result instanceof TdApi.UserFullInfo)completed.add(userId);
+                        if(result instanceof TdApi.UserFullInfo){
+                            completed.add(userId);
+                            while(completed.size()>MAX_COMPLETED_USERS){
+                                java.util.Iterator<Long> iterator=completed.iterator();
+                                if(!iterator.hasNext())break;
+                                iterator.next();
+                                iterator.remove();
+                            }
+                        }
                     }
                     if(result instanceof TdApi.UserFullInfo&&listener!=null)
                         listener.onUserFullInfo(userId,(TdApi.UserFullInfo)result);
