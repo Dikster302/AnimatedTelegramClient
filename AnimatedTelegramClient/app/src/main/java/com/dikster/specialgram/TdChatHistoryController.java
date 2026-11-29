@@ -23,6 +23,16 @@ public final class TdChatHistoryController {
         send(chatId != 0 ? new TdApi.GetChat(chatId) : null, callback);
     }
 
+    /** Tell TDLib that this conversation is now visible before requesting its history. */
+    public void openChat(long chatId, Callback callback) {
+        send(chatId != 0 ? new TdApi.OpenChat(chatId) : null, callback);
+    }
+
+    /** Release the previous visible conversation when the user leaves it. */
+    public void closeChat(long chatId, Callback callback) {
+        send(chatId != 0 ? new TdApi.CloseChat(chatId) : null, callback);
+    }
+
     public void loadInitial(long chatId, Callback callback) {
         send(chatId != 0 ? new TdApi.GetChatHistory(chatId, 0, 0, 50, false) : null, callback);
     }
