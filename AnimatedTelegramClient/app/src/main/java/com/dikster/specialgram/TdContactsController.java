@@ -28,6 +28,7 @@ public final class TdContactsController {
 
     public interface Listener {
         void onUser(TdApi.User user);
+        default void onLoadError(String message) { }
     }
 
     private static final long REQUEST_GAP_MS = 150L;
@@ -49,6 +50,8 @@ public final class TdContactsController {
     private boolean closed;
 
     public TdContactsController(Requester requester, Listener listener) {
+        if (requester == null) throw new IllegalArgumentException("requester == null");
+        if (listener == null) throw new IllegalArgumentException("listener == null");
         this.requester = requester;
         this.listener = listener;
     }
@@ -60,10 +63,18 @@ public final class TdContactsController {
         }
         requester.send(new TdApi.GetContacts(), new Callback() {
             @Override public void onResult(TdApi.Object result) {
-                if (!(result instanceof TdApi.Users)) return;
+                if (!(result instanceof TdApi.Users)) {
+                    synchronized (TdContactsController.this) { contactsRequested = false; }
+                    listener.onLoadError("Telegram вернул некорректный список контактов");
+                    return;
+                }
                 for (long id : ((TdApi.Users) result).userIds) enqueueUser(id);
             }
-            @Override public void onError(TdApi.Error error) { }
+            @Override public void onError(TdApi.Error error) {
+                synchronized (TdContactsController.this) { contactsRequested = false; }
+                listener.onLoadError(error == null || error.message == null
+                        ? "Не удалось загрузить контакты" : error.message);
+            }
         });
     }
 
