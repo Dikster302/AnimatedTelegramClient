@@ -404,15 +404,20 @@ public final class MainActivity extends Activity {
                 String command=value==null?"":value.trim();
                 if("./mute".equalsIgnoreCase(command)||"./unmute".equalsIgnoreCase(command)){
                     long targetChatId=chatId();
-                    if(targetChatId<=0L){
-                        Toast.makeText(MainActivity.this,"Команда работает только в личной переписке",Toast.LENGTH_SHORT).show();
+                    TgChat targetChat=selectedChat;
+                    if(targetChatId<=0L||targetChat==null
+                            ||!"Личный чат".equals(targetChat.getKind())){
+                        Toast.makeText(MainActivity.this,
+                                "Команда ./mute доступна только в личной переписке",
+                                Toast.LENGTH_SHORT).show();
                         return;
                     }
                     boolean enabled="./mute".equalsIgnoreCase(command);
                     td.setAutoDeleteIncomingMessages(targetChatId,enabled);
                     Toast.makeText(MainActivity.this,enabled
-                            ?"Автоудаление входящих сообщений включено"
-                            :"Автоудаление входящих сообщений выключено",Toast.LENGTH_SHORT).show();
+                            ?"Автоудаление новых входящих сообщений у обоих участников включено"
+                            :"Автоудаление новых входящих сообщений выключено",
+                            Toast.LENGTH_SHORT).show();
                     return;
                 }
                 if(animated)td.sendAnimated(chatId(),value,replyId);else td.sendPlain(chatId(),value,replyId);
