@@ -49,6 +49,18 @@ jobs:
           mkdir -p ../../../AnimatedTelegramClient/app/src/main/java/org/drinkless/tdlib
           cp tdlib/java/org/drinkless/tdlib/Client.java ../../../AnimatedTelegramClient/app/src/main/java/org/drinkless/tdlib/
           cp tdlib/java/org/drinkless/tdlib/TdApi.java ../../../AnimatedTelegramClient/app/src/main/java/org/drinkless/tdlib/
+      - name: Build official TDLib JNI library
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake ninja-build gperf php-cli perl python3 git wget unzip zip
+          cd tdlib-src/example/android
+          chmod +x check-environment.sh fetch-sdk.sh build-openssl.sh build-tdlib.sh
+          ./check-environment.sh
+          ./fetch-sdk.sh SDK 23.2.8568313
+          ./build-openssl.sh SDK 23.2.8568313 third-party/openssl
+          ./build-tdlib.sh SDK 23.2.8568313 third-party/openssl c++_static Java 21 arm64-v8a
+          mkdir -p ../../../AnimatedTelegramClient/app/src/main/jniLibs/arm64-v8a
+          cp tdlib/libs/arm64-v8a/libtdjni.so ../../../AnimatedTelegramClient/app/src/main/jniLibs/arm64-v8a/
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.7"
@@ -69,7 +81,13 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: gradle --no-daemon assembleRelease
+        run: |
+          set -euo pipefail
+          gradle --no-daemon assembleRelease
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          unzip -l "$APK" | grep -q 'lib/arm64-v8a/libtdjni.so' || { echo "TDLib JNI library missing from APK"; exit 1; }
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
       - name: Upload signed update APK
         uses: actions/upload-artifact@v4
         with:
