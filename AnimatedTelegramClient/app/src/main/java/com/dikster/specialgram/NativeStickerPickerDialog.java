@@ -54,6 +54,7 @@ public final class NativeStickerPickerDialog {
     private long activeSetId;
     private boolean activeSetInstalled;
     private String mode = "sets";
+    private long viewGeneration;
 
     private NativeStickerPickerDialog(Activity activity, TdLibClient td, long chatId, int accent, Runnable importAction) {
         this.activity = activity;
@@ -201,6 +202,7 @@ public final class NativeStickerPickerDialog {
     }
 
     private void selectMode(String value) {
+        final long generation = ++viewGeneration;
         mode = value;
         activeSetId = 0L;
         installButton.setVisibility(View.GONE);
@@ -215,12 +217,12 @@ public final class NativeStickerPickerDialog {
         } else if ("recent".equals(value)) {
             sectionTitle.setText("Недавно использованные");
             td.loadRecentStickers(callback(result -> {
-                if ("recent".equals(mode)) showStickerList(asStickers(result));
+                if (generation == viewGeneration && "recent".equals(mode)) showStickerList(asStickers(result));
             }, "Не удалось загрузить недавние стикеры"));
         } else if ("favorites".equals(value)) {
             sectionTitle.setText("Избранные стикеры");
             td.loadFavoriteStickers(callback(result -> {
-                if (!"favorites".equals(mode)) return;
+                if (generation != viewGeneration || !"favorites".equals(mode)) return;
                 favoriteIds.clear();
                 TdApi.Sticker[] stickers = asStickers(result);
                 if (stickers != null) for (TdApi.Sticker sticker : stickers)
@@ -231,8 +233,9 @@ public final class NativeStickerPickerDialog {
     }
 
     private void loadInstalled() {
+        final long generation = viewGeneration;
         td.loadInstalledStickerSets(callback(result -> {
-            if (!"sets".equals(mode)) return;
+            if (generation != viewGeneration || !"sets".equals(mode)) return;
             visibleSets.clear();
             TdApi.StickerSetInfo[] sets = asSets(result);
             if (sets != null) for (TdApi.StickerSetInfo set : sets) visibleSets.add(set);
@@ -243,8 +246,9 @@ public final class NativeStickerPickerDialog {
     }
 
     private void loadTrending() {
+        final long generation = viewGeneration;
         td.loadTrendingStickerSets(callback(result -> {
-            if (!"trending".equals(mode)) return;
+            if (generation != viewGeneration || !"trending".equals(mode)) return;
             visibleSets.clear();
             if (result instanceof TdApi.TrendingStickerSets) {
                 TdApi.StickerSetInfo[] sets = ((TdApi.TrendingStickerSets) result).sets;
@@ -256,6 +260,7 @@ public final class NativeStickerPickerDialog {
     }
 
     private void runSearch() {
+        final long generation = ++viewGeneration;
         String query = search.getText() == null ? "" : search.getText().toString().trim();
         if (query.isEmpty()) {
             selectMode("sets");
@@ -279,7 +284,7 @@ public final class NativeStickerPickerDialog {
                 .matches("[A-Za-z0-9_]{3,64}")) {
             final String expectedName = directName.replaceFirst("^@", "");
             td.searchStickerSetByName(expectedName, callback(result -> {
-                if (!"search".equals(mode) || activeSetId != 0L) return;
+                if (generation != viewGeneration || !"search".equals(mode) || activeSetId != 0L) return;
                 if (result instanceof TdApi.StickerSet) showFullSet((TdApi.StickerSet) result);
             }, "Не удалось открыть набор по ссылке"));
         }
@@ -329,6 +334,7 @@ public final class NativeStickerPickerDialog {
 
     private void openSet(TdApi.StickerSetInfo info) {
         if (info == null) return;
+        final long generation = ++viewGeneration;
         activeSetId = info.id;
         activeSetInstalled = info.isInstalled;
         installButton.setVisibility(View.VISIBLE);
@@ -337,7 +343,7 @@ public final class NativeStickerPickerDialog {
         grid.removeAllViews();
         showMessage("Загружаем стикеры…");
         td.loadStickerSet(info.id, callback(result -> {
-            if (activeSetId != info.id) return;
+            if (generation != viewGeneration || activeSetId != info.id) return;
             if (!(result instanceof TdApi.StickerSet)) {
                 showMessage("Не удалось открыть набор");
                 return;
@@ -374,7 +380,9 @@ public final class NativeStickerPickerDialog {
     }
 
     private void loadFavorites(Runnable onLoaded) {
+        final long generation = viewGeneration;
         td.loadFavoriteStickers(callback(result -> {
+            if (generation != viewGeneration) return;
             favoriteIds.clear();
             TdApi.Sticker[] stickers = asStickers(result);
             if (stickers != null) for (TdApi.Sticker sticker : stickers)
