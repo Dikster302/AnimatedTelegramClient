@@ -55,7 +55,9 @@ public final class NativeSettingsPanelView extends LinearLayout {
         void onSelectCover(String preset);
     }
 
-    private static final String[] THEMES={"Telegram","Светлая","Midnight","Aurora","Rose","Космос"};
+    private static final String[] THEMES={"Telegram","Светлая","Midnight","Aurora","Rose","Космос",
+            "Графит","Изумруд","Розовый шёлк","Лаванда","Градиент · Закат",
+            "Градиент · Океан","Градиент · Север","Радуга"};
     private static final String[] ACCENTS={"По теме","Синий","Фиолетовый","Мятный","Розовый"};
     private static final String[] WALLPAPERS={"По теме","Глубокая ночь","Океан","Сумерки"};
     private final LinearLayout root;
