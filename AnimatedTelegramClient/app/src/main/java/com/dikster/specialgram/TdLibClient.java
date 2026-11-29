@@ -573,8 +573,7 @@ public final class TdLibClient implements AutoCloseable {
                         if(detail.contains("reaction notifications are unsupported")
                                 ||detail.contains("ignore notification in unknown chat")
                                 ||detail.contains("unknown chat")){
-                            DiagnosticsJournal.record(app,"PushNotification",error.code,
-                                    "TDLib ignored an unsupported or unknown-chat push notification");
+                            // TDLib deliberately drops these push payloads; they are not app failures.
                             return;
                         }
                     }
