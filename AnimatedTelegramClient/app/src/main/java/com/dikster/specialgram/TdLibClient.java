@@ -648,7 +648,8 @@ public final class TdLibClient implements AutoCloseable {
             if (callback != null) callback.onError(new TdApi.Error(400, "Некорректный пользователь"));
             return;
         }
-        send(new TdApi.ToggleMessageSenderIsBlocked(new TdApi.MessageSenderUser(userId), blocked),
+        send(new TdApi.SetMessageSenderBlockList(new TdApi.MessageSenderUser(userId),
+                        blocked ? new TdApi.BlockListMain() : null),
                 result -> {
                     if (result instanceof TdApi.Ok) {
                         TgProfile current = profile.getValue();
