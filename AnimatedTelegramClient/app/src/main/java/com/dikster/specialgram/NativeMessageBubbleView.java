@@ -79,7 +79,9 @@ public final class NativeMessageBubbleView extends LinearLayout {
         setGravity(message.getOutgoing() ? Gravity.END : Gravity.START);
         LinearLayout bubble = new LinearLayout(getContext());
         bubble.setOrientation(VERTICAL);
-        bubble.setPadding(dp(11), dp(7), dp(11), dp(7));
+        boolean videoNoteMessage="videoNote".equals(message.getMediaKind());
+        bubble.setPadding(videoNoteMessage?0:dp(11),videoNoteMessage?0:dp(7),
+                videoNoteMessage?0:dp(11),videoNoteMessage?0:dp(7));
         float r = dp(radius);
         float small = dp(4);
         float topLeft = !message.getOutgoing() && previousGrouped ? small : r;
@@ -87,7 +89,7 @@ public final class NativeMessageBubbleView extends LinearLayout {
         float bottomLeft = !message.getOutgoing() && nextGrouped ? small : r;
         float bottomRight = message.getOutgoing() && nextGrouped ? small : r;
         GradientDrawable shape = new GradientDrawable();
-        shape.setColor(message.getOutgoing() ? outgoingColor : incomingColor);
+        shape.setColor(videoNoteMessage?Color.TRANSPARENT:(message.getOutgoing() ? outgoingColor : incomingColor));
         shape.setCornerRadii(new float[]{topLeft,topLeft,topRight,topRight,
                 bottomRight,bottomRight,bottomLeft,bottomLeft});
         bubble.setBackground(shape);
@@ -128,6 +130,8 @@ public final class NativeMessageBubbleView extends LinearLayout {
             addVideo(bubble, message.getMediaPath(), false);
             if (!empty(message.getText()) && !"GIF".equals(message.getText()))
                 bubble.addView(text(message.getText(), textColor, 14, false));
+        } else if ("videoNote".equals(kind) && !empty(message.getVideoPath())) {
+            addVideo(bubble,message.getVideoPath(),true);
         } else if (!empty(message.getVideoPath())) {
             addVideo(bubble, message.getVideoPath(), true);
             bubble.addView(text(message.getText(), textColor, 12, false));
@@ -261,6 +265,9 @@ public final class NativeMessageBubbleView extends LinearLayout {
     private void addVideo(LinearLayout parent, String path, boolean customShape) {
         if (customShape) {
             shapeVideo = new NativeShapeVideoView(getContext(), path, message.getVideoShape());
+            shapeVideo.setContentDescription("Видеокружок. Нажмите, чтобы приостановить или продолжить");
+            shapeVideo.setOnClickListener(v->shapeVideo.togglePlayback());
+            shapeVideo.setOnLongClickListener(v->{shapeVideo.toggleMute();return true;});
             parent.addView(shapeVideo, new LayoutParams(dp(224), dp(224)));
         } else {
             video = new VideoView(getContext());
