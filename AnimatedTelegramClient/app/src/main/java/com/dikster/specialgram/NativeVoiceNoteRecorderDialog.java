@@ -1,6 +1,7 @@
 package com.dikster.specialgram;
 
 import android.app.Activity;
+import android.app.Application;
 import android.app.Dialog;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -45,6 +46,7 @@ public final class NativeVoiceNoteRecorderDialog {
         final ArrayList<Byte> samples=new ArrayList<>();
         Dialog dialog; TextView action,hint,timer,previewButton,sendButton,cancelButton;
         MediaRecorder recorder; MediaPlayer player; File output;
+        Application.ActivityLifecycleCallbacks lifecycleCallbacks;
         long startedAt; boolean recording,locked,lockedTap,previewing,finished,muted;
         int durationSeconds;
         final Runnable ticker=new Runnable(){@Override public void run(){
@@ -107,7 +109,28 @@ public final class NativeVoiceNoteRecorderDialog {
             action.setOnClickListener(v->{if(recording&&locked)stopRecording();});
             dialog.setContentView(root);dialog.setCancelable(true);
             dialog.setOnCancelListener(d->cancel());
-            dialog.setOnDismissListener(d->{if(!finished)cancel();});
+            dialog.setOnDismissListener(d->{
+                if(!finished)cancel();
+                if(lifecycleCallbacks!=null){
+                    try{activity.getApplication().unregisterActivityLifecycleCallbacks(lifecycleCallbacks);}
+                    catch(RuntimeException ignored){}
+                    lifecycleCallbacks=null;
+                }
+            });
+            lifecycleCallbacks=new Application.ActivityLifecycleCallbacks(){
+                @Override public void onActivityPaused(Activity value){
+                    if(value==activity&&recording){cancel();if(dialog.isShowing())dialog.dismiss();}
+                }
+                @Override public void onActivityDestroyed(Activity value){
+                    if(value==activity){cancel();if(dialog.isShowing())dialog.dismiss();}
+                }
+                @Override public void onActivityCreated(Activity a,android.os.Bundle b){}
+                @Override public void onActivityStarted(Activity a){}
+                @Override public void onActivityResumed(Activity a){}
+                @Override public void onActivityStopped(Activity a){}
+                @Override public void onActivitySaveInstanceState(Activity a,android.os.Bundle b){}
+            };
+            activity.getApplication().registerActivityLifecycleCallbacks(lifecycleCallbacks);
             Window w=dialog.getWindow();if(w!=null)w.setBackgroundDrawableResource(android.R.color.transparent);
             dialog.show();
             if(w!=null){w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);WindowManager.LayoutParams p=w.getAttributes();
