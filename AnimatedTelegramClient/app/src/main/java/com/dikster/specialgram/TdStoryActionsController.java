@@ -50,7 +50,7 @@ public final class TdStoryActionsController {
                 new TdApi.InputStoryContentPhoto(new TdApi.InputFileLocal(path), new int[0]);
         String value = caption == null ? "" : caption.trim();
         TdApi.FormattedText text = value.isEmpty() ? null : new TdApi.FormattedText(value, null);
-        post(userId, content, text);
+        post(userId, content, text, path);
     }
 
     public void postVideo(long userId, String path, double duration) {
@@ -66,22 +66,33 @@ public final class TdStoryActionsController {
         TdApi.InputStoryContentVideo content =
                 new TdApi.InputStoryContentVideo(new TdApi.InputFileLocal(path),
                         new int[0], duration, 0.0, false);
-        post(userId, content, null);
+        post(userId, content, null, path);
     }
 
-    private void post(long userId, TdApi.InputStoryContent content, TdApi.FormattedText caption) {
+    private void post(long userId, TdApi.InputStoryContent content, TdApi.FormattedText caption,
+                      String temporaryPath) {
         TdApi.StoryPrivacySettings privacy = new TdApi.StoryPrivacySettingsContacts(new long[0]);
         requester.send(new TdApi.PostStory(userId, content, null, caption, null,
                 privacy, new int[0], 86400, null, false, false), new Callback() {
             @Override public void onResult(TdApi.Object result) {
+                deleteTemporaryFile(temporaryPath);
                 if (result instanceof TdApi.Story) listener.onStoryPosted((TdApi.Story) result);
                 else listener.onOperationError("Telegram не подтвердил публикацию истории");
             }
             @Override public void onError(TdApi.Error error) {
+                deleteTemporaryFile(temporaryPath);
                 listener.onOperationError(error == null || error.message == null
                         ? "Не удалось опубликовать историю" : error.message);
             }
         });
+    }
+
+    private static void deleteTemporaryFile(String path) {
+        if (path == null || path.trim().isEmpty()) return;
+        try {
+            java.io.File file = new java.io.File(path);
+            if (file.isFile()) file.delete();
+        } catch (RuntimeException ignored) { }
     }
 
     private Callback emptyCallback(String fallback) {
