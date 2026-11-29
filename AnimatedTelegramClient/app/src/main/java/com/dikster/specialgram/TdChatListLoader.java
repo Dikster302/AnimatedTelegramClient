@@ -48,6 +48,7 @@ public final class TdChatListLoader implements AutoCloseable {
     private final ConcurrentHashMap<String, Integer> transientRetries = new ConcurrentHashMap<>();
     private final AtomicBoolean scheduled = new AtomicBoolean(false);
     private final AtomicBoolean inFlight = new AtomicBoolean(false);
+    private final AtomicBoolean closed = new AtomicBoolean(false);
     private final ScheduledExecutorService executor = Executors.newSingleThreadScheduledExecutor(task -> {
         Thread thread = new Thread(task, "specialgram-chat-loader");
         thread.setDaemon(true);
@@ -81,6 +82,7 @@ public final class TdChatListLoader implements AutoCloseable {
     }
 
     public void load(TdApi.ChatList list, boolean archived) {
+        if (closed.get() || list == null) return;
         String key = archived ? "archive" : "main";
         if (!loadingLists.add(key)) return;
         tasks.offer(new Task(list, key));
@@ -88,7 +90,7 @@ public final class TdChatListLoader implements AutoCloseable {
     }
 
     public void loadFolder(int folderId) {
-        if (folderId <= 0) return;
+        if (closed.get() || folderId <= 0) return;
         String key = "folder:" + folderId;
         if (!loadingLists.add(key)) return;
         tasks.offer(new Task(new TdApi.ChatListFolder(folderId), key));
@@ -96,11 +98,11 @@ public final class TdChatListLoader implements AutoCloseable {
     }
 
     private void schedule(long delayMs) {
-        if (!scheduled.compareAndSet(false, true)) return;
+        if (closed.get() || !scheduled.compareAndSet(false, true)) return;
         try {
             executor.schedule(() -> {
                 scheduled.set(false);
-                dispatch();
+                if (!closed.get()) dispatch();
             }, Math.max(0L, delayMs), TimeUnit.MILLISECONDS);
         } catch (RuntimeException ignored) {
             scheduled.set(false);
@@ -108,7 +110,7 @@ public final class TdChatListLoader implements AutoCloseable {
     }
 
     private void dispatch() {
-        if (!inFlight.compareAndSet(false, true)) return;
+        if (closed.get() || !inFlight.compareAndSet(false, true)) return;
         Task task = tasks.poll();
         if (task == null) {
             inFlight.set(false);
@@ -117,6 +119,7 @@ public final class TdChatListLoader implements AutoCloseable {
         try {
             requester.request(new TdApi.LoadChats(task.list, PAGE_SIZE), new Callback() {
                 @Override public void onResult(TdApi.Object result) {
+                    if (closed.get()) return;
                     if (result instanceof TdApi.Ok) {
                         transientRetries.remove(task.key);
                         // TDLib emits updateNewChat/updateChatPosition for each loaded page.
@@ -130,6 +133,7 @@ public final class TdChatListLoader implements AutoCloseable {
                 }
 
                 @Override public void onError(TdApi.Error error) {
+                    if (closed.get()) return;
                     if (error != null && error.code == 429) {
                         tasks.offer(task);
                         finish(parseBackoff(error.message));
@@ -154,6 +158,7 @@ public final class TdChatListLoader implements AutoCloseable {
                 }
             });
         } catch (RuntimeException failure) {
+            if (closed.get()) return;
             loadingLists.remove(task.key);
             transientRetries.remove(task.key);
             if (failureListener != null) failureListener.onLoadFailed(task.key,
@@ -192,6 +197,7 @@ public final class TdChatListLoader implements AutoCloseable {
     }
 
     @Override public void close() {
+        if (!closed.compareAndSet(false, true)) return;
         executor.shutdownNow();
         tasks.clear();
         loadingLists.clear();
