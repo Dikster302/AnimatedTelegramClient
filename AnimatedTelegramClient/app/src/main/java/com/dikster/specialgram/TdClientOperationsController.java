@@ -112,12 +112,18 @@ public final class TdClientOperationsController {
     public void openContact(long userId, ContactListener callback) {
         userActions.createPrivateChat(userId, new TdUserActionsController.Callback() {
             @Override public void onResult(TdApi.Object result) {
-                if (!(result instanceof TdApi.Chat)) return;
+                if (!(result instanceof TdApi.Chat)) {
+                    listener.reportOperationError("Telegram не вернул созданный личный чат");
+                    return;
+                }
                 TdApi.Chat chat = (TdApi.Chat) result;
                 TgChat mapped = chatRegistration.putChat(chat, false);
                 if (mapped != null && callback != null) callback.onReady(mapped);
+                else listener.reportOperationError("Не удалось открыть личный чат");
             }
-            @Override public void onError(TdApi.Error error) { }
+            @Override public void onError(TdApi.Error error) {
+                listener.reportOperationError(error == null ? "Не удалось открыть личный чат" : error.message);
+            }
         });
     }
 
@@ -128,9 +134,13 @@ public final class TdClientOperationsController {
         }
         userActions.createBasicGroup(userIds, title, new TdUserActionsController.Callback() {
             @Override public void onResult(TdApi.Object result) {
-                if (!(result instanceof TdApi.Chat)) return;
+                if (!(result instanceof TdApi.Chat)) {
+                    listener.reportOperationError("Telegram не вернул созданную группу");
+                    return;
+                }
                 TgChat mapped = chatRegistration.putChat((TdApi.Chat) result, false);
                 if (mapped != null && callback != null) callback.onReady(mapped);
+                else listener.reportOperationError("Не удалось открыть созданную группу");
             }
             @Override public void onError(TdApi.Error error) {
                 listener.reportOperationError(error == null ? "Не удалось создать группу" : error.message);
@@ -146,9 +156,13 @@ public final class TdClientOperationsController {
         }
         userActions.createPrivateChat(userId, new TdUserActionsController.Callback() {
             @Override public void onResult(TdApi.Object result) {
-                if (!(result instanceof TdApi.Chat)) return;
+                if (!(result instanceof TdApi.Chat)) {
+                    listener.reportOperationError("Telegram не вернул чат «Избранное»");
+                    return;
+                }
                 TgChat mapped = chatRegistration.putChat((TdApi.Chat) result, false);
                 if (mapped != null && callback != null) callback.onReady(mapped);
+                else listener.reportOperationError("Не удалось открыть чат «Избранное»");
             }
             @Override public void onError(TdApi.Error error) {
                 listener.reportOperationError(error == null ? "Не удалось открыть Избранное" : error.message);
