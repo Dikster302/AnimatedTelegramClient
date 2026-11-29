@@ -30,6 +30,8 @@ import androidx.camera.video.VideoCapture;
 import androidx.camera.video.VideoRecordEvent;
 import androidx.core.content.ContextCompat;
 import androidx.lifecycle.LifecycleOwner;
+import androidx.lifecycle.Lifecycle;
+import androidx.lifecycle.LifecycleRegistry;
 
 import com.google.common.util.concurrent.ListenableFuture;
 import java.io.File;
@@ -46,13 +48,14 @@ public final class NativeVideoNoteRecorderDialog {
         new Session(activity, accent, listener).show();
     }
 
-    private static final class Session {
+    private static final class Session implements LifecycleOwner {
         private final Activity activity;
         private final int accent;
         private final Listener listener;
         private final Dialog dialog;
         private final Handler handler = new Handler(Looper.getMainLooper());
         private final ExecutorService cameraExecutor = Executors.newSingleThreadExecutor();
+        private final LifecycleRegistry lifecycle = new LifecycleRegistry(this);
         private final PreviewView previewView;
         private final TextView holdButton, hint, timer, close;
         private final File output;
@@ -130,8 +133,13 @@ public final class NativeVideoNoteRecorderDialog {
             }
         }
 
+        @Override public Lifecycle getLifecycle(){return lifecycle;}
+
         void show(){
+            lifecycle.setCurrentState(Lifecycle.State.CREATED);
             dialog.show();
+            lifecycle.setCurrentState(Lifecycle.State.STARTED);
+            lifecycle.setCurrentState(Lifecycle.State.RESUMED);
             Window window=dialog.getWindow();
             if(window!=null)window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,WindowManager.LayoutParams.WRAP_CONTENT);
             initializeCamera();
@@ -149,7 +157,7 @@ public final class NativeVideoNoteRecorderDialog {
                             .setQualitySelector(QualitySelector.from(Quality.SD)).build();
                     VideoCapture<Recorder> capture=VideoCapture.withOutput(recorder);
                     cameraProvider.unbindAll();
-                    cameraProvider.bindToLifecycle((LifecycleOwner)activity,CameraSelector.DEFAULT_FRONT_CAMERA,
+                    cameraProvider.bindToLifecycle(this,CameraSelector.DEFAULT_FRONT_CAMERA,
                             preview,capture);
                     videoCapture=capture;
                     cameraReady=true;
@@ -230,6 +238,7 @@ public final class NativeVideoNoteRecorderDialog {
         private void deleteOutput(){if(output.exists())output.delete();}
         private void shutdown(){
             handler.removeCallbacks(tick);
+            lifecycle.setCurrentState(Lifecycle.State.DESTROYED);
             try{if(cameraProvider!=null)cameraProvider.unbindAll();}catch(Exception ignored){}
             cameraExecutor.shutdown();
         }
