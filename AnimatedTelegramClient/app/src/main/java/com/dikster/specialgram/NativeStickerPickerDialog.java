@@ -1,0 +1,445 @@
+package com.dikster.specialgram;
+
+import android.app.Activity;
+import android.app.Dialog;
+import android.graphics.BitmapFactory;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowManager;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.GridLayout;
+import android.widget.HorizontalScrollView;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+import org.drinkless.tdlib.TdApi;
+import java.io.File;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/** Telegram-backed sticker picker with installed/trending sets, search, recents and favorites. */
+public final class NativeStickerPickerDialog {
+    private static final int SURFACE = 0xFF171B22;
+    private static final int CARD = 0xFF222832;
+    private static final int TEXT = 0xFFF4F6F8;
+    private static final int MUTED = 0xFF9AA5B2;
+
+    private final Activity activity;
+    private final TdLibClient td;
+    private final long chatId;
+    private final int accent;
+    private final Dialog dialog;
+    private final LinearLayout root;
+    private final LinearLayout setStrip;
+    private final GridLayout grid;
+    private final TextView sectionTitle;
+    private final TextView installButton;
+    private final EditText search;
+    private final Set<Integer> favoriteIds = new HashSet<>();
+    private final List<TdApi.StickerSetInfo> visibleSets = new ArrayList<>();
+    private long activeSetId;
+    private boolean activeSetInstalled;
+    private String mode = "sets";
+
+    private NativeStickerPickerDialog(Activity activity, TdLibClient td, long chatId, int accent) {
+        this.activity = activity;
+        this.td = td;
+        this.chatId = chatId;
+        this.accent = accent;
+        dialog = new Dialog(activity);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        root = new LinearLayout(activity);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(16), dp(12), dp(16), dp(12));
+        root.setBackground(round(SURFACE, 22));
+        TextView handle = label(" ", MUTED, 10, false);
+        GradientDrawable handleBg = round(0xFF566171, 4);
+        handle.setBackground(handleBg);
+        LinearLayout.LayoutParams handleParams = new LinearLayout.LayoutParams(dp(38), dp(4));
+        handleParams.gravity = Gravity.CENTER_HORIZONTAL;
+        handleParams.bottomMargin = dp(12);
+        root.addView(handle, handleParams);
+
+        LinearLayout header = new LinearLayout(activity);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        TextView title = label("Стикеры", TEXT, 19, true);
+        header.addView(title, new LinearLayout.LayoutParams(0, dp(42), 1f));
+        TextView close = label("✕", MUTED, 20, true);
+        close.setGravity(Gravity.CENTER);
+        close.setOnClickListener(v -> dialog.dismiss());
+        header.addView(close, new LinearLayout.LayoutParams(dp(42), dp(42)));
+        root.addView(header);
+
+        search = new EditText(activity);
+        search.setSingleLine(true);
+        search.setTextColor(TEXT);
+        search.setHintTextColor(MUTED);
+        search.setHint("Поиск стикеров и наборов");
+        search.setTextSize(14);
+        search.setPadding(dp(14), 0, dp(12), 0);
+        search.setBackground(round(CARD, 13));
+        LinearLayout.LayoutParams searchParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(44));
+        searchParams.topMargin = dp(8);
+        searchParams.bottomMargin = dp(8);
+        root.addView(search, searchParams);
+
+        HorizontalScrollView tabsScroll = new HorizontalScrollView(activity);
+        tabsScroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout tabs = new LinearLayout(activity);
+        tabs.setOrientation(LinearLayout.HORIZONTAL);
+        addTab(tabs, "Наборы", "sets");
+        addTab(tabs, "Популярные", "trending");
+        addTab(tabs, "Недавние", "recent");
+        addTab(tabs, "Избранное", "favorites");
+        tabsScroll.addView(tabs);
+        root.addView(tabsScroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(42)));
+
+        LinearLayout setHeader = new LinearLayout(activity);
+        setHeader.setGravity(Gravity.CENTER_VERTICAL);
+        sectionTitle = label("Установленные наборы", MUTED, 12, true);
+        setHeader.addView(sectionTitle, new LinearLayout.LayoutParams(0, dp(38), 1f));
+        installButton = label("", accent, 12, true);
+        installButton.setGravity(Gravity.CENTER);
+        installButton.setPadding(dp(12), 0, dp(12), 0);
+        installButton.setBackground(round(CARD, 12));
+        installButton.setVisibility(View.GONE);
+        installButton.setOnClickListener(v -> changeInstallation());
+        setHeader.addView(installButton, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, dp(32)));
+        root.addView(setHeader);
+
+        HorizontalScrollView setsScroll = new HorizontalScrollView(activity);
+        setsScroll.setHorizontalScrollBarEnabled(false);
+        setStrip = new LinearLayout(activity);
+        setStrip.setOrientation(LinearLayout.HORIZONTAL);
+        setsScroll.addView(setStrip);
+        root.addView(setsScroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(42)));
+
+        ScrollView scroll = new ScrollView(activity);
+        scroll.setFillViewport(true);
+        grid = new GridLayout(activity);
+        grid.setColumnCount(4);
+        grid.setAlignmentMode(GridLayout.ALIGN_BOUNDS);
+        grid.setUseDefaultMargins(false);
+        scroll.addView(grid, new ScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams scrollParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
+        scrollParams.topMargin = dp(4);
+        root.addView(scroll, scrollParams);
+
+        search.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) { }
+            @Override public void afterTextChanged(Editable value) { }
+        });
+        search.setOnEditorActionListener((v, actionId, event) -> {
+            runSearch();
+            return true;
+        });
+
+        dialog.setContentView(root);
+        dialog.setCancelable(true);
+        Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawableResource(android.R.color.transparent);
+            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            WindowManager.LayoutParams params = window.getAttributes();
+            params.dimAmount = .48f;
+            params.width = WindowManager.LayoutParams.MATCH_PARENT;
+            params.height = (int) (activity.getResources().getDisplayMetrics().heightPixels * .78f);
+            params.gravity = Gravity.BOTTOM;
+            window.setAttributes(params);
+        }
+    }
+
+    public static void show(Activity activity, TdLibClient td, long chatId, int accent) {
+        if (activity == null || td == null || chatId <= 0L) return;
+        NativeStickerPickerDialog picker = new NativeStickerPickerDialog(activity, td, chatId, accent);
+        picker.dialog.show();
+        picker.loadFavorites();
+        picker.loadInstalled();
+    }
+
+    private void addTab(LinearLayout parent, String text, String value) {
+        TextView tab = label(text, TEXT, 13, true);
+        tab.setGravity(Gravity.CENTER);
+        tab.setPadding(dp(13), 0, dp(13), 0);
+        tab.setBackground(round(CARD, 12));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, dp(34));
+        params.rightMargin = dp(7);
+        tab.setOnClickListener(v -> selectMode(value));
+        parent.addView(tab, params);
+    }
+
+    private void selectMode(String value) {
+        mode = value;
+        activeSetId = 0L;
+        installButton.setVisibility(View.GONE);
+        setStrip.removeAllViews();
+        grid.removeAllViews();
+        if ("sets".equals(value)) {
+            sectionTitle.setText("Установленные наборы");
+            loadInstalled();
+        } else if ("trending".equals(value)) {
+            sectionTitle.setText("Популярные наборы");
+            loadTrending();
+        } else if ("recent".equals(value)) {
+            sectionTitle.setText("Недавно использованные");
+            td.loadRecent(callback(result -> showStickerList(asStickers(result)),
+                    "Не удалось загрузить недавние стикеры"));
+        } else if ("favorites".equals(value)) {
+            sectionTitle.setText("Избранные стикеры");
+            td.loadFavoriteStickers(callback(result -> showStickerList(asStickers(result)),
+                    "Не удалось загрузить избранное"));
+        }
+    }
+
+    private void loadInstalled() {
+        td.loadInstalledStickerSets(callback(result -> {
+            visibleSets.clear();
+            TdApi.StickerSetInfo[] sets = asSets(result);
+            if (sets != null) for (TdApi.StickerSetInfo set : sets) visibleSets.add(set);
+            renderSetStrip(visibleSets);
+            if (!visibleSets.isEmpty()) openSet(visibleSets.get(0));
+            else showMessage("Установленных наборов пока нет");
+        }, "Не удалось загрузить наборы стикеров"));
+    }
+
+    private void loadTrending() {
+        td.loadTrendingStickerSets(callback(result -> {
+            visibleSets.clear();
+            if (result instanceof TdApi.TrendingStickerSets) {
+                TdApi.StickerSetInfo[] sets = ((TdApi.TrendingStickerSets) result).sets;
+                if (sets != null) for (TdApi.StickerSetInfo set : sets) visibleSets.add(set);
+            }
+            renderSetStrip(visibleSets);
+            if (visibleSets.isEmpty()) showMessage("Популярные наборы пока недоступны");
+        }, "Не удалось загрузить популярные наборы"));
+    }
+
+    private void runSearch() {
+        String query = search.getText() == null ? "" : search.getText().toString().trim();
+        if (query.isEmpty()) {
+            selectMode("sets");
+            return;
+        }
+        mode = "search";
+        activeSetId = 0L;
+        sectionTitle.setText("Результаты поиска");
+        installButton.setVisibility(View.GONE);
+        grid.removeAllViews();
+        setStrip.removeAllViews();
+        td.searchStickerSets(query, callback(result -> {
+            visibleSets.clear();
+            TdApi.StickerSetInfo[] sets = asSets(result);
+            if (sets != null) for (TdApi.StickerSetInfo set : sets) visibleSets.add(set);
+            renderSetStrip(visibleSets);
+            if (visibleSets.isEmpty()) showMessage("Наборы по запросу не найдены");
+        }, "Не удалось выполнить поиск наборов"));
+        td.searchStickers(chatId, query, callback(result -> {
+            TdApi.Sticker[] stickers = asStickers(result);
+            if (stickers != null && stickers.length > 0) showStickerList(stickers);
+        }, "Не удалось выполнить поиск стикеров"));
+    }
+
+    private void renderSetStrip(List<TdApi.StickerSetInfo> sets) {
+        setStrip.removeAllViews();
+        for (TdApi.StickerSetInfo set : sets) {
+            String name = set.title == null || set.title.isEmpty() ? set.name : set.title;
+            TextView chip = label(name, TEXT, 12, true);
+            chip.setGravity(Gravity.CENTER);
+            chip.setPadding(dp(12), 0, dp(12), 0);
+            chip.setBackground(round(CARD, 12));
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, dp(32));
+            params.rightMargin = dp(7);
+            chip.setOnClickListener(v -> openSet(set));
+            setStrip.addView(chip, params);
+        }
+    }
+
+    private void openSet(TdApi.StickerSetInfo info) {
+        if (info == null) return;
+        activeSetId = info.id;
+        activeSetInstalled = info.is_installed;
+        installButton.setVisibility(View.VISIBLE);
+        installButton.setText(activeSetInstalled ? "Удалить" : "Добавить");
+        sectionTitle.setText(info.title == null ? "Набор стикеров" : info.title);
+        grid.removeAllViews();
+        showMessage("Загружаем стикеры…");
+        td.loadStickerSet(info.id, callback(result -> {
+            if (!(result instanceof TdApi.StickerSet)) {
+                showMessage("Не удалось открыть набор");
+                return;
+            }
+            TdApi.Sticker[] stickers = ((TdApi.StickerSet) result).stickers;
+            showStickerList(stickers);
+        }, "Не удалось загрузить набор"));
+    }
+
+    private void changeInstallation() {
+        if (activeSetId <= 0L) return;
+        boolean next = !activeSetInstalled;
+        installButton.setEnabled(false);
+        td.installStickerSet(activeSetId, next, callback(result -> {
+            activeSetInstalled = next;
+            installButton.setText(next ? "Удалить" : "Добавить");
+            installButton.setEnabled(true);
+            Toast.makeText(activity, next ? "Набор добавлен" : "Набор удалён",
+                    Toast.LENGTH_SHORT).show();
+            if ("sets".equals(mode)) loadInstalled();
+        }, message -> {
+            installButton.setEnabled(true);
+            Toast.makeText(activity, message, Toast.LENGTH_LONG).show();
+        }));
+    }
+
+    private void loadFavorites() {
+        td.loadFavoriteStickers(callback(result -> {
+            TdApi.Sticker[] stickers = asStickers(result);
+            if (stickers != null) for (TdApi.Sticker sticker : stickers)
+                if (sticker.sticker != null) favoriteIds.add(sticker.sticker.id);
+        }, "Не удалось загрузить избранное"));
+    }
+
+    private void showStickerList(TdApi.Sticker[] stickers) {
+        grid.removeAllViews();
+        if (stickers == null || stickers.length == 0) {
+            showMessage("Стикеры не найдены");
+            return;
+        }
+        int count = Math.min(stickers.length, 100);
+        for (int i = 0; i < count; i++) addStickerCell(stickers[i], i);
+    }
+
+    private void addStickerCell(TdApi.Sticker sticker, int index) {
+        if (sticker == null || sticker.sticker == null) return;
+        LinearLayout cell = new LinearLayout(activity);
+        cell.setOrientation(LinearLayout.VERTICAL);
+        cell.setGravity(Gravity.CENTER);
+        cell.setPadding(dp(3), dp(4), dp(3), dp(4));
+        cell.setBackground(round(CARD, 12));
+        ImageView image = new ImageView(activity);
+        image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        cell.addView(image, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(66)));
+        TextView emoji = label(sticker.emoji == null ? "" : sticker.emoji, MUTED, 11, false);
+        emoji.setGravity(Gravity.CENTER);
+        cell.addView(emoji, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(19)));
+        GridLayout.LayoutParams params = new GridLayout.LayoutParams();
+        params.width = 0;
+        params.height = dp(94);
+        params.columnSpec = GridLayout.spec(index % 4, 1f);
+        params.rowSpec = GridLayout.spec(index / 4);
+        params.setMargins(dp(3), dp(3), dp(3), dp(3));
+        grid.addView(cell, params);
+
+        int fileId = sticker.sticker.id;
+        cell.setOnClickListener(v -> {
+            cell.setEnabled(false);
+            td.sendSticker(chatId, sticker, callback(result -> {
+                if (dialog.isShowing()) dialog.dismiss();
+            }, message -> {
+                cell.setEnabled(true);
+                Toast.makeText(activity, message, Toast.LENGTH_LONG).show();
+            }));
+        });
+        cell.setOnLongClickListener(v -> {
+            boolean next = !favoriteIds.contains(fileId);
+            td.setStickerFavorite(fileId, next, callback(result -> {
+                if (next) favoriteIds.add(fileId); else favoriteIds.remove(fileId);
+                Toast.makeText(activity, next ? "Добавлено в избранное" : "Удалено из избранного",
+                        Toast.LENGTH_SHORT).show();
+                if ("favorites".equals(mode) && !next) td.loadFavoriteStickers(callback(
+                        value -> showStickerList(asStickers(value)), "Не удалось обновить избранное"));
+            }, message -> Toast.makeText(activity, message, Toast.LENGTH_LONG).show()));
+            return true;
+        });
+        if (favoriteIds.contains(fileId)) emoji.setText("♥ " + emoji.getText());
+        td.downloadSticker(fileId, callback(result -> {
+            if (!(result instanceof TdApi.File)) return;
+            TdApi.File file = (TdApi.File) result;
+            String localPath = file.local == null ? "" : file.local.path;
+            if (localPath.isEmpty() || !new File(localPath).isFile()) return;
+            android.graphics.Bitmap bitmap = BitmapFactory.decodeFile(localPath);
+            if (bitmap != null) image.setImageBitmap(bitmap);
+        }, ignored -> { }));
+    }
+
+    private void showMessage(String message) {
+        grid.removeAllViews();
+        TextView empty = label(message, MUTED, 13, false);
+        empty.setGravity(Gravity.CENTER);
+        GridLayout.LayoutParams params = new GridLayout.LayoutParams();
+        params.width = ViewGroup.LayoutParams.MATCH_PARENT;
+        params.height = dp(120);
+        params.columnSpec = GridLayout.spec(0, 4);
+        grid.addView(empty, params);
+    }
+
+    private interface ResultAction { void run(TdApi.Object result); }
+    private interface ErrorAction { void run(String message); }
+
+    private TdStickerController.Callback callback(ResultAction success, String errorText) {
+        return callback(success, message -> Toast.makeText(activity,
+                message == null ? errorText : message, Toast.LENGTH_LONG).show());
+    }
+
+    private TdStickerController.Callback callback(ResultAction success, ErrorAction error) {
+        return new TdStickerController.Callback() {
+            @Override public void onResult(TdApi.Object result) {
+                activity.runOnUiThread(() -> {
+                    if (!activity.isFinishing() && success != null) success.run(result);
+                });
+            }
+            @Override public void onError(TdApi.Error value) {
+                String message = value == null ? "Ошибка Telegram" : value.message;
+                activity.runOnUiThread(() -> {
+                    if (!activity.isFinishing() && error != null) error.run(message);
+                });
+            }
+        };
+    }
+
+    private static TdApi.StickerSetInfo[] asSets(TdApi.Object value) {
+        return value instanceof TdApi.StickerSets ? ((TdApi.StickerSets) value).sets : null;
+    }
+    private static TdApi.Sticker[] asStickers(TdApi.Object value) {
+        return value instanceof TdApi.Stickers ? ((TdApi.Stickers) value).stickers : null;
+    }
+    private TextView label(String value, int color, int size, boolean bold) {
+        TextView view = new TextView(activity);
+        view.setText(value);
+        view.setTextColor(color);
+        view.setTextSize(size);
+        if (bold) view.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        return view;
+    }
+    private GradientDrawable round(int color, int radius) {
+        GradientDrawable drawable = new GradientDrawable();
+        drawable.setColor(color);
+        drawable.setCornerRadius(dp(radius));
+        return drawable;
+    }
+    private int dp(float value) {
+        return (int) (value * activity.getResources().getDisplayMetrics().density + .5f);
+    }
+}
