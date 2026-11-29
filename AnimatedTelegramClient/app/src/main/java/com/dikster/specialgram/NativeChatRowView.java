@@ -149,7 +149,7 @@ public final class NativeChatRowView extends LinearLayout {
         this.muteAction = onMute;
         this.previewAction=onPreview;
         setPadding(dp(16), dp(compact ? 5 : 8), dp(16), dp(compact ? 5 : 8));
-        setMinimumHeight(dp(compact?62:70));
+        setMinimumHeight(dp(compact?62:76));
         avatar.update(value.getAvatarPath(), initials(value.getTitle()), value.getId(), 52,
                 value.isOnline(), value.getHasStory(), !value.getHasUnviewedStory(), panelColor);
         avatar.setOnLongClickListener(v->{
