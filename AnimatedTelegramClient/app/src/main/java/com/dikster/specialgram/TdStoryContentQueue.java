@@ -66,7 +66,7 @@ public final class TdStoryContentQueue implements AutoCloseable {
             schedule = !inFlight;
             if (schedule) inFlight = true;
         }
-        if (schedule) scheduler.schedule(this::requestNext, 0L, TimeUnit.MILLISECONDS);
+        if (schedule) scheduleRequest(0L);
     }
 
     private void requestNext() {
@@ -75,7 +75,7 @@ public final class TdStoryContentQueue implements AutoCloseable {
             if (closed) { inFlight = false; return; }
             long waitMs = TdStoryRateLimit.reserveRequestSlot();
             if (waitMs > 0L) {
-                scheduler.schedule(this::requestNext, waitMs, TimeUnit.MILLISECONDS);
+                scheduleRequest(waitMs);
                 return;
             }
             item = pending.pollFirst();
@@ -114,6 +114,18 @@ public final class TdStoryContentQueue implements AutoCloseable {
         }
     }
 
+    private void scheduleRequest(long delayMs) {
+        try {
+            scheduler.schedule(this::requestNext, delayMs, TimeUnit.MILLISECONDS);
+        } catch (RuntimeException rejected) {
+            synchronized (this) {
+                inFlight = false;
+                for (Item item : pending) queued.remove(item.key());
+                pending.clear();
+            }
+        }
+    }
+
     private long retryDelay(String message, int attempt) {
         if (message != null) {
             Matcher matcher = RETRY_AFTER.matcher(message);
@@ -132,7 +144,7 @@ public final class TdStoryContentQueue implements AutoCloseable {
             if (closed) { inFlight = false; return; }
             if (pending.isEmpty()) { inFlight = false; return; }
         }
-        scheduler.schedule(this::requestNext, delayMs, TimeUnit.MILLISECONDS);
+        scheduleRequest(delayMs);
     }
 
     @Override public synchronized void close() {
