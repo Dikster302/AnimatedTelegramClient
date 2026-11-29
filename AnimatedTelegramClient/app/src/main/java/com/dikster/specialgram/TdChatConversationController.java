@@ -18,6 +18,8 @@ public final class TdChatConversationController {
         List<TgMessage> messages();
         void setMessages(List<TgMessage> messages);
         void loadCachedMessages(long chatId, CacheCallback callback);
+        void openTdChat(long chatId);
+        void closeTdChat(long chatId);
         void setSearchResults(List<TgMessage> messages);
         TgMessage mapMessage(TdApi.Message message, long readMarker);
         void enqueueViewedMessages(long chatId, long[] messageIds);
