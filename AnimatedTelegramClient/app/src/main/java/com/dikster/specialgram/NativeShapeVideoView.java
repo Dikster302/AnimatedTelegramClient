@@ -136,7 +136,7 @@ public final class NativeShapeVideoView extends FrameLayout {
         int save=canvas.save();
         Path clip=createPath(getWidth(),getHeight());
         canvas.clipPath(clip);
-        if(player==null&&(loading||failed))canvas.drawColor(0xFF202A35);
+        if(loading||failed)canvas.drawColor(0xFF202A35);
         super.dispatchDraw(canvas);
         float inset=dp(5f);
         progressBounds.set(inset,inset,getWidth()-inset,getHeight()-inset);
@@ -145,7 +145,7 @@ public final class NativeShapeVideoView extends FrameLayout {
         progressPaint.setStrokeCap(Paint.Cap.ROUND);
         progressPaint.setColor(0x55FFFFFF);
         canvas.drawArc(progressBounds,-90f,360f,false,progressPaint);
-        if(player==null&&loading){
+        if(loading){
             float cx=getWidth()/2f,cy=getHeight()/2f;
             float radius=Math.min(getWidth(),getHeight())*.49f;
             progressPaint.setStyle(Paint.Style.FILL);
@@ -157,7 +157,7 @@ public final class NativeShapeVideoView extends FrameLayout {
             float angle=(android.os.SystemClock.uptimeMillis()%1000L)*.36f;
             canvas.drawArc(progressBounds,angle,105f,false,loadingPaint);
             postInvalidateDelayed(40L);
-        }else if(player==null&&failed){
+        }else if(failed){
             progressPaint.setStyle(Paint.Style.FILL);
             progressPaint.setColor(0xDD202A35);
             canvas.drawCircle(getWidth()/2f,getHeight()/2f,dp(22),progressPaint);
@@ -166,7 +166,7 @@ public final class NativeShapeVideoView extends FrameLayout {
             progressPaint.setTextAlign(Paint.Align.CENTER);
             canvas.drawText("!",getWidth()/2f,getHeight()/2f+dp(7),progressPaint);
         }
-        if(player!=null){
+        if(player!=null&&!loading&&!failed){
             try{
                 int duration=player.getDuration(),position=player.getCurrentPosition();
                 if(duration>0){
