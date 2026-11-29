@@ -32,7 +32,8 @@ public final class TdStoryMapper {
         }
         String path = file == null ? "unsupported" :
                 file.local != null && file.local.isDownloadingCompleted
-                        ? safe(file.local.path) : "";
+                        && file.local.path != null && new java.io.File(file.local.path).isFile()
+                        ? file.local.path : "";
         String caption = source.caption == null ? "" : safe(source.caption.text);
         TgStory story = new TgStory(source.posterChatId, source.id,
                 ownerName == null || ownerName.isEmpty() ? "История" : ownerName,
