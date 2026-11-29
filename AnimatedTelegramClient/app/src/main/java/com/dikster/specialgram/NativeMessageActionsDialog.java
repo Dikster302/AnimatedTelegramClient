@@ -60,7 +60,7 @@ public final class NativeMessageActionsDialog {
             chip.setGravity(Gravity.CENTER);
             chip.setMinimumHeight(dp(context,44));
             chip.setFocusable(true);chip.setClickable(true);
-            chip.setBackground(SpecialgramUi.ripple(context,dividerFor(textColor),altSurfaceFor(color),14f));
+            chip.setBackground(SpecialgramUi.ripple(context,dividerFor(textColor),altSurfaceFor(textColor),14f));
             LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(0,dp(context,46),1f);
             rp.setMargins(dp(context,2),dp(context,5),dp(context,2),dp(context,7));
             reactions.addView(chip,rp);
@@ -225,7 +225,7 @@ public final class NativeMessageActionsDialog {
         row.setPadding(dp(context,8),0,dp(context,8),0);
         row.setMinimumHeight(dp(context,46));
         row.setFocusable(true);row.setClickable(true);
-        row.setBackground(SpecialgramUi.ripple(context,dividerFor(color),altSurfaceFor(textColor),14f));
+        row.setBackground(SpecialgramUi.ripple(context,dividerFor(color),altSurfaceFor(color),14f));
         TextView icon=label(context,glyph,color,17,true);icon.setGravity(Gravity.CENTER);
         row.addView(icon,new LinearLayout.LayoutParams(dp(context,34),dp(context,44)));
         TextView caption=label(context,title,color,14,true);
