@@ -10,6 +10,7 @@ import android.graphics.Typeface;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.LinearLayout;
+import android.widget.HorizontalScrollView;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.TextView;
