@@ -39,6 +39,7 @@ public final class NativeMessageBubbleView extends LinearLayout {
     private Bitmap bitmap;
     private VideoView video;
     private NativeShapeVideoView shapeVideo;
+    private NativeGifView gifView;
     private boolean hasBeenAttached;
     private ImageView mediaImage;
     private String mediaImagePath="";
@@ -133,7 +134,12 @@ public final class NativeMessageBubbleView extends LinearLayout {
                     message.getMediaDuration(), textColor, mutedColor, accentColor, message.getMediaWaveform());
             bubble.addView(player, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
         } else if ("animation".equals(kind) && !empty(message.getMediaPath())) {
-            addVideo(bubble, message.getMediaPath(), false);
+            String animationPath=message.getMediaPath();
+            if(animationPath.toLowerCase(Locale.US).endsWith(".gif")
+                    ||"image/gif".equalsIgnoreCase(message.getMediaMimeType())){
+                gifView=new NativeGifView(getContext(),animationPath);
+                bubble.addView(gifView,new LayoutParams(dp(230),dp(230)));
+            }else addVideo(bubble,animationPath,false);
             if (!empty(message.getText()) && !"GIF".equals(message.getText()))
                 bubble.addView(text(message.getText(), textColor, 14, false));
         } else if ("videoNote".equals(kind)) {
@@ -367,6 +373,7 @@ public final class NativeMessageBubbleView extends LinearLayout {
             video = null;
         }
         if (shapeVideo != null) { shapeVideo.stop(); shapeVideo = null; }
+        if(gifView!=null){gifView.stop();gifView=null;}
         if (bitmap != null && !bitmap.isRecycled()) bitmap.recycle();
         bitmap = null;
         mediaImage=null;
