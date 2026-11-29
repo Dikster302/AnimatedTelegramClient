@@ -77,7 +77,7 @@ public final class NativeVideoNoteRecorderDialog {
         private boolean screenBrightnessSaved;
         private Application.ActivityLifecycleCallbacks activityCallbacks;
         private Recording recording;
-        private boolean cameraReady, recordingStarted, stopping, cancelled, completed, locked, gestureMoved, cancelArmed;
+        private boolean cameraReady, recordingStarted, stopping, cancelled, completed, sendCallbackDelivered, locked, gestureMoved, cancelArmed;
         private boolean cameraSwitchAnimating;
         private boolean zoomGestureActive, zoomedGesture;
         private ValueAnimator zoomResetAnimator;
@@ -289,7 +289,9 @@ public final class NativeVideoNoteRecorderDialog {
             dialog.setCancelable(true);
             dialog.setCanceledOnTouchOutside(false);
             dialog.setOnDismissListener(ignored->{
-                if(!completed&&!cancelled){
+                if(completed&&!cancelled&&!sendCallbackDelivered){
+                    finishPreviewSend();
+                }else if(!completed&&!cancelled){
                     cancelled=true;
                     stopRecording(true);
                     if(recording==null)shutdown();
@@ -663,6 +665,8 @@ public final class NativeVideoNoteRecorderDialog {
         }
 
         private void finishPreviewSend(){
+            if(sendCallbackDelivered)return;
+            sendCallbackDelivered=true;
             dialog.dismiss();
             shutdown();
             if(listener!=null)listener.onRecorded(output);
