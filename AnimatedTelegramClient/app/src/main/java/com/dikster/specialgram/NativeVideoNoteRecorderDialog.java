@@ -72,7 +72,7 @@ public final class NativeVideoNoteRecorderDialog {
         private final File output;
         private ProcessCameraProvider cameraProvider;
         private Camera camera;
-        private boolean frontCamera=true;
+        private boolean frontCamera=true, torchEnabled;
         private float previousScreenBrightness=WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
         private boolean screenBrightnessSaved;
         private Application.ActivityLifecycleCallbacks activityCallbacks;
