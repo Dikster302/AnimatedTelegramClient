@@ -391,11 +391,11 @@ public final class NativeChatsScreenView extends FrameLayout {
 
     private void addContentWithTransition(View child){
         child.setAlpha(0f);
-        child.setTranslationY(dp(10));
+        child.setTranslationY(dp(5));
         contentHost.addView(child,new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.MATCH_PARENT));
         child.animate().cancel();
-        child.animate().alpha(1f).translationY(0f).setDuration(190L)
-                .setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f)).start();
+        child.animate().alpha(1f).translationY(0f).setDuration(280L)
+                .setInterpolator(new android.view.animation.PathInterpolator(.22f,.72f,.18f,1f)).start();
     }
 
     private NativeChatsHeaderView.Listener toolbarListener(){
