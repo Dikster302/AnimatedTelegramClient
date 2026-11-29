@@ -75,7 +75,7 @@ public final class NativeVideoNoteRecorderDialog {
         private boolean screenBrightnessSaved;
         private Application.ActivityLifecycleCallbacks activityCallbacks;
         private Recording recording;
-        private boolean cameraReady, stopping, cancelled, completed, locked, gestureMoved;
+        private boolean cameraReady, recordingStarted, stopping, cancelled, completed, locked, gestureMoved;
         private boolean paused, previewMode, previewMuted;
         private MediaPlayer previewMediaPlayer;
         private float gestureStartX, gestureStartY;
@@ -422,6 +422,7 @@ public final class NativeVideoNoteRecorderDialog {
                 pausedTotalMs=0L;pauseStartedAt=0L;
                 recording=pending.start(ContextCompat.getMainExecutor(activity),event->{
                     if(event instanceof VideoRecordEvent.Start){
+                        recordingStarted=true;
                         startedAt=android.os.SystemClock.elapsedRealtime();
                         holdButton.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
                         progressRing.setProgress(0f);progressRing.setVisibility(View.VISIBLE);
@@ -437,7 +438,7 @@ public final class NativeVideoNoteRecorderDialog {
                         handler.post(tick);
                     }else if(event instanceof VideoRecordEvent.Finalize){
                         handler.removeCallbacks(tick);
-                        recording=null;
+                        recording=null;recordingStarted=false;
                         VideoRecordEvent.Finalize result=(VideoRecordEvent.Finalize)event;
                         if(cancelled){deleteOutput();shutdown();return;}
                         if(result.hasError()||!output.isFile()||output.length()==0L){
@@ -454,7 +455,7 @@ public final class NativeVideoNoteRecorderDialog {
 
         private final Runnable tick=new Runnable(){
             @Override public void run(){
-                if(recording==null||stopping)return;
+                if(recording==null||!recordingStarted||stopping)return;
                 if(paused)return;
                 long elapsed=Math.max(0L,android.os.SystemClock.elapsedRealtime()-startedAt-pausedTotalMs);
                 long tenths=Math.min(600L,elapsed/100L);
