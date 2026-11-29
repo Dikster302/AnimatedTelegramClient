@@ -49,7 +49,7 @@ public final class NativeConversationScreenView extends FrameLayout {
     private String videoNoteShape="circle",operationError,draft="",searchQuery="",lastShownError;
     private TgMessage replyingTo,selectedMessage;
     private boolean animatedMode=true,profileVisible,searchOpen;
-    private long animatedPreferenceChatId,draftPreferenceChatId,persistedReplyMessageId,pendingSendChatId,pendingSendStartedAtSeconds;
+    private long animatedPreferenceChatId,draftPreferenceChatId,persistedReplyMessageId,pendingSendChatId,pendingSendStartedAtSeconds,pendingSendBaselineMessageId;
     private String pendingSendText;
     private Long pendingSendReplyId;
     private int searchIndex;
@@ -104,6 +104,9 @@ public final class NativeConversationScreenView extends FrameLayout {
             if(!text.startsWith("./")){
                 pendingSendText=text;pendingSendReplyId=replyId;pendingSendChatId=chat==null?0L:chat.getId();
                 pendingSendStartedAtSeconds=System.currentTimeMillis()/1000L;
+                pendingSendBaselineMessageId=0L;
+                for(TgMessage existing:messages)if(existing!=null)
+                    pendingSendBaselineMessageId=Math.max(pendingSendBaselineMessageId,existing.getId());
                 persistDraftSnapshot(text,replyId==null?0L:replyId);
             }
             draft="";replyingTo=null;persistedReplyMessageId=0L;persistDraftState();
@@ -161,20 +164,21 @@ public final class NativeConversationScreenView extends FrameLayout {
         if(pendingSendText!=null&&nextChatId==pendingSendChatId){
             boolean confirmed=false;
             for(TgMessage message:this.messages){
-                if(message.getOutgoing()&&message.getDate()>=pendingSendStartedAtSeconds-2L
+                if(message.getOutgoing()&&message.getId()>pendingSendBaselineMessageId
+                        &&message.getDate()>=pendingSendStartedAtSeconds-2L
                         &&pendingSendText.equals(message.getText())){confirmed=true;break;}
             }
             if(confirmed){
                 clearPersistedPendingDraft(pendingSendChatId,pendingSendText);
-                pendingSendText=null;pendingSendReplyId=null;pendingSendChatId=0L;pendingSendStartedAtSeconds=0L;
+                pendingSendText=null;pendingSendReplyId=null;pendingSendChatId=0L;pendingSendStartedAtSeconds=0L;pendingSendBaselineMessageId=0L;
             }
             else if(operationError!=null&&!operationError.trim().isEmpty()){
                 draft=pendingSendText;persistedReplyMessageId=pendingSendReplyId==null?0L:pendingSendReplyId;
                 replyingTo=null;persistDraftState();
-                pendingSendText=null;pendingSendReplyId=null;pendingSendChatId=0L;pendingSendStartedAtSeconds=0L;
+                pendingSendText=null;pendingSendReplyId=null;pendingSendChatId=0L;pendingSendStartedAtSeconds=0L;pendingSendBaselineMessageId=0L;
             }
         }else if(pendingSendText!=null&&nextChatId!=pendingSendChatId){
-            pendingSendText=null;pendingSendReplyId=null;pendingSendChatId=0L;pendingSendStartedAtSeconds=0L;
+            pendingSendText=null;pendingSendReplyId=null;pendingSendChatId=0L;pendingSendStartedAtSeconds=0L;pendingSendBaselineMessageId=0L;
         }
         if(replyingTo==null&&persistedReplyMessageId!=0L){
             for(TgMessage message:this.messages)if(message.getId()==persistedReplyMessageId){replyingTo=message;break;}
