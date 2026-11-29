@@ -19,6 +19,9 @@ public final class TdChatStateController {
     }
 
     private static final ConcurrentMap<Long, String> PRE_ACTIVITY_STATUS = new ConcurrentHashMap<>();
+    // A chat can leave one list before TDLib announces its position in the other list.
+    // Keep the model briefly available so the following positive position can restore it.
+    private static final ConcurrentMap<Long, TgChat> PENDING_LIST_REMOVALS = new ConcurrentHashMap<>();
 
     private TdChatStateController() { }
 
@@ -58,11 +61,35 @@ public final class TdChatStateController {
     public static List<TgChat> updatePinned(List<TgChat> source, long chatId, TdApi.ChatPosition position) {
         if (!(position.list instanceof TdApi.ChatListMain)
                 && !(position.list instanceof TdApi.ChatListArchive)) return source;
-        boolean archived = position.list instanceof TdApi.ChatListArchive;
-        List<TgChat> result = new ArrayList<>(source.size());
-        for (TgChat chat : source) result.add(chat.getId() == chatId
-                ? copyChatWithPosition(chat, archived, position.isPinned, position.order)
-                : chat);
+        boolean positionIsArchive = position.list instanceof TdApi.ChatListArchive;
+        List<TgChat> result = new ArrayList<>(source.size() + 1);
+        TgChat current = null;
+        for (TgChat chat : source) {
+            if (chat.getId() == chatId) current = chat;
+            else result.add(chat);
+        }
+        if (position.order > 0L) {
+            // Positive position is authoritative for the target list. It may also
+            // complete a move whose old-list removal arrived first.
+            if (current == null) current = PENDING_LIST_REMOVALS.remove(chatId);
+            else PENDING_LIST_REMOVALS.remove(chatId);
+            if (current != null)
+                result.add(copyChatWithPosition(current, positionIsArchive,
+                        position.isPinned, position.order));
+        } else if (current != null) {
+            // order=0 removes the chat from this particular list. If it is already
+            // represented in the opposite list, this is just the old half of a move.
+            if (current.getArchived() == positionIsArchive) {
+                PENDING_LIST_REMOVALS.put(chatId, current);
+            } else {
+                result.add(current);
+                PENDING_LIST_REMOVALS.remove(chatId);
+            }
+        } else {
+            TgChat pending = PENDING_LIST_REMOVALS.get(chatId);
+            if (pending != null && pending.getArchived() != positionIsArchive)
+                PENDING_LIST_REMOVALS.remove(chatId);
+        }
         sortChats(result);
         return result;
     }
