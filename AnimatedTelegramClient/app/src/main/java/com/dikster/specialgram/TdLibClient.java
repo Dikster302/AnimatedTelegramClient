@@ -648,7 +648,11 @@ public final class TdLibClient implements AutoCloseable {
         // Warm recent chat history in the background as soon as chats arrive from TDLib.
         // Each chat is capped at the same 500-message tail retained by the local cache.
         for (TgChat chat : snapshot) {
-            if (chat != null && chat.getId() != 0L && historyPrefetchQueued.add(chat.getId()))
+            // Warm only the most recent 40 chats. Loading hundreds of histories
+            // in the background creates needless TDLib traffic and can hit stale chats.
+            if (chat != null && chat.getId() != 0L
+                    && historyPrefetchQueued.size() < 40
+                    && historyPrefetchQueued.add(chat.getId()))
                 historyPrefetchQueue.offer(chat.getId());
         }
         startNextHistoryPrefetch();
@@ -669,6 +673,20 @@ public final class TdLibClient implements AutoCloseable {
             finishHistoryPrefetch(chatId);
             return;
         }
+        // Confirm that the chat is still accessible before requesting its history.
+        // Old chat-list entries can outlive the underlying TDLib chat access.
+        if (loadedCount == 0 && fromMessageId == 0L) {
+            send(new TdApi.GetChat(chatId), result -> {
+                if (result instanceof TdApi.Chat)
+                    requestPrefetchHistoryPage(chatId, fromMessageId, loadedCount);
+                else finishHistoryPrefetch(chatId);
+            }, error -> finishHistoryPrefetch(chatId), false);
+            return;
+        }
+        requestPrefetchHistoryPage(chatId, fromMessageId, loadedCount);
+    }
+
+    private void requestPrefetchHistoryPage(long chatId, long fromMessageId, int loadedCount) {
         send(new TdApi.GetChatHistory(chatId, fromMessageId, 0, 50, false), result -> {
             if (!(result instanceof TdApi.Messages)) {
                 finishHistoryPrefetch(chatId);
@@ -696,7 +714,8 @@ public final class TdLibClient implements AutoCloseable {
     }
 
     private void finishHistoryPrefetch(long chatId) {
-        historyPrefetchQueued.add(chatId);
+        // Each chat is prefetched once per app session. Re-enqueueing here caused
+        // the queue to cycle through the same chats indefinitely.
         historyPrefetchRunning.set(false);
         mainHandler.postDelayed(this::startNextHistoryPrefetch, 120L);
     }
@@ -733,7 +752,8 @@ public final class TdLibClient implements AutoCloseable {
             send(new TdApi.RemoveNotification(groupId, notificationId), null, null, false);
     }
     public void removeNotificationGroup(int groupId) {
-        if (groupId > 0) send(new TdApi.RemoveNotificationGroup(groupId, 0), null, null, false);
+        if (groupId > 0 && notificationController.hasGroup(groupId))
+            send(new TdApi.RemoveNotificationGroup(groupId, 0), null, null, false);
     }
 
     public void updatePushToken(String token) { operationsController.updatePushToken(token); }
