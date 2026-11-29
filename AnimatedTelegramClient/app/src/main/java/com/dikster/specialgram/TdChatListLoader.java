@@ -163,6 +163,17 @@ public final class TdChatListLoader implements AutoCloseable {
         }
     }
 
+    private void retryOrReport(Task task, TdApi.Error error) {
+        int attempt = transientRetries.merge(task.key, 1, Integer::sum);
+        if (attempt <= 5) {
+            tasks.offer(task);
+            return;
+        }
+        loadingLists.remove(task.key);
+        transientRetries.remove(task.key);
+        if (failureListener != null) failureListener.onLoadFailed(task.key, error);
+    }
+
     private void finish(long delayMs) {
         inFlight.set(false);
         schedule(delayMs);
