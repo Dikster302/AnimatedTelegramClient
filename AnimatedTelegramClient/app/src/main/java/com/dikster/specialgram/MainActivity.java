@@ -43,6 +43,7 @@ public final class MainActivity extends Activity {
             headerWallpaper=null,videoNoteShape="circle";
     private float glass=.35f,fontScale=1f,bubbleRadius=18f;
     private boolean compactChats=false,sortNewest=true;
+    private long pendingNotificationChatId;
     private Object[] lastSnapshot;
 
     private final Runnable refreshTask=new Runnable(){
@@ -69,6 +70,7 @@ public final class MainActivity extends Activity {
         WindowCompat.getInsetsController(window,window.getDecorView()).setAppearanceLightStatusBars(false);
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         loadPreferences();
+        pendingNotificationChatId=getIntent().getLongExtra("specialgram_notification_chat_id",0L);
         root=new FrameLayout(this);
         root.setBackgroundColor(BG);
         ViewCompat.setOnApplyWindowInsetsListener(root,(view,insets)->{
@@ -86,6 +88,24 @@ public final class MainActivity extends Activity {
                 !=android.content.pm.PackageManager.PERMISSION_GRANTED)
             requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS},1001);
         handler.post(refreshTask);
+    }
+
+    @Override protected void onNewIntent(Intent intent){
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if(intent==null)return;
+        long chatId=intent.getLongExtra("specialgram_notification_chat_id",0L);
+        if(chatId<=0L)return;
+        pendingNotificationChatId=chatId;
+        if(td!=null&&td.getAuth().getValue()==Auth.Ready){
+            TgChat target=findChat(td.getChats().getValue(),chatId);
+            if(target!=null){
+                selectedChat=target;
+                pendingNotificationChatId=0L;
+                td.openChat(chatId);
+                refreshNow();
+            }
+        }
     }
 
     private void loadPreferences(){
@@ -137,6 +157,14 @@ public final class MainActivity extends Activity {
         String privacyLast=(String)s[8],privacyPhone=(String)s[9],privacyPhoto=(String)s[10];
         String error=(String)s[11];
         List<TgChatFolder> folders=(List<TgChatFolder>)s[12];
+        if(selectedChat==null&&pendingNotificationChatId>0L){
+            TgChat notificationChat=findChat(chats,pendingNotificationChatId);
+            if(notificationChat!=null){
+                selectedChat=notificationChat;
+                pendingNotificationChatId=0L;
+                td.openChat(notificationChat.getId());
+            }
+        }
         if(selectedChat==null){
             conversationView=null;
             int screenBg=screenBackground(),screenPanel=screenPanel(),screenPanelLight=screenPanelLight();
