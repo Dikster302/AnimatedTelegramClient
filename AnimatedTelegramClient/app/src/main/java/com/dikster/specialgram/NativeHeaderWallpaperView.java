@@ -134,37 +134,56 @@ public final class NativeHeaderWallpaperView extends View {
     }
 
     private void drawWolfSilhouette(Canvas c,float w,float h){
-        float s=h/120f,base=h*.88f,x=w*.29f;
+        float base=h*.88f,x=w*.29f;
         paint.setColor(0xFF050914);
-        Path rock=new Path();rock.moveTo(0,base+4*s);rock.cubicTo(w*.16f,base-10*s,w*.34f,base+5*s,w*.53f,base-3*s);
-        rock.cubicTo(w*.70f,base-12*s,w*.84f,base+2*s,w,base-6*s);rock.lineTo(w,h);rock.lineTo(0,h);rock.close();c.drawPath(rock,paint);
-        // Seated wolf, looking up into the star field.
-        Path wolf=new Path();
-        wolf.moveTo(x-w*.055f,base-2*s);
-        wolf.cubicTo(x-w*.09f,base-16*s,x-w*.07f,base-30*s,x-w*.025f,base-37*s);
-        wolf.lineTo(x-w*.055f,base-51*s);
-        wolf.lineTo(x-w*.075f,base-68*s);
-        wolf.lineTo(x-w*.045f,base-62*s);
-        wolf.lineTo(x-w*.018f,base-48*s);
-        wolf.cubicTo(x+w*.005f,base-58*s,x+w*.018f,base-72*s,x+w*.035f,base-79*s);
-        wolf.lineTo(x+w*.046f,base-62*s);
-        wolf.cubicTo(x+w*.084f,base-58*s,x+w*.092f,base-45*s,x+w*.065f,base-35*s);
-        wolf.cubicTo(x+w*.10f,base-26*s,x+w*.12f,base-14*s,x+w*.10f,base-3*s);
-        wolf.cubicTo(x+w*.04f,base+2*s,x-w*.01f,base+1*s,x-w*.055f,base-2*s);
-        wolf.close();c.drawPath(wolf,paint);
-        // chest and forelegs
-        Path legs=new Path();legs.moveTo(x+w*.005f,base-32*s);
-        legs.cubicTo(x+w*.045f,base-26*s,x+w*.065f,base-15*s,x+w*.06f,base-2*s);
-        legs.lineTo(x+w*.025f,base-2*s);legs.lineTo(x+w*.015f,base-21*s);
-        legs.lineTo(x-w*.005f,base-2*s);legs.lineTo(x-w*.035f,base-2*s);
-        legs.cubicTo(x-w*.03f,base-16*s,x-w*.02f,base-27*s,x+w*.005f,base-32*s);
+        Path ridge=new Path();ridge.moveTo(0,base+dp(4));
+        ridge.cubicTo(w*.16f,base-dp(8),w*.34f,base+dp(5),w*.53f,base-dp(4));
+        ridge.cubicTo(w*.70f,base-dp(13),w*.84f,base+dp(2),w,base-dp(7));
+        ridge.lineTo(w,h);ridge.lineTo(0,h);ridge.close();c.drawPath(ridge,paint);
+
+        // Seated wolf in profile: haunch, raised chest, pointed ears and muzzle.
+        RectF torso=new RectF(x-w*.075f,base-h*.29f,x+w*.075f,base-h*.105f);
+        c.drawOval(torso,paint);
+        Path chest=new Path();chest.moveTo(x+w*.015f,base-h*.30f);
+        chest.cubicTo(x+w*.055f,base-h*.38f,x+w*.045f,base-h*.50f,x+w*.065f,base-h*.56f);
+        chest.lineTo(x+w*.025f,base-h*.52f);
+        chest.cubicTo(x-w*.005f,base-h*.43f,x-w*.01f,base-h*.35f,x-w*.025f,base-h*.29f);
+        chest.close();c.drawPath(chest,paint);
+
+        Path head=new Path();
+        head.moveTo(x+w*.025f,base-h*.55f);
+        head.lineTo(x+w*.015f,base-h*.70f);
+        head.lineTo(x+w*.055f,base-h*.63f);
+        head.lineTo(x+w*.085f,base-h*.68f);
+        head.lineTo(x+w*.091f,base-h*.59f);
+        head.lineTo(x+w*.135f,base-h*.55f);
+        head.lineTo(x+w*.119f,base-h*.515f);
+        head.lineTo(x+w*.078f,base-h*.505f);
+        head.lineTo(x+w*.045f,base-h*.515f);
+        head.close();c.drawPath(head,paint);
+        // Slightly open jaw and nose make the howling silhouette read clearly.
+        Path jaw=new Path();jaw.moveTo(x+w*.085f,base-h*.515f);
+        jaw.lineTo(x+w*.135f,base-h*.55f);
+        jaw.lineTo(x+w*.123f,base-h*.49f);
+        jaw.lineTo(x+w*.075f,base-h*.49f);jaw.close();c.drawPath(jaw,paint);
+
+        Path legs=new Path();
+        legs.moveTo(x-w*.052f,base-h*.20f);
+        legs.cubicTo(x-w*.075f,base-h*.13f,x-w*.055f,base-h*.045f,x-w*.018f,base-h*.025f);
+        legs.lineTo(x+w*.002f,base-h*.025f);
+        legs.lineTo(x-w*.002f,base-h*.17f);
+        legs.lineTo(x+w*.030f,base-h*.19f);
+        legs.cubicTo(x+w*.055f,base-h*.12f,x+w*.055f,base-h*.045f,x+w*.085f,base-h*.025f);
+        legs.lineTo(x+w*.105f,base-h*.025f);
+        legs.lineTo(x+w*.085f,base-h*.20f);
+        legs.cubicTo(x+w*.065f,base-h*.26f,x-w*.005f,base-h*.27f,x-w*.052f,base-h*.20f);
         legs.close();c.drawPath(legs,paint);
-        // curled tail
-        paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(5*s);paint.setStrokeCap(Paint.Cap.ROUND);
-        Path tail=new Path();tail.moveTo(x-w*.035f,base-28*s);
-        tail.cubicTo(x-w*.10f,base-35*s,x-w*.11f,base-17*s,x-w*.06f,base-15*s);
+
+        paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(dp(4));paint.setStrokeCap(Paint.Cap.ROUND);
+        Path tail=new Path();tail.moveTo(x-w*.055f,base-h*.24f);
+        tail.cubicTo(x-w*.13f,base-h*.31f,x-w*.15f,base-h*.19f,x-w*.10f,base-h*.16f);
         c.drawPath(tail,paint);paint.setStyle(Paint.Style.FILL);
-        paint.setColor(0xFFB7CFFF);c.drawCircle(x+w*.057f,base-45*s,1.15f*s,paint);
+        paint.setColor(0xFFB7CFFF);c.drawCircle(x+w*.105f,base-h*.565f,dp(1.05f),paint);
     }
 
     private void drawAurora(Canvas c,float w,float h,long now){
