@@ -90,7 +90,8 @@ public final class NativeClearHistoryDialog {
     }
     private static TextView label(Context context,String text,int color,int size,boolean bold){
         TextView view=new TextView(context);view.setText(text);view.setTextColor(color);view.setTextSize(size);
-        if(bold)view.setTypeface(Typeface.DEFAULT,Typeface.BOLD);return view;
+        view.setIncludeFontPadding(false);
+        if(bold)view.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));return view;
     }
     private static GradientDrawable round(int color,int radius){
         GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(radius);return d;
