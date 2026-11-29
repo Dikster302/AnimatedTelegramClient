@@ -19,6 +19,7 @@ public final class TdUpdateRouter {
         void onChatFolders(TdApi.ChatFolderInfo[] folders);
         void onChatMarkedUnread(long chatId, boolean markedUnread);
         void onChatNotificationSettings(long chatId, TdApi.ChatNotificationSettings settings);
+        void onChatAction(long chatId, TdApi.ChatAction action);
         void onOtherUpdate(TdApi.Object update);
     }
 
@@ -67,6 +68,9 @@ public final class TdUpdateRouter {
         } else if (update instanceof TdApi.UpdateChatNotificationSettings) {
             TdApi.UpdateChatNotificationSettings value = (TdApi.UpdateChatNotificationSettings) update;
             listener.onChatNotificationSettings(value.chatId, value.notificationSettings);
+        } else if (update instanceof TdApi.UpdateChatAction) {
+            TdApi.UpdateChatAction value = (TdApi.UpdateChatAction) update;
+            listener.onChatAction(value.chatId, value.action);
         } else {
             listener.onOtherUpdate(update);
         }
