@@ -1,6 +1,8 @@
 package com.dikster.specialgram;
 
 import org.drinkless.tdlib.TdApi;
+import android.os.Handler;
+import android.os.Looper;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -68,45 +70,55 @@ public final class TdChatConversationController {
             }
         });
 
-        history.loadInitial(chatId, new TdChatHistoryController.Callback() {
-            @Override public void onResult(TdApi.Object result) {
-                if (!isCurrent(chatId, generation)) return;
-                if (!(result instanceof TdApi.Messages)) {
+        loadInitialHistory(chatId,generation,false);
+
+    }
+
+    private void loadInitialHistory(long chatId,int generation,boolean retried){
+        history.loadInitial(chatId,new TdChatHistoryController.Callback(){
+            @Override public void onResult(TdApi.Object result){
+                if(!isCurrent(chatId,generation))return;
+                if(!(result instanceof TdApi.Messages)){
                     listener.onOperationError("Не удалось загрузить историю переписки");
                     return;
                 }
-                TdApi.Message[] loaded = ((TdApi.Messages) result).messages;
-                if (loaded.length < 50) session.markExhausted(chatId);
-                long readMarker = readMarker(chatId);
-                List<TgMessage> mapped = new ArrayList<>(loaded.length);
-                for (TdApi.Message message : loaded) mapped.add(listener.mapMessage(message, readMarker));
-                // Preserve live UpdateNewMessage events that may arrive while history is loading.
-                Map<Long, TgMessage> byId = new LinkedHashMap<>();
-                for (TgMessage item : mapped) byId.put(item.getId(), item);
-                for (TgMessage item : listener.messages()) byId.put(item.getId(), item);
-                List<TgMessage> combined = new ArrayList<>(byId.values());
-                Map<Long, TgMessage> allById = indexById(combined);
-                List<TgMessage> resolved = new ArrayList<>(combined.size());
-                for (TgMessage item : combined) {
-                    String reply = item.getReplyToMessageId() == 0L ? item.getReplyToText()
-                            : textFor(allById, item.getReplyToMessageId(), item.getReplyToText());
-                    resolved.add(copyMessage(item, item.isRead(), reply));
+                TdApi.Message[] loaded=((TdApi.Messages)result).messages;
+                // TDLib can briefly return an empty first page while the chat is being opened.
+                // Retry once automatically so the user never has to leave and re-enter the chat.
+                if(loaded.length==0&&!retried){
+                    new Handler(Looper.getMainLooper()).postDelayed(
+                            ()->{if(isCurrent(chatId,generation))loadInitialHistory(chatId,generation,true);},420L);
+                    return;
                 }
-                resolved.sort((a, b) -> Integer.compare(a.getDate(), b.getDate()));
+                if(loaded.length<50)session.markExhausted(chatId);
+                long readMarker=readMarker(chatId);
+                List<TgMessage> mapped=new ArrayList<>(loaded.length);
+                for(TdApi.Message message:loaded)mapped.add(listener.mapMessage(message,readMarker));
+                Map<Long,TgMessage> byId=new LinkedHashMap<>();
+                for(TgMessage item:mapped)byId.put(item.getId(),item);
+                for(TgMessage item:listener.messages())byId.put(item.getId(),item);
+                List<TgMessage> combined=new ArrayList<>(byId.values());
+                Map<Long,TgMessage> allById=indexById(combined);
+                List<TgMessage> resolved=new ArrayList<>(combined.size());
+                for(TgMessage item:combined){
+                    String reply=item.getReplyToMessageId()==0L?item.getReplyToText()
+                            :textFor(allById,item.getReplyToMessageId(),item.getReplyToText());
+                    resolved.add(copyMessage(item,item.isRead(),reply));
+                }
+                resolved.sort((a,b)->Integer.compare(a.getDate(),b.getDate()));
                 listener.setMessages(resolved);
-
-                List<Long> incoming = new ArrayList<>();
-                for (TdApi.Message message : loaded) if (!message.isOutgoing) incoming.add(message.id);
-                if (!incoming.isEmpty()) {
-                    long[] ids = new long[incoming.size()];
-                    for (int i = 0; i < incoming.size(); i++) ids[i] = incoming.get(i);
-                    listener.enqueueViewedMessages(chatId, ids);
+                List<Long> incoming=new ArrayList<>();
+                for(TdApi.Message message:loaded)if(!message.isOutgoing)incoming.add(message.id);
+                if(!incoming.isEmpty()){
+                    long[] ids=new long[incoming.size()];
+                    for(int i=0;i<incoming.size();i++)ids[i]=incoming.get(i);
+                    listener.enqueueViewedMessages(chatId,ids);
                 }
             }
-            @Override public void onError(TdApi.Error error) {
-                if (isCurrent(chatId, generation))
-                    listener.onOperationError(error == null ? "Не удалось загрузить историю переписки"
-                            : "Не удалось загрузить историю: " + error.message);
+            @Override public void onError(TdApi.Error error){
+                if(isCurrent(chatId,generation))
+                    listener.onOperationError(error==null?"Не удалось загрузить историю переписки"
+                            :"Не удалось загрузить историю: "+error.message);
             }
         });
     }
