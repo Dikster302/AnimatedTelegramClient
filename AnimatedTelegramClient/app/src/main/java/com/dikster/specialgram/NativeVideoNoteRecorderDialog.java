@@ -604,7 +604,7 @@ public final class NativeVideoNoteRecorderDialog {
                 return true;
             });
             videoPreview.setVideoPath(output.getAbsolutePath());
-            videoPreview.setOnClickListener(v->togglePauseOrPreview());
+            videoPreview.setOnClickListener(v->togglePreviewMute());
             switchCamera.setVisibility(View.GONE);
             torchButton.setVisibility(View.VISIBLE);
             torchButton.setText("🔊");
