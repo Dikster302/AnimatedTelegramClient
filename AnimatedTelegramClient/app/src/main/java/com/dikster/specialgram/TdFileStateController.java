@@ -173,7 +173,8 @@ public final class TdFileStateController {
     private static TgAccount copyAvatar(TgAccount account, String path) {
         return new TgAccount(account.getName(), account.getUsername(), account.getPhone(),
                 account.isPremium(), account.isVerified(), account.getBio(), path,
-                account.getFirstName(), account.getLastName(),account.getPhotoPaths());
+                account.getFirstName(), account.getLastName(),account.getPhotoPaths(),
+                account.getBirthdate(),account.getGifts());
     }
 
     private static TgStory copyPath(TgStory story, String path) {
