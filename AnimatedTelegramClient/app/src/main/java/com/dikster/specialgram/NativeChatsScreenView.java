@@ -111,9 +111,9 @@ public final class NativeChatsScreenView extends FrameLayout {
     private NativeActionGlyphView composeButton;
     private TgStory viewingStory;
     private List<TgStory> orderedStories=Collections.emptyList();
-    private FrameLayout archiveOverlay;
-    private float edgeTouchStartX,edgeTouchStartY;
-    private boolean edgeGesture,archiveSwipeGesture,navSwipeActive;
+    private LinearLayout archiveToolbar;
+    private String previousFolder="Все чаты";
+    private boolean archiveScreen,navSwipeActive;
     private boolean myProfilePhotosRequested;
 
     public NativeChatsScreenView(Context context,State state,Listener listener){
@@ -173,7 +173,7 @@ public final class NativeChatsScreenView extends FrameLayout {
     /** Handles transient overlays and nested settings pages before leaving the main screen. */
     public boolean handleBackPressed(){
         if(viewingStory!=null){closeStoryViewer();return true;}
-        if(archiveOverlay!=null){closeArchiveDrawer();return true;}
+        if(archiveScreen){closeArchiveScreen();return true;}
         if(selectedTab==2&&settingsPanel!=null&&settingsPanel.handleBackPressed())return true;
         if(selectedTab!=0){
             selectedTab=0;
@@ -185,7 +185,6 @@ public final class NativeChatsScreenView extends FrameLayout {
 
     @Override public boolean dispatchTouchEvent(android.view.MotionEvent event){
         int action=event.getActionMasked();
-        float localNavY=event.getY()-bottomNavigation.getTop();
         if(action==android.view.MotionEvent.ACTION_DOWN
                 &&event.getY()>=bottomNavigation.getTop()
                 &&event.getY()<=bottomNavigation.getBottom()){
@@ -202,103 +201,28 @@ public final class NativeChatsScreenView extends FrameLayout {
             }
             return true;
         }
-        if(action==android.view.MotionEvent.ACTION_DOWN){
-            edgeTouchStartX=event.getX();
-            edgeTouchStartY=event.getY();
-            edgeGesture=archiveOverlay==null&&edgeTouchStartX<=dp(22);
-            archiveSwipeGesture=archiveOverlay!=null
-                    ||(selectedTab==0&&archiveOverlay==null
-                    &&(chatList==null||!chatList.canScrollVertically(-1)));
-        }else if(action==android.view.MotionEvent.ACTION_UP){
-            float dx=event.getX()-edgeTouchStartX,dy=event.getY()-edgeTouchStartY;
-            if(archiveOverlay!=null&&archiveSwipeGesture&&dy<-dp(72)
-                    &&Math.abs(dy)>Math.abs(dx)*1.15f){
-                archiveSwipeGesture=false;closeArchiveDrawer();return true;
-            }
-            if(archiveOverlay==null&&archiveSwipeGesture&&dy>dp(88)
-                    &&Math.abs(dy)>Math.abs(dx)*1.15f){
-                archiveSwipeGesture=false;showArchiveDrawer();return true;
-            }
-            if(edgeGesture&&dx>dp(76)&&Math.abs(dx)>Math.abs(dy)*1.25f){
-                edgeGesture=false;archiveSwipeGesture=false;showArchiveDrawer();return true;
-            }
-            edgeGesture=false;archiveSwipeGesture=false;
-        }else if(action==android.view.MotionEvent.ACTION_CANCEL){
-            edgeGesture=false;archiveSwipeGesture=false;
-        }
         return super.dispatchTouchEvent(event);
     }
 
-    private void showArchiveDrawer(){
-        if(archiveOverlay!=null)return;
-        archiveOverlay=new FrameLayout(getContext());
-        archiveOverlay.setBackgroundColor(0x99000000);
-        archiveOverlay.setOnClickListener(v->closeArchiveDrawer());
-        FrameLayout panel=new FrameLayout(getContext());
-        GradientDrawable panelShape=new GradientDrawable();
-        panelShape.setColor(state.background);panelShape.setCornerRadius(dp(28));
-        panel.setBackground(panelShape);
-        panel.setElevation(dp(16));
-        FrameLayout.LayoutParams panelParams=new FrameLayout.LayoutParams(
-                Math.min(dp(340),Math.round(getResources().getDisplayMetrics().widthPixels*.86f)),
-                LayoutParams.MATCH_PARENT,Gravity.LEFT|Gravity.TOP);
-        panelParams.setMargins(0,0,dp(28),0);
-        archiveOverlay.addView(panel,panelParams);
-        panel.setOnClickListener(v->{});
-        LinearLayout column=new LinearLayout(getContext());column.setOrientation(LinearLayout.VERTICAL);
-        panel.addView(column,new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.MATCH_PARENT));
-        LinearLayout top=new LinearLayout(getContext());top.setGravity(Gravity.CENTER_VERTICAL);
-        top.setPadding(dp(20),dp(18),dp(14),dp(14));
-        TextView title=new TextView(getContext());title.setText("Архив");title.setTextSize(20);
-        title.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));
-        title.setTextColor(state.text);
-        top.addView(title,new LinearLayout.LayoutParams(0,LayoutParams.WRAP_CONTENT,1f));
-        TextView close=new TextView(getContext());close.setText("×");close.setTextSize(28);
-        close.setTextColor(state.muted);close.setGravity(Gravity.CENTER);
-        close.setContentDescription("Закрыть архив");
-        close.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,Color.TRANSPARENT,22f));
-        SpecialgramUi.ensureTouchTarget(close,48);
-        top.addView(close,new LinearLayout.LayoutParams(dp(48),dp(48)));
-        close.setOnClickListener(v->closeArchiveDrawer());
-        column.addView(top);
-        View divider=new View(getContext());divider.setBackgroundColor((state.muted&0x00FFFFFF)|0x30000000);
-        column.addView(divider,new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,dp(1)));
-        List<TgChat> archived=new ArrayList<>();
-        for(TgChat chat:state.chats)if(chat!=null&&chat.getArchived())archived.add(chat);
-        if(archived.isEmpty()){
-            TextView empty=new TextView(getContext());empty.setText("В архиве пока пусто");
-            empty.setTextColor(state.muted);empty.setTextSize(15);empty.setGravity(Gravity.CENTER);
-            column.addView(empty,new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,0,1f));
-        }else{
-            NativeChatListView list=new NativeChatListView(getContext(),archived,state.compactChats,
-                    state.text,state.muted,state.accent,state.panel,new NativeChatListView.Listener(){
-                @Override public void onOpen(TgChat chat){closeArchiveDrawer();if(listener!=null)listener.onOpen(chat);}
-                @Override public void onArchive(TgChat chat){if(listener!=null)listener.onArchive(chat);closeArchiveDrawer();}
-                @Override public void onTogglePinned(TgChat chat){if(listener!=null)listener.onTogglePinned(chat);}
-                @Override public void onToggleUnread(TgChat chat){if(listener!=null)listener.onToggleUnread(chat);}
-                @Override public void onToggleMute(TgChat chat){if(listener!=null)listener.onToggleMute(chat);}
-                @Override public void onPreview(TgChat chat){if(listener!=null)listener.onPreviewChat(chat);}
-            });
-            column.addView(list,new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,0,1f));
-        }
-        addView(archiveOverlay,new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.MATCH_PARENT));
-        panel.setTranslationX(-dp(24));panel.setAlpha(.85f);
-        panel.animate().translationX(0).alpha(1f).setDuration(190L)
-                .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+    private void openArchiveScreen(){
+        if(archiveScreen)return;
+        previousFolder=folder;
+        archiveScreen=true;
+        folder="Архив";
+        selectedTab=0;
+        update(state,listener);
     }
 
-    private void closeArchiveDrawer(){
-        if(archiveOverlay==null)return;
-        FrameLayout closing=archiveOverlay;archiveOverlay=null;
-        View panel=closing.getChildAt(0);
-        if(panel!=null)panel.animate().translationX(-dp(24)).alpha(.8f).setDuration(140L)
-                .withEndAction(()->removeView(closing)).start();
-        else removeView(closing);
+    private void closeArchiveScreen(){
+        if(!archiveScreen)return;
+        archiveScreen=false;
+        folder=previousFolder==null||previousFolder.trim().isEmpty()?"Все чаты":previousFolder;
+        update(state,listener);
     }
 
     private void renderHeader(){
         headerHost.setBackgroundColor(state.background);
-        if(selectedTab==0 && state.headerWallpaper!=null && !state.headerWallpaper.trim().isEmpty()){
+        if(selectedTab==0 && !archiveScreen && state.headerWallpaper!=null && !state.headerWallpaper.trim().isEmpty()){
             if(headerWallpaperView==null){
                 headerWallpaperView=new NativeHeaderWallpaperView(getContext(),state.headerWallpaper,state.background);
                 headerHost.addView(headerWallpaperView,0,new FrameLayout.LayoutParams(
@@ -314,6 +238,7 @@ public final class NativeChatsScreenView extends FrameLayout {
             headerWallpaperView.setVisibility(View.GONE);
         }
         headerColumn.setElevation(dp(1));
+        if(selectedTab==0&&archiveScreen){renderArchiveHeader();return;}
         if(toolbar==null){
             toolbar=new NativeChatsHeaderView(getContext(),selectedTab,mainChatCount(),unreadOnly,
                     state.sortNewest,state.text,state.account,state.themeName,toolbarListener());
@@ -389,6 +314,50 @@ public final class NativeChatsScreenView extends FrameLayout {
         }
     }
 
+    private void renderArchiveHeader(){
+        headerColumn.removeAllViews();
+        if(archiveToolbar==null){
+            archiveToolbar=new LinearLayout(getContext());
+            archiveToolbar.setOrientation(LinearLayout.HORIZONTAL);
+            archiveToolbar.setGravity(Gravity.CENTER_VERTICAL);
+            archiveToolbar.setPadding(dp(10),dp(4),dp(16),dp(4));
+            TextView back=new TextView(getContext());
+            back.setText("‹");back.setTextSize(34);back.setTextColor(state.text);
+            back.setGravity(Gravity.CENTER);
+            back.setContentDescription("Назад к чатам");
+            back.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,Color.TRANSPARENT,28f));
+            SpecialgramUi.ensureTouchTarget(back,48);
+            archiveToolbar.addView(back,new LinearLayout.LayoutParams(dp(48),dp(48)));
+            back.setOnClickListener(v->closeArchiveScreen());
+            TextView title=new TextView(getContext());title.setText("Архив");
+            title.setTextColor(state.text);title.setTextSize(20);
+            title.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));
+            LinearLayout.LayoutParams titleParams=new LinearLayout.LayoutParams(0,LayoutParams.WRAP_CONTENT,1f);
+            titleParams.leftMargin=dp(8);archiveToolbar.addView(title,titleParams);
+        }
+        headerColumn.addView(archiveToolbar,new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,dp(56)));
+        List<TgChat> archivedChats=new ArrayList<>();
+        java.util.HashSet<Long> archivedIds=new java.util.HashSet<>();
+        for(TgChat chat:state.chats)if(chat!=null&&chat.getArchived()){
+            archivedChats.add(chat);archivedIds.add(chat.getId());
+        }
+        List<TgStory> archivedStories=new ArrayList<>();
+        for(TgStory story:state.stories)if(story!=null&&archivedIds.contains(story.getChatId()))
+            archivedStories.add(story);
+        if(!archivedStories.isEmpty()){
+            if(storyStrip==null){
+                storyStrip=new NativeStoryStripView(getContext(),archivedStories,archivedChats,
+                        state.text,state.accent,state.panelLight,state.account,false,storyStripListener());
+            }else{
+                storyStrip.update(archivedStories,archivedChats,state.text,state.accent,
+                        state.panelLight,state.account,false,storyStripListener());
+            }
+            headerColumn.addView(storyStrip,new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,dp(92)));
+        }else if(storyStrip!=null){
+            storyStrip=null;
+        }
+    }
+
     private void addContentWithTransition(View child){
         child.setAlpha(0f);
         child.setTranslationY(dp(5));
@@ -400,7 +369,7 @@ public final class NativeChatsScreenView extends FrameLayout {
 
     private NativeChatsHeaderView.Listener toolbarListener(){
         return new NativeChatsHeaderView.Listener(){
-            @Override public void onSelectTab(int tab){selectedTab=tab;update(state,listener);}
+            @Override public void onSelectTab(int tab){if(tab!=0&&archiveScreen){archiveScreen=false;folder=previousFolder;}selectedTab=tab;update(state,listener);}
             @Override public void onSort(boolean newestFirst){if(listener!=null)listener.onSort(newestFirst);selectedTab=0;update(state,listener);}
             @Override public void onToggleUnread(){unreadOnly=!unreadOnly;update(state,listener);}
             @Override public void onSearch(){
@@ -413,7 +382,7 @@ public final class NativeChatsScreenView extends FrameLayout {
             @Override public void onOpenCalls(){selectedTab=2;update(state,listener);}
             @Override public void onCreateGroup(){showCreateGroupDialog();}
             @Override public void onSavedMessages(){if(listener!=null)listener.onSavedMessages();}
-            @Override public void onOpenArchive(){showArchiveDrawer();}
+            @Override public void onOpenArchive(){openArchiveScreen();}
         };
     }
 
@@ -422,18 +391,22 @@ public final class NativeChatsScreenView extends FrameLayout {
             listColumn=new LinearLayout(getContext());listColumn.setOrientation(LinearLayout.VERTICAL);
             addContentWithTransition(listColumn);
         }
-        if(folders==null){
-            folders=new NativeChatFoldersView(getContext(),folder,state.folders,state.text,state.muted,state.accent,state.panel,
-                    value->{folder=value;update(state,listener);});
-            listColumn.addView(folders,new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,dp(48)));
-        }else{
-            if(folders.getParent()!=listColumn){
-                if(folders.getParent() instanceof android.view.ViewGroup)
-                    ((android.view.ViewGroup)folders.getParent()).removeView(folders);
-                listColumn.addView(folders,0,new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,dp(48)));
+        if(!archiveScreen){
+            if(folders==null){
+                folders=new NativeChatFoldersView(getContext(),folder,state.folders,state.text,state.muted,state.accent,state.panel,
+                        value->{folder=value;update(state,listener);});
+                listColumn.addView(folders,new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,dp(48)));
+            }else{
+                if(folders.getParent()!=listColumn){
+                    if(folders.getParent() instanceof android.view.ViewGroup)
+                        ((android.view.ViewGroup)folders.getParent()).removeView(folders);
+                    listColumn.addView(folders,0,new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,dp(48)));
+                }
+                folders.update(folder,state.folders,state.text,state.muted,state.accent,state.panel,
+                        value->{folder=value;update(state,listener);});
             }
-            folders.update(folder,state.folders,state.text,state.muted,state.accent,state.panel,
-                    value->{folder=value;update(state,listener);});
+        }else if(folders!=null&&folders.getParent()==listColumn){
+            listColumn.removeView(folders);
         }
         List<TgChat> filtered=TdChatListFilter.filter(state.chats,state.query,state.sortNewest,unreadOnly,folder,state.folders);
         if(filtered.isEmpty()){
@@ -456,7 +429,7 @@ public final class NativeChatsScreenView extends FrameLayout {
     }
     /** Floating compose action opens the contact picker, like Telegram's new-message flow. */
     private void renderComposeButton(){
-        if(selectedTab!=0||"Архив".equals(folder)){
+        if(selectedTab!=0||archiveScreen||"Архив".equals(folder)){
             if(composeButton!=null&&composeButton.getParent()==contentHost)contentHost.removeView(composeButton);
             return;
         }
@@ -687,6 +660,7 @@ public final class NativeChatsScreenView extends FrameLayout {
 
     private void selectTab(int tab){
         if(tab<0||tab>3||selectedTab==tab)return;
+        if(tab!=0&&archiveScreen){archiveScreen=false;folder=previousFolder;}
         selectedTab=tab;
         update(state,listener);
     }
@@ -719,16 +693,11 @@ public final class NativeChatsScreenView extends FrameLayout {
             item.setOnClickListener(v->selectTab(tab));
             bottomNavigation.addView(item,new LinearLayout.LayoutParams(0,LayoutParams.MATCH_PARENT,1f));
         }
-        bottomNavigation.setPadding(dp(8),0,dp(8),0);
-        android.graphics.drawable.GradientDrawable glassBar=new android.graphics.drawable.GradientDrawable();
-        glassBar.setColor((state.panel&0x00FFFFFF)|0xD9000000);
-        glassBar.setCornerRadius(dp(28));
-        glassBar.setStroke(dp(1),(state.text&0x00FFFFFF)|0x22000000);
-        bottomNavigation.setBackground(glassBar);
-        bottomNavigation.setClipToOutline(true);
-        bottomNavigation.setElevation(dp(8));
-        bottomNavigation.setPadding(dp(7),dp(5),dp(7),dp(5));
-
+        bottomNavigation.setPadding(dp(6),0,dp(6),0);
+        // Keep only the four individual capsules; no enclosing outlined capsule.
+        bottomNavigation.setBackgroundColor(Color.TRANSPARENT);
+        bottomNavigation.setClipToOutline(false);
+        bottomNavigation.setElevation(0f);
     }
 
 
