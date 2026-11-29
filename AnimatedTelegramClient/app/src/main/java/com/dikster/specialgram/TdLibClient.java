@@ -453,6 +453,7 @@ public final class TdLibClient implements AutoCloseable {
                         contactPhotoFileToUser.put(small.id,user.id);
                         fileDownloadQueue.enqueue(small.id);
                     }
+                    }
                     @Override public void onLoadError(String message) {
                         operationError.setValue("Не удалось загрузить контакты: " + message);
                     }
