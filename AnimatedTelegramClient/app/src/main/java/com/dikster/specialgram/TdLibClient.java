@@ -824,7 +824,7 @@ public final class TdLibClient implements AutoCloseable {
         lastTypingChatId = chatId;
         lastTypingActionAt = now;
         TdApi.ChatAction action = typing ? new TdApi.ChatActionTyping() : new TdApi.ChatActionCancel();
-        send(new TdApi.SendChatAction(chatId, 0L, action), null, null, false);
+        send(new TdApi.SendChatAction(chatId, null, null, action), null, null, false);
     }
     public void replyToStory(long chatId, int storyId, String text) { operationsController.replyToStory(chatId, storyId, text); }
     public void sendAnimated(long id, String text, Long reply) { operationsController.sendAnimated(id, text, reply); }
