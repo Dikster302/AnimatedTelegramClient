@@ -31,7 +31,7 @@ public final class NativeStoryComposerDialog {
         LinearLayout.LayoutParams handleParams=new LinearLayout.LayoutParams(dp(context,38),dp(context,4));
         handleParams.gravity=Gravity.CENTER;
         handleParams.bottomMargin=dp(context,18);
-        handle.setContentDescription("Индикатор панели");
+        handle.setImportantForAccessibility(android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         sheet.addView(handle,handleParams);
 
         TextView title=label(context,"Добавить историю",textColor,20,true);
@@ -117,7 +117,8 @@ public final class NativeStoryComposerDialog {
 
     private static TextView label(Context context,String value,int color,int size,boolean bold){
         TextView view=new TextView(context);view.setText(value);view.setTextColor(color);view.setTextSize(size);
-        if(bold)view.setTypeface(android.graphics.Typeface.DEFAULT,android.graphics.Typeface.BOLD);
+        view.setIncludeFontPadding(false);
+        if(bold)view.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));
         return view;
     }
     private static GradientDrawable round(Context context,int color,int radius){
