@@ -332,7 +332,7 @@ public final class NativeMessageComposerView extends LinearLayout {
                 ()->{if(listener!=null)listener.onSendPhoto();},dialog);
         addAttachmentOption(sheet,"GIF","GIF-анимация","Отправить анимированное GIF-изображение",
                 ()->{if(listener!=null)listener.onSendGif();},dialog);
-        addAttachmentOption(sheet,"✦","Стикер WebP","Отправить файл стикера Telegram",
+        addAttachmentOption(sheet,"✦","Стикеры","Наборы, поиск, избранное и недавние стикеры",
                 ()->{if(listener!=null)listener.onSendSticker();},dialog);
         addAttachmentOption(sheet,"▤","Файл или документ","Отправить файл без сжатия",
                 ()->{if(listener!=null)listener.onSendDocument();},dialog);
