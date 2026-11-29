@@ -142,7 +142,7 @@ public final class TdMessageMapper {
             TdApi.File file = ((TdApi.MessageVideoNote) content).videoNote.video;
             notifyMedia(media, file, message.id, "videoNote");
             String path=localPath(file);
-            String shape=LOCAL_VIDEO_NOTE_SHAPES.getOrDefault(path,"circle");
+            String shape=LOCAL_VIDEO_NOTE_SHAPES.getOrDefault(path,VideoNoteProcessor.readShape(path));
             return new TgMessage(message.id, "🎥 Видеокружок", message.isOutgoing, message.date,
                     read, shape, path, replyId, replyText,
                     "", "videoNote", path, "", "video/mp4",
