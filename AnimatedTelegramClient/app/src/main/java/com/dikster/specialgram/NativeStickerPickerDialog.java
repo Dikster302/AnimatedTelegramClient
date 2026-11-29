@@ -13,6 +13,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
+import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.GridLayout;
@@ -93,6 +94,7 @@ public final class NativeStickerPickerDialog {
 
         search = new EditText(activity);
         search.setSingleLine(true);
+        search.setImeOptions(EditorInfo.IME_ACTION_SEARCH);
         search.setTextColor(TEXT);
         search.setHintTextColor(MUTED);
         search.setHint("Поиск стикеров и наборов");
@@ -183,8 +185,7 @@ public final class NativeStickerPickerDialog {
         NativeStickerPickerDialog picker = new NativeStickerPickerDialog(
                 activity, td, chatId, accent, importAction);
         picker.dialog.show();
-        picker.loadFavorites();
-        picker.loadInstalled();
+        picker.loadFavorites(picker::loadInstalled);
     }
 
     private void addTab(LinearLayout parent, String text, String value) {
@@ -217,8 +218,8 @@ public final class NativeStickerPickerDialog {
                     "Не удалось загрузить недавние стикеры"));
         } else if ("favorites".equals(value)) {
             sectionTitle.setText("Избранные стикеры");
-            td.loadFavoriteStickers(callback(result -> showStickerList(asStickers(result)),
-                    "Не удалось загрузить избранное"));
+            loadFavorites(() -> td.loadFavoriteStickers(callback(
+                    result -> showStickerList(asStickers(result)), "Не удалось загрузить избранное")));
         }
     }
 
@@ -322,11 +323,13 @@ public final class NativeStickerPickerDialog {
         }));
     }
 
-    private void loadFavorites() {
+    private void loadFavorites(Runnable onLoaded) {
         td.loadFavoriteStickers(callback(result -> {
+            favoriteIds.clear();
             TdApi.Sticker[] stickers = asStickers(result);
             if (stickers != null) for (TdApi.Sticker sticker : stickers)
                 if (sticker.sticker != null) favoriteIds.add(sticker.sticker.id);
+            if (onLoaded != null) onLoaded.run();
         }, "Не удалось загрузить избранное"));
     }
 
@@ -336,7 +339,7 @@ public final class NativeStickerPickerDialog {
             showMessage("Стикеры не найдены");
             return;
         }
-        int count = Math.min(stickers.length, 100);
+        int count = Math.min(stickers.length, 48);
         for (int i = 0; i < count; i++) addStickerCell(stickers[i], i);
     }
 
