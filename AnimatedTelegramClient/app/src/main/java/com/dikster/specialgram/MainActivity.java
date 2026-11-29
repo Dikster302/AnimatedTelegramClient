@@ -52,7 +52,7 @@ public final class MainActivity extends Activity {
             headerWallpaper=null,videoNoteShape="circle";
     private float glass=.35f,fontScale=1f,bubbleRadius=18f;
     private boolean compactChats=false,sortNewest=true;
-    private long pendingNotificationChatId,pendingContactChatId;
+    private long pendingNotificationChatId,pendingContactChatId,pendingMediaChatId;
     private Object[] lastSnapshot;
 
     private final Runnable refreshTask=new Runnable(){
@@ -478,8 +478,8 @@ public final class MainActivity extends Activity {
             }
             @Override public void onDismissOperationError(){td.clearOperationError();}
             @Override public void onLoadOlderMessages(){td.loadOlderMessages(chatId());}
-            @Override public void onSendPhoto(){pick(PICK_CHAT_PHOTO,"image/*");}
-            @Override public void onSendGif(){pick(PICK_CHAT_GIF,"image/gif");}
+            @Override public void onSendPhoto(){pendingMediaChatId=selectedChat==null?0L:selectedChat.getId();if(pendingMediaChatId>0L)pick(PICK_CHAT_PHOTO,"image/*");}
+            @Override public void onSendGif(){pendingMediaChatId=selectedChat==null?0L:selectedChat.getId();if(pendingMediaChatId>0L)pick(PICK_CHAT_GIF,"image/gif");}
             @Override public void onSendSticker(){
                 long targetChatId=selectedChat==null?0L:selectedChat.getId();
                 if(targetChatId<=0L){
@@ -487,9 +487,9 @@ public final class MainActivity extends Activity {
                     return;
                 }
                 NativeStickerPickerDialog.show(MainActivity.this,td,targetChatId,accentColor(),
-                        ()->pick(PICK_CHAT_STICKER,"image/webp"));
+                        ()->{pendingMediaChatId=targetChatId;pick(PICK_CHAT_STICKER,"image/webp");});
             }
-            @Override public void onSendDocument(){pick(PICK_DOCUMENT,"*/*");}
+            @Override public void onSendDocument(){pendingMediaChatId=selectedChat==null?0L:selectedChat.getId();if(pendingMediaChatId>0L)pick(PICK_DOCUMENT,"*/*");}
             @Override public void onSendLocation(){
                 long targetChatId=selectedChat==null?0L:selectedChat.getId();
                 if(targetChatId<=0L){Toast.makeText(MainActivity.this,"Сначала откройте чат",Toast.LENGTH_SHORT).show();return;}
@@ -663,6 +663,12 @@ public final class MainActivity extends Activity {
                 sendPickedContact(targetChatId,data.getData());
             return;
         }
+        long mediaChatId=0L;
+        if(request==PICK_CHAT_PHOTO||request==PICK_CHAT_GIF
+                ||request==PICK_CHAT_STICKER||request==PICK_DOCUMENT){
+            mediaChatId=pendingMediaChatId;
+            pendingMediaChatId=0L;
+        }
         if(resultCode!=RESULT_OK||data==null||data.getData()==null)return;
         Uri uri=data.getData();
         try{getContentResolver().takePersistableUriPermission(uri,data.getFlags()&Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception ignored){}
@@ -671,14 +677,14 @@ public final class MainActivity extends Activity {
                 case PICK_PROFILE:td.setMyProfilePhoto(MediaPreparation.prepareProfilePhoto(this,uri).getAbsolutePath());break;
                 case PICK_HEADER:headerWallpaper=uri.toString();savePreferences();lastSnapshot=null;refreshNow();break;
                 case PICK_CHAT_PHOTO:
-                    if(selectedChat!=null)td.sendPhoto(selectedChat.getId(),MediaPreparation.prepareOutgoingMedia(this,uri,"specialgram_photo",10L*1024L*1024L).getAbsolutePath(),"");break;
+                    if(mediaChatId>0L)td.sendPhoto(mediaChatId,MediaPreparation.prepareOutgoingMedia(this,uri,"specialgram_photo",20L*1024L*1024L).getAbsolutePath(),"");break;
                 case PICK_CHAT_GIF:
-                    if(selectedChat!=null)td.sendAnimation(selectedChat.getId(),MediaPreparation.prepareOutgoingGif(this,uri).getAbsolutePath(),"");break;
+                    if(mediaChatId>0L)td.sendAnimation(mediaChatId,MediaPreparation.prepareOutgoingGif(this,uri).getAbsolutePath(),"");break;
                 case PICK_CHAT_STICKER:
-                    if(selectedChat!=null)td.sendSticker(selectedChat.getId(),
+                    if(mediaChatId>0L)td.sendSticker(mediaChatId,
                             MediaPreparation.prepareOutgoingSticker(this,uri).getAbsolutePath());break;
                 case PICK_DOCUMENT:
-                    if(selectedChat!=null)td.sendDocument(selectedChat.getId(),MediaPreparation.prepareOutgoingMedia(this,uri,"specialgram_document",50L*1024L*1024L).getAbsolutePath(),"");break;
+                    if(mediaChatId>0L)td.sendDocument(mediaChatId,MediaPreparation.prepareOutgoingMedia(this,uri,"specialgram_document",50L*1024L*1024L).getAbsolutePath(),"");break;
                 case PICK_STORY_PHOTO:td.postPhotoStory(MediaPreparation.prepareStoryPhoto(this,uri).getAbsolutePath(),"");break;
                 case PICK_STORY_VIDEO:
                     TdPair<File,Double> story=MediaPreparation.prepareStoryVideo(this,uri);
