@@ -206,6 +206,7 @@ public final class MainActivity extends Activity {
                 chatsView.update(state,chatListener());
                 if(chatsView.getParent()!=root)setScreenWithTransition(chatsView,false);
             }
+            chatsView.setBottomInset(bottomSystemInset);
         }else{
             applyRootInsets();
             getWindow().setNavigationBarColor(Color.TRANSPARENT);
