@@ -36,6 +36,8 @@ public final class NativeConversationScreenView extends FrameLayout {
         void onDismissOperationError();
         void onLoadOlderMessages();
         void onSendPhoto();
+        void onSendGif();
+        void onSendSticker();
         void onSendDocument();
         void onSendContact();
         void onSendLocation();
@@ -117,6 +119,8 @@ public final class NativeConversationScreenView extends FrameLayout {
             if(listener!=null)listener.onSend(text,animatedMode,replyId);
         }
         @Override public void onSendPhoto(){if(listener!=null)listener.onSendPhoto();}
+        @Override public void onSendGif(){if(listener!=null)listener.onSendGif();}
+        @Override public void onSendSticker(){if(listener!=null)listener.onSendSticker();}
         @Override public void onSendDocument(){if(listener!=null)listener.onSendDocument();}
         @Override public void onSendContact(){if(listener!=null)listener.onSendContact();}
         @Override public void onSendLocation(){if(listener!=null)listener.onSendLocation();}
