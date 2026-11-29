@@ -27,7 +27,8 @@ public final class NativeConversationHeaderView extends LinearLayout {
     private final ArrowGlyph back;
     private final MoreGlyph menu;
     private final TextView title, status;
-    private final SearchGlyph search;
+    private final CallGlyph call;
+    private final TextView premiumMark;
     private final NativeAvatarView avatar;
     private Listener listener;
     private boolean animatedMode;
@@ -40,46 +41,63 @@ public final class NativeConversationHeaderView extends LinearLayout {
         setPadding(dp(10),dp(5),dp(10),dp(5));
         setBackgroundColor(Color.TRANSPARENT);
 
-        back=new ArrowGlyph(context,accent);
+        back=new ArrowGlyph(context,text);
         back.setContentDescription("Назад");
-        back.setBackground(roundBackground(0xFF2C2D29,24f));
-        SpecialgramUi.ensureTouchTarget(back,44);
-        LayoutParams backParams=new LayoutParams(dp(44),dp(44));
-        backParams.rightMargin=dp(7);
+        back.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,26f));
+        SpecialgramUi.ensureTouchTarget(back,48);
+        LayoutParams backParams=new LayoutParams(dp(52),dp(52));
+        backParams.rightMargin=dp(6);
         addView(back,backParams);
 
         LinearLayout capsule=new LinearLayout(context);
         capsule.setOrientation(HORIZONTAL);capsule.setGravity(Gravity.CENTER_VERTICAL);
-        capsule.setPadding(dp(10),dp(5),dp(4),dp(5));
-        capsule.setBackground(roundBackground(panel,28f));
-        capsule.setClipToOutline(true);
-        addView(capsule,new LayoutParams(0,dp(54),1f));
+        capsule.setPadding(dp(8),dp(4),dp(5),dp(4));
+        capsule.setBackgroundColor(Color.TRANSPARENT);
+        capsule.setClipToPadding(true);
+        LayoutParams capsuleParams=new LayoutParams(0,dp(52),1f);
+        capsuleParams.rightMargin=dp(6);
+        addView(capsule,capsuleParams);
 
-        avatar=new NativeAvatarView(context,"","",chat.getId(),40,false,false,false,panel);
-        capsule.addView(avatar,new LayoutParams(dp(40),dp(40)));
+        avatar=new NativeAvatarView(context,"","",chat.getId(),38,false,false,false,panel);
+        capsule.addView(avatar,new LayoutParams(dp(38),dp(38)));
         LinearLayout labels=new LinearLayout(context);labels.setOrientation(VERTICAL);
         labels.setGravity(Gravity.CENTER_VERTICAL);
-        LayoutParams lp=new LayoutParams(0,LayoutParams.WRAP_CONTENT,1f);lp.leftMargin=dp(9);
+        LayoutParams lp=new LayoutParams(0,LayoutParams.WRAP_CONTENT,1f);lp.leftMargin=dp(8);
         capsule.addView(labels,lp);
-        title=text(context,"",text,16,true);title.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));title.setSingleLine(true);
-        title.setIncludeFontPadding(false);title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        title=new FadingTextView(context);
+        title.setTextColor(text);title.setTextSize(16);
+        title.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+        title.setSingleLine(true);title.setIncludeFontPadding(false);
         status=text(context,"",muted,12,false);status.setSingleLine(true);
-        status.setIncludeFontPadding(false);status.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        labels.addView(title);labels.addView(status);
+        status.setIncludeFontPadding(false);
+        labels.addView(title,new LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
+        labels.addView(status,new LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
 
-        search=new SearchGlyph(context,text);
-        search.setContentDescription("Поиск по переписке");
-        SpecialgramUi.ensureTouchTarget(search,42);
-        search.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,22f));
-        capsule.addView(search,new LayoutParams(dp(42),dp(44)));
-        search.setOnClickListener(v->{if(this.listener!=null)this.listener.onSearch();});
+        premiumMark=text(context,"✦",Color.WHITE,18,true);
+        premiumMark.setGravity(Gravity.CENTER);
+        premiumMark.setVisibility(GONE);
+        capsule.addView(premiumMark,new LayoutParams(dp(25),dp(40)));
+
+        LinearLayout actions=new LinearLayout(context);
+        actions.setOrientation(HORIZONTAL);actions.setGravity(Gravity.CENTER);
+        actions.setBackgroundColor(Color.TRANSPARENT);
+        LayoutParams actionsParams=new LayoutParams(dp(88),dp(52));
+        addView(actions,actionsParams);
+
+        call=new CallGlyph(context,text);
+        call.setContentDescription("Позвонить");
+        call.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,24f));
+        SpecialgramUi.ensureTouchTarget(call,42);
+        actions.addView(call,new LayoutParams(dp(42),dp(48)));
         menu=new MoreGlyph(context,text);
         menu.setContentDescription("Действия чата");
+        menu.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,24f));
         SpecialgramUi.ensureTouchTarget(menu,42);
-        menu.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,22f));
-        capsule.addView(menu,new LayoutParams(dp(38),dp(44)));
+        actions.addView(menu,new LayoutParams(dp(42),dp(48)));
+
         back.setOnClickListener(v->{if(this.listener!=null)this.listener.onBack();});
         setOnClickListener(v->{if(this.listener!=null)this.listener.onOpenProfile();});
+        call.setOnClickListener(v->{if(this.listener!=null)this.listener.onStartCall();});
         menu.setOnClickListener(this::showMenu);
         update(chat,profile,animated,text,muted,accent,panel,listener);
     }
@@ -101,13 +119,14 @@ public final class NativeConversationHeaderView extends LinearLayout {
         if(online)presence="в сети";
         else if(!empty(presence))presence=presence.replaceFirst("(?i)^был\\(а\\)\\s*","был(а) ");
         title.setText(name);status.setText(presence==null?"":presence);
+        premiumMark.setVisibility(profile!=null&&profile.isPremium()?VISIBLE:GONE);
         status.setVisibility(empty(presence)?GONE:VISIBLE);
         status.setTextColor(mutedColor);
-        title.setTextColor(textColor);back.setColor(textColor);menu.setColor(textColor);
-        search.setColor(textColor);
+        title.setTextColor(textColor);back.setColor(textColor);menu.setColor(textColor);call.setColor(textColor);
         avatar.update(path,first(name),chat.getId(),40,online,
                 chat.getHasStory(),!chat.getHasUnviewedStory(),panelColor);
         avatar.setContentDescription("Открыть профиль: "+name);
+        premiumMark.setContentDescription(profile!=null&&profile.isPremium()?"Telegram Premium":"");
         setContentDescription("Открыть профиль: "+name+(empty(presence)?"":", "+presence));
     }
 
@@ -278,21 +297,44 @@ public final class NativeConversationHeaderView extends LinearLayout {
         }
     }
 
-    private final class SearchGlyph extends View {
-        private final Paint searchPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final class CallGlyph extends View {
+        private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
         private int color;
-        SearchGlyph(Context context,int color){super(context);this.color=color;}
+        CallGlyph(Context context,int color){super(context);this.color=color;}
         void setColor(int value){color=value;invalidate();}
         @Override protected void onDraw(Canvas canvas){
             super.onDraw(canvas);
             float cx=getWidth()/2f,cy=getHeight()/2f;
-            searchPaint.setColor(color);
-            searchPaint.setStyle(Paint.Style.STROKE);
-            searchPaint.setStrokeWidth(dp(2));
-            searchPaint.setStrokeCap(Paint.Cap.ROUND);
-            canvas.drawCircle(cx-dp(2),cy-dp(2),dp(6.5f),searchPaint);
-            canvas.drawLine(cx+dp(3),cy+dp(3),cx+dp(8),cy+dp(8),searchPaint);
-            searchPaint.setStyle(Paint.Style.FILL);
+            p.setColor(color);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(2.2f));
+            p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);
+            android.graphics.Path path=new android.graphics.Path();
+            path.moveTo(cx-dp(7),cy-dp(9));
+            path.cubicTo(cx-dp(9),cy-dp(7),cx-dp(5),cy+dp(4),cx+dp(6),cy+dp(8));
+            path.lineTo(cx+dp(9),cy+dp(4));
+            path.lineTo(cx+dp(4),cy);
+            path.lineTo(cx+dp(1),cy+dp(3));
+            path.cubicTo(cx-dp(2),cy+dp(2),cx-dp(4),cy, cx-dp(5),cy-dp(3));
+            path.lineTo(cx-dp(2),cy-dp(6));
+            path.close();
+            canvas.drawPath(path,p);p.setStyle(Paint.Style.FILL);
+        }
+    }
+
+    private final class FadingTextView extends TextView {
+        private final Paint mask=new Paint(Paint.ANTI_ALIAS_FLAG);
+        FadingTextView(Context context){super(context);setLayerType(View.LAYER_TYPE_HARDWARE,null);}
+        @Override protected void onDraw(Canvas canvas){
+            int save=canvas.saveLayer(0,0,getWidth(),getHeight(),null);
+            super.onDraw(canvas);
+            float fade=Math.min(dp(24),getWidth()*.35f);
+            if(getWidth()>0&&fade>0){
+                mask.setShader(new android.graphics.LinearGradient(getWidth()-fade,0,getWidth(),0,
+                        new int[]{Color.WHITE,0x00FFFFFF},new float[]{0f,1f},android.graphics.Shader.TileMode.CLAMP));
+                mask.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN));
+                canvas.drawRect(getWidth()-fade,0,getWidth(),getHeight(),mask);
+                mask.setXfermode(null);mask.setShader(null);
+            }
+            canvas.restoreToCount(save);
         }
     }
 
