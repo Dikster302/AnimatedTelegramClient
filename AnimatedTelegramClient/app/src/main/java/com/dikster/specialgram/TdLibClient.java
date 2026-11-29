@@ -729,23 +729,34 @@ public final class TdLibClient implements AutoCloseable {
     private void restoreIncomingAfterAutoDeleteFailure(long chatId, TdApi.Message original,
                                                            String errorMessage) {
         // The message was withheld from the UI while revoke-delete was pending.
-        // Re-fetch it before restoring so a timeout after a successful server delete
-        // does not resurrect a message that no longer exists.
+        // Re-fetch first so a timeout after a successful delete does not resurrect it.
         send(new TdApi.GetMessage(chatId, original.id), result -> {
             if (result instanceof TdApi.Message) {
-                TgMessage restored = mapping.map((TdApi.Message) result, 0L);
-                chatCacheRepository.upsertMessages(chatId, Collections.singletonList(restored));
-                if (Objects.equals(chatSession.getActiveChat(), chatId)) {
-                    List<TgMessage> next = new ArrayList<>(messages.getValue());
-                    boolean present = false;
-                    for (TgMessage item : next) if (item.getId() == restored.getId()) { present = true; break; }
-                    if (!present) next.add(restored);
-                    next.sort((left, right) -> Integer.compare(left.getDate(), right.getDate()));
-                    setActiveMessages(next);
-                }
+                cacheAndPublishIncoming(chatId, (TdApi.Message) result);
+            } else if (!(result instanceof TdApi.Error) || ((TdApi.Error) result).code != 404) {
+                // If the lookup itself failed, prefer showing the original message to
+                // silently losing it; TDLib's later delete update will reconcile state.
+                cacheAndPublishIncoming(chatId, original);
             }
             reportOperationError(errorMessage);
-        }, ignored -> reportOperationError(errorMessage), false);
+        }, ignored -> {
+            cacheAndPublishIncoming(chatId, original);
+            reportOperationError(errorMessage);
+        }, false);
+    }
+
+    private void cacheAndPublishIncoming(long chatId, TdApi.Message source) {
+        TgMessage restored = mapping.map(source, 0L);
+        chatCacheRepository.upsertMessages(chatId, Collections.singletonList(restored));
+        if (!Objects.equals(chatSession.getActiveChat(), chatId)) return;
+        List<TgMessage> next = new ArrayList<>(messages.getValue());
+        boolean present = false;
+        for (TgMessage item : next) {
+            if (item.getId() == restored.getId()) { present = true; break; }
+        }
+        if (!present) next.add(restored);
+        next.sort((left, right) -> Integer.compare(left.getDate(), right.getDate()));
+        setActiveMessages(next);
     }
 
     private boolean isAutoDeleteIncomingEnabled(long chatId) {
