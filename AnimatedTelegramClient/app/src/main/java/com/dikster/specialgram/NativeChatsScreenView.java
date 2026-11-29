@@ -131,11 +131,21 @@ public final class NativeChatsScreenView extends FrameLayout {
         bottomNavigation=new LinearLayout(context);
         bottomNavigation.setOrientation(LinearLayout.HORIZONTAL);
         bottomNavigation.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams navParams=new LinearLayout.LayoutParams(
-                LayoutParams.MATCH_PARENT,dp(66));
+        FrameLayout.LayoutParams navParams=new FrameLayout.LayoutParams(
+                LayoutParams.MATCH_PARENT,dp(66),Gravity.BOTTOM);
         navParams.setMargins(dp(14),dp(2),dp(14),dp(9));
-        root.addView(bottomNavigation,navParams);
+        addView(bottomNavigation,navParams);
         update(state,listener);
+    }
+
+    public void setBottomInset(int inset){
+        FrameLayout.LayoutParams params=(FrameLayout.LayoutParams)bottomNavigation.getLayoutParams();
+        if(params==null)return;
+        int bottom=dp(9)+Math.max(0,inset);
+        if(params.bottomMargin!=bottom){
+            params.bottomMargin=bottom;
+            bottomNavigation.setLayoutParams(params);
+        }
     }
 
     public void update(State state,Listener listener){
