@@ -49,50 +49,46 @@ public final class TdAccountActionsController {
             return;
         }
 
+        // Apply profile fields in sequence: parallel SetName/SetUsername/SetBio
+        // requests can race each other and make partial failures hard to explain.
         safeSend(new TdApi.SetName(first, last), new Callback() {
             @Override public void onResult(TdApi.Object result) {
-                if (result instanceof TdApi.Ok) refreshAccount();
-                else listener.onValidationError("Telegram не подтвердил изменение имени");
+                if (!(result instanceof TdApi.Ok)) {
+                    listener.onValidationError("Telegram не подтвердил изменение имени");
+                    return;
+                }
+                updateUsername(handle, about, userId);
             }
             @Override public void onError(TdApi.Error error) {
                 listener.onValidationError(errorText(error, "Не удалось изменить имя"));
             }
         });
+    }
 
-        safeSend(new TdApi.SetUsername(handle), new Callback() {
+    private void updateUsername(String username, String bio, long userId) {
+        safeSend(new TdApi.SetUsername(username), new Callback() {
             @Override public void onResult(TdApi.Object result) {
-                if (result instanceof TdApi.Ok) refreshAccount();
-                else listener.onValidationError("Telegram не подтвердил изменение имени пользователя");
+                if (!(result instanceof TdApi.Ok)) {
+                    listener.onValidationError("Telegram не подтвердил изменение имени пользователя");
+                    return;
+                }
+                updateBio(bio, userId);
             }
             @Override public void onError(TdApi.Error error) {
                 listener.onValidationError(errorText(error, "Не удалось изменить имя пользователя"));
             }
         });
+    }
 
-        safeSend(new TdApi.SetBio(about), new Callback() {
+    private void updateBio(String bio, long userId) {
+        safeSend(new TdApi.SetBio(bio), new Callback() {
             @Override public void onResult(TdApi.Object result) {
                 if (!(result instanceof TdApi.Ok)) {
                     listener.onValidationError("Telegram не подтвердил изменение описания");
                     return;
                 }
-                if (userId <= 0) {
-                    listener.onBioUpdated(about);
-                    return;
-                }
-                safeSend(new TdApi.GetUserFullInfo(userId), new Callback() {
-                    @Override public void onResult(TdApi.Object info) {
-                        if (info instanceof TdApi.UserFullInfo) {
-                            TdApi.FormattedText value = ((TdApi.UserFullInfo) info).bio;
-                            listener.onBioUpdated(value == null ? "" : value.text);
-                        } else {
-                            listener.onBioUpdated(about);
-                        }
-                    }
-                    @Override public void onError(TdApi.Error error) {
-                        // The write succeeded; retain the submitted value even if refresh fails.
-                        listener.onBioUpdated(about);
-                    }
-                });
+                listener.onBioUpdated(bio);
+                refreshAccount();
             }
             @Override public void onError(TdApi.Error error) {
                 listener.onValidationError(errorText(error, "Не удалось изменить описание профиля"));
