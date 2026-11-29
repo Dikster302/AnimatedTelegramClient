@@ -490,8 +490,8 @@ public final class MainActivity extends Activity {
                     td.setPrivateChatMuted(targetChatId,enabled,new TdUserActionsController.Callback(){
                         @Override public void onResult(TdApi.Object result){
                             runOnUiThread(()->Toast.makeText(MainActivity.this,enabled
-                                    ?"Собеседник заблокирован: новые сообщения не будут доставляться"
-                                    :"Блокировка собеседника снята",Toast.LENGTH_LONG).show());
+                                    ?"Автоудаление входящих сообщений включено"
+                                    :"Автоудаление входящих сообщений выключено",Toast.LENGTH_LONG).show());
                         }
                         @Override public void onError(TdApi.Error error){
                             runOnUiThread(()->Toast.makeText(MainActivity.this,
