@@ -445,8 +445,8 @@ public final class NativeStickerPickerDialog {
             final long generation = viewGeneration;
             boolean next = !favoriteIds.contains(fileId);
             td.setStickerFavorite(fileId, next, callback(result -> {
-                if (generation != viewGeneration) return;
                 if (next) favoriteIds.add(fileId); else favoriteIds.remove(fileId);
+                if (generation != viewGeneration) return;
                 Toast.makeText(activity, next ? "Добавлено в избранное" : "Удалено из избранного",
                         Toast.LENGTH_SHORT).show();
                 if ("favorites".equals(mode) && !next) td.loadFavoriteStickers(callback(
