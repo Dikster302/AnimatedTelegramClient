@@ -132,6 +132,20 @@ public final class TdMessageActionsController {
         sendMessage(chatId,content);
     }
 
+    public void sendVoiceNote(long chatId,String path,int durationSeconds,byte[] waveform) {
+        if(chatId<=0L||path==null||path.trim().isEmpty()||!new java.io.File(path).isFile()
+                ||durationSeconds<1||durationSeconds>300) {
+            reportError(new TdApi.Error(400,"Некорректные параметры голосового сообщения"));
+            return;
+        }
+        TdApi.InputMessageVoiceNote voice=new TdApi.InputMessageVoiceNote();
+        voice.voiceNote=new TdApi.InputFileLocal(path);
+        voice.duration=durationSeconds;
+        voice.waveform=waveform==null?new byte[0]:waveform;
+        voice.caption=new TdApi.FormattedText("",null);
+        sendMessage(chatId,voice);
+    }
+
     public void sendText(long chatId, String text, Long replyToMessageId) {
         String value = text == null ? "" : text.trim();
         if (value.isEmpty()) return;
