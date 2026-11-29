@@ -1,7 +1,9 @@
 package com.dikster.specialgram;
 
 import android.app.Activity;
+import android.app.Application;
 import android.app.Dialog;
+import android.os.Bundle;
 import android.graphics.Color;
 import android.graphics.Outline;
 import android.graphics.drawable.GradientDrawable;
@@ -61,6 +63,7 @@ public final class NativeVideoNoteRecorderDialog {
         private ProcessCameraProvider cameraProvider;
         private Camera camera;
         private boolean frontCamera=true;
+        private Application.ActivityLifecycleCallbacks activityCallbacks;
         private Recording recording;
         private boolean cameraReady, stopping, cancelled, completed, locked, gestureMoved;
         private float gestureStartX, gestureStartY;
@@ -192,6 +195,13 @@ public final class NativeVideoNoteRecorderDialog {
             });
             dialog.setContentView(panel);
             dialog.setCancelable(false);
+            dialog.setOnDismissListener(ignored->{
+                if(!completed&&!cancelled){
+                    cancelled=true;
+                    stopRecording(true);
+                    if(recording==null)shutdown();
+                }
+            });
             Window window=dialog.getWindow();
             if(window!=null){
                 window.setBackgroundDrawableResource(android.R.color.transparent);
@@ -210,12 +220,26 @@ public final class NativeVideoNoteRecorderDialog {
             dialog.show();
             lifecycle.setCurrentState(Lifecycle.State.STARTED);
             lifecycle.setCurrentState(Lifecycle.State.RESUMED);
+            registerActivityLifecycle();
             Window window=dialog.getWindow();
             if(window!=null)window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,WindowManager.LayoutParams.WRAP_CONTENT);
             View decor=dialog.getWindow()==null?null:dialog.getWindow().getDecorView();
             if(decor!=null){decor.setTranslationY(dp(80));decor.setAlpha(.85f);
                 decor.animate().translationY(0f).alpha(1f).setDuration(220L).start();}
             initializeCamera();
+        }
+
+        private void registerActivityLifecycle(){
+            activityCallbacks=new Application.ActivityLifecycleCallbacks(){
+                @Override public void onActivityCreated(Activity a,Bundle state){}
+                @Override public void onActivityStarted(Activity a){}
+                @Override public void onActivityResumed(Activity a){}
+                @Override public void onActivityPaused(Activity a){if(a==activity)cancel();}
+                @Override public void onActivityStopped(Activity a){}
+                @Override public void onActivitySaveInstanceState(Activity a,Bundle state){}
+                @Override public void onActivityDestroyed(Activity a){if(a==activity)cancel();}
+            };
+            activity.getApplication().registerActivityLifecycleCallbacks(activityCallbacks);
         }
 
         private void initializeCamera(){
@@ -364,6 +388,11 @@ public final class NativeVideoNoteRecorderDialog {
             holdButton.setAlpha(1f);
             holdButton.setTranslationY(0f);
             lifecycle.setCurrentState(Lifecycle.State.DESTROYED);
+            if(activityCallbacks!=null){
+                try{activity.getApplication().unregisterActivityLifecycleCallbacks(activityCallbacks);}
+                catch(RuntimeException ignored){}
+                activityCallbacks=null;
+            }
             try{if(cameraProvider!=null)cameraProvider.unbindAll();}catch(Exception ignored){}
 
         }
