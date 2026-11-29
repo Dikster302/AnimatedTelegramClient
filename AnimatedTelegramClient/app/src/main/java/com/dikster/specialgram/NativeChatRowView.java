@@ -298,7 +298,7 @@ public final class NativeChatRowView extends LinearLayout {
         LinearLayout item = new LinearLayout(getContext());
         item.setGravity(Gravity.CENTER_VERTICAL);
         item.setPadding(dp(8), 0, dp(10), 0);
-        item.setMinimumHeight(dp(54));
+        item.setMinimumHeight(dp(50));
         item.setFocusable(true);
         item.setClickable(true);
         boolean light=Color.luminance(color)>.5f;
@@ -315,16 +315,12 @@ public final class NativeChatRowView extends LinearLayout {
         LayoutParams labelParams = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
         labelParams.leftMargin = dp(8);
         item.addView(label, labelParams);
-        TextView arrow = new TextView(getContext());
-        arrow.setText("›"); arrow.setTextColor(mutedColor); arrow.setTextSize(22);
-        arrow.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        item.addView(arrow, new LayoutParams(dp(28), dp(48)));
         item.setContentDescription(title);
         item.setOnClickListener(v -> {
             dialog.dismiss();
             if (action != null) action.run();
         });
-        parent.addView(item, new LayoutParams(LayoutParams.MATCH_PARENT, dp(54)));
+        parent.addView(item, new LayoutParams(LayoutParams.MATCH_PARENT, dp(50)));
     }
 
     private final class StatusGlyph extends View {
