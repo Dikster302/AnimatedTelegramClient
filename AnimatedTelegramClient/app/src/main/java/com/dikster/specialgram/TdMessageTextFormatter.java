@@ -8,6 +8,10 @@ public final class TdMessageTextFormatter {
 
     public static String display(TdApi.MessageContent content) {
         if (content instanceof TdApi.MessageText) return ((TdApi.MessageText) content).text.text;
+        if(content instanceof TdApi.MessageLocation){
+            return ((TdApi.MessageLocation)content).livePeriod>0
+                    ?"📍 Геопозиция в реальном времени":"📍 Местоположение";
+        }
         if(content instanceof TdApi.MessageContact){
             TdApi.Contact contact=((TdApi.MessageContact)content).contact;
             String name=((contact.firstName==null?"":contact.firstName)+" "+(contact.lastName==null?"":contact.lastName)).trim();
@@ -43,6 +47,8 @@ public final class TdMessageTextFormatter {
         if (content instanceof TdApi.MessageVideoNote) return "🎥 Видеокружок";
         if (content instanceof TdApi.MessageDocument) return "📎 Файл";
         if (content instanceof TdApi.MessageContact) return "👤 Контакт";
+        if (content instanceof TdApi.MessageLocation) return ((TdApi.MessageLocation)content).livePeriod>0
+                ?"📍 Геопозиция в реальном времени":"📍 Местоположение";
         if (content instanceof TdApi.MessageSticker) return "Стикер";
         if (content instanceof TdApi.MessageVoiceNote) return "🎤 Голосовое сообщение";
         if (content instanceof TdApi.MessageAnimation) return "GIF";
