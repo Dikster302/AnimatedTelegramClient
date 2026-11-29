@@ -263,16 +263,29 @@ public final class NativeStickerPickerDialog {
         installButton.setVisibility(View.GONE);
         grid.removeAllViews();
         setStrip.removeAllViews();
+        final boolean[] setsDone = {false};
+        final boolean[] stickersDone = {false};
+        final boolean[] setsFound = {false};
+        final boolean[] stickersFound = {false};
         td.searchStickerSets(query, callback(result -> {
             visibleSets.clear();
             TdApi.StickerSetInfo[] sets = asSets(result);
             if (sets != null) for (TdApi.StickerSetInfo set : sets) visibleSets.add(set);
+            setsFound[0] = !visibleSets.isEmpty();
+            setsDone[0] = true;
             renderSetStrip(visibleSets);
-            if (visibleSets.isEmpty()) showMessage("Наборы по запросу не найдены");
+            if (!setsFound[0] && stickersDone[0] && !stickersFound[0])
+                showMessage("По запросу ничего не найдено");
+            else if (setsFound[0] && stickersDone[0] && !stickersFound[0])
+                showMessage("Выберите набор, чтобы просмотреть стикеры");
         }, "Не удалось выполнить поиск наборов"));
         td.searchStickers(chatId, query, callback(result -> {
             TdApi.Sticker[] stickers = asStickers(result);
-            if (stickers != null && stickers.length > 0) showStickerList(stickers);
+            stickersFound[0] = stickers != null && stickers.length > 0;
+            stickersDone[0] = true;
+            if (stickersFound[0]) showStickerList(stickers);
+            else if (setsDone[0] && !setsFound[0]) showMessage("По запросу ничего не найдено");
+            else if (setsDone[0]) showMessage("Выберите набор, чтобы просмотреть стикеры");
         }, "Не удалось выполнить поиск стикеров"));
     }
 
