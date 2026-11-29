@@ -683,7 +683,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
         if(bold)v.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));return v;
     }
     private GradientDrawable round(int color,int radius){
-        GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(radius);return d;
+        GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(dp(28));return d;
     }
     private LinearLayout.LayoutParams wrap(){return new LinearLayout.LayoutParams(-1,-2);}
     private String first(String value){return value==null||value.isEmpty()?"?":value.substring(0,1).toUpperCase();}
