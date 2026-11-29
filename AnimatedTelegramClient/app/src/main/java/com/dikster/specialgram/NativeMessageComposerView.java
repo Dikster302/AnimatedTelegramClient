@@ -212,13 +212,13 @@ public final class NativeMessageComposerView extends LinearLayout {
         sheet.addView(heading,new LayoutParams(LayoutParams.MATCH_PARENT,dp(34)));
         EditText search=new EditText(getContext());
         search.setSingleLine(true);search.setTextSize(14);search.setTextColor(textColor);
-        search.setHintTextColor(mutedColor);search.setHint("Поиск эмодзи");
+        search.setHintTextColor(mutedColor);search.setHint("Найти эмодзи по символу");
         search.setCompoundDrawablePadding(dp(8));
         search.setPadding(dp(12),0,dp(12),0);
         search.setBackground(roundBackground(panelLightColor,dp(12)));
         sheet.addView(search,new LayoutParams(LayoutParams.MATCH_PARENT,dp(42)));
         String[][] groups={
-            {"Недавние","😀","😂","🥰","😍","😊","😉","😘","😎","🤔","😭","😡","👍","👎","👏","🙏","🔥","❤️","💜","✨","🎉","🚀","💯","🤝"},
+            {"Частые","😀","😂","🥰","😍","😊","😉","😘","😎","🤔","😭","😡","👍","👎","👏","🙏","🔥","❤️","💜","✨","🎉","🚀","💯","🤝"},
             {"Смайлы","😀","😃","😄","😁","😆","😅","😂","🤣","🥲","☺️","😊","😇","🙂","🙃","😉","😌","😍","🥰","😘","😗","😙","😚","😋","😛","😜","🤪","😝","🤑","🤗","🤭","🫢","🫣","🤫","🤔","🫡","🤐","🤨","😐","😑","😶","😏","😒","🙄","😬","🤥","😔","😪","🤤","😴","😷","🤒","🤕","🤢","🤮","🥵","🥶","🥴","😵","🤯","🥳","🥸","😎","🤓","🧐"},
             {"Жесты","👋","🤚","🖐️","✋","🖖","👌","🤌","🤏","✌️","🤞","🫰","🤟","🤘","🤙","👈","👉","👆","👇","☝️","👍","👎","✊","👊","🤛","🤜","👏","🙌","👐","🤲","🤝","🙏","✍️","💅","💪"},
             {"Сердца","❤️","🧡","💛","💚","💙","💜","🖤","🩶","🤍","🤎","🩷","🩵","🩶","💔","❤️‍🔥","❤️‍🩹","💕","💞","💓","💗","💖","💘","💝","💟","♥️","❣️","💌"},
@@ -229,7 +229,7 @@ public final class NativeMessageComposerView extends LinearLayout {
         LinearLayout tabs=new LinearLayout(getContext());
         tabs.setOrientation(HORIZONTAL);
         tabs.setGravity(Gravity.CENTER_VERTICAL);
-        String[] tabNames={"Недавние","Смайлы","Жесты","Сердца","Природа","Еда","Активности"};
+        String[] tabNames={"Частые","Смайлы","Жесты","Сердца","Природа","Еда","Активности"};
         final int[] selected={0};
         LinearLayout grid=new LinearLayout(getContext());
         grid.setOrientation(VERTICAL);
