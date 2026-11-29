@@ -17,6 +17,8 @@ public final class NativeShapeVideoView extends FrameLayout {
     private final String shape;
     private MediaPlayer player;
     private Surface surface;
+    private boolean muted;
+    private boolean paused;
 
     public NativeShapeVideoView(Context context,String path,String shape){
         super(context);this.path=path==null?"":path;this.shape=shape==null?"circle":shape;
@@ -40,15 +42,31 @@ public final class NativeShapeVideoView extends FrameLayout {
             player.setSurface(surface);
             player.setDataSource(path);
             player.setLooping(true);
-            player.setOnPreparedListener(MediaPlayer::start);
+            player.setOnPreparedListener(value->{
+                value.setVolume(muted?0f:1f,muted?0f:1f);
+                paused=false;
+                value.start();
+            });
             player.prepareAsync();
         }catch(IOException|RuntimeException error){release();}
     }
 
     public void stop(){release();}
+    public void togglePlayback(){
+        if(player==null)return;
+        try{
+            if(player.isPlaying()){player.pause();paused=true;}
+            else if(paused){player.start();paused=false;}
+        }catch(IllegalStateException ignored){}
+    }
+    public void toggleMute(){
+        muted=!muted;
+        if(player!=null)try{player.setVolume(muted?0f:1f,muted?0f:1f);}catch(IllegalStateException ignored){}
+        setContentDescription(muted?"Видеокружок без звука":"Видеокружок со звуком");
+    }
 
     private void release(){
-        if(player!=null){try{player.stop();}catch(RuntimeException ignored){}try{player.release();}catch(RuntimeException ignored){}player=null;}
+        if(player!=null){try{player.stop();}catch(RuntimeException ignored){}try{player.release();}catch(RuntimeException ignored){}player=null;paused=false;}
         if(surface!=null){try{surface.release();}catch(RuntimeException ignored){}surface=null;}
     }
 
