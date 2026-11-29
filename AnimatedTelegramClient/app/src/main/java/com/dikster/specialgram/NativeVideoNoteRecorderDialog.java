@@ -147,6 +147,7 @@ public final class NativeVideoNoteRecorderDialog {
                             .createPoint(previewView.getWidth()/2f,previewView.getHeight()/2f);
                     camera.getCameraControl().startFocusAndMetering(
                             new androidx.camera.core.FocusMeteringAction.Builder(point).build());
+                    previewView.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
                 }catch(RuntimeException ignored){}
             });
             ScaleGestureDetector zoomGesture=new ScaleGestureDetector(activity,
@@ -386,6 +387,7 @@ public final class NativeVideoNoteRecorderDialog {
             if(!cameraReady||recording!=null||cameraProvider==null)return;
             if(torchEnabled){torchEnabled=false;restoreScreenFlash();torchButton.setTextColor(Color.WHITE);}
             frontCamera=!frontCamera;
+            switchCamera.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
             try{
                 Preview preview=new Preview.Builder().build();
                 preview.setSurfaceProvider(previewView.getSurfaceProvider());
