@@ -3,6 +3,7 @@ package com.dikster.specialgram;
 import android.app.Activity;
 import android.app.Application;
 import android.app.Dialog;
+import android.media.MediaPlayer;
 import android.os.Bundle;
 import android.graphics.Color;
 import android.graphics.Outline;
@@ -69,7 +70,8 @@ public final class NativeVideoNoteRecorderDialog {
         private Application.ActivityLifecycleCallbacks activityCallbacks;
         private Recording recording;
         private boolean cameraReady, stopping, cancelled, completed, locked, gestureMoved;
-        private boolean paused, previewMode;
+        private boolean paused, previewMode, previewMuted;
+        private MediaPlayer previewMediaPlayer;
         private float gestureStartX, gestureStartY;
         private long startedAt, pausedTotalMs, pauseStartedAt;
 
@@ -101,7 +103,7 @@ public final class NativeVideoNoteRecorderDialog {
             torchButton.setBackground(ripple(0x33333333));torchButton.setVisibility(View.GONE);
             top.addView(torchButton,new FrameLayout.LayoutParams(dp(48),dp(44),Gravity.CENTER_HORIZONTAL|Gravity.TOP));
             torchButton.setContentDescription("Включить вспышку");
-            torchButton.setOnClickListener(v->toggleTorch());
+            torchButton.setOnClickListener(v->{if(previewMode)togglePreviewMute();else toggleTorch();});
             panel.addView(top,new LinearLayout.LayoutParams(-1,dp(46)));
 
             previewHolder=new FrameLayout(activity);
@@ -454,7 +456,9 @@ public final class NativeVideoNoteRecorderDialog {
             previewView.setVisibility(View.GONE);
             videoPreview.setVisibility(View.VISIBLE);
             videoPreview.setOnPreparedListener(player->{
+                previewMediaPlayer=player;
                 player.setLooping(true);
+                player.setVolume(previewMuted?0f:1f,previewMuted?0f:1f);
                 videoPreview.start();
             });
             videoPreview.setOnErrorListener((player,what,extra)->{
@@ -464,7 +468,11 @@ public final class NativeVideoNoteRecorderDialog {
             videoPreview.setVideoPath(output.getAbsolutePath());
             videoPreview.setOnClickListener(v->togglePauseOrPreview());
             switchCamera.setVisibility(View.GONE);
-            torchButton.setVisibility(View.GONE);
+            torchButton.setVisibility(View.VISIBLE);
+            torchButton.setText("🔊");
+            torchButton.setTextColor(Color.WHITE);
+            torchButton.setAlpha(1f);
+            torchButton.setContentDescription("Отключить звук предпросмотра");
             holdButton.setVisibility(View.GONE);
             pauseButton.setVisibility(View.VISIBLE);
             pauseButton.setText("Ⅱ");
@@ -478,6 +486,16 @@ public final class NativeVideoNoteRecorderDialog {
             int previewSeconds=(int)Math.min(60L,Math.max(0L,previewElapsed/1000L));
             timer.setText(String.format(java.util.Locale.ROOT,"%02d:%02d",
                     previewSeconds/60,previewSeconds%60));
+        }
+
+        private void togglePreviewMute(){
+            previewMuted=!previewMuted;
+            if(previewMediaPlayer!=null)try{
+                previewMediaPlayer.setVolume(previewMuted?0f:1f,previewMuted?0f:1f);
+            }catch(IllegalStateException ignored){}
+            torchButton.setText(previewMuted?"🔇":"🔊");
+            torchButton.setContentDescription(previewMuted
+                    ?"Включить звук предпросмотра":"Отключить звук предпросмотра");
         }
 
         private void sendPreview(){
@@ -508,6 +526,8 @@ public final class NativeVideoNoteRecorderDialog {
 
         private void shutdown(){
             handler.removeCallbacks(tick);
+            if(previewMode)try{videoPreview.stopPlayback();}catch(RuntimeException ignored){}
+            previewMediaPlayer=null;
             holdButton.animate().cancel();
             holdButton.setAlpha(1f);
             holdButton.setTranslationY(0f);
