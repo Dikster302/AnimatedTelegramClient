@@ -239,9 +239,6 @@ public final class TdLibClient implements AutoCloseable {
                         account.setValue(TgModelStateController.withBio(account.getValue(), bio));
                     }
                     @Override public void onValidationError(String message) { operationError.setValue(message); }
-                    @Override public void onOperationError(String message) {
-                        operationError.setValue(message == null ? "Не удалось выполнить действие с историей" : message);
-                    }
                 });
 
         chatHistoryController = new TdChatHistoryController((function, callback) ->
@@ -299,6 +296,9 @@ public final class TdLibClient implements AutoCloseable {
                         }
                     }
                     @Override public void onValidationError(String message) { reportOperationError(message); }
+                    @Override public void onOperationError(String message) {
+                        reportOperationError(message == null ? "Не удалось выполнить действие с историей" : message);
+                    }
                 });
 
         messageActions = new TdMessageActionsController((function, callback) ->
