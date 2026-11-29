@@ -142,7 +142,7 @@ public final class TdMessageMapper {
     }
 
     private static boolean needsDownload(TdApi.File file) {
-        return file != null && file.local != null && !file.local.isDownloadingCompleted;
+        return file != null && (file.local == null || !file.local.isDownloadingCompleted);
     }
 
     private static String localPath(TdApi.File file) {
