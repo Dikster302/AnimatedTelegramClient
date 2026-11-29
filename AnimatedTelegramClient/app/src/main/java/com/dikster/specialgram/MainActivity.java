@@ -145,7 +145,7 @@ public final class MainActivity extends Activity {
                 td.getStories().getValue(),td.getMessages().getValue(),td.getSearchResults().getValue(),
                 td.getProfile().getValue(),td.getAccount().getValue(),td.getPrivacyLastSeen().getValue(),
                 td.getPrivacyPhone().getValue(),td.getPrivacyPhoto().getValue(),td.getOperationError().getValue(),
-                td.getChatFolders().getValue(),td.getArchivedStories().getValue()};
+                td.getChatFolders().getValue(),td.getArchivedStories().getValue(),td.getProfileMusic().getValue()};
     }
     private boolean sameSnapshot(Object[] a,Object[] b){
         if(a==null||b==null)return false;
@@ -175,6 +175,7 @@ public final class MainActivity extends Activity {
         String error=(String)s[11];
         List<TgChatFolder> folders=(List<TgChatFolder>)s[12];
         List<TgStory> archivedStories=(List<TgStory>)s[13];
+        String profileMusic=(String)s[14];
         td.loadMyArchivedStories();
         if(selectedChat==null&&pendingNotificationChatId>0L){
             TgChat notificationChat=findChat(chats,pendingNotificationChatId);
@@ -197,7 +198,7 @@ public final class MainActivity extends Activity {
                     WindowCompat.getInsetsController(getWindow(),getWindow().getDecorView());
             bars.setAppearanceLightStatusBars(isLightTheme());
             bars.setAppearanceLightNavigationBars(isLightTheme());
-            NativeChatsScreenView.State state=new NativeChatsScreenView.State(chats,contacts,stories,archivedStories,
+            NativeChatsScreenView.State state=new NativeChatsScreenView.State(chats,contacts,stories,archivedStories,profileMusic,
                     query,contactsQuery,sortNewest,compactChats,account,error,privacyLast,privacyPhone,
                     privacyPhoto,themeName,glass,fontScale,accentName,bubbleRadius,wallpaperName,
                     headerWallpaper,screenBg,screenPanel,screenText(),screenMuted(),accentColor(),screenPanelLight,folders);
