@@ -125,7 +125,7 @@ public final class TdMessageMapper {
             return new TgMessage(message.id, "🎤 Голосовое сообщение", message.isOutgoing,
                     message.date, read, "circle", "", replyId, replyText, reactions, "", "voice",
                     localPath(file), "Голосовое сообщение", safe(voice.mimeType),
-                    voice.duration, fileSize(file), message.isPinned);
+                    voice.duration, fileSize(file), message.isPinned, voice.waveform);
         }
         if (content instanceof TdApi.MessageVideo) {
             TdApi.Video video = ((TdApi.MessageVideo) content).video;
