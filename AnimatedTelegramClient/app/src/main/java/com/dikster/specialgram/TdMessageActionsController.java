@@ -21,6 +21,7 @@ public final class TdMessageActionsController {
     private final Listener listener;
 
     public TdMessageActionsController(Requester requester, Listener listener) {
+        if (requester == null) throw new IllegalArgumentException("requester == null");
         this.requester = requester;
         this.listener = listener;
     }
@@ -51,8 +52,18 @@ public final class TdMessageActionsController {
     }
 
     public void sendVideo(long chatId, String path, String shape) {
+        if (chatId <= 0 || path == null || path.trim().isEmpty()
+                || !new java.io.File(path).isFile()) {
+            reportError(new TdApi.Error(400, "Видеофайл не найден или параметры отправки некорректны"));
+            return;
+        }
         TdApi.InputVideo video = new TdApi.InputVideo();
         video.video = new TdApi.InputFileLocal(path);
+        video.thumbnail = null;
+        video.addedStickerFileIds = new int[0];
+        video.duration = 0;
+        video.width = 0;
+        video.height = 0;
         video.supportsStreaming = true;
         TdApi.InputMessageVideo content = new TdApi.InputMessageVideo();
         content.video = video;
