@@ -74,6 +74,10 @@ public final class TdUpdateStateController {
                                                                TdApi.ChatNotificationSettings settings) {
                 state.setChats(TdChatStateController.updateMuted(state.chats(), chatId, settings));
             }
+            @Override public void onChatAction(long chatId, TdApi.ChatAction action) {
+                state.setChats(TdChatStateController.updateActivity(state.chats(), chatId,
+                        TdChatActionFormatter.format(action)));
+            }
             @Override public void onOtherUpdate(TdApi.Object update) {
                 users.route(update);
             }
