@@ -32,7 +32,7 @@ public final class TdContactsController {
     }
 
     private static final long REQUEST_GAP_MS = 150L;
-    private static final long MAX_BACKOFF_MS = 30_000L;
+    private static final long MAX_BACKOFF_MS = 900_000L;
     private static final int MAX_RETRIES = 5;
     private static final Pattern RETRY_AFTER =
             Pattern.compile("retry after\\s+(\\d+)", Pattern.CASE_INSENSITIVE);
@@ -117,8 +117,16 @@ public final class TdContactsController {
         try {
             scheduler.schedule(this::requestNext, delayMs, TimeUnit.MILLISECONDS);
         } catch (RuntimeException failure) {
-            synchronized (this) { inFlight = false; }
-            if (!closed) listener.onLoadError("Не удалось запланировать загрузку контактов");
+            synchronized (this) {
+                inFlight = false;
+                loading = false;
+                contactsRequested = false;
+                pending.clear();
+                queued.clear();
+                retries.clear();
+                if (closed) return;
+            }
+            listener.onLoadError("Не удалось запланировать загрузку контактов");
         }
     }
 
