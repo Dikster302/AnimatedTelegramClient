@@ -27,9 +27,11 @@ jobs:
           "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
       - name: Checkout pinned TDLib source
         run: |
-          git clone https://github.com/tdlib/td.git tdlib-src
+          git init tdlib-src
           cd tdlib-src
-          git checkout c8828d50f5eac2fc7089ce1089d7ce9095c61b5e
+          git remote add origin https://github.com/tdlib/td.git
+          git fetch --depth 1 origin c8828d50f5eac2fc7089ce1089d7ce9095c61b5e
+          git checkout --detach FETCH_HEAD
       - name: Generate TDLib Java API sources
         run: |
           sudo apt-get update
