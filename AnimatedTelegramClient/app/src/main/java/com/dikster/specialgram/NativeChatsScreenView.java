@@ -275,7 +275,7 @@ public final class NativeChatsScreenView extends FrameLayout {
                 headerWallpaperView.update(state.headerWallpaper,state.background);
                 if(headerWallpaperView.getParent()!=headerHost)
                     headerHost.addView(headerWallpaperView,0,new FrameLayout.LayoutParams(
-                            LayoutParams.MATCH_PARENT,dp(58),Gravity.TOP));
+                            LayoutParams.MATCH_PARENT,dp(112),Gravity.TOP));
             }
             headerWallpaperView.setVisibility(View.VISIBLE);
         }else if(headerWallpaperView!=null){
