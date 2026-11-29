@@ -265,7 +265,9 @@ public final class NativeMessageBubbleView extends LinearLayout {
     private void addVideo(LinearLayout parent, String path, boolean customShape) {
         if (customShape) {
             shapeVideo = new NativeShapeVideoView(getContext(), path, message.getVideoShape());
-            shapeVideo.setContentDescription("Видеокружок. Нажмите, чтобы приостановить или продолжить");
+            shapeVideo.setContentDescription(empty(path)
+                    ?"Видеокружок загружается"
+                    :"Видеокружок. Нажмите, чтобы приостановить или продолжить");
             shapeVideo.setOnClickListener(v->shapeVideo.togglePlayback());
             shapeVideo.setOnLongClickListener(v->{shapeVideo.toggleMute();return true;});
             parent.addView(shapeVideo, new LayoutParams(dp(224), dp(224)));
