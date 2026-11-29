@@ -230,6 +230,7 @@ public final class NativeStickerPickerDialog {
 
     private void loadInstalled() {
         td.loadInstalledStickerSets(callback(result -> {
+            if (!"sets".equals(mode)) return;
             visibleSets.clear();
             TdApi.StickerSetInfo[] sets = asSets(result);
             if (sets != null) for (TdApi.StickerSetInfo set : sets) visibleSets.add(set);
@@ -241,6 +242,7 @@ public final class NativeStickerPickerDialog {
 
     private void loadTrending() {
         td.loadTrendingStickerSets(callback(result -> {
+            if (!"trending".equals(mode)) return;
             visibleSets.clear();
             if (result instanceof TdApi.TrendingStickerSets) {
                 TdApi.StickerSetInfo[] sets = ((TdApi.TrendingStickerSets) result).sets;
@@ -268,6 +270,7 @@ public final class NativeStickerPickerDialog {
         final boolean[] setsFound = {false};
         final boolean[] stickersFound = {false};
         td.searchStickerSets(query, callback(result -> {
+            if (!"search".equals(mode) || activeSetId != 0L) return;
             visibleSets.clear();
             TdApi.StickerSetInfo[] sets = asSets(result);
             if (sets != null) for (TdApi.StickerSetInfo set : sets) visibleSets.add(set);
@@ -280,6 +283,7 @@ public final class NativeStickerPickerDialog {
                 showMessage("Выберите набор, чтобы просмотреть стикеры");
         }, "Не удалось выполнить поиск наборов"));
         td.searchStickers(chatId, query, callback(result -> {
+            if (!"search".equals(mode) || activeSetId != 0L) return;
             TdApi.Sticker[] stickers = asStickers(result);
             stickersFound[0] = stickers != null && stickers.length > 0;
             stickersDone[0] = true;
@@ -315,6 +319,7 @@ public final class NativeStickerPickerDialog {
         grid.removeAllViews();
         showMessage("Загружаем стикеры…");
         td.loadStickerSet(info.id, callback(result -> {
+            if (activeSetId != info.id) return;
             if (!(result instanceof TdApi.StickerSet)) {
                 showMessage("Не удалось открыть набор");
                 return;
