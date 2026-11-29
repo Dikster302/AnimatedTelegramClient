@@ -42,38 +42,52 @@ public final class MediaPreparation {
             try {
                 extractor.setDataSource(file.getAbsolutePath());
                 MediaFormat videoFormat = null;
+                int videoTrack = -1;
                 for (int i = 0; i < extractor.getTrackCount(); i++) {
                     MediaFormat candidate = extractor.getTrackFormat(i);
                     String mime = candidate.getString(MediaFormat.KEY_MIME);
                     if (mime != null && mime.startsWith("video/")) {
                         videoFormat = candidate;
+                        videoTrack = i;
                         break;
                     }
                 }
                 require(videoFormat != null, "В файле не найдена видеодорожка");
                 String mime = videoFormat.getString(MediaFormat.KEY_MIME);
-                require("video/avc".equals(mime) || "video/hevc".equals(mime),
-                        "Поддерживаются видео MP4 с кодеком H.264 или H.265");
+                require("video/hevc".equals(mime),
+                        "Видеоистории Telegram требуют кодек H.265 (HEVC)");
                 int width = videoFormat.getInteger(MediaFormat.KEY_WIDTH);
                 int height = videoFormat.getInteger(MediaFormat.KEY_HEIGHT);
-                int rotation = videoFormat.containsKey(MediaFormat.KEY_ROTATION)
-                        ? videoFormat.getInteger(MediaFormat.KEY_ROTATION) : 0;
-                if (rotation == 90 || rotation == 270) {
-                    int swap = width;
-                    width = height;
-                    height = swap;
-                }
-                require(width >= 360 && height >= 640 && width <= 2160 && height <= 3840,
-                        "Разрешение вертикального видео должно быть от 360×640 до 2160×3840");
-                double ratio = (double) width / (double) height;
-                require(Math.abs(ratio - (9.0 / 16.0)) <= 0.025,
-                        "Для истории выберите вертикальное видео формата 9:16");
+                require(width == 720 && height == 1280,
+                        "Для видеоистории требуется разрешение ровно 720×1280");
                 require(videoFormat.containsKey(MediaFormat.KEY_DURATION),
                         "Не удалось определить длительность видео");
                 long durationUs = videoFormat.getLong(MediaFormat.KEY_DURATION);
                 double duration = durationUs / 1_000_000.0;
                 require(duration >= 1.0 && duration <= 60.0,
                         "Длительность видео должна быть от 1 до 60 секунд");
+
+                extractor.selectTrack(videoTrack);
+                long lastKeyFrameUs = -1L;
+                boolean firstSample = true;
+                while (extractor.getSampleTime() >= 0L) {
+                    long sampleTimeUs = extractor.getSampleTime();
+                    int flags = extractor.getSampleFlags();
+                    if ((flags & MediaExtractor.SAMPLE_FLAG_SYNC) != 0) {
+                        if (firstSample) {
+                            require(sampleTimeUs <= 500_000L,
+                                    "Первый ключевой кадр должен быть в начале видео");
+                            firstSample = false;
+                        }
+                        if (lastKeyFrameUs >= 0L) {
+                            require(sampleTimeUs - lastKeyFrameUs <= 1_500_000L,
+                                    "В видеоистории ключевые кадры должны идти примерно каждую секунду");
+                        }
+                        lastKeyFrameUs = sampleTimeUs;
+                    }
+                    if (!extractor.advance()) break;
+                }
+                require(lastKeyFrameUs >= 0L, "В видеоистории не найдены ключевые кадры");
                 return new TdPair<>(file, duration);
             } finally {
                 extractor.release();
