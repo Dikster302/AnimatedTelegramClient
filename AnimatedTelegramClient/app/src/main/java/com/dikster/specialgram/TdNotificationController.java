@@ -97,6 +97,12 @@ public final class TdNotificationController {
         return false;
     }
 
+    /** True only while TDLib's latest notification snapshot still contains this group. */
+    public synchronized boolean hasGroup(int groupId) {
+        GroupState group = groups.get(groupId);
+        return group != null && (group.totalCount > 0 || !group.notifications.isEmpty());
+    }
+
     private void restore(TdApi.NotificationGroup source) {
         GroupState group = new GroupState(source.id, source.chatId);
         group.totalCount = Math.max(0, source.totalCount);
