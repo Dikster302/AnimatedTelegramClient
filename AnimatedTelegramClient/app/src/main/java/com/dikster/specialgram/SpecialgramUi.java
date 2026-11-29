@@ -18,11 +18,11 @@ public final class SpecialgramUi {
                                         int baseColor, float radiusDp) {
         GradientDrawable content = new GradientDrawable();
         content.setColor(baseColor);
-        content.setCornerRadius(dp(context, radiusDp));
+        content.setCornerRadius(dp(context, 28f));
 
         GradientDrawable mask = new GradientDrawable();
         mask.setColor(0xFFFFFFFF);
-        mask.setCornerRadius(dp(context, radiusDp));
+        mask.setCornerRadius(dp(context, 28f));
 
         return new RippleDrawable(ColorStateList.valueOf(rippleColor), content, mask);
     }
