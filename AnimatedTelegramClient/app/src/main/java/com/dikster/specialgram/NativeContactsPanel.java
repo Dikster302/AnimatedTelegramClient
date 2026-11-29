@@ -26,6 +26,8 @@ public final class NativeContactsPanel extends LinearLayout {
 
     private final TextView title,count;
     private final EditText search;
+    private final LinearLayout searchBox;
+    private final SearchIconView searchIcon;
     private final ListView list;
     private final BaseAdapter adapter;
     private final TextView empty;
@@ -50,6 +52,16 @@ public final class NativeContactsPanel extends LinearLayout {
         header.addView(count);
         addView(header);
 
+        searchBox=new LinearLayout(context);
+        searchBox.setOrientation(HORIZONTAL);
+        searchBox.setGravity(Gravity.CENTER_VERTICAL);
+        searchBox.setPadding(dp(12),0,dp(8),0);
+        GradientDrawable input = new GradientDrawable();
+        input.setColor(panelColor);
+        input.setCornerRadius(dp(24));
+        searchBox.setBackground(input);
+        searchIcon=new SearchIconView(context,mutedColor);
+        searchBox.addView(searchIcon,new LayoutParams(dp(22),dp(22)));
         search = new EditText(context);
         search.setSingleLine(true);
         search.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
@@ -58,15 +70,13 @@ public final class NativeContactsPanel extends LinearLayout {
         search.setHintTextColor(mutedColor);
         search.setHint("Поиск контактов");
         search.setContentDescription("Поиск по контактам");
-        search.setPadding(dp(16), dp(10), dp(16), dp(10));
-        GradientDrawable input = new GradientDrawable();
-        input.setColor(panelColor);
-        input.setCornerRadius(dp(24));
-        search.setBackground(input);
+        search.setPadding(dp(9), dp(8), dp(8), dp(8));
+        search.setBackgroundColor(Color.TRANSPARENT);
+        searchBox.addView(search,new LayoutParams(0,LayoutParams.MATCH_PARENT,1f));
         LayoutParams searchParams = new LayoutParams(LayoutParams.MATCH_PARENT, dp(48));
         searchParams.leftMargin=dp(12); searchParams.rightMargin=dp(12);
         searchParams.topMargin=dp(5); searchParams.bottomMargin=dp(8);
-        addView(search, searchParams);
+        addView(searchBox, searchParams);
 
         android.widget.FrameLayout content = new android.widget.FrameLayout(context);
         list = new ListView(context);
@@ -117,7 +127,8 @@ public final class NativeContactsPanel extends LinearLayout {
         search.setTextColor(textColor);search.setHintTextColor(mutedColor);
         GradientDrawable searchBackground=new GradientDrawable();
         searchBackground.setColor(panelColor);searchBackground.setCornerRadius(dp(24));
-        search.setBackground(searchBackground);
+        searchBox.setBackground(searchBackground);
+        searchIcon.setColor(mutedColor);
         if (!query.equals(search.getText().toString())) {
             changingText=true;
             search.setText(query);
@@ -132,6 +143,24 @@ public final class NativeContactsPanel extends LinearLayout {
             adapter.notifyDataSetChanged();
         }
         empty.setVisibility(contacts.isEmpty() ? VISIBLE : GONE);
+    }
+
+    private final class SearchIconView extends View {
+        private final android.graphics.Paint paint=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private int color;
+        SearchIconView(Context context,int color){super(context);this.color=color;}
+        void setColor(int value){color=value;invalidate();}
+        @Override protected void onDraw(android.graphics.Canvas canvas){
+            super.onDraw(canvas);
+            float cx=getWidth()/2f,cy=getHeight()/2f,d=getResources().getDisplayMetrics().density;
+            paint.setColor(color);
+            paint.setStyle(android.graphics.Paint.Style.STROKE);
+            paint.setStrokeWidth(1.8f*d);
+            paint.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+            canvas.drawCircle(cx-1.5f*d,cy-1.5f*d,6*d,paint);
+            canvas.drawLine(cx+3*d,cy+3*d,cx+8*d,cy+8*d,paint);
+            paint.setStyle(android.graphics.Paint.Style.FILL);
+        }
     }
 
     /** Recycled contact row; rebinding updates the avatar and text without rebuilding the view tree. */
