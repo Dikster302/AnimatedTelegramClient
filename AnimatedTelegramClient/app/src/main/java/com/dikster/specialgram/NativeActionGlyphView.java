@@ -134,11 +134,11 @@ public final class NativeActionGlyphView extends View {
                             cx+(float)Math.cos(angle)*12*d,cy+(float)Math.sin(angle)*12*d,paint);
                 }
             }else{
-                paint.setStyle(Paint.Style.FILL);
-                paint.setColor(getBackground()==null?color:color);
-                canvas.drawCircle(cx+4*d,cy-4*d,6*d,paint);
-                paint.setStyle(Paint.Style.STROKE);
-                paint.setColor(color);
+                path.reset();
+                path.moveTo(cx+4*d,cy-9*d);
+                path.cubicTo(cx-7*d,cy-7*d,cx-7*d,cy+7*d,cx+4*d,cy+9*d);
+                path.cubicTo(cx-1*d,cy+2*d,cx-1*d,cy-2*d,cx+4*d,cy-9*d);
+                canvas.drawPath(path,paint);
             }
         }else if(kind==SPARKLE){
             canvas.drawLine(cx,cy-10*d,cx,cy+10*d,paint);
