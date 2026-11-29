@@ -27,6 +27,7 @@ public final class TdMessageActionsController {
     }
 
     public void sendPhoto(long chatId, String path, String caption) {
+        if (!isReadableMedia(chatId, path, 20L * 1024L * 1024L)) return;
         TdApi.InputPhoto photo = new TdApi.InputPhoto();
         photo.photo = new TdApi.InputFileLocal(path);
         photo.thumbnail = null;
@@ -70,6 +71,7 @@ public final class TdMessageActionsController {
     }
 
     public void sendDocument(long chatId, String path, String caption) {
+        if (!isReadableMedia(chatId, path, 50L * 1024L * 1024L)) return;
         TdApi.InputDocument document = new TdApi.InputDocument();
         document.document = new TdApi.InputFileLocal(path);
         document.thumbnail = null;
@@ -292,6 +294,24 @@ public final class TdMessageActionsController {
         TdApi.InputMessageText content = new TdApi.InputMessageText(
                 new TdApi.FormattedText(value, null), null, true);
         safeSend(new TdApi.EditMessageText(chatId, messageId, null, content), actionCallback());
+    }
+
+    private boolean isReadableMedia(long chatId, String path, long maxBytes) {
+        if (chatId <= 0L || path == null || path.trim().isEmpty()) {
+            reportError(new TdApi.Error(400, "Некорректный файл или чат для отправки"));
+            return false;
+        }
+        java.io.File file = new java.io.File(path);
+        if (!file.isFile() || !file.canRead() || file.length() <= 0L) {
+            reportError(new TdApi.Error(400, "Файл не найден, пуст или недоступен для чтения"));
+            return false;
+        }
+        if (file.length() > maxBytes) {
+            reportError(new TdApi.Error(400, "Файл превышает допустимый размер "
+                    + (maxBytes / (1024L * 1024L)) + " МБ"));
+            return false;
+        }
+        return true;
     }
 
     private void sendMessage(long chatId, TdApi.InputMessageContent content) {
