@@ -388,6 +388,20 @@ public final class MainActivity extends Activity {
             }
             @Override public void onBack(){closeConversation();}
             @Override public void onSend(String value,boolean animated,Long replyId){
+                String command=value==null?"":value.trim();
+                if("./mute".equalsIgnoreCase(command)||"./unmute".equalsIgnoreCase(command)){
+                    long targetChatId=chatId();
+                    if(targetChatId<=0L){
+                        Toast.makeText(MainActivity.this,"Команда работает только в личной переписке",Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    boolean enabled="./mute".equalsIgnoreCase(command);
+                    td.setAutoDeleteIncomingMessages(targetChatId,enabled);
+                    Toast.makeText(MainActivity.this,enabled
+                            ?"Автоудаление входящих сообщений включено"
+                            :"Автоудаление входящих сообщений выключено",Toast.LENGTH_SHORT).show();
+                    return;
+                }
                 if(animated)td.sendAnimated(chatId(),value,replyId);else td.sendPlain(chatId(),value,replyId);
             }
             @Override public void onDeleteMessage(TgMessage message,boolean everyone){td.deleteMessage(chatId(),message.getId(),everyone);}
