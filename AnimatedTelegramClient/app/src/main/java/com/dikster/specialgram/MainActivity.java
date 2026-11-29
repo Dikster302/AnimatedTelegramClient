@@ -48,6 +48,7 @@ public final class MainActivity extends Activity {
     private boolean compactChats=false,sortNewest=true;
     private Object[] lastSnapshot;
     private Uri pendingVideoUri;
+    private long pendingVideoChatId;
 
     private final Runnable refreshTask=new Runnable(){
         @Override public void run(){
@@ -369,7 +370,10 @@ public final class MainActivity extends Activity {
             @Override public void onVideoNoteShape(String shape){videoNoteShape=shape;savePreferences();}
             @Override public void onRecordVideo(){
                 runWithPermissions(new String[]{android.Manifest.permission.CAMERA,android.Manifest.permission.RECORD_AUDIO},()->{
-                    try{Intent intent=new Intent(MediaStore.ACTION_VIDEO_CAPTURE);intent.putExtra(MediaStore.EXTRA_DURATION_LIMIT,60);startActivityForResult(intent,CAPTURE_VIDEO);}
+                    try{pendingVideoChatId=selectedChat==null?0L:selectedChat.getId();
+                        Intent intent=new Intent(MediaStore.ACTION_VIDEO_CAPTURE);
+                        intent.putExtra(MediaStore.EXTRA_DURATION_LIMIT,60);
+                        startActivityForResult(intent,CAPTURE_VIDEO);}
                     catch(Exception e){td.reportOperationError("Не удалось открыть камеру: "+safeMessage(e));}
                 });
             }
@@ -431,19 +435,54 @@ public final class MainActivity extends Activity {
                     TdPair<File,Double> story=MediaPreparation.prepareStoryVideo(this,uri);
                     td.postVideoStory(story.getFirst().getAbsolutePath(),story.getSecond());break;
                 case CAPTURE_VIDEO:
-                    if(selectedChat!=null)sendCapturedVideo(uri);break;
+                    long targetChatId=pendingVideoChatId;
+                    pendingVideoChatId=0L;
+                    if(targetChatId!=0L)sendCapturedVideo(uri,targetChatId);break;
             }
         }catch(Exception e){td.reportOperationError("Не удалось обработать файл: "+safeMessage(e));}
         lastSnapshot=null;refreshNow();
     }
-    private void sendCapturedVideo(Uri uri)throws Exception{
+    private void sendCapturedVideo(Uri uri,long targetChatId)throws Exception{
+        if(targetChatId==0L)throw new IllegalStateException("Чат для отправки видео не выбран");
         File target=new File(getCacheDir(),"specialgram_video_"+System.currentTimeMillis()+".mp4");
-        try(InputStream input=getContentResolver().openInputStream(uri);
-            OutputStream output=new java.io.FileOutputStream(target)){
-            if(input==null)throw new IllegalStateException("Камера не вернула видеофайл");
-            byte[] buffer=new byte[65536];int n;while((n=input.read(buffer))!=-1)output.write(buffer,0,n);
+        try{
+            try(InputStream input=getContentResolver().openInputStream(uri);
+                OutputStream output=new java.io.FileOutputStream(target)){
+                if(input==null)throw new IllegalStateException("Камера не вернула видеофайл");
+                byte[] buffer=new byte[65536];int n;long total=0L;
+                while((n=input.read(buffer))!=-1){
+                    total+=n;
+                    if(total>100L*1024L*1024L)
+                        throw new IllegalArgumentException("Размер записанного видео превышает 100 МБ");
+                    output.write(buffer,0,n);
+                }
+            }
+            if(!target.isFile()||target.length()==0L)
+                throw new IllegalStateException("Камера вернула пустой видеофайл");
+            android.media.MediaExtractor extractor=new android.media.MediaExtractor();
+            try{
+                extractor.setDataSource(target.getAbsolutePath());
+                boolean hasVideo=false;
+                long durationUs=0L;
+                for(int i=0;i<extractor.getTrackCount();i++){
+                    android.media.MediaFormat format=extractor.getTrackFormat(i);
+                    String mime=format.getString(android.media.MediaFormat.KEY_MIME);
+                    if(mime!=null&&mime.startsWith("video/")){
+                        hasVideo=true;
+                        if(format.containsKey(android.media.MediaFormat.KEY_DURATION))
+                            durationUs=Math.max(durationUs,format.getLong(android.media.MediaFormat.KEY_DURATION));
+                    }
+                }
+                if(!hasVideo)throw new IllegalArgumentException("В записи отсутствует видеодорожка");
+                if(durationUs<=0L||durationUs>60_000_000L)
+                    throw new IllegalArgumentException("Длительность видео должна быть от 1 до 60 секунд");
+            }finally{extractor.release();}
+            td.sendVideo(targetChatId,target.getAbsolutePath(),videoNoteShape);
+        }catch(Exception error){
+            //noinspection ResultOfMethodCallIgnored
+            target.delete();
+            throw error;
         }
-        td.sendVideo(selectedChat.getId(),target.getAbsolutePath(),videoNoteShape);
     }
     private String safeMessage(Exception e){return e.getMessage()==null?"ошибка файла":e.getMessage();}
     private void refreshNow(){lastSnapshot=null;handler.removeCallbacks(refreshTask);handler.post(refreshTask);}
