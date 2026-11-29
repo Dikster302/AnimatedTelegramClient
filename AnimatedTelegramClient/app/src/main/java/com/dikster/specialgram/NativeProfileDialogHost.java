@@ -632,7 +632,9 @@ public final class NativeProfileDialogHost extends FrameLayout {
             java.util.Calendar now=java.util.Calendar.getInstance();
             if(birth.after(now))return "";
             int age=now.get(java.util.Calendar.YEAR)-year;
-            if(now.get(java.util.Calendar.DAY_OF_YEAR)<birth.get(java.util.Calendar.DAY_OF_YEAR))age--;
+            int currentMonth=now.get(java.util.Calendar.MONTH),birthMonth=birth.get(java.util.Calendar.MONTH);
+            if(currentMonth<birthMonth||(currentMonth==birthMonth
+                    &&now.get(java.util.Calendar.DAY_OF_MONTH)<day))age--;
             return age>=0?String.valueOf(age):"";
         }catch(Exception ignored){return "";}
     }
