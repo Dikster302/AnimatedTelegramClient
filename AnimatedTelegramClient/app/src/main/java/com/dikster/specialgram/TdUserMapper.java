@@ -35,7 +35,8 @@ public final class TdUserMapper {
                 user.verificationStatus != null && user.verificationStatus.isVerified,
                 previous == null ? "" : safe(previous.getBio()),
                 previous == null ? "" : safe(previous.getAvatarPath()),
-                safe(user.firstName), safe(user.lastName),previous==null?java.util.Collections.emptyList():previous.getPhotoPaths(),\n                previous==null?"":previous.getBirthdate());
+                safe(user.firstName), safe(user.lastName),previous==null?java.util.Collections.emptyList():previous.getPhotoPaths(),
+                previous==null?"":previous.getBirthdate(),previous==null?java.util.Collections.emptyList():previous.getGifts());
     }
 
     public static TgProfile updateProfile(TdApi.User user, TgProfile previous) {
