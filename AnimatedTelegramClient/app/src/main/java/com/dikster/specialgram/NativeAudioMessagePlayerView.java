@@ -70,6 +70,25 @@ public final class NativeAudioMessagePlayerView extends LinearLayout {
         LayoutParams waveformParams=new LayoutParams(LayoutParams.MATCH_PARENT,dp(25));
         waveformParams.topMargin=dp(3);
         labels.addView(waveformView,waveformParams);
+        waveformView.setContentDescription("Шкала воспроизведения аудио");
+        waveformView.setOnTouchListener((view,event)->{
+            if(!prepared||player==null||view.getWidth()<=0)return false;
+            if(event.getActionMasked()==android.view.MotionEvent.ACTION_DOWN
+                    ||event.getActionMasked()==android.view.MotionEvent.ACTION_MOVE
+                    ||event.getActionMasked()==android.view.MotionEvent.ACTION_UP){
+                float fraction=Math.max(0f,Math.min(1f,event.getX()/view.getWidth()));
+                try{
+                    int target=(int)(player.getDuration()*fraction);
+                    player.seekTo(target);
+                    waveformView.setProgress(fraction);
+                    if(playing)scheduleProgress();
+                    detailView.setText(MediaPreparation.formatDuration(target/1000)+" / "
+                            +MediaPreparation.formatDuration(duration));
+                }catch(IllegalStateException ignored){}
+                return true;
+            }
+            return true;
+        });
 
         detailView = new TextView(context);
         detailView.setTextSize(11);
