@@ -569,14 +569,14 @@ public final class NativeChatsScreenView extends FrameLayout {
             if(listener!=null)listener.onLoadMyProfilePhotos();
         }
         TgAccount account=state.account;
-        String profileKey=state.background+"|"+state.panelLight+"|"+state.text+"|"+state.muted
+        String profileKey=state.background+"|"+state.panel+"|"+state.panelLight+"|"+state.text+"|"+state.muted
                 +"|"+state.accent+"|"+(account==null?"":account.getName())
                 +"|"+(account==null?"":account.getUsername())
                 +"|"+(account==null?"":account.getPhone())
                 +"|"+(account==null?"":account.getBio())
                 +"|"+(account==null?"":account.getAvatarPath())
                 +"|"+(account==null?"":account.getPhotoPaths().toString())+"|"+(account==null?"":account.getBirthdate())
-                +"|"+(account!=null&&account.isPremium())+"|"+state.stories.hashCode()+"|"+state.archivedStories.hashCode()+"|"+state.profileMusic+"|"+(account==null?"":account.getGifts().toString())+"|"+profileSection;
+                +"|"+(account!=null&&account.isPremium())+"|"+(account!=null&&account.isVerified())+"|"+state.stories.hashCode()+"|"+state.archivedStories.hashCode()+"|"+state.profileMusic+"|"+(account==null?"":account.getGifts().toString())+"|"+profileSection;
         if(profilePanel!=null&&profileKey.equals(profileRenderKey))return;
         profileRenderKey=profileKey;
         contentHost.removeAllViews();
@@ -667,7 +667,7 @@ public final class NativeChatsScreenView extends FrameLayout {
                 LayoutParams.MATCH_PARENT,dp(60));
         actionsParams.topMargin=dp(28);
         heroContent.addView(actions,actionsParams);
-        addProfileAction(actions,"▧","Выбрать фото",()->openMyPhotos.run());
+        addProfileAction(actions,"▧","Выбрать фото",()->{if(listener!=null)listener.onPickProfilePhoto();});
         addProfileAction(actions,"✎","Изменить",()->{
             selectedTab=2;update(state,listener);
             if(settingsPanel!=null)settingsPanel.openAccountEditPage();
