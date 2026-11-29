@@ -22,6 +22,7 @@ public final class NativeConversationHeaderView extends LinearLayout {
         void onSearch();
         void onClearHistory();
         void onToggleAnimated();
+        void onMuteForSeconds(int seconds);
     }
     private final ArrowGlyph back;
     private final MoreGlyph menu;
@@ -140,6 +141,13 @@ public final class NativeConversationHeaderView extends LinearLayout {
         sheet.addView(heading);
         close.setOnClickListener(v->dialog.dismiss());
 
+        addMenuAction(sheet,"←","Назад",dialog::dismiss);
+        addMenuAction(sheet,"♫̸","Выключить звук",()->{
+            dialog.dismiss();showMuteDurationSheet();
+        });
+        addMenuAction(sheet,"◷","Выключить на время",()->{
+            dialog.dismiss();showMuteDurationSheet();
+        });
         addMenuAction(sheet,"⌕","Поиск по переписке",()->{
             dialog.dismiss();if(listener!=null)listener.onSearch();
         });
@@ -164,6 +172,50 @@ public final class NativeConversationHeaderView extends LinearLayout {
             window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,WindowManager.LayoutParams.WRAP_CONTENT);
         }
         com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(sheet);
+    }
+
+    private void showMuteDurationSheet(){
+        Dialog picker=new Dialog(getContext());
+        picker.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        LinearLayout panel=new LinearLayout(getContext());panel.setOrientation(VERTICAL);
+        panel.setPadding(dp(20),dp(18),dp(20),dp(18));
+        panel.setBackground(roundBackground(0xFF20211E,28f));
+        TextView heading=text(getContext(),"Выключить уведомления на...",Color.WHITE,17,true);
+        heading.setGravity(Gravity.CENTER);
+        LayoutParams headingParams=new LayoutParams(LayoutParams.MATCH_PARENT,dp(44));
+        headingParams.bottomMargin=dp(8);panel.addView(heading,headingParams);
+
+        android.widget.NumberPicker wheel=new android.widget.NumberPicker(getContext());
+        String[] durations={"30 минут","1 час","2 часа","4 часа","8 часов","12 часов","1 день","2 дня","1 неделя"};
+        wheel.setMinValue(0);wheel.setMaxValue(durations.length-1);wheel.setDisplayedValues(durations);
+        wheel.setWrapSelectorWheel(true);wheel.setVisibleItemCount(5);
+        wheel.setDescendantFocusability(android.widget.NumberPicker.FOCUS_BLOCK_DESCENDANTS);
+        panel.addView(wheel,new LayoutParams(LayoutParams.MATCH_PARENT,dp(190)));
+        View dividerTop=new View(getContext());dividerTop.setBackgroundColor(0xFF2797E8);
+        LayoutParams dividerParams=new LayoutParams(LayoutParams.MATCH_PARENT,dp(2));
+        dividerParams.topMargin=dp(2);dividerParams.bottomMargin=dp(2);panel.addView(dividerTop,dividerParams);
+        View dividerBottom=new View(getContext());dividerBottom.setBackgroundColor(0xFF2797E8);
+        panel.addView(dividerBottom,new LayoutParams(LayoutParams.MATCH_PARENT,dp(2)));
+        TextView confirm=text(getContext(),"Готово",0xFF4AA8F0,16,true);
+        confirm.setGravity(Gravity.CENTER);
+        confirm.setBackground(SpecialgramUi.ripple(getContext(),0x223AA5F5,Color.TRANSPARENT,24f));
+        LayoutParams confirmParams=new LayoutParams(LayoutParams.MATCH_PARENT,dp(48));
+        confirmParams.topMargin=dp(8);panel.addView(confirm,confirmParams);
+        confirm.setOnClickListener(v->{
+            int[] seconds={1800,3600,7200,14400,28800,43200,86400,172800,604800};
+            if(listener!=null)listener.onMuteForSeconds(seconds[wheel.getValue()]);
+            picker.dismiss();
+        });
+        picker.setContentView(panel);picker.setCancelable(true);
+        Window window=picker.getWindow();
+        if(window!=null)window.setBackgroundDrawableResource(android.R.color.transparent);
+        picker.show();
+        if(window!=null){window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            WindowManager.LayoutParams params=window.getAttributes();params.dimAmount=.38f;
+            params.width=WindowManager.LayoutParams.MATCH_PARENT;params.height=WindowManager.LayoutParams.WRAP_CONTENT;
+            params.gravity=Gravity.BOTTOM;window.setAttributes(params);
+            window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,WindowManager.LayoutParams.WRAP_CONTENT);}
+        com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(panel);
     }
 
     private void addMenuAction(LinearLayout parent,String glyph,String title,Runnable action){
