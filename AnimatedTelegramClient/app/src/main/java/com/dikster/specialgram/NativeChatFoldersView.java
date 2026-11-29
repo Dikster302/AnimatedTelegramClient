@@ -65,6 +65,10 @@ public final class NativeChatFoldersView extends HorizontalScrollView {
         glassRow.setStroke(dp(1),(textColor&0x00FFFFFF)|0x26000000);
         setBackground(glassRow);
         content.removeAllViews();
+        boolean distributeTabs=folderNames.size()<=4;
+        android.view.ViewGroup.LayoutParams currentContentParams=content.getLayoutParams();
+        currentContentParams.width=distributeTabs?LayoutParams.MATCH_PARENT:dp(96)*folderNames.size();
+        content.setLayoutParams(currentContentParams);
         for(String folder:folderNames){
             boolean active=folder.equals(selected);
             LinearLayout item=new LinearLayout(getContext());
@@ -108,10 +112,9 @@ public final class NativeChatFoldersView extends HorizontalScrollView {
                 com.dikster.specialgram.anim.SpecialgramAnimations.animateTabSelection(item);
                 if(listener!=null)listener.onSelect(folder);
             });
-            boolean distribute=folderNames.size()<=4;
             LinearLayout.LayoutParams itemParams=new LinearLayout.LayoutParams(
-                    distribute?0:LayoutParams.WRAP_CONTENT,dp(40),distribute?1f:0f);
-            itemParams.rightMargin=distribute?0:dp(6);
+                    distributeTabs?0:dp(96),dp(40),distributeTabs?1f:0f);
+            itemParams.rightMargin=distributeTabs?0:dp(2);
             content.addView(item,itemParams);
         }
         revealSelected();
