@@ -96,9 +96,7 @@ public final class NativeVideoShapePickerDialog {
         }
         dialog.show();
         if(window!=null)window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,WindowManager.LayoutParams.WRAP_CONTENT);
-        sheet.setAlpha(0f);sheet.setTranslationY(dp(context,22));
-        sheet.animate().alpha(1f).translationY(0f).setDuration(200L)
-                .setInterpolator(new android.view.animation.DecelerateInterpolator(1.4f)).start();
+        com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(sheet);
     }
 
     private static final class ShapePreviewView extends View {
