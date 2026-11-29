@@ -345,6 +345,22 @@ public final class MainActivity extends Activity {
             @Override public void onOpenProfile(){td.openProfile(chatId());}
             @Override public void onCloseProfile(){td.closeProfile();}
             @Override public void onToggleMute(TgChat chat,boolean muted){td.toggleChatMuted(chat.getId(),muted);refreshNow();}
+            @Override public void onSetUserBlocked(TgProfile value,boolean blocked){
+                if(value==null||value.getUserId()<=0L)return;
+                td.setUserBlocked(value.getUserId(),blocked,new TdUserActionsController.Callback(){
+                    @Override public void onResult(TdApi.Object result){
+                        runOnUiThread(()->{
+                            Toast.makeText(MainActivity.this,blocked?"Пользователь заблокирован":"Пользователь разблокирован",Toast.LENGTH_SHORT).show();
+                            refreshNow();
+                        });
+                    }
+                    @Override public void onError(TdApi.Error error){
+                        runOnUiThread(()->Toast.makeText(MainActivity.this,
+                                error==null||error.message==null?"Не удалось изменить блокировку":error.message,
+                                Toast.LENGTH_LONG).show());
+                    }
+                });
+            }
             @Override public void onOpenGiftCatalog(TgProfile profile){
                 if(profile==null||profile.getUserId()==0L){
                     Toast.makeText(MainActivity.this,"Подарки доступны в личных профилях",Toast.LENGTH_SHORT).show();return;
