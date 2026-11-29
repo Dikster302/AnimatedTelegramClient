@@ -152,7 +152,6 @@ public final class NativeChatsScreenView extends FrameLayout {
         if(selectedTab==1)renderContacts();
         else if(selectedTab==2)renderSettings();
         else if(selectedTab==3)renderProfile();
-        else if(selectedTab==4)renderCalls();
         else renderChats();
         renderComposeButton();
         renderBottomNavigation();
@@ -378,7 +377,7 @@ public final class NativeChatsScreenView extends FrameLayout {
             @Override public void onToggleTheme(){
                 if(listener!=null)listener.onTheme("Midnight".equalsIgnoreCase(state.themeName)?"Светлая":"Midnight");
             }
-            @Override public void onOpenCalls(){selectedTab=4;update(state,listener);}
+            @Override public void onOpenCalls(){selectedTab=2;update(state,listener);}
             @Override public void onCreateGroup(){showCreateGroupDialog();}
             @Override public void onSavedMessages(){if(listener!=null)listener.onSavedMessages();}
             @Override public void onOpenArchive(){showArchiveDrawer();}
@@ -647,9 +646,9 @@ public final class NativeChatsScreenView extends FrameLayout {
 
     private void renderBottomNavigation(){
         bottomNavigation.removeAllViews();
-        String[] labels={"Чаты","Контакты","Звонки","Настройки"};
-        int[] tabs={0,1,4,2};
-        int[] iconKinds={0,1,4,2};
+        String[] labels={"Чаты","Контакты","Настройки","Профиль"};
+        int[] tabs={0,1,2,3};
+        int[] iconKinds={0,1,2,3};
         for(int i=0;i<labels.length;i++){
             final int tab=tabs[i];boolean active=selectedTab==tab;
             LinearLayout item=new LinearLayout(getContext());item.setOrientation(LinearLayout.VERTICAL);
@@ -672,9 +671,14 @@ public final class NativeChatsScreenView extends FrameLayout {
             bottomNavigation.addView(item,new LinearLayout.LayoutParams(0,LayoutParams.MATCH_PARENT,1f));
         }
         bottomNavigation.setPadding(dp(8),0,dp(8),0);
-        bottomNavigation.setBackgroundColor(state.panel);
-        bottomNavigation.setClipToOutline(false);
-        bottomNavigation.setElevation(0f);
+        android.graphics.drawable.GradientDrawable glassBar=new android.graphics.drawable.GradientDrawable();
+        glassBar.setColor((state.panel&0x00FFFFFF)|0xD9000000);
+        glassBar.setCornerRadius(dp(20));
+        glassBar.setStroke(dp(1),(state.text&0x00FFFFFF)|0x22000000);
+        bottomNavigation.setBackground(glassBar);
+        bottomNavigation.setClipToOutline(true);
+        bottomNavigation.setElevation(dp(8));
+        bottomNavigation.setPadding(dp(8),dp(3),dp(8),dp(3));
     }
 
 
