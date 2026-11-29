@@ -39,7 +39,9 @@ public final class NativeMessageActionsDialog {
         final Runnable[] afterDismiss={null};
         LinearLayout root=vertical(context);
         root.setPadding(dp(context,14),dp(context,10),dp(context,14),dp(context,16));
-        root.setBackground(background(surfaceFor(textColor),dp(context,22)));
+        GradientDrawable glassSurface=background(surfaceFor(textColor),dp(context,26));
+        glassSurface.setStroke(dp(context,1),dividerFor(textColor));
+        root.setBackground(glassSurface);
 
         View handle=new View(context);
         GradientDrawable handleShape=background(Color.luminance(textColor)>.5f?0x66FFFFFF:0x55000000,dp(context,3));
@@ -200,7 +202,9 @@ public final class NativeMessageActionsDialog {
         item.addView(caption,new LinearLayout.LayoutParams(-1,dp(context,22)));
         item.setContentDescription(title);
         item.setOnClickListener(v->{if(action!=null)action.run();});
-        parent.addView(item,new LinearLayout.LayoutParams(0,dp(context,64),1f));
+        LinearLayout.LayoutParams itemParams=new LinearLayout.LayoutParams(0,dp(context,64),1f);
+        itemParams.setMargins(dp(context,4),dp(context,2),dp(context,4),dp(context,2));
+        parent.addView(item,itemParams);
     }
 
     private static void addActionRow(Context context,LinearLayout parent,String glyph,String title,
@@ -265,10 +269,10 @@ public final class NativeMessageActionsDialog {
         parent.addView(divider,new LinearLayout.LayoutParams(-1,dp(context,1)));
     }
     private static int surfaceFor(int textColor){
-        return Color.luminance(textColor)>.5f?0xF0222C38:0xF2FFFFFF;
+        return Color.luminance(textColor)>.5f?0xD9222C38:0xDDF4F7FA;
     }
     private static int altSurfaceFor(int textColor){
-        return Color.luminance(textColor)>.5f?0xFF17212B:0xFFF0F2F5;
+        return Color.luminance(textColor)>.5f?0xB817212B:0xB8E8EDF2;
     }
     private static int dividerFor(int textColor){
         return Color.luminance(textColor)>.5f?0x33FFFFFF:0x22000000;
