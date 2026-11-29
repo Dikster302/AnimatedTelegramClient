@@ -682,6 +682,18 @@ public final class NativeProfileDialogHost extends FrameLayout {
         row.setPadding(dp(14),dp(11),dp(14),dp(11));
         TextView l=label(label,mutedColor,12,false),v=label(value,textColor,15,false);
         row.addView(l);LinearLayout.LayoutParams vp=wrap();vp.topMargin=dp(3);row.addView(v,vp);
+        row.setFocusable(true);
+        row.setClickable(true);
+        row.setContentDescription(label+" · "+value+" · Нажмите, чтобы скопировать");
+        row.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,Color.TRANSPARENT,10f));
+        row.setOnClickListener(view->{
+            android.content.ClipboardManager clipboard=(android.content.ClipboardManager)
+                    getContext().getSystemService(Context.CLIPBOARD_SERVICE);
+            if(clipboard!=null){
+                clipboard.setPrimaryClip(ClipData.newPlainText(label,value));
+                android.widget.Toast.makeText(getContext(),"Скопировано: "+label,android.widget.Toast.LENGTH_SHORT).show();
+            }
+        });
         parent.addView(row,new LinearLayout.LayoutParams(-1,-2));
         View line=new View(getContext());line.setBackgroundColor(profileDividerColor());
         parent.addView(line,new LinearLayout.LayoutParams(-1,dp(1)));
