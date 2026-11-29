@@ -74,6 +74,7 @@ public final class TdFileDownloadQueue {
                     synchronized (TdFileDownloadQueue.this) {
                         if (closed) { inFlight = false; return; }
                     }
+                    long delay = REQUEST_GAP_MS;
                     if (result instanceof TdApi.File) {
                         TdApi.File file = (TdApi.File) result;
                         if (file.local != null && file.local.isDownloadingCompleted
@@ -82,8 +83,15 @@ public final class TdFileDownloadQueue {
                             markCompleted(fileId);
                         } else if (file.local == null || file.local.isDownloadingCompleted) {
                             synchronized (TdFileDownloadQueue.this) {
-                                requested.remove(fileId);
-                                retries.remove(fileId);
+                                int attempt = retries.getOrDefault(fileId, 0) + 1;
+                                if (attempt <= MAX_RETRIES) {
+                                    retries.put(fileId, attempt);
+                                    pending.addFirst(fileId);
+                                    delay = Math.min(30_000L, 500L << attempt);
+                                } else {
+                                    requested.remove(fileId);
+                                    retries.remove(fileId);
+                                }
                             }
                         }
                     } else {
@@ -92,7 +100,7 @@ public final class TdFileDownloadQueue {
                             retries.remove(fileId);
                         }
                     }
-                    finishAndContinue(REQUEST_GAP_MS);
+                    finishAndContinue(delay);
                 }
 
                 @Override public void onError(TdApi.Error error) {
