@@ -233,9 +233,9 @@ public final class TdClientOperationsController {
         listener.clearOperationError();
         messageActions.sendVideo(chatId, path, shape);
     }
-    public void sendVideoNote(long chatId,String path,int duration,int length) {
+    public void sendVideoNote(long chatId,String path,int duration,int length,String shape) {
         listener.clearOperationError();
-        messageActions.sendVideoNote(chatId,path,duration,length);
+        messageActions.sendVideoNote(chatId,path,duration,length,shape);
     }
     public void reactToMessage(long chatId, long messageId, String emoji) {
         listener.clearOperationError();
