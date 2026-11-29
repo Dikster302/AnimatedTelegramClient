@@ -32,6 +32,7 @@ public final class NativeShapeVideoView extends FrameLayout {
     private boolean muted;
     private boolean paused;
     private float pauseOverlayAlpha;
+    private ValueAnimator pauseAnimator;
 
     public NativeShapeVideoView(Context context,String path,String shape){
         super(context);this.path=path==null?"":path;this.shape=shape==null?"circle":shape;
@@ -106,13 +107,14 @@ public final class NativeShapeVideoView extends FrameLayout {
         }catch(IllegalStateException ignored){}
     }
     private void animatePauseOverlay(boolean show){
-        ValueAnimator animator=ValueAnimator.ofFloat(pauseOverlayAlpha,show?1f:0f);
-        animator.setDuration(150L);
-        animator.addUpdateListener(value->{
+        if(pauseAnimator!=null)pauseAnimator.cancel();
+        pauseAnimator=ValueAnimator.ofFloat(pauseOverlayAlpha,show?1f:0f);
+        pauseAnimator.setDuration(150L);
+        pauseAnimator.addUpdateListener(value->{
             pauseOverlayAlpha=(Float)value.getAnimatedValue();
             invalidate();
         });
-        animator.start();
+        pauseAnimator.start();
     }
 
     public void toggleMute(){
@@ -235,6 +237,7 @@ public final class NativeShapeVideoView extends FrameLayout {
     private float dp(float value){return value*getResources().getDisplayMetrics().density;}
 
     @Override protected void onDetachedFromWindow(){
+        if(pauseAnimator!=null){pauseAnimator.cancel();pauseAnimator=null;}
         release();
         super.onDetachedFromWindow();
     }
