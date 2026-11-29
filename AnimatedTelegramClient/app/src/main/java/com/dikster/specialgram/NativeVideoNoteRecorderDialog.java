@@ -411,6 +411,7 @@ public final class NativeVideoNoteRecorderDialog {
                     if(event instanceof VideoRecordEvent.Start){
                         startedAt=android.os.SystemClock.elapsedRealtime();
                         progressRing.setProgress(0f);progressRing.setVisibility(View.VISIBLE);
+                        switchCamera.setEnabled(false);switchCamera.setAlpha(.45f);
                         hint.setText("Идёт запись · ← отмена · ↑ закрепить");
                         holdButton.setVisibility(View.VISIBLE);
                         holdButton.setText("■");
