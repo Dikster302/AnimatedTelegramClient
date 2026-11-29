@@ -224,7 +224,8 @@ public final class NativeChatsHeaderView extends LinearLayout {
     private TextView text(Context context,String value,int color,int size,boolean bold) {
         TextView view=new TextView(context);view.setText(value);view.setTextColor(color);
         view.setTextSize(size);
-        if(bold)view.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
+        view.setIncludeFontPadding(false);
+        if(bold)view.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
         view.setBackground(ripple());
         return view;
     }
