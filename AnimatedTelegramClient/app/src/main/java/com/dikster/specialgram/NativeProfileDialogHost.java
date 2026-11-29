@@ -332,9 +332,34 @@ public final class NativeProfileDialogHost extends FrameLayout {
                 TgMessage message=sectionMessages.get(i);
                 String preview=!empty(message.getMediaName())?message.getMediaName():
                         !empty(message.getText())?message.getText():mediaLabel(message.getMediaKind());
+                String photoPath="Медиа".equals(activeTab)&&message.getMediaKind().toLowerCase(java.util.Locale.ROOT).contains("photo")
+                        ?(!empty(message.getPhotoPath())?message.getPhotoPath():message.getMediaPath()):"";
+                LinearLayout itemRow=new LinearLayout(getContext());
+                itemRow.setGravity(Gravity.CENTER_VERTICAL);
+                itemRow.setPadding(dp(12),dp(9),dp(12),dp(9));
+                if(!empty(photoPath)&&new File(photoPath).isFile()){
+                    ImageView thumb=new ImageView(getContext());
+                    thumb.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                    thumb.setBackground(round(profileDividerColor(),10));
+                    itemRow.addView(thumb,new LinearLayout.LayoutParams(dp(58),dp(58)));
+                    loadProfileThumbnail(thumb,photoPath);
+                    itemRow.setFocusable(true);itemRow.setClickable(true);
+                    itemRow.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,Color.TRANSPARENT,10f));
+                    itemRow.setContentDescription("Открыть фотографию из переписки");
+                    itemRow.setOnClickListener(v->showPhotoViewer(
+                            Collections.singletonList(photoPath),0));
+                }else{
+                    TextView icon=label(mediaLabel(message.getMediaKind()),accentColor,12,true);
+                    icon.setGravity(Gravity.CENTER);
+                    icon.setBackground(round(profileDividerColor(),10));
+                    itemRow.addView(icon,new LinearLayout.LayoutParams(dp(58),dp(58)));
+                }
                 TextView item=label(preview,textColor,14,false);
-                item.setMaxLines(2);item.setPadding(dp(14),dp(11),dp(14),dp(11));
-                contentCard.addView(item,wrap());
+                item.setMaxLines(2);
+                LinearLayout.LayoutParams textParams=new LinearLayout.LayoutParams(0,LayoutParams.WRAP_CONTENT,1f);
+                textParams.leftMargin=dp(12);
+                itemRow.addView(item,textParams);
+                contentCard.addView(itemRow,match());
                 if(i<count-1){View divider=new View(getContext());divider.setBackgroundColor(profileDividerColor());
                     contentCard.addView(divider,new LinearLayout.LayoutParams(-1,dp(1)));}
             }
@@ -343,6 +368,27 @@ public final class NativeProfileDialogHost extends FrameLayout {
         body.addView(contentCard,emptyParams);
         final int restoreScrollY=previousScrollY;
         scroll.post(()->scroll.scrollTo(0,restoreScrollY));
+    }
+
+    private void loadProfileThumbnail(ImageView target,String path){
+        PROFILE_PHOTO_LOADER.execute(()->{
+            Bitmap bitmap=null;
+            try{
+                BitmapFactory.Options bounds=new BitmapFactory.Options();
+                bounds.inJustDecodeBounds=true;
+                BitmapFactory.decodeFile(path,bounds);
+                if(bounds.outWidth>0&&bounds.outHeight>0){
+                    BitmapFactory.Options options=new BitmapFactory.Options();
+                    options.inSampleSize=Math.max(1,Math.min(bounds.outWidth,bounds.outHeight)/dp(116));
+                    bitmap=BitmapFactory.decodeFile(path,options);
+                }
+            }catch(RuntimeException ignored){bitmap=null;}
+            final Bitmap result=bitmap;
+            MAIN_HANDLER.post(()->{
+                if(target.getParent()!=null&&result!=null&&!result.isRecycled())target.setImageBitmap(result);
+                else if(result!=null&&!result.isRecycled())result.recycle();
+            });
+        });
     }
 
     private List<String> availableProfilePhotos(){
@@ -363,13 +409,17 @@ public final class NativeProfileDialogHost extends FrameLayout {
     }
 
     private void showPhotoViewer(){
+        showPhotoViewer(availableProfilePhotos(),0);
+    }
+
+    private void showPhotoViewer(List<String> paths,int initialIndex){
         if(photoViewer!=null)return;
-        photoViewerPaths=availableProfilePhotos();
+        photoViewerPaths=paths==null?Collections.emptyList():new ArrayList<>(paths);
         if(photoViewerPaths.isEmpty()){
             Toast.makeText(getContext(),"Фотографии профиля ещё загружаются",Toast.LENGTH_SHORT).show();
             return;
         }
-        photoViewerIndex=0;
+        photoViewerIndex=Math.max(0,Math.min(initialIndex,photoViewerPaths.size()-1));
         photoViewer=new FrameLayout(getContext());
         photoViewer.setBackgroundColor(Color.BLACK);
         ImageView image=new ImageView(getContext());
@@ -407,7 +457,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
             }
         });
         addView(photoViewer,new FrameLayout.LayoutParams(-1,-1));
-        showPhotoAt(0,1);
+        showPhotoAt(photoViewerIndex,1);
         photoViewer.setAlpha(0f);photoViewer.animate().alpha(1f).setDuration(180L).start();
     }
 
