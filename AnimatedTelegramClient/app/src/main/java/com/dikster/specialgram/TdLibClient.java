@@ -442,7 +442,8 @@ public final class TdLibClient implements AutoCloseable {
                 });
         contactsController = new TdContactsController((function, callback) ->
                 send(function, callback::onResult, callback::onError, false),
-                user -> {
+                new TdContactsController.Listener() {
+                    @Override public void onUser(TdApi.User user) {
                     contacts.setValue(TdUserStateController.updateContact(contacts.getValue(), user));
                     setChats(TdUserStateController.updateChatUser(chats.getValue(), userToChat, user));
                     TdApi.ProfilePhoto photo=user.profilePhoto;
@@ -451,6 +452,9 @@ public final class TdLibClient implements AutoCloseable {
                             &&(small.local==null||!small.local.isDownloadingCompleted)){
                         contactPhotoFileToUser.put(small.id,user.id);
                         fileDownloadQueue.enqueue(small.id);
+                    }
+                    @Override public void onLoadError(String message) {
+                        operationError.setValue("Не удалось загрузить контакты: " + message);
                     }
                 });
 
