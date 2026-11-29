@@ -87,6 +87,19 @@ public final class TdChatStateController {
         return result;
     }
 
+    public static List<TgChat> updateActivity(List<TgChat> source, long chatId, String activity) {
+        List<TgChat> result = new ArrayList<>(source.size());
+        for (TgChat c : source) {
+            if (c.getId() == chatId) result.add(new TgChat(c.getId(), c.getTitle(), c.getPreview(),
+                    c.getLastDate(), c.getUnreadCount(), c.getAvatarPath(), c.getKind(), c.getArchived(),
+                    activity == null || activity.isEmpty() ? c.getStatus() : activity, c.isOnline(),
+                    c.isPremium(), c.getLastReadOutboxMessageId(), c.getHasStory(), c.getHasUnviewedStory(),
+                    c.isPinned(), c.isMarkedAsUnread(), c.isMuted(), c.getPinnedOrder()));
+            else result.add(c);
+        }
+        return result;
+    }
+
     public static List<TgChat> updateMuted(List<TgChat> source, long chatId, TdApi.ChatNotificationSettings settings) {
         boolean muted = settings != null && settings.muteFor > 0;
         List<TgChat> result = new ArrayList<>(source.size());
