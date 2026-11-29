@@ -37,7 +37,8 @@ public final class NativeAudioMessagePlayerView extends LinearLayout {
         playButton = new TextView(context);
         playButton.setTextSize(22);
         playButton.setGravity(Gravity.CENTER);
-        playButton.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        playButton.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+        playButton.setIncludeFontPadding(false);
         playButton.setMinWidth(dp(48));
         playButton.setMinHeight(dp(48));
         playButton.setContentDescription("Воспроизвести аудио");
@@ -53,12 +54,14 @@ public final class NativeAudioMessagePlayerView extends LinearLayout {
 
         titleView = new TextView(context);
         titleView.setTextSize(13);
+        titleView.setIncludeFontPadding(false);
         titleView.setSingleLine(true);
         titleView.setEllipsize(android.text.TextUtils.TruncateAt.END);
         labels.addView(titleView, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 
         detailView = new TextView(context);
         detailView.setTextSize(11);
+        detailView.setIncludeFontPadding(false);
         LayoutParams detailParams = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
         detailParams.topMargin = dp(2);
         labels.addView(detailView, detailParams);
