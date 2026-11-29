@@ -57,7 +57,6 @@ public final class NativeShapeVideoView extends FrameLayout {
         loadingPaint.setStrokeWidth(dp(3));
         loadingPaint.setStrokeCap(Paint.Cap.ROUND);
         loadingPaint.setColor(0xEEFFFFFF);
-        setBackgroundColor(0xFF202A35);
         setWillNotDraw(false);
     }
 
@@ -121,6 +120,7 @@ public final class NativeShapeVideoView extends FrameLayout {
         int save=canvas.save();
         Path clip=createPath(getWidth(),getHeight());
         canvas.clipPath(clip);
+        if(player==null&&(loading||failed))canvas.drawColor(0xFF202A35);
         super.dispatchDraw(canvas);
         float inset=dp(5f);
         progressBounds.set(inset,inset,getWidth()-inset,getHeight()-inset);
