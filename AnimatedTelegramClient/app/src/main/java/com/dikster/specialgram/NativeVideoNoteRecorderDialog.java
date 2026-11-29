@@ -515,6 +515,18 @@ public final class NativeVideoNoteRecorderDialog {
             }catch(Exception error){fail("Не удалось начать запись: "+message(error));}
         }
 
+        private final Runnable previewTick=new Runnable(){
+            @Override public void run(){
+                if(!previewMode||previewMediaPlayer==null)return;
+                try{
+                    int duration=previewMediaPlayer.getDuration();
+                    if(duration>0)progressRing.setProgress(
+                            previewMediaPlayer.getCurrentPosition()/(float)duration);
+                    if(videoPreview.isPlaying())handler.postDelayed(this,100L);
+                }catch(IllegalStateException ignored){}
+            }
+        };
+
         private final Runnable tick=new Runnable(){
             @Override public void run(){
                 if(recording==null||!recordingStarted||stopping)return;
@@ -556,10 +568,10 @@ public final class NativeVideoNoteRecorderDialog {
         private void togglePauseOrPreview(){
             if(previewMode){
                 if(videoPreview.isPlaying()){
-                    videoPreview.pause();pauseButton.setText("▶");
+                    videoPreview.pause();handler.removeCallbacks(previewTick);pauseButton.setText("▶");
                     pauseButton.setContentDescription("Продолжить предпросмотр");
                 }else{
-                    videoPreview.start();pauseButton.setText("Ⅱ");
+                    videoPreview.start();handler.post(previewTick);pauseButton.setText("Ⅱ");
                     pauseButton.setContentDescription("Приостановить предпросмотр");
                 }
                 return;
@@ -589,7 +601,8 @@ public final class NativeVideoNoteRecorderDialog {
 
         private void showPreview(){
             previewMode=true;
-            progressRing.setVisibility(View.GONE);
+            progressRing.setProgress(0f);
+            progressRing.setVisibility(View.VISIBLE);
             releaseCamera();
             previewView.setVisibility(View.GONE);
             videoPreview.setVisibility(View.VISIBLE);
@@ -674,6 +687,7 @@ public final class NativeVideoNoteRecorderDialog {
 
         private void shutdown(){
             handler.removeCallbacks(tick);
+            handler.removeCallbacks(previewTick);
             if(zoomResetAnimator!=null){zoomResetAnimator.cancel();zoomResetAnimator=null;}
             if(previewMode)try{videoPreview.stopPlayback();}catch(RuntimeException ignored){}
             previewMediaPlayer=null;
