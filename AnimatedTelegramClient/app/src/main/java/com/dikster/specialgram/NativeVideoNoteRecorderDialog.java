@@ -482,7 +482,7 @@ public final class NativeVideoNoteRecorderDialog {
             try{
                 if(!paused){
                     recording.pause();
-                    holdButton.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
+                    pauseButton.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
                     paused=true;pauseStartedAt=android.os.SystemClock.elapsedRealtime();
                     handler.removeCallbacks(tick);
                     pauseButton.setText("▶");
@@ -490,7 +490,7 @@ public final class NativeVideoNoteRecorderDialog {
                     hint.setText("Запись на паузе");
                 }else{
                     recording.resume();
-                    holdButton.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
+                    pauseButton.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
                     pausedTotalMs+=android.os.SystemClock.elapsedRealtime()-pauseStartedAt;
                     pauseStartedAt=0L;paused=false;
                     pauseButton.setText("Ⅱ");
