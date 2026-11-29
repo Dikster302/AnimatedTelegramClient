@@ -146,7 +146,7 @@ public final class TdMessageMapper {
     }
 
     private static String localPath(TdApi.File file) {
-        return file == null || file.local == null ? "" : localPath(file);
+        return file == null || file.local == null ? "" : safe(file.local.path);
     }
 
     private static String safe(String value) { return value == null ? "" : value; }
