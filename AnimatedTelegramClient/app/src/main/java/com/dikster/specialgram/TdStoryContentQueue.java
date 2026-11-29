@@ -52,6 +52,8 @@ public final class TdStoryContentQueue implements AutoCloseable {
     private boolean closed;
 
     public TdStoryContentQueue(Requester requester, Listener listener) {
+        if (requester == null) throw new IllegalArgumentException("requester == null");
+        if (listener == null) throw new IllegalArgumentException("listener == null");
         this.requester = requester;
         this.listener = listener;
     }
@@ -85,6 +87,7 @@ public final class TdStoryContentQueue implements AutoCloseable {
             requester.send(new TdApi.GetStory(item.chatId, item.storyId, false), new Callback() {
                 @Override public void onResult(TdApi.Object result) {
                     synchronized (TdStoryContentQueue.this) {
+                        if (closed) { inFlight = false; return; }
                         queued.remove(item.key());
                         if (result instanceof TdApi.Story) completed.add(item.key());
                     }
