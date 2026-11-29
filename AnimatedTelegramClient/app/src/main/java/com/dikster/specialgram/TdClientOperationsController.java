@@ -32,6 +32,7 @@ public final class TdClientOperationsController {
     private final TdMessageActionsController messageActions;
     private final TdAnimatedMessageSendController animatedMessages;
     private final TdOperationErrorController operationErrors;
+    private final java.util.ArrayDeque<String> pendingPushPayloads = new java.util.ArrayDeque<>();
 
     public TdClientOperationsController(Listener listener,
             TdPushRegistrationController push, TdChatListLoader chatList,
@@ -64,9 +65,24 @@ public final class TdClientOperationsController {
         push.updateToken(token, listener.isAuthorized());
     }
 
-    public void processPushPayload(String payload) {
-        if (payload != null && !payload.trim().isEmpty())
+    public synchronized void processPushPayload(String payload) {
+        if (payload == null || payload.trim().isEmpty()) return;
+        // Firebase can start the process before TDLib has restored the account database.
+        // Hold the payload until authorization is ready rather than sending it into an
+        // uninitialized session and producing a spurious unknown-chat result.
+        if (!listener.isAuthorized()) {
+            while (pendingPushPayloads.size() >= 32) pendingPushPayloads.removeFirst();
+            pendingPushPayloads.addLast(payload);
+            return;
+        }
+        listener.sendPushNotification(TdAuthorizationController.processPushNotification(payload));
+    }
+
+    public synchronized void onAuthorized() {
+        while (!pendingPushPayloads.isEmpty()) {
+            String payload = pendingPushPayloads.removeFirst();
             listener.sendPushNotification(TdAuthorizationController.processPushNotification(payload));
+        }
     }
 
     public void phone(String value) { sendAuthorization(TdAuthorizationController.setPhoneNumber(value)); }
