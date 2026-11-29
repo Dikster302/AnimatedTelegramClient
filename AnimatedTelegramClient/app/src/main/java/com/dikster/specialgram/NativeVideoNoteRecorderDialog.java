@@ -410,12 +410,15 @@ public final class NativeVideoNoteRecorderDialog {
             if(recording==null)return;
             if(stopping)return;
             stopping=true;handler.removeCallbacks(tick);
+            if(locked){sendButton.setEnabled(false);sendButton.setAlpha(.65f);sendButton.setText("Готово…");}
+            pauseButton.setEnabled(false);
             try{recording.stop();}catch(Exception error){if(!cancelled)fail("Не удалось завершить запись: "+message(error));}
             hint.setText(cancelled?"Запись отменена":"Обрабатываем кружок…");
             holdButton.setBackground(round(accent,dp(40)));
             holdButton.setText("●");
             holdButton.setAlpha(1f);
             holdButton.setTranslationY(0f);
+            pauseButton.setEnabled(true);
         }
 
         private void togglePauseOrPreview(){
@@ -478,6 +481,7 @@ public final class NativeVideoNoteRecorderDialog {
             pauseButton.setText("Ⅱ");
             pauseButton.setContentDescription("Приостановить предпросмотр");
             sendButton.setVisibility(View.VISIBLE);
+            sendButton.setEnabled(true);sendButton.setAlpha(1f);
             sendButton.setText("Отправить");
             sendButton.setContentDescription("Отправить видеокружок");
             hint.setText("Предпросмотр видеокружка");
