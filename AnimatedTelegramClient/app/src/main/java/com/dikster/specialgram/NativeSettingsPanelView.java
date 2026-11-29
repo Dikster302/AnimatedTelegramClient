@@ -8,6 +8,10 @@ import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.Intent;
 import android.graphics.Color;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
@@ -308,11 +312,7 @@ public final class NativeSettingsPanelView extends LinearLayout {
         FrameLayout avatarFrame=new FrameLayout(getContext());
         FrameLayout.LayoutParams avatarParams=new FrameLayout.LayoutParams(dp(112),dp(112),Gravity.CENTER);
         avatarFrame.addView(avatar,avatarParams);
-        android.widget.ImageView cameraAction=new android.widget.ImageView(getContext());
-        cameraAction.setImageResource(android.R.drawable.ic_menu_camera);
-        cameraAction.setColorFilter(Color.WHITE);
-        cameraAction.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
-        cameraAction.setPadding(dp(8),dp(8),dp(8),dp(8));
+        CameraGlyph cameraAction=new CameraGlyph(getContext());
         cameraAction.setBackground(round(accentColor,20));
         cameraAction.setElevation(dp(3));
         cameraAction.setFocusable(true);
@@ -834,6 +834,29 @@ public final class NativeSettingsPanelView extends LinearLayout {
         input.setBackgroundTintList(android.content.res.ColorStateList.valueOf(mutedColor));
         input.setSingleLine(single);return input;
     }
+    private final class CameraGlyph extends View {
+        private final Paint cameraPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
+        CameraGlyph(Context context){super(context);}
+        @Override protected void onDraw(Canvas canvas){
+            super.onDraw(canvas);
+            float cx=getWidth()/2f,cy=getHeight()/2f,d=getResources().getDisplayMetrics().density;
+            cameraPaint.setColor(Color.WHITE);
+            cameraPaint.setStyle(Paint.Style.STROKE);
+            cameraPaint.setStrokeWidth(1.8f*d);
+            cameraPaint.setStrokeCap(Paint.Cap.ROUND);
+            cameraPaint.setStrokeJoin(Paint.Join.ROUND);
+            RectF body=new RectF(cx-8*d,cy-5*d,cx+8*d,cy+6*d);
+            canvas.drawRoundRect(body,2*d,2*d,cameraPaint);
+            Path top=new Path();
+            top.moveTo(cx-4*d,cy-5*d);
+            top.lineTo(cx-2*d,cy-8*d);
+            top.lineTo(cx+3*d,cy-8*d);
+            top.lineTo(cx+5*d,cy-5*d);
+            canvas.drawPath(top,cameraPaint);
+            canvas.drawCircle(cx,cy+0.5f*d,3*d,cameraPaint);
+        }
+    }
+
     private LinearLayout vertical(){LinearLayout v=new LinearLayout(getContext());v.setOrientation(VERTICAL);return v;}
     private TextView text(String value,int color,int size,boolean bold){
         TextView v=new TextView(getContext());v.setText(value==null?"":value);v.setTextColor(color);v.setTextSize(size);
