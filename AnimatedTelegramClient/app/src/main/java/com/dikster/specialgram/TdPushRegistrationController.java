@@ -75,7 +75,7 @@ public final class TdPushRegistrationController {
                     synchronized (TdPushRegistrationController.this) {
                         inFlight = false;
                         if (closed) return;
-                        if (result instanceof TdApi.Ok) {
+                        if (result instanceof TdApi.PushReceiverId || result instanceof TdApi.Ok) {
                             registeredToken = token;
                             retryCount = 0;
                         }
