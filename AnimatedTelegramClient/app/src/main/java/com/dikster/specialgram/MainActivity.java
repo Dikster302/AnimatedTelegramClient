@@ -1,6 +1,7 @@
 package com.dikster.specialgram;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.database.Cursor;
 import android.provider.ContactsContract;
@@ -21,6 +22,8 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.ViewCompat;
 import java.io.File;
 import java.util.List;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 
 /**
  * Native Android application shell. Chat list, folders, stories, settings and
@@ -602,7 +605,8 @@ public final class MainActivity extends Activity {
         lastSnapshot=null;refreshNow();
     }
     private void sendPickedContact(long chatId,Uri contactUri){
-        String displayName="",phone="";
+        String displayName="";
+        ArrayList<String> phones=new ArrayList<>();
         try(Cursor cursor=getContentResolver().query(contactUri,
                 new String[]{ContactsContract.Contacts._ID,ContactsContract.Contacts.DISPLAY_NAME,
                         ContactsContract.Contacts.HAS_PHONE_NUMBER},null,null,null)){
@@ -615,28 +619,46 @@ public final class MainActivity extends Activity {
             if(cursor.getInt(hasPhone)==0){
                 td.reportOperationError("У выбранного контакта нет номера телефона");return;
             }
-            try(Cursor phones=getContentResolver().query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+            LinkedHashSet<String> uniquePhones=new LinkedHashSet<>();
+            try(Cursor rows=getContentResolver().query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
                     new String[]{ContactsContract.CommonDataKinds.Phone.NUMBER},
                     ContactsContract.CommonDataKinds.Phone.CONTACT_ID+"=?",
                     new String[]{contactId},ContactsContract.CommonDataKinds.Phone.IS_PRIMARY+" DESC")){
-                if(phones!=null){
-                    while(phones.moveToNext()){
-                        String candidate=phones.getString(0);
-                        if(candidate!=null&&!candidate.trim().isEmpty()){phone=candidate.trim();break;}
-                    }
+                if(rows!=null)while(rows.moveToNext()){
+                    String candidate=rows.getString(0);
+                    if(candidate!=null&&!candidate.trim().isEmpty())uniquePhones.add(candidate.trim());
                 }
             }
+            phones.addAll(uniquePhones);
         }catch(Exception e){
-            td.reportOperationError("Не удалось прочитать номер контакта: "+safeMessage(e));return;
+            td.reportOperationError("Не удалось прочитать номера контакта: "+safeMessage(e));return;
         }
-        if(phone.isEmpty()){
+        if(phones.isEmpty()){
             td.reportOperationError("У выбранного контакта нет доступного номера телефона");return;
         }
         String name=displayName==null?"":displayName.trim();
         if(name.isEmpty())name="Контакт";
-        int split=name.indexOf(' ');
-        String first=split<0?name:name.substring(0,split).trim();
-        String last=split<0?"":name.substring(split+1).trim();
+        final String contactName=name;
+        if(phones.size()==1){
+            sendContactNumber(chatId,contactName,phones.get(0));
+            return;
+        }
+        String[] choices=phones.toArray(new String[0]);
+        new AlertDialog.Builder(this)
+                .setTitle("Выберите номер · "+contactName)
+                .setItems(choices,(dialog,which)->{
+                    if(which>=0&&which<phones.size())
+                        sendContactNumber(chatId,contactName,phones.get(which));
+                })
+                .setNegativeButton("Отмена",null)
+                .show();
+    }
+
+    private void sendContactNumber(long chatId,String displayName,String phone){
+        int split=displayName.indexOf(' ');
+        String first=split<0?displayName:displayName.substring(0,split).trim();
+        String last=split<0?"":displayName.substring(split+1).trim();
+        if(first.isEmpty()&&last.isEmpty())first="Контакт";
         td.sendContact(chatId,phone,first,last);
     }
 
