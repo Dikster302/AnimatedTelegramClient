@@ -71,6 +71,13 @@ public final class NativeAudioMessagePlayerView extends LinearLayout {
         waveformParams.topMargin=dp(3);
         labels.addView(waveformView,waveformParams);
         waveformView.setContentDescription("Шкала воспроизведения аудио");
+
+        detailView = new TextView(context);
+        detailView.setTextSize(11);
+        detailView.setIncludeFontPadding(false);
+        LayoutParams detailParams = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+        detailParams.topMargin = dp(2);
+        labels.addView(detailView, detailParams);
         waveformView.setOnTouchListener((view,event)->{
             if(!prepared||player==null||view.getWidth()<=0)return false;
             if(event.getActionMasked()==android.view.MotionEvent.ACTION_DOWN
@@ -89,13 +96,6 @@ public final class NativeAudioMessagePlayerView extends LinearLayout {
             }
             return true;
         });
-
-        detailView = new TextView(context);
-        detailView.setTextSize(11);
-        detailView.setIncludeFontPadding(false);
-        LayoutParams detailParams = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
-        detailParams.topMargin = dp(2);
-        labels.addView(detailView, detailParams);
 
         playButton.setOnClickListener(view -> togglePlayback());
         update(path, title, duration, textColor, mutedColor, accentColor);
