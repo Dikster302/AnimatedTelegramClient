@@ -408,7 +408,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         }else if(folders!=null&&folders.getParent()==listColumn){
             listColumn.removeView(folders);
         }
-        List<TgChat> filtered=TdChatListFilter.filter(state.chats,state.query,state.sortNewest,unreadOnly,folder,state.folders);
+        List<TgChat> filtered=TdChatListFilter.filter(state.chats,archiveScreen?"":state.query,state.sortNewest,archiveScreen?false:unreadOnly,folder,state.folders);
         if(filtered.isEmpty()){
             if(chatList!=null){listColumn.removeView(chatList);chatList=null;}
             NativeChatEmptyStateView.ListState emptyState=new NativeChatEmptyStateView.ListState(
