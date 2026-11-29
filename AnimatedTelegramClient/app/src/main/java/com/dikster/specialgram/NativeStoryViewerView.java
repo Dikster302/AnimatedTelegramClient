@@ -86,7 +86,7 @@ public final class NativeStoryViewerView extends LinearLayout {
         owner = new TextView(context);
         owner.setTextColor(Color.WHITE);
         owner.setTextSize(15);
-        owner.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        owner.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
         owner.setIncludeFontPadding(false);
         owner.setSingleLine(true);
         ownerLabels.addView(owner);
@@ -129,6 +129,8 @@ public final class NativeStoryViewerView extends LinearLayout {
         TextView unsupported = new TextView(context);
         unsupported.setText("Этот тип истории пока не поддерживается");
         unsupported.setTextColor(Color.WHITE);
+        unsupported.setTextSize(14);
+        unsupported.setIncludeFontPadding(false);
         unsupported.setGravity(Gravity.CENTER);
         unsupported.setTag("unsupported");
         FrameLayout.LayoutParams unsupportedParams = new FrameLayout.LayoutParams(
