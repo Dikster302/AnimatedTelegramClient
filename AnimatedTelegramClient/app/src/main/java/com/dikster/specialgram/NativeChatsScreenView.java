@@ -120,6 +120,7 @@ public final class NativeChatsScreenView extends FrameLayout {
     private boolean archiveScreen,navSwipeActive;
     private int bottomSystemInset;
     private boolean myProfilePhotosRequested;
+    private int profileScrollY;
 
     public NativeChatsScreenView(Context context,State state,Listener listener){
         super(context);
@@ -578,6 +579,11 @@ public final class NativeChatsScreenView extends FrameLayout {
                 +"|"+(account==null?"":account.getPhotoPaths().toString())+"|"+(account==null?"":account.getBirthdate())
                 +"|"+(account!=null&&account.isPremium())+"|"+(account!=null&&account.isVerified())+"|"+state.stories.hashCode()+"|"+state.archivedStories.hashCode()+"|"+state.profileMusic+"|"+(account==null?"":account.getGifts().toString())+"|"+profileSection;
         if(profilePanel!=null&&profileKey.equals(profileRenderKey))return;
+        if(profilePanel!=null&&contentHost.getChildCount()>0){
+            View previousContent=contentHost.getChildAt(0);
+            if(previousContent instanceof android.widget.ScrollView)
+                profileScrollY=((android.widget.ScrollView)previousContent).getScrollY();
+        }
         profileRenderKey=profileKey;
         contentHost.removeAllViews();
 
@@ -602,7 +608,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         archiveButtonParams.setMargins(dp(12),dp(46),0,0);
         hero.addView(profileArchiveButton,archiveButtonParams);
         profileArchiveButton.setContentDescription("Архив публикаций");
-        profileArchiveButton.setOnClickListener(v->{profileSection=1;profileRenderKey="";renderProfile();});
+        profileArchiveButton.setOnClickListener(v->{profileSection=1;profileScrollY=0;profileRenderKey="";renderProfile();});
         TextView profileMoreButton=new TextView(getContext());
         profileMoreButton.setText("⋮");profileMoreButton.setTextSize(28);
         profileMoreButton.setTextColor(state.text);profileMoreButton.setGravity(Gravity.CENTER);
@@ -773,7 +779,7 @@ public final class NativeChatsScreenView extends FrameLayout {
                 selected.setColor((state.accent&0x00FFFFFF)|0x25200000);
                 selected.setCornerRadius(dp(26));tab.setBackground(selected);
             }
-            tab.setOnClickListener(v->{profileSection=section;profileRenderKey="";renderProfile();});
+            tab.setOnClickListener(v->{profileSection=section;profileScrollY=0;profileRenderKey="";renderProfile();});
             LinearLayout.LayoutParams tabParams=new LinearLayout.LayoutParams(
                     LayoutParams.WRAP_CONTENT,LayoutParams.WRAP_CONTENT);
             tabParams.setMargins(dp(2),0,dp(2),0);tabs.addView(tab,tabParams);
@@ -868,6 +874,8 @@ public final class NativeChatsScreenView extends FrameLayout {
         profileScroll.addView(profilePanel,new android.widget.ScrollView.LayoutParams(
                 LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
         addContentWithTransition(profileScroll);
+        final int restoreScrollY=profileScrollY;
+        profileScroll.post(()->profileScroll.scrollTo(0,restoreScrollY));
     }
 
     private void addProfileStoryGrid(List<TgStory> stories){
