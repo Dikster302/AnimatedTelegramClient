@@ -412,6 +412,10 @@ public final class NativeStickerPickerDialog {
         cell.setGravity(Gravity.CENTER);
         cell.setPadding(dp(3), dp(4), dp(3), dp(4));
         cell.setBackground(round(CARD, 12));
+        cell.setFocusable(true);
+        cell.setClickable(true);
+        cell.setContentDescription("Стикер " + (sticker.emoji == null ? "" : sticker.emoji)
+                + ". Нажмите, чтобы отправить; удерживайте, чтобы изменить избранное");
         ImageView image = new ImageView(activity);
         image.setScaleType(ImageView.ScaleType.FIT_CENTER);
         cell.addView(image, new LinearLayout.LayoutParams(
@@ -439,13 +443,18 @@ public final class NativeStickerPickerDialog {
             }));
         });
         cell.setOnLongClickListener(v -> {
+            final long generation = viewGeneration;
             boolean next = !favoriteIds.contains(fileId);
             td.setStickerFavorite(fileId, next, callback(result -> {
+                if (generation != viewGeneration) return;
                 if (next) favoriteIds.add(fileId); else favoriteIds.remove(fileId);
                 Toast.makeText(activity, next ? "Добавлено в избранное" : "Удалено из избранного",
                         Toast.LENGTH_SHORT).show();
                 if ("favorites".equals(mode) && !next) td.loadFavoriteStickers(callback(
-                        value -> showStickerList(asStickers(value)), "Не удалось обновить избранное"));
+                        value -> {
+                            if (generation == viewGeneration && "favorites".equals(mode))
+                                showStickerList(asStickers(value));
+                        }, "Не удалось обновить избранное"));
             }, message -> Toast.makeText(activity, message, Toast.LENGTH_LONG).show()));
             return true;
         });
