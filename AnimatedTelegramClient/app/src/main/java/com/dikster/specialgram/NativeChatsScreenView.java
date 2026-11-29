@@ -116,6 +116,7 @@ public final class NativeChatsScreenView extends FrameLayout {
     private LinearLayout archiveToolbar;
     private String previousFolder="Все чаты";
     private boolean archiveScreen,navSwipeActive;
+    private int bottomSystemInset;
     private boolean myProfilePhotosRequested;
 
     public NativeChatsScreenView(Context context,State state,Listener listener){
@@ -139,12 +140,23 @@ public final class NativeChatsScreenView extends FrameLayout {
     }
 
     public void setBottomInset(int inset){
+        bottomSystemInset=Math.max(0,inset);
         FrameLayout.LayoutParams params=(FrameLayout.LayoutParams)bottomNavigation.getLayoutParams();
-        if(params==null)return;
-        int bottom=dp(9)+Math.max(0,inset);
-        if(params.bottomMargin!=bottom){
-            params.bottomMargin=bottom;
-            bottomNavigation.setLayoutParams(params);
+        if(params!=null){
+            int bottom=dp(9)+bottomSystemInset;
+            if(params.bottomMargin!=bottom){
+                params.bottomMargin=bottom;
+                bottomNavigation.setLayoutParams(params);
+            }
+        }
+        // Keep the compose action fully above the navigation capsule, not behind it.
+        if(composeButton!=null&&composeButton.getParent()==contentHost){
+            FrameLayout.LayoutParams fab=(FrameLayout.LayoutParams)composeButton.getLayoutParams();
+            int safeBottom=dp(66+9+14)+bottomSystemInset;
+            if(fab.bottomMargin!=safeBottom){
+                fab.bottomMargin=safeBottom;
+                composeButton.setLayoutParams(fab);
+            }
         }
     }
 
@@ -465,7 +477,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         if(composeButton.getParent()!=contentHost){
             FrameLayout.LayoutParams params=new FrameLayout.LayoutParams(dp(56),dp(56),
                     Gravity.RIGHT|Gravity.BOTTOM);
-            params.setMargins(0,0,dp(18),dp(18));
+            params.setMargins(0,0,dp(18),dp(66+9+14)+bottomSystemInset);
             contentHost.addView(composeButton,params);
             composeButton.setAlpha(0f);
             composeButton.setScaleX(.88f);
@@ -709,7 +721,8 @@ public final class NativeChatsScreenView extends FrameLayout {
             label.setTextColor(active?state.accent:state.muted);label.setGravity(Gravity.CENTER);
             label.setIncludeFontPadding(false);
             item.addView(label);
-            int tileColor=active?((state.accent&0x00FFFFFF)|0x2B000000):0x12FFFFFF;
+            int tileColor=active?((state.accent&0x00FFFFFF)|0x52000000)
+                    :((state.panelLight&0x00FFFFFF)|0x30000000);
             // A true capsule: radius equals half the tile height, so corners never look squared.
             item.setBackground(navItemBackground(tileColor));
             item.setMinimumHeight(dp(54));
@@ -720,13 +733,19 @@ public final class NativeChatsScreenView extends FrameLayout {
                 SpecialgramAnimations.animateTabSelection(icon);lastAnimatedTab=tab;
             }
             item.setOnClickListener(v->selectTab(tab));
-            bottomNavigation.addView(item,new LinearLayout.LayoutParams(0,LayoutParams.MATCH_PARENT,1f));
+            LinearLayout.LayoutParams itemParams=new LinearLayout.LayoutParams(0,LayoutParams.MATCH_PARENT,1f);
+            itemParams.setMargins(dp(3),dp(3),dp(3),dp(3));
+            bottomNavigation.addView(item,itemParams);
         }
-        bottomNavigation.setPadding(dp(6),0,dp(6),0);
-        // Keep only the four individual capsules; no enclosing outlined capsule.
-        bottomNavigation.setBackgroundColor(Color.TRANSPARENT);
-        bottomNavigation.setClipToOutline(false);
-        bottomNavigation.setElevation(0f);
+        bottomNavigation.setPadding(dp(5),dp(2),dp(5),dp(2));
+        // Theme-colored glass tray behind the four independently tinted capsules.
+        GradientDrawable tray=new GradientDrawable();
+        tray.setColor((state.panel&0x00FFFFFF)|0xE6000000);
+        tray.setCornerRadius(dp(36));
+        tray.setStroke(dp(1),(state.panelLight&0x00FFFFFF)|0x66000000);
+        bottomNavigation.setBackground(tray);
+        bottomNavigation.setClipToOutline(true);
+        bottomNavigation.setElevation(dp(10));
     }
 
 
