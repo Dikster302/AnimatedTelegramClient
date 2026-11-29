@@ -364,9 +364,12 @@ public final class NativeStickerPickerDialog {
 
     private void changeInstallation() {
         if (activeSetId <= 0L) return;
+        final long targetSetId = activeSetId;
+        final long generation = viewGeneration;
         boolean next = !activeSetInstalled;
         installButton.setEnabled(false);
-        td.installStickerSet(activeSetId, next, callback(result -> {
+        td.installStickerSet(targetSetId, next, callback(result -> {
+            if (generation != viewGeneration || targetSetId != activeSetId) return;
             activeSetInstalled = next;
             installButton.setText(next ? "Удалить" : "Добавить");
             installButton.setEnabled(true);
@@ -374,6 +377,7 @@ public final class NativeStickerPickerDialog {
                     Toast.LENGTH_SHORT).show();
             if ("sets".equals(mode)) loadInstalled();
         }, message -> {
+            if (generation != viewGeneration || targetSetId != activeSetId) return;
             installButton.setEnabled(true);
             Toast.makeText(activity, message, Toast.LENGTH_LONG).show();
         }));
