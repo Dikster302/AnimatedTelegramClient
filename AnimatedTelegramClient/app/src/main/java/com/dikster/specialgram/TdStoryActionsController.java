@@ -36,27 +36,82 @@ public final class TdStoryActionsController {
     }
 
     public void react(long chatId, int storyId, String emoji) {
-        if(emoji==null||emoji.trim().isEmpty()){
-            listener.onValidationError("Выбери реакцию на историю");
+        if (chatId == 0L || storyId <= 0) {
+            listener.onOperationError("Не удалось определить историю для реакции");
             return;
         }
-        safeSend(new TdApi.SetStoryReaction(chatId, storyId,
-                new TdApi.ReactionTypeEmoji(emoji), true), new Callback(){
-            @Override public void onResult(TdApi.Object result){
-                if(!(result instanceof TdApi.Ok))
-                    listener.onOperationError("Telegram не подтвердил отправку реакции");
-            }
-            @Override public void onError(TdApi.Error error){
-                String message=error==null||error.message==null?"":error.message.toLowerCase(java.util.Locale.ROOT);
-                if(error!=null&&error.code==400&&message.contains("reaction")
-                        &&message.contains("available for the story")){
-                    listener.onOperationError("Для этой истории реакции недоступны");
+        // Story reactions are restricted by Telegram's current allow-list. Fetch it
+        // before sending, otherwise a hard-coded heart can be rejected with TDLib 400.
+        safeSend(new TdApi.GetStoryAvailableReactions(5), new Callback() {
+            @Override public void onResult(TdApi.Object result) {
+                if (!(result instanceof TdApi.AvailableReactions)) {
+                    listener.onOperationError("Telegram не вернул список доступных реакций");
                     return;
                 }
-                listener.onOperationError(error==null||error.message==null
-                        ?"Не удалось отправить реакцию на историю":error.message);
+                TdApi.AvailableReaction selected = chooseStoryReaction(
+                        (TdApi.AvailableReactions) result, emoji);
+                if (selected == null || selected.type == null) {
+                    listener.onOperationError("Для этой истории сейчас нет доступных реакций");
+                    return;
+                }
+                safeSend(new TdApi.SetStoryReaction(chatId, storyId, selected.type, true),
+                        new Callback() {
+                            @Override public void onResult(TdApi.Object value) {
+                                if (!(value instanceof TdApi.Ok))
+                                    listener.onOperationError("Telegram не подтвердил отправку реакции");
+                            }
+                            @Override public void onError(TdApi.Error error) {
+                                String message = error == null || error.message == null
+                                        ? "" : error.message.toLowerCase(java.util.Locale.ROOT);
+                                if (error != null && error.code == 400
+                                        && message.contains("reaction")
+                                        && message.contains("available for the story")) {
+                                    listener.onOperationError("Telegram не разрешает эту реакцию для истории");
+                                    return;
+                                }
+                                listener.onOperationError(error == null || error.message == null
+                                        ? "Не удалось отправить реакцию на историю" : error.message);
+                            }
+                        });
+            }
+            @Override public void onError(TdApi.Error error) {
+                listener.onOperationError(error == null || error.message == null
+                        ? "Не удалось получить доступные реакции" : error.message);
             }
         });
+    }
+
+    private static TdApi.AvailableReaction chooseStoryReaction(
+            TdApi.AvailableReactions available, String preferredEmoji) {
+        if (available == null) return null;
+        TdApi.AvailableReaction match = findEmoji(available.topReactions, preferredEmoji);
+        if (match == null) match = findEmoji(available.recentReactions, preferredEmoji);
+        if (match == null) match = findEmoji(available.popularReactions, preferredEmoji);
+        if (match != null) return match;
+        match = firstFreeEmoji(available.topReactions);
+        if (match == null) match = firstFreeEmoji(available.recentReactions);
+        if (match == null) match = firstFreeEmoji(available.popularReactions);
+        return match;
+    }
+
+    private static TdApi.AvailableReaction findEmoji(
+            TdApi.AvailableReaction[] values, String emoji) {
+        if (values == null || emoji == null || emoji.trim().isEmpty()) return null;
+        for (TdApi.AvailableReaction value : values) {
+            if (value == null || value.needsPremium
+                    || !(value.type instanceof TdApi.ReactionTypeEmoji)) continue;
+            if (emoji.equals(((TdApi.ReactionTypeEmoji) value.type).emoticon)) return value;
+        }
+        return null;
+    }
+
+    private static TdApi.AvailableReaction firstFreeEmoji(TdApi.AvailableReaction[] values) {
+        if (values == null) return null;
+        for (TdApi.AvailableReaction value : values) {
+            if (value != null && !value.needsPremium
+                    && value.type instanceof TdApi.ReactionTypeEmoji) return value;
+        }
+        return null;
     }
 
     public void postPhoto(long userId, String path, String caption) {
