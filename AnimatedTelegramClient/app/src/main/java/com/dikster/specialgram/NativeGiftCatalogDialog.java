@@ -97,7 +97,7 @@ public final class NativeGiftCatalogDialog {
         confirmation.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout sheet=new LinearLayout(context);sheet.setOrientation(LinearLayout.VERTICAL);
         sheet.setPadding(dp(context,20),dp(context,18),dp(context,20),dp(context,18));
-        sheet.setBackground(round(surface,dp(context,24)));
+        sheet.setBackground(round(surface,dp(context,28)));
         TextView title=label(context,"Отправить подарок?",textColor,18,true);
         sheet.addView(title,wrap());
         TextView message=label(context,gift.getEmoji()+"  Подарок за "+gift.getStarCount()+" Telegram Stars",secondary,14,false);
