@@ -54,7 +54,9 @@ public final class NativeChatsHeaderView extends LinearLayout {
         menuButton.setOnClickListener(this::showMenu);
         addView(menuButton,new LayoutParams(dp(48),dp(48)));
 
-        title=text(context,"Specialgram",textColor,20,true);
+        title=text(context,"Specialgram",textColor,20,false);
+        title.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+        title.setIncludeFontPadding(false);
         title.setSingleLine(true);
         title.setContentDescription("Specialgram");
         title.setGravity(Gravity.CENTER_VERTICAL);
