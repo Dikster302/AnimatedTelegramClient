@@ -29,24 +29,16 @@ public final class TdChatListFilter {
                     && !preview.toLowerCase(Locale.ROOT).contains(needle)) continue;
             if (unreadOnly && chat.getUnreadCount() <= 0) continue;
             boolean archived = chat.getArchived();
-            String kind = chat.getKind() == null ? "" : chat.getKind().trim().toLowerCase(Locale.ROOT);
-            boolean isPrivate = kind.contains("лич") || kind.contains("секрет")
-                    || kind.contains("private") || kind.contains("secret");
-            boolean isChannel = kind.contains("канал") || kind.contains("channel");
-            boolean isGroup = kind.contains("груп") || kind.contains("group")
-                    || kind.contains("супергруп") || kind.contains("supergroup");
             boolean matches;
             if ("Все".equals(selected) || "Все чаты".equals(selected)) {
                 matches = !archived;
-            } else if ("Личные".equals(selected)) {
-                matches = !archived && isPrivate;
-            } else if ("Группы".equals(selected)) {
-                matches = !archived && isGroup;
-            } else if ("Каналы".equals(selected)) {
-                matches = !archived && isChannel;
             } else if ("Архив".equals(selected)) {
                 matches = archived;
             } else {
+                // Named folders are never synthesized locally. Their membership comes
+                // exclusively from TDLib ChatListFolder positions, so Telegram's own
+                // include/exclude rules (bots, groups, channels, muted/read chats, etc.)
+                // remain the source of truth.
                 matches = false;
                 if (folders != null) for (TgChatFolder item : folders) {
                     if (item != null && selected.equals(item.getTitle())) {
