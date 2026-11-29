@@ -32,10 +32,17 @@ public final class NativeAudioMessagePlayerView extends LinearLayout {
     private boolean playing;
     private boolean pendingPlay;
     private boolean failed;
+    private byte[] waveformData=new byte[0];
 
     public NativeAudioMessagePlayerView(Context context, String path, String title, int duration,
                                          int textColor, int mutedColor, int accentColor) {
+        this(context,path,title,duration,textColor,mutedColor,accentColor,null);
+    }
+
+    public NativeAudioMessagePlayerView(Context context, String path, String title, int duration,
+                                         int textColor, int mutedColor, int accentColor, byte[] waveform) {
         super(context);
+        waveformData=waveform==null?new byte[0]:waveform.clone();
         setOrientation(HORIZONTAL);
         setGravity(Gravity.CENTER_VERTICAL);
         setMinimumWidth(dp(210));
@@ -256,10 +263,12 @@ public final class NativeAudioMessagePlayerView extends LinearLayout {
         void setProgress(float value){progress=Math.max(0f,Math.min(1f,value));invalidate();}
         @Override protected void onDraw(Canvas canvas){
             super.onDraw(canvas);
-            int count=42;float gap=dp(2),width=(getWidth()-gap*(count-1))/count;
+            int count=waveformData.length>0?Math.min(64,waveformData.length*8/5):42;
+            float gap=dp(2),width=(getWidth()-gap*(count-1))/count;
             float center=getHeight()/2f;
             for(int i=0;i<count;i++){
-                float envelope=(float)(.28+.72*Math.abs(Math.sin(i*1.73+Math.sin(i*.37)*2.1)));
+                float envelope=waveformData.length>0?decodeWaveformSample(waveformData,i,count)
+                        :(float)(.28+.72*Math.abs(Math.sin(i*1.73+Math.sin(i*.37)*2.1)));
                 float height=Math.max(dp(4),getHeight()*.88f*envelope);
                 float left=i*(width+gap);
                 bar.set(left,center-height/2f,left+width,center+height/2f);
@@ -269,6 +278,19 @@ public final class NativeAudioMessagePlayerView extends LinearLayout {
                 canvas.drawRoundRect(bar,width/2f,width/2f,paint);
             }
         }
+    }
+
+    private float decodeWaveformSample(byte[] data,int index,int count){
+        if(data==null||data.length==0||count<=0)return .3f;
+        int sampleCount=Math.max(1,data.length*8/5);
+        int sampleIndex=Math.min(sampleCount-1,(int)((long)index*sampleCount/count));
+        int bitOffset=sampleIndex*5;
+        int byteIndex=bitOffset/8;
+        int shift=bitOffset%8;
+        int value=(data[byteIndex]&0xff)>>>shift;
+        if(shift>3&&byteIndex+1<data.length)value|=(data[byteIndex+1]&0xff)<<(8-shift);
+        value&=31;
+        return .12f+.88f*(value/31f);
     }
 
     private int dp(int value) {
