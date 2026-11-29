@@ -189,8 +189,8 @@ public final class NativeChatsScreenView extends FrameLayout {
             edgeTouchStartY=event.getY();
             edgeGesture=archiveOverlay==null&&edgeTouchStartX<=dp(22);
             archiveSwipeGesture=archiveOverlay!=null
-                    ||(selectedTab==0&&archiveOverlay==null&&chatList!=null
-                    &&!chatList.canScrollVertically(-1));
+                    ||(selectedTab==0&&archiveOverlay==null
+                    &&(chatList==null||!chatList.canScrollVertically(-1)));
         }else if(action==android.view.MotionEvent.ACTION_UP){
             float dx=event.getX()-edgeTouchStartX,dy=event.getY()-edgeTouchStartY;
             if(archiveOverlay!=null&&archiveSwipeGesture&&dy<-dp(72)
