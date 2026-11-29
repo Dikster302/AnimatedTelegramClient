@@ -39,6 +39,7 @@ public final class TdFileDownloadQueue {
     private boolean closed;
 
     public TdFileDownloadQueue(Requester requester) {
+        if (requester == null) throw new IllegalArgumentException("requester == null");
         this.requester = requester;
     }
 
@@ -70,8 +71,22 @@ public final class TdFileDownloadQueue {
         try {
             requester.send(new TdApi.DownloadFile(fileId, 32, 0, 0, false), new Callback() {
                 @Override public void onResult(TdApi.Object result) {
-                    if (result instanceof TdApi.File && ((TdApi.File) result).local.isDownloadingCompleted)
-                        markCompleted(fileId);
+                    if (result instanceof TdApi.File) {
+                        TdApi.File file = (TdApi.File) result;
+                        if (file.local != null && file.local.isDownloadingCompleted) {
+                            markCompleted(fileId);
+                        } else if (file.local == null) {
+                            synchronized (TdFileDownloadQueue.this) {
+                                requested.remove(fileId);
+                                retries.remove(fileId);
+                            }
+                        }
+                    } else {
+                        synchronized (TdFileDownloadQueue.this) {
+                            requested.remove(fileId);
+                            retries.remove(fileId);
+                        }
+                    }
                     finishAndContinue(REQUEST_GAP_MS);
                 }
 
