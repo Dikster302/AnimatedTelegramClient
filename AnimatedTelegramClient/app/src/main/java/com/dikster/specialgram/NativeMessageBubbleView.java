@@ -118,8 +118,13 @@ public final class NativeMessageBubbleView extends LinearLayout {
             if (!empty(message.getText()) && !"📷 Фото".equals(message.getText()))
                 bubble.addView(text(message.getText(), textColor, 15, false));
         } else if ("sticker".equals(kind)) {
-            if (!empty(message.getMediaPath())) addImage(bubble, message.getMediaPath(), 156, 156, false);
-            else bubble.addView(text("Стикер загружается…", mutedColor, 13, false));
+            if (!empty(message.getMediaPath())) {
+                String stickerPath=message.getMediaPath();
+                if(stickerPath.toLowerCase(Locale.US).endsWith(".webm")
+                        ||stickerPath.toLowerCase(Locale.US).endsWith(".mp4")){
+                    addVideo(stickerBubbleContainer(bubble),stickerPath,false);
+                }else addImage(bubble,stickerPath,156,156,false);
+            } else bubble.addView(text("Стикер загружается…", mutedColor, 13, false));
         } else if ("contact".equals(kind)) {
             addContact(bubble);
         } else if ("location".equals(kind)) {
@@ -299,6 +304,13 @@ public final class NativeMessageBubbleView extends LinearLayout {
                 mutedColor, 11, false));
         row.addView(labels, labelParams);
         parent.addView(row);
+    }
+
+    private LinearLayout stickerBubbleContainer(LinearLayout bubble){
+        LinearLayout holder=new LinearLayout(getContext());
+        holder.setOrientation(LinearLayout.VERTICAL);
+        bubble.addView(holder,new LayoutParams(dp(180),dp(180)));
+        return holder;
     }
 
     private void addImage(LinearLayout parent, String path, int width, int maxHeight, boolean open) {
