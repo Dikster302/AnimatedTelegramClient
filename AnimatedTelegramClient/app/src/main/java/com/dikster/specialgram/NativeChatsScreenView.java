@@ -816,7 +816,7 @@ public final class NativeChatsScreenView extends FrameLayout {
                 int giftWidth=(getResources().getDisplayMetrics().widthPixels-dp(20))/3;
                 for(String gift:gifts){
                     String value=gift==null?"🎁":gift;
-                    int lineBreak=value.indexOf('\\n');
+                    int lineBreak=value.indexOf("\n");
                     String heading=lineBreak>=0?value.substring(0,lineBreak):value;
                     String note=lineBreak>=0?value.substring(lineBreak+1).trim():"";
                     int split=heading.indexOf("  ");
