@@ -44,7 +44,7 @@ public final class NativeVoiceNoteRecorderDialog {
         Dialog dialog; TextView action,hint,timer,previewButton,sendButton,cancelButton;
         MediaRecorder recorder; MediaPlayer player; File output;
         Application.ActivityLifecycleCallbacks lifecycleCallbacks;
-        long startedAt; boolean recording,locked,lockedTap,previewing,finished,muted;
+        long startedAt; boolean recording,locked,lockedTap,previewing,finished,muted,legacyAudioFile;
         int durationSeconds;
         final Runnable ticker=new Runnable(){@Override public void run(){
             if(!recording||recorder==null)return;
