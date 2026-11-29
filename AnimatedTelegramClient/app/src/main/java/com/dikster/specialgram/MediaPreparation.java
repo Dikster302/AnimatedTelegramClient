@@ -243,6 +243,31 @@ public final class MediaPreparation {
         }
     }
 
+    public static File prepareOutgoingGif(Context context, Uri uri) throws Exception {
+        String mime=context.getContentResolver().getType(uri);
+        String displayName=null;
+        try(android.database.Cursor cursor=context.getContentResolver().query(
+                uri,new String[]{OpenableColumns.DISPLAY_NAME},null,null,null)){
+            if(cursor!=null&&cursor.moveToFirst())displayName=cursor.getString(0);
+        }
+        boolean namedGif=displayName!=null&&displayName.toLowerCase(Locale.US).endsWith(".gif");
+        if(!"image/gif".equalsIgnoreCase(mime)&&!namedGif)
+            throw new IllegalArgumentException("Выбранный файл не распознан как GIF");
+        File copied=prepareOutgoingMedia(context,uri,"specialgram_animation",20L*1024L*1024L);
+        try(java.io.InputStream input=new java.io.FileInputStream(copied)){
+            byte[] signature=new byte[6];
+            if(input.read(signature)!=6||!(new String(signature,java.nio.charset.StandardCharsets.US_ASCII)
+                    .equals("GIF87a")||new String(signature,java.nio.charset.StandardCharsets.US_ASCII).equals("GIF89a")))
+                throw new IllegalArgumentException("Файл повреждён или не является GIF-анимацией");
+        }catch(Exception error){copied.delete();throw error;}
+        if(!copied.getName().toLowerCase(Locale.US).endsWith(".gif")){
+            File renamed=new File(context.getCacheDir(),copied.getName()+".gif");
+            if(!copied.renameTo(renamed)){copied.delete();throw new IllegalStateException("Не удалось подготовить GIF-файл");}
+            copied=renamed;
+        }
+        return copied;
+    }
+
     public static long directoryBytes(File root) {
         if (root == null || !root.exists()) return 0L;
         java.util.ArrayDeque<File> pending = new java.util.ArrayDeque<>();
