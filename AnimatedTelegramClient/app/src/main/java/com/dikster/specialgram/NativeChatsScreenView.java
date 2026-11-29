@@ -139,6 +139,13 @@ public final class NativeChatsScreenView extends FrameLayout {
     public void update(State state,Listener listener){
         this.state=state;this.listener=listener;
         orderedStories=TdStoryListFilter.ordered(state.stories);
+        if(archiveScreen){
+            java.util.HashSet<Long> archivedStoryChats=new java.util.HashSet<>();
+            for(TgChat chat:state.chats)if(chat!=null&&chat.getArchived())archivedStoryChats.add(chat.getId());
+            List<TgStory> archiveOrdered=new ArrayList<>();
+            for(TgStory story:orderedStories)if(archivedStoryChats.contains(story.getChatId()))archiveOrdered.add(story);
+            orderedStories=archiveOrdered;
+        }
         if(viewingStory!=null){
             TgStory refreshed=findStory(viewingStory.getChatId(),viewingStory.getStoryId());
             if(refreshed==null)closeStoryViewer();else viewingStory=refreshed;
