@@ -214,7 +214,7 @@ public final class NativeStickerPickerDialog {
             loadTrending();
         } else if ("recent".equals(value)) {
             sectionTitle.setText("Недавно использованные");
-            td.loadRecent(callback(result -> {
+            td.loadRecentStickers(callback(result -> {
                 if ("recent".equals(mode)) showStickerList(asStickers(result));
             }, "Не удалось загрузить недавние стикеры"));
         } else if ("favorites".equals(value)) {
