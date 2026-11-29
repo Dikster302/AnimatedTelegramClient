@@ -411,7 +411,7 @@ public final class MainActivity extends Activity {
                                 td.reportOperationError("Не удалось сохранить видеокружок");
                                 return;
                             }
-                            VideoNoteProcessor.process(MainActivity.this,file,new VideoNoteProcessor.Callback(){
+                            VideoNoteProcessor.process(MainActivity.this,file,targetVideoShape,new VideoNoteProcessor.Callback(){
                                 @Override public void onReady(File squareFile,int durationSeconds){
                                     td.sendVideoNote(targetChatId,squareFile.getAbsolutePath(),durationSeconds,512,targetVideoShape);
                                 }
