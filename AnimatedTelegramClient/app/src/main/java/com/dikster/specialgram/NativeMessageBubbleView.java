@@ -1,6 +1,8 @@
 package com.dikster.specialgram;
 
 import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
@@ -117,6 +119,8 @@ public final class NativeMessageBubbleView extends LinearLayout {
         } else if ("sticker".equals(kind)) {
             if (!empty(message.getMediaPath())) addImage(bubble, message.getMediaPath(), 156, 156, false);
             else bubble.addView(text("Стикер загружается…", mutedColor, 13, false));
+        } else if ("contact".equals(kind)) {
+            addContact(bubble);
         } else if ("document".equals(kind)) {
             addDocument(bubble);
             if (!empty(message.getText()) && !message.getText().startsWith("📎"))
