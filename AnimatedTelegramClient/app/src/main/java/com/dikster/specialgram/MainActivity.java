@@ -427,7 +427,14 @@ public final class MainActivity extends Activity {
                                 td.reportOperationError("Не удалось сохранить видеокружок");
                                 return;
                             }
-                            td.sendVideo(targetChatId,file.getAbsolutePath(),videoNoteShape);
+                            VideoNoteProcessor.process(MainActivity.this,file,new VideoNoteProcessor.Callback(){
+                                @Override public void onReady(File squareFile,int durationSeconds){
+                                    td.sendVideoNote(targetChatId,squareFile.getAbsolutePath(),durationSeconds,512);
+                                }
+                                @Override public void onError(String message){
+                                    td.reportOperationError(message);
+                                }
+                            });
                         }
                         @Override public void onError(String message){
                             Toast.makeText(MainActivity.this,message,Toast.LENGTH_LONG).show();
