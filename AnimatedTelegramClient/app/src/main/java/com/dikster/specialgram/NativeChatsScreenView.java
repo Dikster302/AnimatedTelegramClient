@@ -994,18 +994,51 @@ public final class NativeChatsScreenView extends FrameLayout {
         String[] labels={"Чаты","Контакты","Настройки","Профиль"};
         int[] tabs={0,1,2,3};
         int[] iconKinds={0,1,2,3};
+
+        // Telegram-style shared floating capsule with one inset active-tab capsule.
+        GradientDrawable tray=new GradientDrawable();
+        tray.setColor(state.panel==Color.TRANSPARENT?0xFF202124:state.panel);
+        tray.setCornerRadius(dp(36));
+        tray.setStroke(dp(1),0x1FFFFFFF);
+        bottomNavigation.setBackground(tray);
+        bottomNavigation.setPadding(dp(3),dp(3),dp(3),dp(3));
+        bottomNavigation.setClipToOutline(true);
+        bottomNavigation.setElevation(dp(8));
+
         for(int i=0;i<labels.length;i++){
             final int tab=tabs[i];boolean active=selectedTab==tab;
             LinearLayout item=new LinearLayout(getContext());item.setOrientation(LinearLayout.VERTICAL);
-            item.setGravity(Gravity.CENTER);item.setPadding(0,dp(5),0,dp(4));
-            NavIconView icon=new NavIconView(getContext(),iconKinds[i],active?state.accent:state.muted);
+            item.setGravity(Gravity.CENTER);item.setPadding(0,dp(3),0,dp(3));
+            if(active){
+                GradientDrawable selected=new GradientDrawable();
+                selected.setColor((state.accent&0x00FFFFFF)|0x25200000);
+                selected.setCornerRadius(dp(30));
+                item.setBackground(selected);
+            }else{
+                item.setBackground(navItemBackground(Color.TRANSPARENT));
+            }
+
+            View icon;
+            if(tab==3&&state.account!=null&&!state.account.getAvatarPath().trim().isEmpty()){
+                ImageView avatar=new ImageView(getContext());
+                avatar.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                GradientDrawable oval=new GradientDrawable();oval.setShape(GradientDrawable.OVAL);
+                oval.setColor(state.panelLight);avatar.setBackground(oval);avatar.setClipToOutline(true);
+                try{
+                    android.graphics.Bitmap bitmap=android.graphics.BitmapFactory.decodeFile(state.account.getAvatarPath());
+                    if(bitmap!=null)avatar.setImageBitmap(bitmap);
+                }catch(Exception ignored){}
+                if(avatar.getDrawable()==null){
+                    icon=new NavIconView(getContext(),iconKinds[i],active?state.accent:state.muted);
+                }else icon=avatar;
+            }else{
+                icon=new NavIconView(getContext(),iconKinds[i],active?state.accent:state.muted);
+            }
             item.addView(icon,new LinearLayout.LayoutParams(dp(24),dp(24)));
             TextView label=new TextView(getContext());label.setText(labels[i]);label.setTextSize(11);
             label.setTextColor(active?state.accent:state.muted);label.setGravity(Gravity.CENTER);
             label.setIncludeFontPadding(false);
             item.addView(label);
-            // Solid surface follows the selected theme; selection is indicated by icon/text.
-            item.setBackground(navItemBackground(state.background));
             item.setMinimumHeight(dp(54));
             item.setFocusable(true);item.setClickable(true);
             item.setSelected(active);
@@ -1015,14 +1048,9 @@ public final class NativeChatsScreenView extends FrameLayout {
             }
             item.setOnClickListener(v->selectTab(tab));
             LinearLayout.LayoutParams itemParams=new LinearLayout.LayoutParams(0,LayoutParams.MATCH_PARENT,1f);
-            itemParams.setMargins(dp(3),dp(3),dp(3),dp(3));
+            itemParams.setMargins(dp(1),0,dp(1),0);
             bottomNavigation.addView(item,itemParams);
         }
-        // No shared tray: the chat list remains visible behind and below the floating capsules.
-        bottomNavigation.setPadding(0,0,0,0);
-        bottomNavigation.setBackgroundColor(Color.TRANSPARENT);
-        bottomNavigation.setClipToOutline(false);
-        bottomNavigation.setElevation(0f);
     }
 
 
