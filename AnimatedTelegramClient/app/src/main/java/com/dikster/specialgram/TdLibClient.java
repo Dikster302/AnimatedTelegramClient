@@ -548,6 +548,9 @@ public final class TdLibClient implements AutoCloseable {
                 send(new TdApi.SetOption("notification_group_size_max", new TdApi.OptionValueInteger(8)),
                         null, null, false);
                 loadChats(); loadContacts(); loadPrivacySettings();
+                // Cached chat snapshots can be restored before TDLib finishes authorization.
+                // Do not issue background history requests until the account is ready.
+                startNextHistoryPrefetch();
                 operationsController.onAuthorized();
                 send(new TdApi.GetMe(), result -> {
                     if (result instanceof TdApi.User) accountStateController.updateAccount((TdApi.User) result);
@@ -659,6 +662,7 @@ public final class TdLibClient implements AutoCloseable {
     }
 
     private void startNextHistoryPrefetch() {
+        if (auth.getValue() != Auth.Ready) return;
         if (!historyPrefetchRunning.compareAndSet(false, true)) return;
         Long chatId = historyPrefetchQueue.poll();
         if (chatId == null) {
