@@ -4,6 +4,9 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
@@ -205,7 +208,7 @@ public final class NativeStoryViewerView extends LinearLayout {
         send.setTextSize(19);
         send.setBackground(SpecialgramUi.ripple(context, 0x44FFFFFF, 0xFF3390EC, 24f));
         send.setContentDescription("Отправить ответ на историю");
-        send.setTextColor(0xFF42C7FF);
+        send.setTextColor(Color.WHITE);
         replyRow.addView(send, new LayoutParams(dp(48), dp(48)));
         send.setVisibility(GONE);
         send.setOnClickListener(view -> submitReply());
@@ -399,9 +402,35 @@ public final class NativeStoryViewerView extends LinearLayout {
         mediaFrame.removeView(videoHolder.view);
     }
 
+    private final class StorySendButton extends Button {
+        private final Paint planePaint=new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path planePath=new Path();
+        StorySendButton(Context context){super(context);}
+        @Override protected void onDraw(Canvas canvas){
+            float cx=getWidth()/2f,cy=getHeight()/2f,d=getResources().getDisplayMetrics().density;
+            planePaint.setColor(getCurrentTextColor());
+            planePaint.setStyle(Paint.Style.FILL);
+            planePath.reset();
+            planePath.moveTo(cx-9*d,cy-1*d);
+            planePath.lineTo(cx+9*d,cy-8*d);
+            planePath.cubicTo(cx+10*d,cy-8.5f*d,cx+10.5f*d,cy-8*d,cx+10*d,cy-6.5f*d);
+            planePath.lineTo(cx+3*d,cy+9*d);
+            planePath.cubicTo(cx+2.5f*d,cy+10*d,cx+1.5f*d,cy+9.5f*d,cx+1*d,cy+8*d);
+            planePath.lineTo(cx-1*d,cy+2*d);
+            planePath.lineTo(cx-6*d,cy+2*d);
+            planePath.cubicTo(cx-9*d,cy+2*d,cx-10*d,cy+0.5f*d,cx-9*d,cy-1*d);
+            planePath.close();
+            canvas.drawPath(planePath,planePaint);
+            planePaint.setStyle(Paint.Style.STROKE);
+            planePaint.setStrokeWidth(1.35f*d);
+            planePaint.setStrokeCap(Paint.Cap.ROUND);
+            canvas.drawLine(cx-1*d,cy+2*d,cx+5*d,cy-4*d,planePaint);
+        }
+    }
+
     private Button button(Context context, String text) {
-        Button button = new Button(context);
-        button.setText(text);
+        Button button = "➤".equals(text)?new StorySendButton(context):new Button(context);
+        button.setText("➤".equals(text)?"":text);
         button.setAllCaps(false);
         button.setTextColor(Color.WHITE);
         button.setTextSize("❤️".equals(text) ? 18 : 22);
