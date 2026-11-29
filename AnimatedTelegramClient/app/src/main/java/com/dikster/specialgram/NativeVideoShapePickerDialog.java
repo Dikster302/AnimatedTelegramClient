@@ -39,7 +39,7 @@ public final class NativeVideoShapePickerDialog {
         LinearLayout.LayoutParams sub=new LinearLayout.LayoutParams(-1,dp(context,34));
         sheet.addView(subtitle,sub);
 
-        TextView[] marks=new TextView[SHAPES.length];
+        NativeActionGlyphView[] marks=new NativeActionGlyphView[SHAPES.length];
         for(int i=0;i<SHAPES.length;i++){
             final int index=i;
             LinearLayout row=new LinearLayout(context);
@@ -55,8 +55,9 @@ public final class NativeVideoShapePickerDialog {
             nameParams.leftMargin=dp(context,10);
             name.setGravity(Gravity.CENTER_VERTICAL);
             row.addView(name,nameParams);
-            TextView mark=label(context,i==checked?"✓":"",accentColor,20,true);
-            mark.setGravity(Gravity.CENTER);
+            NativeActionGlyphView mark=new NativeActionGlyphView(context,
+                    NativeActionGlyphView.CHECK,accentColor);
+            mark.setVisibility(i==checked?View.VISIBLE:View.INVISIBLE);
             marks[i]=mark;
             row.addView(mark,new LinearLayout.LayoutParams(dp(context,34),dp(context,50)));
             LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(context,50));
@@ -65,7 +66,7 @@ public final class NativeVideoShapePickerDialog {
             row.setContentDescription(LABELS[i]+(i==checked?", выбрано":""));
             row.setOnClickListener(v->{
                 for(int j=0;j<marks.length;j++){
-                    marks[j].setText(j==index?"✓":"");
+                    marks[j].setVisibility(j==index?View.VISIBLE:View.INVISIBLE);
                     View rowView=(View)marks[j].getParent();
                     if(rowView!=null)rowView.setContentDescription(LABELS[j]+(j==index?", выбрано":""));
                 }
