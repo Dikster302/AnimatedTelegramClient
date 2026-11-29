@@ -450,6 +450,8 @@ public final class TdLibClient implements AutoCloseable {
             }
             @Override public List<TgStory> stories() { return stories.getValue(); }
             @Override public void setStories(List<TgStory> value) { stories.setValue(value); }
+            @Override public List<TgStory> archivedStories() { return archivedStories.getValue(); }
+            @Override public void setArchivedStories(List<TgStory> value) { archivedStories.setValue(value); }
             @Override public TgAccount account() { return account.getValue(); }
             @Override public void setAccount(TgAccount value) { account.setValue(value); }
             @Override public void markDownloadCompleted(int fileId) { fileDownloadQueue.markCompleted(fileId); }
@@ -764,7 +766,7 @@ public final class TdLibClient implements AutoCloseable {
         Long userId = myUserId;
         if (userId == null || userId <= 0L || !archivedStoriesRequested.compareAndSet(false, true)) return;
         send(new TdApi.GetChatArchivedStories(userId, 0, 100), result -> {
-            if (!(result instanceof TdApi.Stories)) return;
+            if (!(result instanceof TdApi.Stories)) { archivedStoriesRequested.set(false); return; }
             TdApi.Story[] values = ((TdApi.Stories) result).stories;
             List<TgStory> mapped = new ArrayList<>();
             if (values != null) for (TdApi.Story value : values) {
@@ -772,6 +774,15 @@ public final class TdLibClient implements AutoCloseable {
                 TdStoryMapper.Result item = TdStoryMapper.map(value,
                         account.getValue() == null ? "Мой профиль" : account.getValue().getName(), true);
                 mapped.add(item.story);
+                if (item.mediaFile != null) {
+                    storyFileToKey.put(item.mediaFile.id, new TdPair<>(item.story.getChatId(), item.story.getStoryId()));
+                    if (item.mediaFile.local == null || !item.mediaFile.local.isDownloadingCompleted)
+                        fileDownloadQueue.enqueue(item.mediaFile.id);
+                    else if (item.mediaFile.local.path != null && !item.mediaFile.local.path.trim().isEmpty())
+                        mapped.set(mapped.size() - 1, new TgStory(item.story.getChatId(), item.story.getStoryId(),
+                                item.story.getOwnerName(), item.story.getDate(), item.story.getCaption(),
+                                item.story.isVideo(), item.mediaFile.local.path, item.story.isViewed()));
+                }
             }
             archivedStories.setValue(mapped);
         }, error -> archivedStoriesRequested.set(false), false);
