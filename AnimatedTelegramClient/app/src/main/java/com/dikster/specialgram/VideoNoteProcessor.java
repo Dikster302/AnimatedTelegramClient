@@ -15,6 +15,10 @@ import androidx.media3.transformer.ExportResult;
 import androidx.media3.transformer.Transformer;
 
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.RandomAccessFile;
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Collections;
 
@@ -24,6 +28,11 @@ public final class VideoNoteProcessor {
     private VideoNoteProcessor() {}
 
     public static void process(Context context,File input,Callback callback) {
+        process(context,input,"circle",callback);
+    }
+
+    public static void process(Context context,File input,String requestedShape,Callback callback) {
+        final String shape=normalizeShape(requestedShape);
         MediaMetadataRetriever metadata=new MediaMetadataRetriever();
         final int width,height,duration;
         final long clipDurationMs;
@@ -66,6 +75,12 @@ public final class VideoNoteProcessor {
                 .addListener(new Transformer.Listener(){
                     @Override public void onCompleted(Composition composition,ExportResult result) {
                         if(output.isFile()&&output.length()>0L){
+                            if(!appendShapeMetadata(output,shape)){
+                                //noinspection ResultOfMethodCallIgnored
+                                output.delete();
+                                if(callback!=null)callback.onError("Не удалось сохранить форму видеокружка");
+                                return;
+                            }
                             if(callback!=null)callback.onReady(output,Math.min(60,duration));
                         }else if(callback!=null)callback.onError("Не удалось подготовить видеокружок");
                     }
@@ -83,4 +98,52 @@ public final class VideoNoteProcessor {
             if(callback!=null)callback.onError("Не удалось обработать видеокружок");
         }
     }
+    private static String normalizeShape(String shape) {
+        if("square".equals(shape)||"rounded".equals(shape)||"heart".equals(shape)
+                ||"star".equals(shape)||"hexagon".equals(shape))return shape;
+        return "circle";
+    }
+
+    /** Stores the Specialgram-only shape in a standards-compliant MP4 UUID box. */
+    private static boolean appendShapeMetadata(File file,String shape) {
+        if("circle".equals(shape))return true;
+        byte[] payload=("SPECIALGRAM_VIDEONOTE_SHAPE:"+shape+";")
+                .getBytes(StandardCharsets.US_ASCII);
+        byte[] userType=new byte[]{
+                0x53,0x50,0x47,0x52,0x41,0x4D,0x56,0x4E,
+                0x4F,0x54,0x45,0x53,0x48,0x41,0x50,0x45
+        };
+        try(FileOutputStream stream=new FileOutputStream(file,true)){
+            ByteBuffer header=ByteBuffer.allocate(24);
+            header.putInt(24+payload.length);
+            header.putInt(0x75756964); // "uuid"
+            header.put(userType);
+            stream.write(header.array());
+            stream.write(payload);
+            stream.flush();
+            return true;
+        }catch(Exception error){return false;}
+    }
+
+    /** Reads the optional Specialgram shape marker; ordinary Telegram notes remain circles. */
+    public static String readShape(String path) {
+        if(path==null||path.trim().isEmpty())return "circle";
+        File file=new File(path);
+        if(!file.isFile())return "circle";
+        final String marker="SPECIALGRAM_VIDEONOTE_SHAPE:";
+        try(RandomAccessFile input=new RandomAccessFile(file,"r")){
+            long length=input.length();
+            int count=(int)Math.min(4096L,length);
+            byte[] tail=new byte[count];
+            input.seek(length-count);
+            input.readFully(tail);
+            String value=new String(tail,StandardCharsets.US_ASCII);
+            int start=value.lastIndexOf(marker);
+            if(start<0)return "circle";
+            int end=value.indexOf(';',start+marker.length());
+            if(end<0)return "circle";
+            return normalizeShape(value.substring(start+marker.length(),end));
+        }catch(Exception ignored){return "circle";}
+    }
+
 }
