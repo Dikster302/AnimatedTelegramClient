@@ -339,7 +339,7 @@ public final class MainActivity extends Activity {
                 if("Космос".equalsIgnoreCase(themeName))return 0xFF51457F;
                 if("Rose".equalsIgnoreCase(themeName))return 0xFF704054;
                 if("Aurora".equalsIgnoreCase(themeName))return 0xFF245D55;
-                if("Графит".equalsIgnoreCase(themeName))return 0xFF3390EC;
+                if("Графит".equalsIgnoreCase(themeName))return 0xFF657D98;
                 if("Изумруд".equalsIgnoreCase(themeName))return 0xFF568B68;
                 if("Розовый шёлк".equalsIgnoreCase(themeName))return 0xFFB85F86;
                 if("Лаванда".equalsIgnoreCase(themeName))return 0xFF9A75B8;
