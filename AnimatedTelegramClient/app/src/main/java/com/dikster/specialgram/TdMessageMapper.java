@@ -4,6 +4,8 @@ import org.drinkless.tdlib.TdApi;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.Map;
 
 /** Converts TDLib message objects into the UI model without Kotlin-side media branching. */
 public final class TdMessageMapper {
@@ -14,7 +16,14 @@ public final class TdMessageMapper {
         void onMediaFile(TdApi.File file, long messageId, String kind);
     }
 
+    private static final Map<String,String> LOCAL_VIDEO_NOTE_SHAPES=new ConcurrentHashMap<>();
     private TdMessageMapper() { }
+
+    public static void rememberLocalVideoNoteShape(String path,String shape){
+        if(path==null||path.trim().isEmpty())return;
+        if(shape==null||shape.trim().isEmpty())shape="circle";
+        LOCAL_VIDEO_NOTE_SHAPES.put(path,shape);
+    }
 
     public static List<TgReaction> mapReactions(TdApi.MessageInteractionInfo info) {
         if (info == null || info.reactions == null || info.reactions.reactions == null)
@@ -128,8 +137,9 @@ public final class TdMessageMapper {
             TdApi.File file = ((TdApi.MessageVideoNote) content).videoNote.video;
             notifyMedia(media, file, message.id, "videoNote");
             String path=localPath(file);
+            String shape=LOCAL_VIDEO_NOTE_SHAPES.getOrDefault(path,"circle");
             return new TgMessage(message.id, "🎥 Видеокружок", message.isOutgoing, message.date,
-                    read, "circle", path, replyId, replyText, reactions,
+                    read, shape, path, replyId, replyText,
                     "", "videoNote", path, "", "video/mp4",
                     ((TdApi.MessageVideoNote)content).videoNote.duration, fileSize(file), message.isPinned);
         }
