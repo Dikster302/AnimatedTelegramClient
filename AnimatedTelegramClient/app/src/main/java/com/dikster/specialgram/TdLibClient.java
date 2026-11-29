@@ -384,6 +384,16 @@ public final class TdLibClient implements AutoCloseable {
             }
             @Override public TgMessage mapMessage(TdApi.Message value, long marker) { return mapping.map(value, marker); }
             @Override public void enqueueViewedMessages(long chatId, long[] ids) { messageViewQueue.enqueue(chatId, ids); }
+            @Override public boolean shouldAutoDeleteIncoming(long chatId) {
+                return isAutoDeleteIncomingEnabled(chatId);
+            }
+            @Override public void deleteIncomingForEveryone(long chatId, long messageId) {
+                send(new TdApi.DeleteMessages(chatId, new long[]{messageId}, true), result -> {
+                    if (!(result instanceof TdApi.Ok))
+                        reportOperationError("Не удалось удалить входящее сообщение у обоих участников");
+                }, error -> reportOperationError(error == null || error.message == null
+                        ? "Не удалось удалить входящее сообщение у обоих участников" : error.message), false);
+            }
         }, animatedMessageController, confirmedIds, pendingEdits);
 
         fileStateController = new TdFileStateController(new TdFileStateController.Listener() {
@@ -643,6 +653,26 @@ public final class TdLibClient implements AutoCloseable {
     public void toggleChatMuted(long id, boolean muted) { operationsController.toggleChatMuted(id, muted); }
 
     /** Blocks or unblocks a private-chat user through Telegram's account block list. */
+    /** Enables or disables immediate revoke-deletion of incoming messages in one private chat. */
+    public void setAutoDeleteIncomingMessages(long chatId, boolean enabled) {
+        if (chatId <= 0L) return;
+        android.content.SharedPreferences preferences =
+                app.getSharedPreferences("message_commands", Context.MODE_PRIVATE);
+        java.util.Set<String> stored = new java.util.HashSet<>(
+                preferences.getStringSet("auto_delete_incoming_chats", Collections.emptySet()));
+        String key = Long.toString(chatId);
+        if (enabled) stored.add(key); else stored.remove(key);
+        preferences.edit().putStringSet("auto_delete_incoming_chats", stored).apply();
+    }
+
+    private boolean isAutoDeleteIncomingEnabled(long chatId) {
+        if (chatId <= 0L) return false;
+        android.content.SharedPreferences preferences =
+                app.getSharedPreferences("message_commands", Context.MODE_PRIVATE);
+        return preferences.getStringSet("auto_delete_incoming_chats", Collections.emptySet())
+                .contains(Long.toString(chatId));
+    }
+
     public void setUserBlocked(long userId, boolean blocked, TdUserActionsController.Callback callback) {
         if (userId <= 0L) {
             if (callback != null) callback.onError(new TdApi.Error(400, "Некорректный пользователь"));
