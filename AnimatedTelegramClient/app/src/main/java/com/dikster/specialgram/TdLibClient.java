@@ -814,6 +814,17 @@ public final class TdLibClient implements AutoCloseable {
     public void clearHistory(long chatId, boolean revoke) { operationsController.clearHistory(chatId, revoke); }
     public void editMessage(long chatId, long id, String text) { operationsController.editMessage(chatId, id, text); }
     public void sendPlain(long id, String text, Long reply) { operationsController.sendPlain(id, text, reply); }
+    private volatile long lastTypingChatId;
+    private volatile long lastTypingActionAt;
+    public void sendTypingAction(long chatId, boolean typing) {
+        if (chatId <= 0L) return;
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (typing && lastTypingChatId == chatId && now - lastTypingActionAt < 3500L) return;
+        lastTypingChatId = chatId;
+        lastTypingActionAt = now;
+        TdApi.ChatAction action = typing ? new TdApi.ChatActionTyping() : new TdApi.ChatActionCancel();
+        send(new TdApi.SendChatAction(chatId, 0L, action), null, null, false);
+    }
     public void replyToStory(long chatId, int storyId, String text) { operationsController.replyToStory(chatId, storyId, text); }
     public void sendAnimated(long id, String text, Long reply) { operationsController.sendAnimated(id, text, reply); }
 
