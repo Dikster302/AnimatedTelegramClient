@@ -28,15 +28,15 @@ public final class TdStoryActionsController {
     }
 
     public void open(long chatId, int storyId) {
-        requester.send(new TdApi.OpenStory(chatId, storyId), emptyCallback("Не удалось открыть историю"));
+        safeSend(new TdApi.OpenStory(chatId, storyId), emptyCallback("Не удалось открыть историю"));
     }
 
     public void close(long chatId, int storyId) {
-        requester.send(new TdApi.CloseStory(chatId, storyId), emptyCallback("Не удалось закрыть историю"));
+        safeSend(new TdApi.CloseStory(chatId, storyId), emptyCallback("Не удалось закрыть историю"));
     }
 
     public void react(long chatId, int storyId, String emoji) {
-        requester.send(new TdApi.SetStoryReaction(chatId, storyId,
+        safeSend(new TdApi.SetStoryReaction(chatId, storyId,
                 new TdApi.ReactionTypeEmoji(emoji), true), emptyCallback("Не удалось отправить реакцию на историю"));
     }
 
@@ -72,7 +72,7 @@ public final class TdStoryActionsController {
     private void post(long userId, TdApi.InputStoryContent content, TdApi.FormattedText caption,
                       String temporaryPath) {
         TdApi.StoryPrivacySettings privacy = new TdApi.StoryPrivacySettingsContacts(new long[0]);
-        requester.send(new TdApi.PostStory(userId, content, null, caption, null,
+        safeSend(new TdApi.PostStory(userId, content, null, caption, null,
                 privacy, new int[0], 86400, null, false, false), new Callback() {
             @Override public void onResult(TdApi.Object result) {
                 deleteTemporaryFile(temporaryPath);
@@ -85,6 +85,17 @@ public final class TdStoryActionsController {
                         ? "Не удалось опубликовать историю" : error.message);
             }
         });
+    }
+
+    /** Converts synchronous dispatcher failures into the same callback path as TDLib errors. */
+    private void safeSend(TdApi.Function<?> function, Callback callback) {
+        try {
+            requester.send(function, callback);
+        } catch (RuntimeException failure) {
+            String message = failure.getMessage();
+            callback.onError(new TdApi.Error(500, message == null || message.trim().isEmpty()
+                    ? "Не удалось отправить запрос Telegram" : message));
+        }
     }
 
     private static void deleteTemporaryFile(String path) {
