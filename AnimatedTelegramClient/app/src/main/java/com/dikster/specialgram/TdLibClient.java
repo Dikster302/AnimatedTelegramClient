@@ -413,13 +413,27 @@ public final class TdLibClient implements AutoCloseable {
                 send(function, callback::onResult, callback::onError, false));
         privacyController = new TdPrivacyController((function, callback) ->
                 send(function, callback::onResult, callback::onError, true),
-                (type, value) -> {
-                    if (type == TdPrivacyController.STATUS) privacyLastSeen.setValue(value);
-                    else if (type == TdPrivacyController.PHONE) privacyPhone.setValue(value);
-                    else if (type == TdPrivacyController.PHOTO) privacyPhoto.setValue(value);
+                new TdPrivacyController.Listener() {
+                    @Override public void onValue(int type, String value) {
+                        if (type == TdPrivacyController.STATUS) privacyLastSeen.setValue(value);
+                        else if (type == TdPrivacyController.PHONE) privacyPhone.setValue(value);
+                        else if (type == TdPrivacyController.PHOTO) privacyPhoto.setValue(value);
+                    }
+                    @Override public void onError(int type, String message) {
+                        String setting = type == TdPrivacyController.STATUS ? "последнего посещения"
+                                : type == TdPrivacyController.PHONE ? "номера телефона"
+                                : type == TdPrivacyController.PHOTO ? "фотографии профиля" : "конфиденциальности";
+                        operationError.setValue("Не удалось обновить настройки " + setting + ": " + message);
+                    }
                 });
         chatActions = new TdChatActions((function, callback) ->
-                send(function, callback::onResult, callback::onError, true), this::loadChats);
+                send(function, callback::onResult, callback::onError, true),
+                new TdChatActions.Listener() {
+                    @Override public void onRefreshChats() { loadChats(); }
+                    @Override public void onOperationError(String message) {
+                        operationError.setValue(message);
+                    }
+                });
         contactsController = new TdContactsController((function, callback) ->
                 send(function, callback::onResult, callback::onError, false),
                 user -> {
