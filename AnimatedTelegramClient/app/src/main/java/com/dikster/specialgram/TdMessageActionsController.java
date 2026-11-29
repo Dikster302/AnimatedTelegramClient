@@ -49,19 +49,20 @@ public final class TdMessageActionsController {
         if(file.length()<=0L||file.length()>20L*1024L*1024L){
             reportError(new TdApi.Error(400,"Размер GIF должен быть от 1 байта до 20 МБ"));return;
         }
-        android.graphics.BitmapFactory.Options bounds=new android.graphics.BitmapFactory.Options();
-        bounds.inJustDecodeBounds=true;
-        android.graphics.BitmapFactory.decodeFile(path,bounds);
-        if(bounds.outWidth<=0||bounds.outHeight<=0||bounds.outWidth>4096||bounds.outHeight>4096){
-            reportError(new TdApi.Error(400,"Не удалось прочитать размеры GIF или изображение слишком большое"));return;
+        android.graphics.Movie movie=android.graphics.Movie.decodeFile(path);
+        if(movie==null||movie.width()<=0||movie.height()<=0
+                ||movie.width()>4096||movie.height()>4096){
+            reportError(new TdApi.Error(400,"Не удалось прочитать GIF или изображение слишком большое"));return;
         }
+        int durationMs=movie.duration();
+        int durationSeconds=durationMs<=0?1:Math.max(1,(durationMs+999)/1000);
         TdApi.InputMessageAnimation animation=new TdApi.InputMessageAnimation();
         animation.animation=new TdApi.InputFileLocal(path);
         animation.thumbnail=null;
         animation.addedStickerFileIds=new int[0];
-        animation.duration=0;
-        animation.width=bounds.outWidth;
-        animation.height=bounds.outHeight;
+        animation.duration=durationSeconds;
+        animation.width=movie.width();
+        animation.height=movie.height();
         animation.caption=new TdApi.FormattedText(caption==null?"":caption,null);
         animation.showCaptionAboveMedia=false;
         animation.hasSpoiler=false;
