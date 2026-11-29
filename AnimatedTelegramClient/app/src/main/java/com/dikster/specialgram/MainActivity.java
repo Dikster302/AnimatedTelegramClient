@@ -2,6 +2,8 @@ package com.dikster.specialgram;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.database.Cursor;
+import android.provider.ContactsContract;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -26,7 +28,7 @@ import java.util.List;
  */
 public final class MainActivity extends Activity {
     private static final int PICK_PROFILE=11, PICK_HEADER=12, PICK_CHAT_PHOTO=13,
-            PICK_DOCUMENT=14, PICK_STORY_PHOTO=15, PICK_STORY_VIDEO=16;
+            PICK_DOCUMENT=14, PICK_STORY_PHOTO=15, PICK_STORY_VIDEO=16, PICK_CONTACT=17;
     private static final int BG=0xFF0F1115, PANEL=0xFF16181D, PANEL_LIGHT=0xFF1D2027,
             TEXT=Color.WHITE, MUTED=0xFF8B8D93, ACCENT=0xFF3390EC,
             INCOMING=0xFF2C2C35, OUTGOING=0xFF2B5278;
@@ -43,7 +45,7 @@ public final class MainActivity extends Activity {
             headerWallpaper=null,videoNoteShape="circle";
     private float glass=.35f,fontScale=1f,bubbleRadius=18f;
     private boolean compactChats=false,sortNewest=true;
-    private long pendingNotificationChatId;
+    private long pendingNotificationChatId,pendingContactChatId;
     private Object[] lastSnapshot;
 
     private final Runnable refreshTask=new Runnable(){
@@ -471,6 +473,21 @@ public final class MainActivity extends Activity {
             @Override public void onLoadOlderMessages(){td.loadOlderMessages(chatId());}
             @Override public void onSendPhoto(){pick(PICK_CHAT_PHOTO,"image/*");}
             @Override public void onSendDocument(){pick(PICK_DOCUMENT,"*/*");}
+            @Override public void onSendContact(){
+                long targetChatId=selectedChat==null?0L:selectedChat.getId();
+                if(targetChatId<=0L){
+                    Toast.makeText(MainActivity.this,"Сначала откройте чат",Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                pendingContactChatId=targetChatId;
+                Intent contactPicker=new Intent(Intent.ACTION_PICK,ContactsContract.Contacts.CONTENT_URI);
+                contactPicker.setType(ContactsContract.Contacts.CONTENT_TYPE);
+                try{startActivityForResult(contactPicker,PICK_CONTACT);}
+                catch(Exception e){
+                    pendingContactChatId=0L;
+                    td.reportOperationError("Не удалось открыть адресную книгу: "+safeMessage(e));
+                }
+            }
             @Override public void onRecordVoice(){
                 final long targetChatId=selectedChat==null?0L:selectedChat.getId();
                 if(targetChatId<=0L){
@@ -550,6 +567,13 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int request,int resultCode,Intent data){
         super.onActivityResult(request,resultCode,data);
+        if(request==PICK_CONTACT){
+            long targetChatId=pendingContactChatId;
+            pendingContactChatId=0L;
+            if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null&&targetChatId>0L)
+                sendPickedContact(targetChatId,data.getData());
+            return;
+        }
         if(resultCode!=RESULT_OK||data==null||data.getData()==null)return;
         Uri uri=data.getData();
         try{getContentResolver().takePersistableUriPermission(uri,data.getFlags()&Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception ignored){}
@@ -569,6 +593,45 @@ public final class MainActivity extends Activity {
         }catch(Exception e){td.reportOperationError("Не удалось обработать файл: "+safeMessage(e));}
         lastSnapshot=null;refreshNow();
     }
+    private void sendPickedContact(long chatId,Uri contactUri){
+        String displayName="",phone="";
+        try(Cursor cursor=getContentResolver().query(contactUri,
+                new String[]{ContactsContract.Contacts._ID,ContactsContract.Contacts.DISPLAY_NAME,
+                        ContactsContract.Contacts.HAS_PHONE_NUMBER},null,null,null)){
+            if(cursor==null||!cursor.moveToFirst()){
+                td.reportOperationError("Не удалось прочитать выбранный контакт");return;
+            }
+            String contactId=cursor.getString(cursor.getColumnIndexOrThrow(ContactsContract.Contacts._ID));
+            displayName=cursor.getString(cursor.getColumnIndexOrThrow(ContactsContract.Contacts.DISPLAY_NAME));
+            int hasPhone=cursor.getColumnIndexOrThrow(ContactsContract.Contacts.HAS_PHONE_NUMBER);
+            if(cursor.getInt(hasPhone)==0){
+                td.reportOperationError("У выбранного контакта нет номера телефона");return;
+            }
+            try(Cursor phones=getContentResolver().query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                    new String[]{ContactsContract.CommonDataKinds.Phone.NUMBER},
+                    ContactsContract.CommonDataKinds.Phone.CONTACT_ID+"=?",
+                    new String[]{contactId},ContactsContract.CommonDataKinds.Phone.IS_PRIMARY+" DESC")){
+                if(phones!=null){
+                    while(phones.moveToNext()){
+                        String candidate=phones.getString(0);
+                        if(candidate!=null&&!candidate.trim().isEmpty()){phone=candidate.trim();break;}
+                    }
+                }
+            }
+        }catch(Exception e){
+            td.reportOperationError("Не удалось прочитать номер контакта: "+safeMessage(e));return;
+        }
+        if(phone.isEmpty()){
+            td.reportOperationError("У выбранного контакта нет доступного номера телефона");return;
+        }
+        String name=displayName==null?"":displayName.trim();
+        if(name.isEmpty())name="Контакт";
+        int split=name.indexOf(' ');
+        String first=split<0?name:name.substring(0,split).trim();
+        String last=split<0?"":name.substring(split+1).trim();
+        td.sendContact(chatId,phone,first,last);
+    }
+
     /** Removes only this app's abandoned media staging files, never active recent uploads. */
     private void cleanupExpiredTemporaryMedia(){
         File cache=getCacheDir();
