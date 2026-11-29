@@ -763,7 +763,7 @@ public final class TdLibClient implements AutoCloseable {
     public void loadMyArchivedStories() {
         Long userId = myUserId;
         if (userId == null || userId <= 0L || !archivedStoriesRequested.compareAndSet(false, true)) return;
-        send(new TdApi.GetArchivedStories(0, 100), result -> {
+        send(new TdApi.GetChatArchivedStories(userId, 0, 100), result -> {
             if (!(result instanceof TdApi.Stories)) return;
             TdApi.Story[] values = ((TdApi.Stories) result).stories;
             List<TgStory> mapped = new ArrayList<>();
