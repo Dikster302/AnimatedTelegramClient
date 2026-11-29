@@ -318,4 +318,5 @@ public final class NativeChatsHeaderView extends LinearLayout {
     }
 
     private int dp(int value){return Math.round(value*getResources().getDisplayMetrics().density);}
+    private int dp(float value){return Math.round(value*getResources().getDisplayMetrics().density);}
 }
