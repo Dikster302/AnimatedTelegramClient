@@ -388,7 +388,13 @@ public final class NativeStickerPickerDialog {
             return true;
         });
         if (favoriteIds.contains(fileId)) emoji.setText("♥ " + emoji.getText());
-        td.downloadSticker(fileId, callback(result -> {
+        int previewFileId = fileId;
+        if (!(sticker.format instanceof TdApi.StickerFormatWebp)
+                && sticker.thumbnail != null && sticker.thumbnail.file != null
+                && sticker.thumbnail.file.id > 0) {
+            previewFileId = sticker.thumbnail.file.id;
+        }
+        td.downloadSticker(previewFileId, callback(result -> {
             if (!(result instanceof TdApi.File)) return;
             TdApi.File file = (TdApi.File) result;
             String localPath = file.local == null ? "" : file.local.path;
