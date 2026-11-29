@@ -229,6 +229,10 @@ public final class TdClientOperationsController {
         listener.clearOperationError();
         messageActions.sendAudioFile(chatId,path,duration);
     }
+    public void sendLocation(long chatId,double latitude,double longitude,float accuracy){
+        messageActions.sendLocation(chatId,latitude,longitude,accuracy);
+    }
+
     public void sendContact(long chatId,String phone,String firstName,String lastName){
         listener.clearOperationError();
         messageActions.sendContact(chatId,phone,firstName,lastName);
