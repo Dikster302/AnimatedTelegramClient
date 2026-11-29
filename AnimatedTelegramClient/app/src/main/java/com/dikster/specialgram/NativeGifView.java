@@ -15,6 +15,8 @@ public final class NativeGifView extends View {
     private Movie movie;
     private long startedAt;
     private boolean running;
+    private long pausedAt;
+    private boolean paused;
     private final RectF destination=new RectF();
 
     public NativeGifView(Context context,String path){
@@ -29,7 +31,17 @@ public final class NativeGifView extends View {
 
     public boolean isPlayable(){return movie!=null;}
 
-    public void stop(){running=false;movie=null;invalidate();}
+    public void stop(){running=false;movie=null;removeCallbacks(invalidateFrame);invalidate();}
+
+    @Override public boolean performClick(){
+        super.performClick();
+        if(movie==null)return false;
+        if(running){running=false;pausedAt=SystemClock.uptimeMillis();paused=true;removeCallbacks(invalidateFrame);}
+        else{if(paused)startedAt+=SystemClock.uptimeMillis()-pausedAt;running=true;paused=false;invalidate();}
+        return true;
+    }
+
+    { setClickable(true); setOnClickListener(v->performClick()); }
 
     @Override protected void onAttachedToWindow(){
         super.onAttachedToWindow();
