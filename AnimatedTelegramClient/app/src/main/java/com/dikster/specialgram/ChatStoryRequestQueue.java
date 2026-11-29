@@ -25,7 +25,7 @@ public final class ChatStoryRequestQueue implements AutoCloseable {
     }
 
     private static final Pattern RETRY_AFTER =
-            Pattern.compile("retry after\\s+(\\d+)", Pattern.CASE_INSENSITIVE);
+            Pattern.compile("(?:retry after\\s+|FLOOD_WAIT_)(\\d+)", Pattern.CASE_INSENSITIVE);
     // Story lookups are deliberately paced to avoid flooding Telegram while a large chat list loads.
     private static final long NORMAL_DELAY_MS = 8_000L;
     private static final long CHAT_REFRESH_COOLDOWN_MS = 10 * 60_000L;
@@ -99,7 +99,7 @@ public final class ChatStoryRequestQueue implements AutoCloseable {
                     finally { finish(NORMAL_DELAY_MS); }
                 }
                 @Override public void onError(TdApi.Error error) {
-                    if (error != null && error.code == 429) {
+                    if (error != null && (error.code == 429 || error.code == 420)) {
                         long delay = parseBackoff(error.message);
                         long deadline = System.currentTimeMillis() + delay;
                         backoffUntil.accumulateAndGet(deadline, Math::max);
