@@ -5,6 +5,9 @@ on:
       - migration/android-java-native
       - "feature/**"
   workflow_dispatch:
+concurrency:
+  group: android-validation-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
