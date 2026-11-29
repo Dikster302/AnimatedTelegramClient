@@ -237,6 +237,10 @@ public final class TdClientOperationsController {
         listener.clearOperationError();
         messageActions.sendVideoNote(chatId,path,duration,length,shape);
     }
+    public void sendVoiceNote(long chatId,String path,int duration,byte[] waveform) {
+        listener.clearOperationError();
+        messageActions.sendVoiceNote(chatId,path,duration,waveform);
+    }
     public void reactToMessage(long chatId, long messageId, String emoji) {
         listener.clearOperationError();
         messageActions.react(chatId, messageId, emoji,
