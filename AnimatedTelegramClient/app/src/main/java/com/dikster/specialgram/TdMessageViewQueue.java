@@ -44,7 +44,7 @@ public final class TdMessageViewQueue implements AutoCloseable {
         if(messageIds==null||messageIds.length==0)return;
         boolean shouldSchedule;
         synchronized(this){
-            if(closed)return;
+            if(closed||chatId<=0)return;
             LinkedHashSet<Long> chatSeen=seen.computeIfAbsent(chatId,k->new LinkedHashSet<>());
             ArrayDeque<Long> order=seenOrder.computeIfAbsent(chatId,k->new ArrayDeque<>());
             ArrayDeque<Long> queue=pending.computeIfAbsent(chatId,k->new ArrayDeque<>());
@@ -91,7 +91,9 @@ public final class TdMessageViewQueue implements AutoCloseable {
         synchronized(this){if(closed||!inFlight)return;chatId=activeChat;ids=activeIds;}
         try {
             requester.send(new TdApi.ViewMessages(chatId,ids,null,true),new Callback(){
-                @Override public void onResult(TdApi.Object result){complete(REQUEST_GAP_MS,false,false);}
+                @Override public void onResult(TdApi.Object result){
+                    complete(REQUEST_GAP_MS,false,!(result instanceof TdApi.Ok));
+                }
                 @Override public void onError(TdApi.Error error){
                     boolean retry=error!=null&&error.code==429;
                     long delay=retry?retryDelay(error.message):REQUEST_GAP_MS;
