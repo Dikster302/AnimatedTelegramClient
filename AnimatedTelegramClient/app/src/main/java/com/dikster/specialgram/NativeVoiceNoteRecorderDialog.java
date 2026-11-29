@@ -27,6 +27,7 @@ import java.util.ArrayList;
 public final class NativeVoiceNoteRecorderDialog {
     public interface Listener {
         void onRecorded(File file,int durationSeconds,byte[] waveform);
+        void onRecordedAudioFile(File file,int durationSeconds);
         void onError(String message);
     }
     private NativeVoiceNoteRecorderDialog() {}
@@ -137,22 +138,25 @@ public final class NativeVoiceNoteRecorderDialog {
         float downX,downY;
         void startRecording(){
             try{
-                // TDLib voice notes require an OGG/Opus stream. Never label an AAC/M4A
-                // recording as a voice note: older Android releases cannot encode Opus
-                // through MediaRecorder, so fail clearly instead of uploading invalid media.
-                if(Build.VERSION.SDK_INT<29){
-                    fail("Запись голосовых сообщений требует Android 10 или новее на этом устройстве.");
-                    return;
-                }
+                // Android 10+ can record real OGG/Opus voice notes. Older supported
+                // devices record AAC/M4A and send it explicitly as an audio file instead.
+                legacyAudioFile=Build.VERSION.SDK_INT<29;
                 File dir=new File(activity.getCacheDir(),"voice-notes");if(!dir.exists()&&!dir.mkdirs())throw new IOException("Не удалось создать каталог записи");
-                output=new File(dir,"voice-"+System.currentTimeMillis()+".ogg");
+                output=new File(dir,"voice-"+System.currentTimeMillis()+(legacyAudioFile?".m4a":".ogg"));
                 recorder=Build.VERSION.SDK_INT>=31?new MediaRecorder(activity):new MediaRecorder();
                 recorder.setAudioSource(MediaRecorder.AudioSource.MIC);
                 recorder.setAudioChannels(1);
-                recorder.setOutputFormat(MediaRecorder.OutputFormat.OGG);
-                recorder.setAudioEncoder(MediaRecorder.AudioEncoder.OPUS);
-                recorder.setAudioSamplingRate(48000);
-                recorder.setAudioEncodingBitRate(32000);
+                if(legacyAudioFile){
+                    recorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);
+                    recorder.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);
+                    recorder.setAudioSamplingRate(44100);
+                    recorder.setAudioEncodingBitRate(64000);
+                }else{
+                    recorder.setOutputFormat(MediaRecorder.OutputFormat.OGG);
+                    recorder.setAudioEncoder(MediaRecorder.AudioEncoder.OPUS);
+                    recorder.setAudioSamplingRate(48000);
+                    recorder.setAudioEncodingBitRate(32000);
+                }
                 recorder.setOutputFile(output.getAbsolutePath());recorder.prepare();recorder.start();
                 startedAt=SystemClock.elapsedRealtime();recording=true;locked=false;samples.clear();
                 action.setText("■");action.setBackground(round(0xFFE53935,dp(42)));
@@ -190,7 +194,10 @@ public final class NativeVoiceNoteRecorderDialog {
             if(finished||output==null||!output.isFile())return;
             finished=true;releasePlayer();byte[] wave=packWaveform(samples);
             File file=output;int duration=durationSeconds;dialog.dismiss();
-            if(listener!=null)listener.onRecorded(file,duration,wave);
+            if(listener!=null){
+                if(legacyAudioFile)listener.onRecordedAudioFile(file,duration);
+                else listener.onRecorded(file,duration,wave);
+            }
         }
         void cancelRecording(){
             recording=false;handler.removeCallbacks(ticker);
