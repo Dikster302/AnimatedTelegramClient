@@ -209,7 +209,6 @@ public final class NativeVideoNoteRecorderDialog {
                         gestureStartX=event.getRawX();gestureStartY=event.getRawY();
                         gestureMoved=false;
                         if(locked||previewMode)return true;
-                        holdButton.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
                         startRecording();
                         holdButton.animate().scaleX(.90f).scaleY(.90f).setDuration(90L).start();
                         return true;
@@ -410,6 +409,7 @@ public final class NativeVideoNoteRecorderDialog {
                 recording=pending.start(ContextCompat.getMainExecutor(activity),event->{
                     if(event instanceof VideoRecordEvent.Start){
                         startedAt=android.os.SystemClock.elapsedRealtime();
+                        holdButton.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
                         progressRing.setProgress(0f);progressRing.setVisibility(View.VISIBLE);
                         switchCamera.setEnabled(false);switchCamera.setAlpha(.45f);
                         hint.setText("Идёт запись · ← отмена · ↑ закрепить");
@@ -443,11 +443,12 @@ public final class NativeVideoNoteRecorderDialog {
                 if(recording==null||stopping)return;
                 if(paused)return;
                 long elapsed=Math.max(0L,android.os.SystemClock.elapsedRealtime()-startedAt-pausedTotalMs);
-                long seconds=Math.min(60L,elapsed/1000L);
-                timer.setText(String.format(java.util.Locale.ROOT,"%02d:%02d",seconds/60,seconds%60));
+                long tenths=Math.min(600L,elapsed/100L);
+                timer.setText(String.format(java.util.Locale.ROOT,"%02d:%02d.%d",
+                        tenths/600,(tenths/10)%60,tenths%10));
                 progressRing.setProgress(Math.min(1f,elapsed/60000f));
-                if(seconds>=60L)stopRecording(false);
-                else handler.postDelayed(this,200L);
+                if(elapsed>=60000L)stopRecording(false);
+                else handler.postDelayed(this,100L);
             }
         };
 
@@ -481,6 +482,7 @@ public final class NativeVideoNoteRecorderDialog {
             try{
                 if(!paused){
                     recording.pause();
+                    holdButton.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
                     paused=true;pauseStartedAt=android.os.SystemClock.elapsedRealtime();
                     handler.removeCallbacks(tick);
                     pauseButton.setText("▶");
@@ -488,6 +490,7 @@ public final class NativeVideoNoteRecorderDialog {
                     hint.setText("Запись на паузе");
                 }else{
                     recording.resume();
+                    holdButton.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
                     pausedTotalMs+=android.os.SystemClock.elapsedRealtime()-pauseStartedAt;
                     pauseStartedAt=0L;paused=false;
                     pauseButton.setText("Ⅱ");
@@ -534,9 +537,9 @@ public final class NativeVideoNoteRecorderDialog {
             hint.setText("Предпросмотр видеокружка");
             long previewElapsed=android.os.SystemClock.elapsedRealtime()-startedAt-pausedTotalMs
                     -(paused?android.os.SystemClock.elapsedRealtime()-pauseStartedAt:0L);
-            int previewSeconds=(int)Math.min(60L,Math.max(0L,previewElapsed/1000L));
-            timer.setText(String.format(java.util.Locale.ROOT,"%02d:%02d",
-                    previewSeconds/60,previewSeconds%60));
+            int previewTenths=(int)Math.min(600L,Math.max(0L,previewElapsed/100L));
+            timer.setText(String.format(java.util.Locale.ROOT,"%02d:%02d.%d",
+                    previewTenths/600,(previewTenths/10)%60,previewTenths%10));
         }
 
         private void togglePreviewMute(){
