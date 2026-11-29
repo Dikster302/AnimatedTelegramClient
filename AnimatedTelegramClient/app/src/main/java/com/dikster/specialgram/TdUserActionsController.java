@@ -55,19 +55,30 @@ public final class TdUserActionsController {
                         listener.onUser((TdApi.User) user);
                         requester.send(new TdApi.GetUserProfilePhotos(userId,0,100),new Callback(){
                                 @Override public void onResult(TdApi.Object photos){
-                                    if(photos instanceof TdApi.ChatPhotos)listener.onPhotos(userId,(TdApi.ChatPhotos)photos);
+                                    if(photos instanceof TdApi.ChatPhotos) {
+                                        listener.onPhotos(userId,(TdApi.ChatPhotos)photos);
+                                    } else {
+                                        listener.onError(new TdApi.Error(500,
+                                                "Telegram вернул некорректный список фотографий профиля"));
+                                    }
                                 }
-                                @Override public void onError(TdApi.Error error){ }
+                                @Override public void onError(TdApi.Error error){
+                                    listener.onError(error);
+                                }
                             });
                     }
                     @Override public void onError(TdApi.Error error) { listener.onError(error); }
                 });
                 requester.send(new TdApi.GetUserFullInfo(userId), new Callback() {
                     @Override public void onResult(TdApi.Object info) {
-                        if (info instanceof TdApi.UserFullInfo)
+                        if (info instanceof TdApi.UserFullInfo) {
                             listener.onFullInfo(userId, (TdApi.UserFullInfo) info);
+                        } else {
+                            listener.onError(new TdApi.Error(500,
+                                    "Telegram вернул некорректные дополнительные данные профиля"));
+                        }
                     }
-                    @Override public void onError(TdApi.Error error) { }
+                    @Override public void onError(TdApi.Error error) { listener.onError(error); }
                 });
             }
             @Override public void onError(TdApi.Error error) { listener.onError(error); }
@@ -92,7 +103,11 @@ public final class TdUserActionsController {
         request.limit = 50;
         requester.send(request, new Callback() {
             @Override public void onResult(TdApi.Object result) {
-                if (result instanceof TdApi.ReceivedGifts) listener.onGifts((TdApi.ReceivedGifts) result);
+                if (result instanceof TdApi.ReceivedGifts) {
+                    if (listener != null) listener.onGifts((TdApi.ReceivedGifts) result);
+                } else if (listener != null) {
+                    listener.onError(new TdApi.Error(500, "Telegram вернул некорректный список подарков"));
+                }
             }
             @Override public void onError(TdApi.Error error) {
                 if (listener != null) listener.onError(error);
@@ -103,7 +118,11 @@ public final class TdUserActionsController {
     public void loadAvailableGifts(AvailableGiftsListener listener) {
         requester.send(new TdApi.GetAvailableGifts(), new Callback() {
             @Override public void onResult(TdApi.Object result) {
-                if (!(result instanceof TdApi.AvailableGifts)) return;
+                if (!(result instanceof TdApi.AvailableGifts)) {
+                    if (listener != null) listener.onError(new TdApi.Error(500,
+                            "Telegram вернул некорректный каталог подарков"));
+                    return;
+                }
                 java.util.List<TgGiftOption> options = new java.util.ArrayList<>();
                 TdApi.AvailableGift[] available = ((TdApi.AvailableGifts) result).gifts;
                 long now = System.currentTimeMillis() / 1000L;
