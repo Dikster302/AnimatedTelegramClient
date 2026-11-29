@@ -75,7 +75,7 @@ public final class NativeVideoNoteRecorderDialog {
         private boolean screenBrightnessSaved;
         private Application.ActivityLifecycleCallbacks activityCallbacks;
         private Recording recording;
-        private boolean cameraReady, recordingStarted, stopping, cancelled, completed, locked, gestureMoved;
+        private boolean cameraReady, recordingStarted, stopping, cancelled, completed, locked, gestureMoved, cancelArmed;
         private boolean zoomGestureActive, zoomedGesture;
         private boolean paused, previewMode, previewMuted;
         private MediaPlayer previewMediaPlayer;
@@ -226,7 +226,7 @@ public final class NativeVideoNoteRecorderDialog {
                 switch(event.getActionMasked()){
                     case MotionEvent.ACTION_DOWN:
                         gestureStartX=event.getRawX();gestureStartY=event.getRawY();
-                        gestureMoved=false;
+                        gestureMoved=false;cancelArmed=false;
                         if(locked||previewMode)return true;
                         startRecording();
                         holdButton.animate().scaleX(.90f).scaleY(.90f).setDuration(90L).start();
@@ -236,10 +236,12 @@ public final class NativeVideoNoteRecorderDialog {
                             float dx=event.getRawX()-gestureStartX;
                             float dy=event.getRawY()-gestureStartY;
                             if(dx < -dp(92)){
-                                gestureMoved=true;hint.setText("Отпустите, чтобы отменить");
-                                holdButton.setAlpha(.55f);
+                                if(!cancelArmed)holdButton.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
+                                gestureMoved=true;cancelArmed=true;
+                                hint.setText("Отпустите, чтобы отменить");
+                                holdButton.setText("×");holdButton.setAlpha(.55f);
                             }else if(dy < -dp(92)){
-                                gestureMoved=true;locked=true;
+                                gestureMoved=true;cancelArmed=false;locked=true;
                                 holdButton.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
                                 hint.setText("Запись закреплена · можно поставить на паузу");
                                 holdButton.setAlpha(1f);
@@ -250,6 +252,13 @@ public final class NativeVideoNoteRecorderDialog {
                                 controls.setVisibility(View.VISIBLE);
                                 controls.setAlpha(0f);controls.setTranslationY(dp(12));
                                 controls.animate().alpha(1f).translationY(0f).setDuration(180L).start();
+                            }else{
+                                cancelArmed=false;
+                                if(gestureMoved){
+                                    gestureMoved=false;
+                                    hint.setText("Идёт запись · ← отмена · ↑ закрепить");
+                                    holdButton.setText("■");holdButton.setAlpha(1f);
+                                }
                             }
                         }
                         return true;
@@ -257,7 +266,7 @@ public final class NativeVideoNoteRecorderDialog {
                         holdButton.animate().scaleX(1f).scaleY(1f).setDuration(100L).start();
                         if(locked)return true;
                         float dx=event.getRawX()-gestureStartX;
-                        if(dx < -dp(92)||gestureMoved&&hint.getText().toString().contains("отменить")){
+                        if(dx < -dp(92)||cancelArmed){
                             cancel();
                         }else stopRecording(false);
                         return true;
