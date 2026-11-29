@@ -48,7 +48,7 @@ public final class NativeConversationScreenView extends FrameLayout {
     private String videoNoteShape="circle",operationError,draft="",searchQuery="",lastShownError;
     private TgMessage replyingTo,selectedMessage;
     private boolean animatedMode=true,profileVisible,searchOpen;
-    private long animatedPreferenceChatId,draftPreferenceChatId,persistedReplyMessageId,pendingSendChatId;
+    private long animatedPreferenceChatId,draftPreferenceChatId,persistedReplyMessageId,pendingSendChatId,pendingSendStartedAtSeconds;
     private String pendingSendText;
     private Long pendingSendReplyId;
     private int searchIndex;
@@ -102,6 +102,7 @@ public final class NativeConversationScreenView extends FrameLayout {
             Long replyId=replyingTo==null?null:replyingTo.getId();
             if(!text.startsWith("./")){
                 pendingSendText=text;pendingSendReplyId=replyId;pendingSendChatId=chat==null?0L:chat.getId();
+                pendingSendStartedAtSeconds=System.currentTimeMillis()/1000L;
                 persistDraftSnapshot(text,replyId==null?0L:replyId);
             }
             draft="";replyingTo=null;persistedReplyMessageId=0L;persistDraftState();
@@ -158,11 +159,12 @@ public final class NativeConversationScreenView extends FrameLayout {
         if(pendingSendText!=null&&nextChatId==pendingSendChatId){
             boolean confirmed=false;
             for(TgMessage message:this.messages){
-                if(message.getOutgoing()&&pendingSendText.equals(message.getText())){confirmed=true;break;}
+                if(message.getOutgoing()&&message.getDate()>=pendingSendStartedAtSeconds-2L
+                        &&pendingSendText.equals(message.getText())){confirmed=true;break;}
             }
             if(confirmed){
                 clearPersistedPendingDraft(pendingSendChatId,pendingSendText);
-                pendingSendText=null;pendingSendReplyId=null;pendingSendChatId=0L;
+                pendingSendText=null;pendingSendReplyId=null;pendingSendChatId=0L;pendingSendStartedAtSeconds=0L;pendingSendStartedAtSeconds=0L;
             }
             else if(operationError!=null&&!operationError.trim().isEmpty()){
                 draft=pendingSendText;persistedReplyMessageId=pendingSendReplyId==null?0L:pendingSendReplyId;
