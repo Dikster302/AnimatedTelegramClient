@@ -61,7 +61,7 @@ public final class NativeChatFoldersView extends HorizontalScrollView {
         panelColor=panel;
         GradientDrawable glassRow=new GradientDrawable();
         glassRow.setColor((panelColor&0x00FFFFFF)|0xD9000000);
-        glassRow.setCornerRadius(dp(26));
+        glassRow.setCornerRadius(dp(28));
         glassRow.setStroke(dp(1),(textColor&0x00FFFFFF)|0x26000000);
         setBackground(glassRow);
         content.removeAllViews();
@@ -77,7 +77,7 @@ public final class NativeChatFoldersView extends HorizontalScrollView {
             if(active){
                 GradientDrawable selectedPill=new GradientDrawable();
                 selectedPill.setColor(pillColor);
-                selectedPill.setCornerRadius(dp(22));
+                selectedPill.setCornerRadius(dp(28));
                 selectedPill.setStroke(dp(1),(accentColor&0x00FFFFFF)|0x55000000);
                 GradientDrawable mask=new GradientDrawable();
                 mask.setColor(0xFFFFFFFF);
