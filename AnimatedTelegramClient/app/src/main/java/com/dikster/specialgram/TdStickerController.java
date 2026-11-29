@@ -95,13 +95,14 @@ public final class TdStickerController {
             fail(callback, 400, "Некорректный стикер или чат");
             return;
         }
+        TdApi.InputSticker inputSticker = new TdApi.InputSticker();
+        inputSticker.sticker = new TdApi.InputFileId(sticker.sticker.id);
+        inputSticker.thumbnail = null;
+        inputSticker.width = Math.max(1, sticker.width);
+        inputSticker.height = Math.max(1, sticker.height);
         TdApi.InputMessageSticker content = new TdApi.InputMessageSticker();
-        content.sticker = new TdApi.InputFileId(sticker.sticker.id);
-        content.thumbnail = null;
-        content.width = Math.max(1, sticker.width);
-        content.height = Math.max(1, sticker.height);
+        content.sticker = inputSticker;
         content.emoji = sticker.emoji == null || sticker.emoji.isEmpty() ? "🙂" : sticker.emoji;
-        content.addedStickerFileIds = new int[0];
         request(new TdApi.SendMessage(chatId, null, null, null, null, content), new Callback() {
             @Override public void onResult(TdApi.Object result) {
                 request(new TdApi.AddRecentSticker(false,
