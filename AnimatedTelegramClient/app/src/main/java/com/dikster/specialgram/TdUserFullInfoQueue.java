@@ -23,7 +23,7 @@ public final class TdUserFullInfoQueue implements AutoCloseable {
     }
     public interface Listener { void onUserFullInfo(long userId,TdApi.UserFullInfo info); }
 
-    private static final long GAP_MS=300L,MAX_BACKOFF_MS=30_000L;
+    private static final long GAP_MS=300L,MAX_BACKOFF_MS=900_000L;
     private static final int MAX_RETRIES=5;
     private static final Pattern RETRY_AFTER=Pattern.compile("retry after\\s+(\\d+)",Pattern.CASE_INSENSITIVE);
     private final Requester requester;
@@ -50,7 +50,16 @@ public final class TdUserFullInfoQueue implements AutoCloseable {
     }
     private void schedule(long delay){
         synchronized(this){if(closed)return;}
-        scheduler.schedule(this::requestNext,delay,TimeUnit.MILLISECONDS);
+        try{
+            scheduler.schedule(this::requestNext,delay,TimeUnit.MILLISECONDS);
+        }catch(RuntimeException rejected){
+            synchronized(this){
+                inFlight=false;
+                for(Long pendingId:pending)queued.remove(pendingId);
+                pending.clear();
+                retries.clear();
+            }
+        }
     }
     private void requestNext(){
         final Long userId;
@@ -63,6 +72,7 @@ public final class TdUserFullInfoQueue implements AutoCloseable {
             requester.send(new TdApi.GetUserFullInfo(userId),new Callback(){
                 @Override public void onResult(TdApi.Object result){
                     synchronized(TdUserFullInfoQueue.this){
+                        if(closed){inFlight=false;return;}
                         retries.remove(userId);
                         queued.remove(userId);
                         if(result instanceof TdApi.UserFullInfo)completed.add(userId);
@@ -74,6 +84,7 @@ public final class TdUserFullInfoQueue implements AutoCloseable {
                 @Override public void onError(TdApi.Error error){
                     long delay=GAP_MS;
                     synchronized(TdUserFullInfoQueue.this){
+                        if(closed){inFlight=false;return;}
                         if(error!=null&&error.code==429){
                             int attempt=retries.getOrDefault(userId,0)+1;
                             if(attempt<=MAX_RETRIES){
