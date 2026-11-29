@@ -28,7 +28,7 @@ public final class MediaPreparation {
                     byte[] buffer = new byte[64 * 1024];
                     long total = 0L;
                     int count;
-                    while ((count = input.read(buffer)) >= 0) {
+                    while ((count = input.read(buffer)) != -1) {
                         total += count;
                         require(total <= 30L * 1024L * 1024L,
                                 "Размер видео должен быть не более 30 МБ");
@@ -37,58 +37,51 @@ public final class MediaPreparation {
                 }
             }
             require(file.length() > 0L, "Выбран пустой видеофайл");
+
+            MediaExtractor extractor = new MediaExtractor();
+            try {
+                extractor.setDataSource(file.getAbsolutePath());
+                MediaFormat videoFormat = null;
+                for (int i = 0; i < extractor.getTrackCount(); i++) {
+                    MediaFormat candidate = extractor.getTrackFormat(i);
+                    String mime = candidate.getString(MediaFormat.KEY_MIME);
+                    if (mime != null && mime.startsWith("video/")) {
+                        videoFormat = candidate;
+                        break;
+                    }
+                }
+                require(videoFormat != null, "В файле не найдена видеодорожка");
+                String mime = videoFormat.getString(MediaFormat.KEY_MIME);
+                require("video/avc".equals(mime) || "video/hevc".equals(mime),
+                        "Поддерживаются видео MP4 с кодеком H.264 или H.265");
+                int width = videoFormat.getInteger(MediaFormat.KEY_WIDTH);
+                int height = videoFormat.getInteger(MediaFormat.KEY_HEIGHT);
+                int rotation = videoFormat.containsKey(MediaFormat.KEY_ROTATION)
+                        ? videoFormat.getInteger(MediaFormat.KEY_ROTATION) : 0;
+                if (rotation == 90 || rotation == 270) {
+                    int swap = width;
+                    width = height;
+                    height = swap;
+                }
+                require(width >= 360 && height >= 640 && width <= 2160 && height <= 3840,
+                        "Разрешение вертикального видео должно быть от 360×640 до 2160×3840");
+                double ratio = (double) width / (double) height;
+                require(Math.abs(ratio - (9.0 / 16.0)) <= 0.025,
+                        "Для истории выберите вертикальное видео формата 9:16");
+                require(videoFormat.containsKey(MediaFormat.KEY_DURATION),
+                        "Не удалось определить длительность видео");
+                long durationUs = videoFormat.getLong(MediaFormat.KEY_DURATION);
+                double duration = durationUs / 1_000_000.0;
+                require(duration >= 1.0 && duration <= 60.0,
+                        "Длительность видео должна быть от 1 до 60 секунд");
+                return new TdPair<>(file, duration);
+            } finally {
+                extractor.release();
+            }
         } catch (Exception error) {
-            // Do not leave a partial or invalid upload in the app cache.
             //noinspection ResultOfMethodCallIgnored
             file.delete();
             throw error;
-        }
-        MediaExtractor extractor = new MediaExtractor();
-        try {
-            extractor.setDataSource(file.getAbsolutePath());
-            int track = -1;
-            MediaFormat format = null;
-            for (int i = 0; i < extractor.getTrackCount(); i++) {
-                MediaFormat candidate = extractor.getTrackFormat(i);
-                String mime = candidate.getString(MediaFormat.KEY_MIME);
-                if (mime != null && mime.startsWith("video/")) {
-                    track = i;
-                    format = candidate;
-                    break;
-                }
-            }
-            require(track >= 0 && format != null, "В файле не найдена видеодорожка");
-            String mime = format.getString(MediaFormat.KEY_MIME);
-            require("video/hevc".equals(mime),
-                    "Нужен MP4 с кодеком H.265 (HEVC). Обычный H.264 пока не поддерживается.");
-            int width = format.getInteger(MediaFormat.KEY_WIDTH);
-            int height = format.getInteger(MediaFormat.KEY_HEIGHT);
-            require(width == 720 && height == 1280, "Разрешение видео должно быть 720×1280");
-            long durationUs = format.getLong(MediaFormat.KEY_DURATION);
-            double duration = durationUs / 1_000_000.0;
-            require(duration >= 0.1 && duration <= 60.0, "Длительность должна быть не более 60 секунд");
-            extractor.selectTrack(track);
-            long lastSyncUs = -1L, firstSyncUs = -1L, lastSampleUs = 0L;
-            while (true) {
-                long sampleTime = extractor.getSampleTime();
-                if (sampleTime < 0) break;
-                lastSampleUs = sampleTime;
-                if ((extractor.getSampleFlags() & MediaExtractor.SAMPLE_FLAG_SYNC) != 0) {
-                    if (firstSyncUs < 0) firstSyncUs = sampleTime;
-                    if (lastSyncUs >= 0)
-                        require(sampleTime - lastSyncUs <= 1_500_000L,
-                                "В видео должны быть ключевые кадры примерно каждую секунду");
-                    lastSyncUs = sampleTime;
-                }
-                if (!extractor.advance()) break;
-            }
-            require(firstSyncUs >= 0 && firstSyncUs <= 100_000L && lastSyncUs >= 0
-                            && durationUs - lastSyncUs <= 1_500_000L,
-                    "Видео должно начинаться с ключевого кадра и содержать ключевые кадры примерно каждую секунду");
-            require(lastSampleUs <= durationUs + 100_000L, "Некорректная длительность видео");
-            return new TdPair<>(file, duration);
-        } finally {
-            extractor.release();
         }
     }
 
