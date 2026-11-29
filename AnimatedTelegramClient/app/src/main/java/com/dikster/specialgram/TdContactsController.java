@@ -98,7 +98,7 @@ public final class TdContactsController {
     public void enqueueUser(long userId) {
         boolean shouldSchedule;
         synchronized (this) {
-            if (closed || completedUsers.contains(userId) || !queued.add(userId)) return;
+            if (closed || userId <= 0 || completedUsers.contains(userId) || !queued.add(userId)) return;
             if (!loading && pending.isEmpty()) {
                 failedUsers = 0;
                 lastUserFailure = "";
@@ -176,7 +176,10 @@ public final class TdContactsController {
         try {
             requester.send(new TdApi.GetUser(userId), new Callback() {
                 @Override public void onResult(TdApi.Object result) {
-                    retries.remove(userId);
+                    synchronized (TdContactsController.this) {
+                        if (closed) return;
+                        retries.remove(userId);
+                    }
                     if (result instanceof TdApi.User) {
                         synchronized (TdContactsController.this) {
                             if (closed) return;
