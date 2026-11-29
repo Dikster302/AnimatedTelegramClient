@@ -56,6 +56,7 @@ public final class MainActivity extends Activity {
     private long pendingNotificationChatId,pendingContactChatId,pendingMediaChatId;
     private Object[] lastSnapshot;
     private int statusBarInset,bottomSystemInset;
+    private boolean keyboardVisible;
 
     private final Runnable refreshTask=new Runnable(){
         @Override public void run(){
@@ -89,8 +90,12 @@ public final class MainActivity extends Activity {
             statusBarInset=insets.getInsets(WindowInsetsCompat.Type.statusBars()).top;
             int navigationBottom=insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom;
             int imeBottom=insets.getInsets(WindowInsetsCompat.Type.ime()).bottom;
+            boolean imeVisible=imeBottom>0;
             bottomSystemInset=Math.max(navigationBottom,imeBottom);
             applyRootInsets();
+            if(imeVisible&&!keyboardVisible&&conversationView!=null)
+                conversationView.post(conversationView::scrollToLatestMessage);
+            keyboardVisible=imeVisible;
             return insets;
         });
         setContentView(root);
