@@ -49,7 +49,7 @@ public final class TdUserMapper {
                 user.status instanceof TdApi.UserStatusOnline, user.isPremium,
                 user.verificationStatus != null && user.verificationStatus.isVerified,
                 previous.getCommonGroups(),previous.getBirthdate(),previous.getGiftCount(),
-                previous.canBeCalled(),previous.supportsVideoCalls(),previous.getGifts(),previous.getUserId(),previous.getPhotoPaths());
+                previous.canBeCalled(),previous.supportsVideoCalls(),previous.getGifts(),previous.getUserId(),previous.getPhotoPaths()).withBlocked(previous.isBlocked());
     }
 
     private static String username(TdApi.User user) {
