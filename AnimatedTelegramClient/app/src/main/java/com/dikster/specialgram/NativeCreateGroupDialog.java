@@ -28,7 +28,7 @@ public final class NativeCreateGroupDialog {
         Dialog dialog=new Dialog(context);
         LinearLayout sheet=new LinearLayout(context);sheet.setOrientation(LinearLayout.VERTICAL);
         sheet.setPadding(dp(context,18),dp(context,16),dp(context,18),dp(context,18));
-        sheet.setBackground(round(uiPanel,dp(context,22)));
+        sheet.setBackground(round(uiPanel,dp(context,28)));
 
         TextView title=label(context,"Новая группа",uiText,19,true);
         sheet.addView(title,new LinearLayout.LayoutParams(-1,dp(context,34)));
@@ -40,7 +40,7 @@ public final class NativeCreateGroupDialog {
         name.setSingleLine(true);name.setTextSize(15);name.setTextColor(uiText);
         name.setHintTextColor(uiMuted);name.setHint("Название группы");
         name.setPadding(dp(context,13),dp(context,8),dp(context,13),dp(context,8));
-        name.setBackground(round(uiRow,dp(context,12)));
+        name.setBackground(round(uiRow,dp(context,28)));
         sheet.addView(name,new LinearLayout.LayoutParams(-1,dp(context,50)));
 
         TextView count=label(context,"Участники · 0 выбрано",uiMuted,12,true);
