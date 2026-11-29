@@ -130,7 +130,8 @@ public final class NativeChatsScreenView extends FrameLayout {
         bottomNavigation.setOrientation(LinearLayout.HORIZONTAL);
         bottomNavigation.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams navParams=new LinearLayout.LayoutParams(
-                LayoutParams.MATCH_PARENT,dp(56));
+                LayoutParams.MATCH_PARENT,dp(66));
+        navParams.setMargins(dp(14),dp(2),dp(14),dp(9));
         root.addView(bottomNavigation,navParams);
         update(state,listener);
     }
@@ -661,6 +662,12 @@ public final class NativeChatsScreenView extends FrameLayout {
         addContentWithTransition(callsPanel);
     }
 
+    private void selectTab(int tab){
+        if(tab<0||tab>3||selectedTab==tab)return;
+        selectedTab=tab;
+        update(state,listener);
+    }
+
     private void renderBottomNavigation(){
         bottomNavigation.removeAllViews();
         String[] labels={"Чаты","Контакты","Настройки","Профиль"};
@@ -676,15 +683,19 @@ public final class NativeChatsScreenView extends FrameLayout {
             label.setTextColor(active?state.accent:state.muted);label.setGravity(Gravity.CENTER);
             label.setIncludeFontPadding(false);
             item.addView(label);
-            item.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,Color.TRANSPARENT,14f));
-            item.setMinimumHeight(dp(48));
+            GradientDrawable tile=new GradientDrawable();
+            tile.setColor(active?((state.accent&0x00FFFFFF)|0x2B000000):0x12FFFFFF);
+            tile.setCornerRadius(dp(18));
+            tile.setStroke(dp(1),active?((state.accent&0x00FFFFFF)|0x55000000):0x18FFFFFF);
+            item.setBackground(SpecialgramUi.ripple(getContext(),0x33FFFFFF,tile.getColor().getDefaultColor(),18f));
+            item.setMinimumHeight(dp(54));
             item.setFocusable(true);item.setClickable(true);
             item.setSelected(active);
             item.setContentDescription(labels[i]+(active?", выбрана":""));
             if(active&&lastAnimatedTab!=tab){
                 SpecialgramAnimations.animateTabSelection(icon);lastAnimatedTab=tab;
             }
-            item.setOnClickListener(v->{selectedTab=tab;update(state,listener);});
+            item.setOnClickListener(v->selectTab(tab));
             bottomNavigation.addView(item,new LinearLayout.LayoutParams(0,LayoutParams.MATCH_PARENT,1f));
         }
         bottomNavigation.setPadding(dp(8),0,dp(8),0);
@@ -695,7 +706,29 @@ public final class NativeChatsScreenView extends FrameLayout {
         bottomNavigation.setBackground(glassBar);
         bottomNavigation.setClipToOutline(true);
         bottomNavigation.setElevation(dp(8));
-        bottomNavigation.setPadding(dp(8),dp(3),dp(8),dp(3));
+        bottomNavigation.setPadding(dp(7),dp(5),dp(7),dp(5));
+        bottomNavigation.setOnTouchListener(new View.OnTouchListener(){
+            private int touchedTab=-1;
+            private int tabAt(float x){
+                int width=Math.max(1,bottomNavigation.getWidth());
+                return Math.max(0,Math.min(3,(int)(x/width*4f)));
+            }
+            @Override public boolean onTouch(View view,android.view.MotionEvent event){
+                if(event.getActionMasked()==android.view.MotionEvent.ACTION_DOWN){
+                    touchedTab=tabAt(event.getX());selectTab(touchedTab);return true;
+                }
+                if(event.getActionMasked()==android.view.MotionEvent.ACTION_MOVE){
+                    int next=tabAt(event.getX());
+                    if(next!=touchedTab){touchedTab=next;selectTab(next);}
+                    return true;
+                }
+                if(event.getActionMasked()==android.view.MotionEvent.ACTION_UP
+                        ||event.getActionMasked()==android.view.MotionEvent.ACTION_CANCEL){
+                    touchedTab=-1;return true;
+                }
+                return true;
+            }
+        });
     }
 
 
