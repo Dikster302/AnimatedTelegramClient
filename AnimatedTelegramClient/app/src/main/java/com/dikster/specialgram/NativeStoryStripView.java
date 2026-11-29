@@ -163,7 +163,7 @@ public final class NativeStoryStripView extends HorizontalScrollView {
     private TextView text(String value,int color,int size,boolean bold) {
         TextView v=new TextView(getContext());v.setText(value==null?"":value);
         v.setTextColor(color);v.setTextSize(size);v.setIncludeFontPadding(false);
-        if(bold)v.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
+        if(bold)v.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
         return v;
     }
     private String first(String name){return name==null||name.isEmpty()?"?":name.substring(0,1).toUpperCase();}
