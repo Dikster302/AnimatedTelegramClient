@@ -18,6 +18,7 @@ public final class NativeConversationScreenView extends FrameLayout {
         void onOpenProfile();
         void onCloseProfile();
         void onToggleMute(TgChat chat, boolean muted);
+        void onSetUserBlocked(TgProfile profile, boolean blocked);
         void onOpenGiftCatalog(TgProfile profile);
         void onLoadProfileSection(TgChat chat,String tab,NativeProfileDialogHost.SectionCallback callback);
         void onBack();
@@ -285,6 +286,9 @@ public final class NativeConversationScreenView extends FrameLayout {
                 }
                 @Override public void onToggleMute(TgChat value,boolean muted){
                     if(listener!=null)listener.onToggleMute(value,muted);
+                }
+                @Override public void onSetUserBlocked(TgProfile value,boolean blocked){
+                    if(listener!=null)listener.onSetUserBlocked(value,blocked);
                 }
                 @Override public void onOpenGiftCatalog(TgProfile value){
                     if(listener!=null)listener.onOpenGiftCatalog(value);
