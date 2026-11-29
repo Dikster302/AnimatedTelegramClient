@@ -166,6 +166,8 @@ public final class NativeChatsScreenView extends FrameLayout {
                 composeButton.setLayoutParams(fab);
             }
         }
+        if(chatList!=null)
+            chatList.setBottomSafeInset(dp(66+9+12)+bottomSystemInset);
     }
 
     public void update(State state,Listener listener){
