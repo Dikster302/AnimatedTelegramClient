@@ -11,8 +11,11 @@ public final class TdChatMapper {
         String preview = last == null ? "" : TdMessageTextFormatter.preview(last.content);
         String avatar = previous == null ? "" : previous.getAvatarPath();
         if (avatar.isEmpty() && chat.photo != null && chat.photo.small != null
-                && chat.photo.small.local != null) {
-            avatar = chat.photo.small.local.path == null ? "" : chat.photo.small.local.path;
+                && chat.photo.small.local != null
+                && chat.photo.small.local.isDownloadingCompleted
+                && chat.photo.small.local.path != null
+                && new java.io.File(chat.photo.small.local.path).isFile()) {
+            avatar = chat.photo.small.local.path;
         }
         String status = previous == null ? "" : previous.getStatus();
         boolean online = previous != null && previous.isOnline();
