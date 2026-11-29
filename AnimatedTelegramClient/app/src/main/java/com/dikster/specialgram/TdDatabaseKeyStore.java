@@ -22,6 +22,7 @@ public final class TdDatabaseKeyStore {
     private TdDatabaseKeyStore() { }
 
     public static byte[] getOrCreate(Context context) throws Exception {
+        if (context == null) throw new IllegalArgumentException("context == null");
         Context app = context.getApplicationContext();
         KeyStore store = KeyStore.getInstance("AndroidKeyStore");
         store.load(null);
@@ -62,7 +63,11 @@ public final class TdDatabaseKeyStore {
         byte[] stored = new byte[iv.length + ciphertext.length];
         System.arraycopy(iv, 0, stored, 0, iv.length);
         System.arraycopy(ciphertext, 0, stored, iv.length, ciphertext.length);
-        preferences.edit().putString(PREF_KEY, Base64.encodeToString(stored, Base64.DEFAULT)).apply();
+        // The TDLib database must never start with a key that has not been durably saved.
+        if (!preferences.edit().putString(PREF_KEY,
+                Base64.encodeToString(stored, Base64.DEFAULT)).commit()) {
+            throw new java.io.IOException("Unable to persist encrypted TDLib database key");
+        }
         return raw;
     }
 }
