@@ -235,13 +235,16 @@ public final class NativeVideoNoteRecorderDialog {
                         }
                         return true;
                     case MotionEvent.ACTION_UP:
-                    case MotionEvent.ACTION_CANCEL:
                         holdButton.animate().scaleX(1f).scaleY(1f).setDuration(100L).start();
                         if(locked)return true;
                         float dx=event.getRawX()-gestureStartX;
                         if(dx < -dp(92)||gestureMoved&&hint.getText().toString().contains("отменить")){
                             cancel();
                         }else stopRecording(false);
+                        return true;
+                    case MotionEvent.ACTION_CANCEL:
+                        holdButton.animate().scaleX(1f).scaleY(1f).setDuration(100L).start();
+                        if(!locked)cancel();
                         return true;
                     default:return true;
                 }
