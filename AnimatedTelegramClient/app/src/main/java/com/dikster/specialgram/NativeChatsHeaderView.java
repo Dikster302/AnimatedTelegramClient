@@ -31,6 +31,7 @@ public final class NativeChatsHeaderView extends LinearLayout {
     }
 
     private final TextView title;
+    private final TextView subtitle;
     private final MenuButton menuButton;
     private final SearchButton searchButton;
     private Listener listener;
@@ -54,13 +55,28 @@ public final class NativeChatsHeaderView extends LinearLayout {
         menuButton.setOnClickListener(this::showMenu);
         addView(menuButton,new LayoutParams(dp(48),dp(48)));
 
+        BrandLogoView brandLogo=new BrandLogoView(context);
+        addView(brandLogo,new LayoutParams(dp(42),dp(42)));
+
+        LinearLayout brandText=new LinearLayout(context);
+        brandText.setOrientation(VERTICAL);
+        brandText.setGravity(Gravity.CENTER_VERTICAL);
+        LayoutParams brandParams=new LayoutParams(0,LayoutParams.WRAP_CONTENT,1f);
+        brandParams.leftMargin=dp(8);
         title=text(context,"Specialgram",textColor,20,false);
         title.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
         title.setIncludeFontPadding(false);
         title.setSingleLine(true);
         title.setContentDescription("Specialgram");
         title.setGravity(Gravity.CENTER_VERTICAL);
-        addView(title,new LayoutParams(0,LayoutParams.WRAP_CONTENT,1f));
+        brandText.addView(title,new LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
+        subtitle=text(context,"Быстрее. Красивее. Удобнее.",0xFFD8D5F5,11,false);
+        subtitle.setSingleLine(true);
+        subtitle.setAlpha(.94f);
+        LayoutParams subtitleParams=new LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT);
+        subtitleParams.topMargin=dp(3);
+        brandText.addView(subtitle,subtitleParams);
+        addView(brandText,brandParams);
 
         searchButton=new SearchButton(context,textColor);
         searchButton.setContentDescription("Поиск по чатам и сообщениям");
@@ -85,6 +101,8 @@ public final class NativeChatsHeaderView extends LinearLayout {
         title.setText(tab==0?(titleEmoji.isEmpty()?"Specialgram":titleEmoji+" Specialgram"):tab==1?"Контакты":tab==2?"Настройки":tab==3?"Профиль":"Звонки");
         title.setTextColor(textColor);
         title.setContentDescription(title.getText());
+        subtitle.setVisibility(tab==0?VISIBLE:GONE);
+        subtitle.setTextColor(Color.luminance(textColor)>.5f?0xFF596574:0xFFD8D5F5);
         menuButton.setColor(textColor);
         menuButton.setVisibility(tab==0?VISIBLE:GONE);
         searchButton.setColor(textColor);
@@ -237,6 +255,28 @@ public final class NativeChatsHeaderView extends LinearLayout {
         if(bold)view.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
         view.setBackground(ripple());
         return view;
+    }
+
+    private final class BrandLogoView extends View {
+        private final Paint logoPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
+        BrandLogoView(Context context){super(context);setContentDescription("Логотип Specialgram");}
+        @Override protected void onDraw(Canvas canvas){
+            super.onDraw(canvas);
+            float cx=getWidth()/2f,cy=getHeight()/2f,r=Math.min(getWidth(),getHeight())*.46f;
+            logoPaint.setShader(new android.graphics.RadialGradient(cx-r*.15f,cy-r*.28f,r*1.35f,
+                    new int[]{0xFF5146A9,0xFF171A3B,0xFF080D1C},null,android.graphics.Shader.TileMode.CLAMP));
+            canvas.drawCircle(cx,cy,r,logoPaint);logoPaint.setShader(null);
+            logoPaint.setStyle(Paint.Style.STROKE);logoPaint.setStrokeWidth(dp(1.4f));
+            logoPaint.setColor(0xFFB7A7FF);canvas.drawCircle(cx,cy,r-dp(1),logoPaint);
+            logoPaint.setStyle(Paint.Style.FILL);logoPaint.setColor(Color.WHITE);
+            android.graphics.Path plane=new android.graphics.Path();
+            plane.moveTo(cx-r*.55f,cy-r*.04f);plane.lineTo(cx+r*.58f,cy-r*.48f);
+            plane.quadTo(cx+r*.73f,cy-r*.55f,cx+r*.62f,cy-r*.34f);
+            plane.lineTo(cx+r*.28f,cy+r*.48f);plane.quadTo(cx+r*.24f,cy+r*.56f,cx+r*.16f,cy+r*.48f);
+            plane.lineTo(cx-r*.02f,cy+r*.19f);plane.lineTo(cx-r*.26f,cy+r*.34f);
+            plane.quadTo(cx-r*.34f,cy+r*.37f,cx-r*.32f,cy+r*.27f);
+            plane.lineTo(cx-r*.25f,cy+r*.06f);plane.close();canvas.drawPath(plane,logoPaint);
+        }
     }
 
     private final class MenuButton extends View {
