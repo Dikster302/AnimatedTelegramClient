@@ -61,6 +61,9 @@ public final class TdLibClient implements AutoCloseable {
     private final TdUserUpdateRouter userUpdateRouter;
     private final TdAccountActionsController accountActions;
     private final TdChatHistoryController chatHistoryController;
+    private final java.util.Queue<Long> historyPrefetchQueue = new java.util.concurrent.ConcurrentLinkedQueue<>();
+    private final java.util.Set<Long> historyPrefetchQueued = ConcurrentHashMap.newKeySet();
+    private final AtomicBoolean historyPrefetchRunning = new AtomicBoolean(false);
     private final TdChatConversationController chatConversationController;
     private final TdStoryContentQueue storyContentQueue;
     private final TdStoryStateController storyStateController;
@@ -636,6 +639,60 @@ public final class TdLibClient implements AutoCloseable {
             chats.setValue(snapshot);
         }
         chatCacheRepository.upsertChats(snapshot);
+        // Warm recent chat history in the background as soon as chats arrive from TDLib.
+        // Each chat is capped at the same 500-message tail retained by the local cache.
+        for (TgChat chat : snapshot) {
+            if (chat != null && chat.getId() > 0L && historyPrefetchQueued.add(chat.getId()))
+                historyPrefetchQueue.offer(chat.getId());
+        }
+        startNextHistoryPrefetch();
+    }
+
+    private void startNextHistoryPrefetch() {
+        if (!historyPrefetchRunning.compareAndSet(false, true)) return;
+        Long chatId = historyPrefetchQueue.poll();
+        if (chatId == null) {
+            historyPrefetchRunning.set(false);
+            return;
+        }
+        prefetchHistoryPage(chatId, 0L, 0);
+    }
+
+    private void prefetchHistoryPage(long chatId, long fromMessageId, int loadedCount) {
+        if (loadedCount >= 500) {
+            finishHistoryPrefetch(chatId);
+            return;
+        }
+        send(new TdApi.GetChatHistory(chatId, fromMessageId, 0, 50, false), result -> {
+            if (!(result instanceof TdApi.Messages)) {
+                finishHistoryPrefetch(chatId);
+                return;
+            }
+            TdApi.Message[] page = ((TdApi.Messages) result).messages;
+            if (page == null || page.length == 0) {
+                finishHistoryPrefetch(chatId);
+                return;
+            }
+            long marker = readMarkerForChat(chatId);
+            List<TgMessage> mapped = new ArrayList<>(page.length);
+            for (TdApi.Message message : page) mapped.add(mapping.map(message, marker));
+            chatCacheRepository.upsertMessages(chatId, mapped);
+
+            long oldestId = page[page.length - 1].id;
+            int total = loadedCount + page.length;
+            if (page.length < 50 || oldestId <= 0L || oldestId == fromMessageId || total >= 500) {
+                finishHistoryPrefetch(chatId);
+                return;
+            }
+            // Keep TDLib request traffic serialized and leave the UI responsive.
+            mainHandler.postDelayed(() -> prefetchHistoryPage(chatId, oldestId, total), 120L);
+        }, error -> finishHistoryPrefetch(chatId), false);
+    }
+
+    private void finishHistoryPrefetch(long chatId) {
+        historyPrefetchQueued.add(chatId);
+        historyPrefetchRunning.set(false);
+        mainHandler.postDelayed(this::startNextHistoryPrefetch, 120L);
     }
 
     private void dispatchUpdate(TdApi.Object update) {
