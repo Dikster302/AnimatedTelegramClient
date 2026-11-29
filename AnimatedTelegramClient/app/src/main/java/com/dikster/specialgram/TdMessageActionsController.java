@@ -47,17 +47,17 @@ public final class TdMessageActionsController {
             reportError(new TdApi.Error(400, "Стикер должен быть в формате WebP"));
             return;
         }
-        android.graphics.Bitmap bitmap = android.graphics.BitmapFactory.decodeFile(path);
-        if (bitmap == null) {
-            reportError(new TdApi.Error(400, "Не удалось декодировать файл стикера"));
+        try {
+            MediaPreparation.validateStaticWebpSticker(new java.io.File(path));
+        } catch (Exception invalid) {
+            reportError(new TdApi.Error(400, invalid.getMessage() == null
+                    ? "Некорректный WebP-стикер" : invalid.getMessage()));
             return;
         }
-        int width = bitmap.getWidth(), height = bitmap.getHeight();
-        bitmap.recycle();
-        if (width <= 0 || height <= 0 || width > 4096 || height > 4096) {
-            reportError(new TdApi.Error(400, "Недопустимый размер стикера"));
-            return;
-        }
+        android.graphics.BitmapFactory.Options bounds = new android.graphics.BitmapFactory.Options();
+        bounds.inJustDecodeBounds = true;
+        android.graphics.BitmapFactory.decodeFile(path, bounds);
+        int width = bounds.outWidth, height = bounds.outHeight;
         TdApi.InputMessageSticker sticker = new TdApi.InputMessageSticker();
         sticker.sticker = new TdApi.InputFileLocal(path);
         sticker.thumbnail = null;
