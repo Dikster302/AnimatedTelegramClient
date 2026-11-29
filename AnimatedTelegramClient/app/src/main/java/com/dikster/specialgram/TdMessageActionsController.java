@@ -114,6 +114,21 @@ public final class TdMessageActionsController {
         sendMessage(chatId, content);
     }
 
+    public void sendVideoNote(long chatId,String path,int durationSeconds,int length) {
+        if(chatId<=0||path==null||path.trim().isEmpty()||!new java.io.File(path).isFile()
+                ||durationSeconds<1||durationSeconds>60||length<=0||length>640) {
+            reportError(new TdApi.Error(400,"Некорректные параметры видеокружка"));
+            return;
+        }
+        TdApi.InputMessageVideoNote content=new TdApi.InputMessageVideoNote();
+        content.videoNote=new TdApi.InputFileLocal(path);
+        content.thumbnail=null;
+        content.duration=durationSeconds;
+        content.length=length;
+        content.selfDestructType=null;
+        sendMessage(chatId,content);
+    }
+
     public void sendText(long chatId, String text, Long replyToMessageId) {
         String value = text == null ? "" : text.trim();
         if (value.isEmpty()) return;
