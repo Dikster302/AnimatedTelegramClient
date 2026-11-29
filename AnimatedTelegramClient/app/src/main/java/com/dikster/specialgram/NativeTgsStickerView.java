@@ -8,6 +8,7 @@ import com.airbnb.lottie.LottieAnimationView;
 import com.airbnb.lottie.LottieCompositionFactory;
 import com.airbnb.lottie.LottieDrawable;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStream;
 import java.util.concurrent.ExecutorService;
@@ -36,7 +37,14 @@ public final class NativeTgsStickerView extends LottieAnimationView {
         if (path == null || path.trim().isEmpty()) return;
         LOADER.execute(() -> {
             String json;
-            try (InputStream input = new GZIPInputStream(new FileInputStream(path));
+            File source = new File(path);
+            if (!source.isFile() || source.length() < 18L || source.length() > 64L * 1024L) return;
+            try (FileInputStream raw = new FileInputStream(source)) {
+                if (raw.read() != 0x1f || raw.read() != 0x8b) return;
+            } catch (Exception error) {
+                return;
+            }
+            try (InputStream input = new GZIPInputStream(new FileInputStream(source));
                  ByteArrayOutputStream output = new ByteArrayOutputStream()) {
                 byte[] buffer = new byte[8192];
                 int count;
