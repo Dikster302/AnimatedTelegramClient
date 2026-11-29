@@ -40,6 +40,7 @@ public final class NativeMessageBubbleView extends LinearLayout {
     private VideoView video;
     private NativeShapeVideoView shapeVideo;
     private NativeGifView gifView;
+    private NativeTgsStickerView tgsStickerView;
     private boolean hasBeenAttached;
     private ImageView mediaImage;
     private String mediaImagePath="";
@@ -125,6 +126,10 @@ public final class NativeMessageBubbleView extends LinearLayout {
                         ||stickerPath.toLowerCase(Locale.US).endsWith(".webm")
                         ||stickerPath.toLowerCase(Locale.US).endsWith(".mp4")){
                     addVideo(stickerBubbleContainer(bubble),stickerPath,false);
+                }else if("application/x-tgsticker".equals(stickerMime)
+                        ||stickerPath.toLowerCase(Locale.US).endsWith(".tgs")){
+                    tgsStickerView=new NativeTgsStickerView(getContext(),stickerPath);
+                    bubble.addView(tgsStickerView,new LayoutParams(dp(190),dp(190)));
                 }else addImage(bubble,stickerPath,156,156,false);
             } else bubble.addView(text("Стикер загружается…", mutedColor, 13, false));
         } else if ("contact".equals(kind)) {
@@ -391,6 +396,7 @@ public final class NativeMessageBubbleView extends LinearLayout {
         }
         if (shapeVideo != null) { shapeVideo.stop(); shapeVideo = null; }
         if(gifView!=null){gifView.stop();gifView=null;}
+        if(tgsStickerView!=null){tgsStickerView.stop();tgsStickerView=null;}
         if (bitmap != null && !bitmap.isRecycled()) bitmap.recycle();
         bitmap = null;
         mediaImage=null;
