@@ -49,13 +49,21 @@ public final class NativeStoryStripView extends HorizontalScrollView {
 
     public void update(List<TgStory> nextStories, List<TgChat> nextChats,
                        int text, int accent, int panel, TgAccount account, Listener callback) {
+        update(nextStories,nextChats,text,accent,panel,account,showOwnStory,callback);
+    }
+
+    public void update(List<TgStory> nextStories, List<TgChat> nextChats,
+                       int text, int accent, int panel, TgAccount account,
+                       boolean showOwnStory, Listener callback) {
         listener=callback;
         List<TgStory> safeStories=nextStories==null?new ArrayList<>():new ArrayList<>(nextStories);
         List<TgChat> safeChats=nextChats==null?new ArrayList<>():new ArrayList<>(nextChats);
         boolean changed=stories==null||chats==null||!stories.equals(safeStories)||!chats.equals(safeChats)
                 ||textColor!=text||accentColor!=accent||panelColor!=panel
+                ||this.showOwnStory!=showOwnStory
                 ||(this.account==null?account!=null:!this.account.equals(account));
         textColor=text; accentColor=accent; panelColor=panel;this.account=account;
+        this.showOwnStory=showOwnStory;
         if (!changed) return;
         stories=safeStories;
         chats=safeChats;
