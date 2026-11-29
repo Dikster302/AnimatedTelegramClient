@@ -98,8 +98,15 @@ public final class TdLibClient implements AutoCloseable {
         animatedMessageController = new TdAnimatedMessageController((function, callback, reportError) ->
                 send(function, callback == null ? null : callback::onResult,
                         callback == null ? null : callback::onError, reportError),
-                (chatId, messageId, text) -> mainHandler.post(() -> applyAnimatedTextProgress(
-                        chatId, messageId, text)));
+                new TdAnimatedMessageController.TextProgressListener() {
+                    @Override public void onTextProgress(long chatId, long messageId, String text) {
+                        mainHandler.post(() -> applyAnimatedTextProgress(chatId, messageId, text));
+                    }
+                    @Override public void onTextProgressError(long chatId, long messageId, TdApi.Error error) {
+                        mainHandler.post(() -> reportOperationError(error == null || error.message == null
+                                ? "Не удалось завершить анимацию текста" : error.message));
+                    }
+                });
 
         fileDownloadQueue = new TdFileDownloadQueue(new TdFileDownloadQueue.Requester() {
             @Override public void send(TdApi.Function<?> function, TdFileDownloadQueue.Callback callback) {
