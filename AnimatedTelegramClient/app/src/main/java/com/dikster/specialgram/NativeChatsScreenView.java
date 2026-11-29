@@ -288,6 +288,14 @@ public final class NativeChatsScreenView extends FrameLayout {
         }
         toolbar.update(selectedTab,mainChatCount(),unreadOnly,state.sortNewest,state.text,
                 state.account,state.themeName,toolbarListener());
+        android.view.ViewGroup.LayoutParams toolbarParams=toolbar.getLayoutParams();
+        if(toolbarParams!=null){
+            int desiredHeight=dp(selectedTab==0?88:56);
+            if(toolbarParams.height!=desiredHeight){
+                toolbarParams.height=desiredHeight;
+                toolbar.setLayoutParams(toolbarParams);
+            }
+        }
 
         if(selectedTab==0){
             if(toolbar.getParent()!=headerColumn){
