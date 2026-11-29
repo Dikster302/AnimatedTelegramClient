@@ -878,23 +878,39 @@ public final class NativeChatsScreenView extends FrameLayout {
         @Override protected void onDraw(android.graphics.Canvas canvas){
             super.onDraw(canvas);
             float w=getWidth(),h=getHeight();
-            paint.setStyle(android.graphics.Paint.Style.STROKE);
-            paint.setStrokeWidth(dp(1));
-            paint.setColor((light&0x00FFFFFF)|0x24000000);
-            for(int i=0;i<7;i++){
-                float radius=dp(34+i*22);
-                canvas.drawCircle(w*0.12f,h*0.12f,radius,paint);
-                canvas.drawCircle(w*0.88f,h*0.78f,radius,paint);
-            }
             paint.setStyle(android.graphics.Paint.Style.FILL);
             paint.setColor((accent&0x00FFFFFF)|0x18000000);
-            canvas.drawCircle(w*0.82f,h*0.12f,dp(54),paint);
-            canvas.drawCircle(w*0.18f,h*0.78f,dp(38),paint);
-            paint.setColor((light&0x00FFFFFF)|0x12000000);
-            for(int row=0;row<5;row++)for(int col=0;col<8;col++){
-                float x=dp(18)+col*dp(48),y=dp(18)+row*dp(42);
-                canvas.drawCircle(x,y,dp(1.6f),paint);
+            canvas.drawCircle(w*.82f,h*.12f,dp(54),paint);
+            canvas.drawCircle(w*.18f,h*.78f,dp(38),paint);
+            int[][] positions={{18,30},{82,52},{48,96},{16,150},{72,178},{30,222},{88,236},{56,18},{8,92},{94,128}};
+            for(int i=0;i<positions.length;i++){
+                float x=w*positions[i][0]/100f;
+                float y=dp(positions[i][1]);
+                if(y>h-dp(8))continue;
+                drawSpider(canvas,x,y,dp(i%3==0?13:10),i%2==0?0x2A:0x1D);
             }
+        }
+        private void drawSpider(android.graphics.Canvas canvas,float cx,float cy,float s,int alpha){
+            int color=(light&0x00FFFFFF)|(alpha<<24);
+            paint.setColor(color);paint.setStyle(android.graphics.Paint.Style.STROKE);
+            paint.setStrokeWidth(dp(1.25f));paint.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+            paint.setStrokeJoin(android.graphics.Paint.Join.ROUND);
+            for(int side=-1;side<=1;side+=2){
+                for(int leg=0;leg<4;leg++){
+                    float y=cy+(leg-1.5f)*s*.30f;
+                    float startX=cx+side*s*.18f;
+                    float bendX=cx+side*s*(.62f+(leg%2)*.12f);
+                    float endX=cx+side*s*(.88f+(leg%2)*.12f);
+                    float bendY=y+(leg<2?-1:1)*s*.34f;
+                    float endY=y+(leg<2?-1:1)*s*(.76f+(leg%2)*.08f);
+                    android.graphics.Path legPath=new android.graphics.Path();
+                    legPath.moveTo(startX,y);legPath.lineTo(bendX,bendY);legPath.lineTo(endX,endY);
+                    canvas.drawPath(legPath,paint);
+                }
+            }
+            paint.setStyle(android.graphics.Paint.Style.FILL);
+            canvas.drawOval(cx-s*.22f,cy-s*.40f,cx+s*.22f,cy+s*.12f,paint);
+            canvas.drawCircle(cx,cy+s*.28f,s*.24f,paint);
         }
     }
 
