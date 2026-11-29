@@ -26,7 +26,7 @@ public final class TdStoryMapper {
                 if (area > bestArea) { bestArea = area; file = size.photo; }
             }
         } else if (source.content instanceof TdApi.StoryContentVideo) {
-            TdApi.Video videoContent = ((TdApi.StoryContentVideo) source.content).video;
+            TdApi.StoryVideo videoContent = ((TdApi.StoryContentVideo) source.content).video;
             file = videoContent == null ? null : videoContent.video;
             video = true;
         }
