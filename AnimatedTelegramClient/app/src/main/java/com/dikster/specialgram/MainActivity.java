@@ -389,7 +389,7 @@ public final class MainActivity extends Activity {
                         pendingVideoCaptureFile=new File(getCacheDir(),
                                 "specialgram_capture_"+System.currentTimeMillis()+".mp4");
                         pendingVideoUri=androidx.core.content.FileProvider.getUriForFile(
-                                this,getPackageName()+".fileprovider",pendingVideoCaptureFile);
+                                MainActivity.this,getPackageName()+".fileprovider",pendingVideoCaptureFile);
                         Intent intent=new Intent(MediaStore.ACTION_VIDEO_CAPTURE);
                         intent.putExtra(MediaStore.EXTRA_DURATION_LIMIT,60);
                         intent.putExtra(MediaStore.EXTRA_VIDEO_QUALITY,1);
