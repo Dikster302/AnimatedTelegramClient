@@ -57,15 +57,21 @@ public final class TdMessageActionsController {
         android.graphics.BitmapFactory.Options bounds = new android.graphics.BitmapFactory.Options();
         bounds.inJustDecodeBounds = true;
         android.graphics.BitmapFactory.decodeFile(path, bounds);
-        int width = bounds.outWidth, height = bounds.outHeight;
         TdApi.InputMessageSticker sticker = new TdApi.InputMessageSticker();
         sticker.sticker = new TdApi.InputFileLocal(path);
         sticker.thumbnail = null;
-        sticker.width = width;
-        sticker.height = height;
+        sticker.width = bounds.outWidth;
+        sticker.height = bounds.outHeight;
         sticker.emoji = "🙂";
         sticker.addedStickerFileIds = new int[0];
-        sendMessage(chatId, sticker);
+        safeSend(new TdApi.SendMessage(chatId, null, null, null, null, sticker),
+                new Callback() {
+                    @Override public void onResult(TdApi.Object result) {
+                        safeSend(new TdApi.AddRecentSticker(false,
+                                new TdApi.InputFileLocal(path)), null);
+                    }
+                    @Override public void onError(TdApi.Error error) { reportError(error); }
+                });
     }
 
     public void sendAnimation(long chatId,String path,String caption){
