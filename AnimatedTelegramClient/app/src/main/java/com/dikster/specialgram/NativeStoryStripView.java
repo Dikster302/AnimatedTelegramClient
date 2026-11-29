@@ -26,10 +26,18 @@ public final class NativeStoryStripView extends HorizontalScrollView {
     private Listener listener;
     private TgAccount account;
     private int textColor, accentColor, panelColor;
+    private boolean showOwnStory=true;
 
     public NativeStoryStripView(Context context, List<TgStory> stories, List<TgChat> chats,
                                 int text, int accent, int panel, TgAccount account, Listener listener) {
+        this(context,stories,chats,text,accent,panel,account,true,listener);
+    }
+
+    public NativeStoryStripView(Context context, List<TgStory> stories, List<TgChat> chats,
+                                int text, int accent, int panel, TgAccount account,
+                                boolean showOwnStory, Listener listener) {
         super(context);
+        this.showOwnStory=showOwnStory;
         setHorizontalScrollBarEnabled(false);
         this.textColor=text; this.accentColor=accent; this.panelColor=panel;this.account=account;
         content = new LinearLayout(context);
@@ -52,7 +60,7 @@ public final class NativeStoryStripView extends HorizontalScrollView {
         stories=safeStories;
         chats=safeChats;
         content.removeAllViews();
-        addMyStory();
+        if(showOwnStory)addMyStory();
         Set<Long> seen=new HashSet<>();
         for(TgStory story:stories) {
             if(isMyStory(story) || !seen.add(story.getChatId())) continue;
