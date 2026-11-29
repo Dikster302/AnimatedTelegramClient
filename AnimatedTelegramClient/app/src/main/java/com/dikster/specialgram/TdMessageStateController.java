@@ -22,7 +22,7 @@ public final class TdMessageStateController {
         TgMessage mapMessage(TdApi.Message message, long readMarker);
         void enqueueViewedMessages(long chatId, long[] messageIds);
         boolean shouldAutoDeleteIncoming(long chatId);
-        void deleteIncomingForEveryone(long chatId, long messageId);
+        void deleteIncomingForEveryone(long chatId, TdApi.Message message);
     }
 
     private final Listener listener;
@@ -60,7 +60,7 @@ public final class TdMessageStateController {
             // caching or exposing the incoming message to the UI.
             if (!message.isOutgoing && message.chatId > 0L
                     && listener.shouldAutoDeleteIncoming(message.chatId)) {
-                listener.deleteIncomingForEveryone(message.chatId, message.id);
+                listener.deleteIncomingForEveryone(message.chatId, message);
                 return true;
             }
             TgMessage mapped = listener.mapMessage(message, readMarker(message.chatId));
