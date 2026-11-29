@@ -229,10 +229,12 @@ public final class TdClientOperationsController {
     public void loadOlderMessages(long chatId) { conversation.loadOlderMessages(chatId); }
 
     public void updateMyProfile(String firstName, String lastName, String username, String bio) {
+        listener.clearOperationError();
         Long id = listener.myUserId();
         accountActions.updateProfile(firstName, lastName, username, bio, id == null ? 0L : id);
     }
     public void setMyProfilePhoto(String path) {
+        listener.clearOperationError();
         Long id = listener.myUserId();
         accountActions.setProfilePhoto(path, id == null ? 0L : id);
     }
