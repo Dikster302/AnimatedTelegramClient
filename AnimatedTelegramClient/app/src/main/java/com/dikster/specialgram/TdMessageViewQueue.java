@@ -19,7 +19,7 @@ public final class TdMessageViewQueue implements AutoCloseable {
     public interface Requester { void send(TdApi.Function<?> function,Callback callback); }
 
     private static final int BATCH_SIZE=100,MAX_SEEN_PER_CHAT=2048,MAX_RETRIES=5;
-    private static final long COALESCE_MS=180L,REQUEST_GAP_MS=300L,MAX_BACKOFF_MS=30_000L;
+    private static final long COALESCE_MS=180L,REQUEST_GAP_MS=300L,MAX_BACKOFF_MS=900_000L;
     private static final Pattern RETRY_AFTER=Pattern.compile("retry after\\s+(\\d+)",Pattern.CASE_INSENSITIVE);
     private final Requester requester;
     private final ScheduledExecutorService scheduler=Executors.newSingleThreadScheduledExecutor(r->{
@@ -39,6 +39,7 @@ public final class TdMessageViewQueue implements AutoCloseable {
 
     public void enqueue(long chatId,long[] messageIds){
         if(messageIds==null||messageIds.length==0)return;
+        boolean shouldSchedule;
         synchronized(this){
             if(closed)return;
             LinkedHashSet<Long> chatSeen=seen.computeIfAbsent(chatId,k->new LinkedHashSet<>());
@@ -50,7 +51,20 @@ public final class TdMessageViewQueue implements AutoCloseable {
                 while(order.size()>MAX_SEEN_PER_CHAT){Long expired=order.removeFirst();chatSeen.remove(expired);}
             }
             if(queue.isEmpty())pending.remove(chatId);
-            if(!pending.isEmpty()&&!scheduled&&!inFlight){scheduled=true;scheduler.schedule(this::sendNext,COALESCE_MS,TimeUnit.MILLISECONDS);}
+            shouldSchedule=!pending.isEmpty()&&!scheduled&&!inFlight;
+        }
+        if(shouldSchedule)scheduleSend(COALESCE_MS);
+    }
+
+    private void scheduleSend(long delay){
+        synchronized(this){
+            if(closed||scheduled||inFlight||pending.isEmpty())return;
+            scheduled=true;
+        }
+        try{
+            scheduler.schedule(this::sendNext,delay,TimeUnit.MILLISECONDS);
+        }catch(RuntimeException rejected){
+            synchronized(this){scheduled=false;}
         }
     }
 
@@ -103,10 +117,8 @@ public final class TdMessageViewQueue implements AutoCloseable {
                 activeRetries=0;retryCounts.remove(activeKey);
             }
             inFlight=false;activeIds=null;activeKey=null;
-            if(!pending.isEmpty()&&!scheduled){
-                scheduled=true;scheduler.schedule(this::sendNext,delay,TimeUnit.MILLISECONDS);
-            }
         }
+        scheduleSend(delay);
     }
 
     private long retryDelay(String message){
