@@ -86,7 +86,7 @@ public final class NativeMessageBubbleView extends LinearLayout {
         boolean videoNoteMessage="videoNote".equals(message.getMediaKind());
         bubble.setPadding(videoNoteMessage?0:dp(11),videoNoteMessage?0:dp(7),
                 videoNoteMessage?0:dp(11),videoNoteMessage?0:dp(7));
-        float r = dp(Math.max(radius, 22f));
+        float r = dp(Math.max(radius, 26f));
         float join = dp(Math.max(11f, Math.min(14f, radius * 0.72f)));
         float topLeft = !message.getOutgoing() && previousGrouped ? join : r;
         float topRight = message.getOutgoing() && previousGrouped ? join : r;
@@ -222,6 +222,7 @@ public final class NativeMessageBubbleView extends LinearLayout {
         int[] colors;
         switch (color) {
             case 0xFF3390EC: colors = new int[]{0xFF45A5F5, 0xFF3390EC, 0xFF287CCB}; break;
+            case 0xFF657D98: colors = new int[]{0xFF91A4BA, 0xFF657D98, 0xFF485D75}; break;
             case 0xFFB36B42: colors = new int[]{0xFFFFB36B, 0xFFE98B55, 0xFFB85A45}; break;
             case 0xFF347F9C: colors = new int[]{0xFF63C6D9, 0xFF348FAF, 0xFF326A9D}; break;
             case 0xFF568B68: colors = new int[]{0xFF8DCB8C, 0xFF4F9B75, 0xFF39775E}; break;
