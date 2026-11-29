@@ -34,7 +34,7 @@ public final class NativeShapeVideoView extends FrameLayout {
     public NativeShapeVideoView(Context context,String path,String shape){
         super(context);this.path=path==null?"":path;this.shape=shape==null?"circle":shape;
         loading=this.path.isEmpty()||new java.io.File(this.path).isFile();
-        texture=new TextureView(context);texture.setOpaque(false);
+        texture=new TextureView(context);texture.setOpaque(false);texture.setAlpha(0f);
         texture.setSurfaceTextureListener(new TextureView.SurfaceTextureListener(){
             @Override public void onSurfaceTextureAvailable(SurfaceTexture value,int width,int height){start(value);}
             @Override public void onSurfaceTextureSizeChanged(SurfaceTexture value,int width,int height){}
@@ -77,7 +77,9 @@ public final class NativeShapeVideoView extends FrameLayout {
                 setContentDescription(muted
                         ?"Видеокружок со звуком. Нажмите, чтобы приостановить"
                         :"Видеокружок. Нажмите, чтобы приостановить");
-                value.start();invalidate();
+                value.start();
+                texture.animate().alpha(1f).setDuration(180L).start();
+                invalidate();
             });
             player.setOnErrorListener((value,what,extra)->{
                 release();loading=false;failed=true;invalidate();return true;
