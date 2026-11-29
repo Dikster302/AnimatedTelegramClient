@@ -100,7 +100,7 @@ public final class TdStoryActionsController {
         for (TdApi.AvailableReaction value : values) {
             if (value == null || value.needsPremium
                     || !(value.type instanceof TdApi.ReactionTypeEmoji)) continue;
-            if (emoji.equals(((TdApi.ReactionTypeEmoji) value.type).emoticon)) return value;
+            if (emoji.equals(((TdApi.ReactionTypeEmoji) value.type).emoji)) return value;
         }
         return null;
     }
