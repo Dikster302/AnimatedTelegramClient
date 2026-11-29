@@ -104,7 +104,12 @@ public final class TdProfileController {
                         TgProfile latest=listener.profile();
                         if(latest!=null&&latest.getChatId()==chatId)listener.setProfile(latest.withGifts(items));
                     }
-                    @Override public void onError(TdApi.Error error){ }
+                    @Override public void onError(TdApi.Error error) {
+                        if (session.isCurrent(generation) && session.isActiveUser(userId))
+                            listener.onProfileLoadError(error == null
+                                    ? new TdApi.Error(500, "Не удалось загрузить подарки профиля")
+                                    : error);
+                    }
                 });
             }
         });
