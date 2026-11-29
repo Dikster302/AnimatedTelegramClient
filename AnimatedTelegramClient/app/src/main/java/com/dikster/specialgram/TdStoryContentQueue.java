@@ -61,7 +61,7 @@ public final class TdStoryContentQueue implements AutoCloseable {
     public void enqueue(long chatId, int storyId, boolean viewed) {
         boolean schedule;
         synchronized (this) {
-            if (closed) return;
+            if (closed || chatId <= 0 || storyId <= 0) return;
             Item item = new Item(chatId, storyId, viewed);
             if (completed.contains(item.key()) || !queued.add(item.key())) return;
             pending.addLast(item);
