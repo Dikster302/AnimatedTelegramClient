@@ -225,6 +225,10 @@ public final class TdClientOperationsController {
         listener.clearOperationError();
         messageActions.sendPhoto(chatId, path, caption);
     }
+    public void sendContact(long chatId,String phone,String firstName,String lastName){
+        listener.clearOperationError();
+        messageActions.sendContact(chatId,phone,firstName,lastName);
+    }
     public void sendDocument(long chatId, String path, String caption) {
         listener.clearOperationError();
         messageActions.sendDocument(chatId, path, caption);
