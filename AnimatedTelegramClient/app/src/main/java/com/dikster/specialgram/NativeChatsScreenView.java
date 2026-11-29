@@ -113,7 +113,7 @@ public final class NativeChatsScreenView extends FrameLayout {
     private List<TgStory> orderedStories=Collections.emptyList();
     private FrameLayout archiveOverlay;
     private float edgeTouchStartX,edgeTouchStartY;
-    private boolean edgeGesture;
+    private boolean edgeGesture,archiveSwipeGesture;
     private boolean myProfilePhotosRequested;
 
     public NativeChatsScreenView(Context context,State state,Listener listener){
@@ -183,15 +183,30 @@ public final class NativeChatsScreenView extends FrameLayout {
     }
 
     @Override public boolean dispatchTouchEvent(android.view.MotionEvent event){
-        if(event.getActionMasked()==android.view.MotionEvent.ACTION_DOWN){
-            edgeTouchStartX=event.getX();edgeTouchStartY=event.getY();
+        int action=event.getActionMasked();
+        if(action==android.view.MotionEvent.ACTION_DOWN){
+            edgeTouchStartX=event.getX();
+            edgeTouchStartY=event.getY();
             edgeGesture=archiveOverlay==null&&edgeTouchStartX<=dp(22);
-        }else if(event.getActionMasked()==android.view.MotionEvent.ACTION_UP&&edgeGesture){
+            archiveSwipeGesture=archiveOverlay!=null
+                    ||(selectedTab==0&&archiveOverlay==null&&chatList!=null
+                    &&!chatList.canScrollVertically(-1));
+        }else if(action==android.view.MotionEvent.ACTION_UP){
             float dx=event.getX()-edgeTouchStartX,dy=event.getY()-edgeTouchStartY;
-            edgeGesture=false;
-            if(dx>dp(76)&&Math.abs(dx)>Math.abs(dy)*1.25f){showArchiveDrawer();return true;}
-        }else if(event.getActionMasked()==android.view.MotionEvent.ACTION_CANCEL){
-            edgeGesture=false;
+            if(archiveOverlay!=null&&archiveSwipeGesture&&dy<-dp(72)
+                    &&Math.abs(dy)>Math.abs(dx)*1.15f){
+                archiveSwipeGesture=false;closeArchiveDrawer();return true;
+            }
+            if(archiveOverlay==null&&archiveSwipeGesture&&dy>dp(88)
+                    &&Math.abs(dy)>Math.abs(dx)*1.15f){
+                archiveSwipeGesture=false;showArchiveDrawer();return true;
+            }
+            if(edgeGesture&&dx>dp(76)&&Math.abs(dx)>Math.abs(dy)*1.25f){
+                edgeGesture=false;archiveSwipeGesture=false;showArchiveDrawer();return true;
+            }
+            edgeGesture=false;archiveSwipeGesture=false;
+        }else if(action==android.view.MotionEvent.ACTION_CANCEL){
+            edgeGesture=false;archiveSwipeGesture=false;
         }
         return super.dispatchTouchEvent(event);
     }
