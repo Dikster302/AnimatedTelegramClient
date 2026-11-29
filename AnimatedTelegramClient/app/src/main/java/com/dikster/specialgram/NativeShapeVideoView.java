@@ -65,6 +65,9 @@ public final class NativeShapeVideoView extends FrameLayout {
             player.setOnPreparedListener(value->{
                 value.setVolume(muted?0f:1f,muted?0f:1f);
                 paused=false;
+                setContentDescription(muted
+                        ?"Видеокружок со звуком. Нажмите, чтобы приостановить"
+                        :"Видеокружок. Нажмите, чтобы приостановить");
                 value.start();
             });
             player.prepareAsync();
@@ -75,8 +78,15 @@ public final class NativeShapeVideoView extends FrameLayout {
     public void togglePlayback(){
         if(player==null)return;
         try{
-            if(player.isPlaying()){player.pause();paused=true;}
-            else if(paused){player.start();paused=false;}
+            if(player.isPlaying()){
+                player.pause();paused=true;
+                setContentDescription("Видеокружок приостановлен. Нажмите, чтобы продолжить");
+            }else if(paused){
+                player.start();paused=false;
+                setContentDescription(muted?"Видеокружок без звука":"Видеокружок воспроизводится");
+            }
+            performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
+            invalidate();
         }catch(IllegalStateException ignored){}
     }
     public void toggleMute(){
