@@ -39,6 +39,6 @@ public final class TdAccountStateController {
         }
         listener.setAccount(new TgAccount(mapped.getName(), mapped.getUsername(), mapped.getPhone(),
                 mapped.isPremium(), mapped.isVerified(), mapped.getBio(), avatarPath,
-                mapped.getFirstName(), mapped.getLastName(), mapped.getPhotoPaths(),mapped.getBirthdate()));
+                mapped.getFirstName(), mapped.getLastName(), mapped.getPhotoPaths(),mapped.getBirthdate(),mapped.getGifts()));
     }
 }
