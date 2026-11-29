@@ -34,22 +34,41 @@ public final class NativeGifView extends View {
     public void stop(){running=false;movie=null;removeCallbacks(invalidateFrame);invalidate();}
 
     @Override public boolean performClick(){
-        super.performClick();
         if(movie==null)return false;
-        if(running){running=false;pausedAt=SystemClock.uptimeMillis();paused=true;removeCallbacks(invalidateFrame);}
-        else{if(paused)startedAt+=SystemClock.uptimeMillis()-pausedAt;running=true;paused=false;invalidate();}
+        super.performClick();
+        if(running){
+            running=false;
+            pausedAt=SystemClock.uptimeMillis();
+            paused=true;
+            removeCallbacks(invalidateFrame);
+        }else{
+            if(paused)startedAt+=SystemClock.uptimeMillis()-pausedAt;
+            running=true;
+            paused=false;
+            invalidate();
+        }
         return true;
     }
 
-    { setClickable(true); setOnClickListener(v->performClick()); }
+    { setClickable(true); }
 
     @Override protected void onAttachedToWindow(){
         super.onAttachedToWindow();
-        if(movie!=null){startedAt=SystemClock.uptimeMillis();running=true;postInvalidate();}
+        if(movie!=null){
+            if(paused)startedAt+=SystemClock.uptimeMillis()-pausedAt;
+            else startedAt=SystemClock.uptimeMillis();
+            paused=false;
+            running=true;
+            postInvalidate();
+        }
     }
 
     @Override protected void onDetachedFromWindow(){
-        running=false;
+        if(running){
+            running=false;
+            paused=true;
+            pausedAt=SystemClock.uptimeMillis();
+        }
         removeCallbacks(invalidateFrame);
         super.onDetachedFromWindow();
     }
