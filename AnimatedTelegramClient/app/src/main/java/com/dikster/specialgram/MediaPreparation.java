@@ -287,7 +287,7 @@ public final class MediaPreparation {
         }
         try {
             File file = new File(path);
-            require(file.exists(), "Файл ещё не загружен");
+            require(file.isFile(), "Файл ещё не загружен");
             Uri uri = FileProvider.getUriForFile(context,
                     context.getPackageName() + ".fileprovider", file);
             Intent intent = new Intent(Intent.ACTION_VIEW)
