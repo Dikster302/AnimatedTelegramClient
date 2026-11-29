@@ -202,11 +202,17 @@ public final class TdChatConversationController {
         if (!isActive(chatId) || session.isLoading(chatId) || session.isExhausted(chatId)) return;
         List<TgMessage> previous = listener.messages();
         if (previous.isEmpty()) return;
-        TgMessage oldest = previous.get(0);
-        for (TgMessage item : previous) if (item.getId() < oldest.getId()) oldest = item;
+        // Locally pending messages may have synthetic negative IDs. TDLib only accepts
+        // a real message ID as the pagination cursor, so select the oldest positive ID.
+        long oldestMessageId = Long.MAX_VALUE;
+        for (TgMessage item : previous) {
+            if (item != null && item.getId() > 0L && item.getId() < oldestMessageId)
+                oldestMessageId = item.getId();
+        }
+        if (oldestMessageId == Long.MAX_VALUE) return;
         final int generation = session.getSessionGeneration();
         session.markLoading(chatId, generation);
-        history.loadOlder(chatId, oldest.getId(), new TdChatHistoryController.Callback() {
+        history.loadOlder(chatId, oldestMessageId, new TdChatHistoryController.Callback() {
             @Override public void onResult(TdApi.Object result) {
                 session.clearLoading(chatId, generation);
                 if (session.getSessionGeneration() != generation) return;
