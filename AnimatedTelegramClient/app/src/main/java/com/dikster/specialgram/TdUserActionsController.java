@@ -30,28 +30,35 @@ public final class TdUserActionsController {
     private final Requester requester;
 
     public TdUserActionsController(Requester requester) {
+        if (requester == null) throw new IllegalArgumentException("requester == null");
         this.requester = requester;
     }
 
     public void loadProfile(long chatId, ProfileListener listener) {
+        if (listener == null) throw new IllegalArgumentException("listener == null");
         requester.send(new TdApi.GetChat(chatId), new Callback() {
             @Override public void onResult(TdApi.Object result) {
-                if (!(result instanceof TdApi.Chat)) return;
+                if (!(result instanceof TdApi.Chat)) {
+                    listener.onError(new TdApi.Error(500, "Telegram вернул некорректный ответ при загрузке чата"));
+                    return;
+                }
                 TdApi.Chat chat = (TdApi.Chat) result;
                 listener.onChat(chat);
                 if (!(chat.type instanceof TdApi.ChatTypePrivate)) return;
                 long userId = ((TdApi.ChatTypePrivate) chat.type).userId;
                 requester.send(new TdApi.GetUser(userId), new Callback() {
                     @Override public void onResult(TdApi.Object user) {
-                        if(user instanceof TdApi.User){
-                            listener.onUser((TdApi.User)user);
-                            requester.send(new TdApi.GetUserProfilePhotos(userId,0,100),new Callback(){
+                        if (!(user instanceof TdApi.User)) {
+                            listener.onError(new TdApi.Error(500, "Telegram не вернул данные пользователя"));
+                            return;
+                        }
+                        listener.onUser((TdApi.User) user);
+                        requester.send(new TdApi.GetUserProfilePhotos(userId,0,100),new Callback(){
                                 @Override public void onResult(TdApi.Object photos){
                                     if(photos instanceof TdApi.ChatPhotos)listener.onPhotos(userId,(TdApi.ChatPhotos)photos);
                                 }
                                 @Override public void onError(TdApi.Error error){ }
                             });
-                        }
                     }
                     @Override public void onError(TdApi.Error error) { listener.onError(error); }
                 });
