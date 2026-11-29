@@ -268,6 +268,40 @@ public final class MediaPreparation {
         return copied;
     }
 
+    public static File prepareOutgoingSticker(Context context, Uri uri) throws Exception {
+        String mime = context.getContentResolver().getType(uri);
+        String displayName = null;
+        try (android.database.Cursor cursor = context.getContentResolver().query(
+                uri, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (cursor != null && cursor.moveToFirst()) displayName = cursor.getString(0);
+        }
+        boolean namedWebp = displayName != null
+                && displayName.toLowerCase(Locale.US).endsWith(".webp");
+        if (!"image/webp".equalsIgnoreCase(mime) && !namedWebp)
+            throw new IllegalArgumentException("Выберите стикер в формате WebP");
+        File copied = prepareOutgoingMedia(context, uri, "specialgram_sticker", 5L * 1024L * 1024L);
+        try (java.io.InputStream input = new java.io.FileInputStream(copied)) {
+            byte[] header = new byte[12];
+            if (input.read(header) != 12 || header[0] != 'R' || header[1] != 'I'
+                    || header[2] != 'F' || header[3] != 'F'
+                    || header[8] != 'W' || header[9] != 'E'
+                    || header[10] != 'B' || header[11] != 'P')
+                throw new IllegalArgumentException("Файл повреждён или не является WebP");
+        } catch (Exception error) {
+            copied.delete();
+            throw error;
+        }
+        if (!copied.getName().toLowerCase(Locale.US).endsWith(".webp")) {
+            File renamed = new File(context.getCacheDir(), copied.getName() + ".webp");
+            if (!copied.renameTo(renamed)) {
+                copied.delete();
+                throw new IllegalStateException("Не удалось подготовить файл стикера");
+            }
+            copied = renamed;
+        }
+        return copied;
+    }
+
     public static long directoryBytes(File root) {
         if (root == null || !root.exists()) return 0L;
         java.util.ArrayDeque<File> pending = new java.util.ArrayDeque<>();
