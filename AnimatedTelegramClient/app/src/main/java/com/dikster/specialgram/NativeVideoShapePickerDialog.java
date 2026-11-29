@@ -3,6 +3,9 @@ package com.dikster.specialgram;
 import android.app.Dialog;
 import android.content.Context;
 import android.graphics.Color;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
@@ -17,7 +20,6 @@ public final class NativeVideoShapePickerDialog {
     public interface Listener { void onSelect(String shape); }
     private static final String[] SHAPES={"circle","square","rounded","heart","star","hexagon"};
     private static final String[] LABELS={"Круг","Квадрат","Скруглённый квадрат","Сердце","Звезда","Шестиугольник"};
-    private static final String[] PREVIEWS={"●","■","▣","♥","★","⬡"};
     private NativeVideoShapePickerDialog() { }
 
     public static void show(Context context,String selected,int panelColor,int surfaceColor,
@@ -45,8 +47,8 @@ public final class NativeVideoShapePickerDialog {
             row.setPadding(dp(context,12),0,dp(context,12),0);
             row.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,surfaceColor,dp(context,13)));
             row.setFocusable(true);row.setClickable(true);
-            TextView preview=label(context,PREVIEWS[i],accentColor,25,true);
-            preview.setGravity(Gravity.CENTER);
+            ShapePreviewView preview=new ShapePreviewView(context,SHAPES[i],accentColor);
+            preview.setContentDescription("Форма: "+LABELS[i]);
             row.addView(preview,new LinearLayout.LayoutParams(dp(context,48),dp(context,50)));
             TextView name=label(context,LABELS[i],textColor,15,i==checked);
             LinearLayout.LayoutParams nameParams=new LinearLayout.LayoutParams(0,dp(context,50),1f);
@@ -97,6 +99,52 @@ public final class NativeVideoShapePickerDialog {
         sheet.setAlpha(0f);sheet.setTranslationY(dp(context,22));
         sheet.animate().alpha(1f).translationY(0f).setDuration(200L)
                 .setInterpolator(new android.view.animation.DecelerateInterpolator(1.4f)).start();
+    }
+
+    private static final class ShapePreviewView extends View {
+        private final String shape;
+        private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path path=new Path();
+        private final int color;
+        ShapePreviewView(Context context,String shape,int color){super(context);this.shape=shape;this.color=color;}
+        @Override protected void onDraw(Canvas canvas){
+            super.onDraw(canvas);
+            float d=getResources().getDisplayMetrics().density;
+            float cx=getWidth()/2f,cy=getHeight()/2f,size=dp(14);
+            path.reset();
+            switch(shape){
+                case "square": path.addRect(cx-size,cy-size,cx+size,cy+size,Path.Direction.CW);break;
+                case "rounded": path.addRoundRect(cx-size,cy-size,cx+size,cy+size,dp(6),dp(6),Path.Direction.CW);break;
+                case "heart":
+                    path.moveTo(cx,cy+size);
+                    path.cubicTo(cx-size*1.35f,cy+size*.12f,cx-size*1.15f,cy-size*.9f,cx-size*.42f,cy-size*.9f);
+                    path.cubicTo(cx-size*.12f,cy-size*.9f,cx,cy-size*.62f,cx,cy-size*.48f);
+                    path.cubicTo(cx,cy-size*.62f,cx+size*.12f,cy-size*.9f,cx+size*.42f,cy-size*.9f);
+                    path.cubicTo(cx+size*1.15f,cy-size*.9f,cx+size*1.35f,cy+size*.12f,cx,cy+size);
+                    path.close();break;
+                case "star":
+                    for(int i=0;i<10;i++){
+                        double angle=-Math.PI/2d+Math.PI/5d*i;
+                        float radius=size*(i%2==0?1f:.46f);
+                        float x=cx+(float)Math.cos(angle)*radius,y=cy+(float)Math.sin(angle)*radius;
+                        if(i==0)path.moveTo(x,y);else path.lineTo(x,y);
+                    }
+                    path.close();break;
+                case "hexagon":
+                    for(int i=0;i<6;i++){
+                        double angle=-Math.PI/2d+Math.PI/3d*i;
+                        float x=cx+(float)Math.cos(angle)*size,y=cy+(float)Math.sin(angle)*size;
+                        if(i==0)path.moveTo(x,y);else path.lineTo(x,y);
+                    }
+                    path.close();break;
+                default: path.addCircle(cx,cy,size,Path.Direction.CW);
+            }
+            paint.setColor(color);paint.setStyle(Paint.Style.FILL);canvas.drawPath(path,paint);
+            paint.setColor(Color.WHITE);paint.setAlpha(220);
+            Path play=new Path();play.moveTo(cx-dp(3),cy-dp(5));play.lineTo(cx+dp(5),cy);play.lineTo(cx-dp(3),cy+dp(5));play.close();
+            canvas.drawPath(play,paint);
+        }
+        private float dp(float value){return value*getResources().getDisplayMetrics().density;}
     }
 
     private static TextView label(Context context,String text,int color,int size,boolean bold){
