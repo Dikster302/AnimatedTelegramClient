@@ -148,7 +148,13 @@ public final class TdUserActionsController {
     }
 
     public void createPrivateChat(long userId, Callback callback) {
-        requester.send(new TdApi.CreatePrivateChat(userId, false), callback);
+        if (userId <= 0L) {
+            if (callback != null) callback.onError(new TdApi.Error(400, "Некорректный ID пользователя"));
+            return;
+        }
+        // Contacts and users opened by username may not have a chat in the local TDLib cache yet.
+        // force=true asks TDLib to create the private-chat object even when it is not in contacts.
+        requester.send(new TdApi.CreatePrivateChat(userId, true), callback);
     }
 
     public void createBasicGroup(long[] userIds, String title, Callback callback) {
