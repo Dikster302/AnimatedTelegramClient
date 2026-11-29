@@ -423,7 +423,7 @@ public final class NativeChatsScreenView extends FrameLayout {
             addContentWithTransition(listColumn);
         }
         if(folders==null){
-            folders=new NativeChatFoldersView(getContext(),folder,state.folders,state.text,state.muted,state.accent,
+            folders=new NativeChatFoldersView(getContext(),folder,state.folders,state.text,state.muted,state.accent,state.panel,
                     value->{folder=value;update(state,listener);});
             listColumn.addView(folders,new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,dp(48)));
         }else{
