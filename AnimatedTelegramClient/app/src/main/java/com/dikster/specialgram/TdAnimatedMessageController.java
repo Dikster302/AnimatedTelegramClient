@@ -2,6 +2,8 @@ package com.dikster.specialgram;
 
 import org.drinkless.tdlib.TdApi;
 import java.util.List;
+import java.text.BreakIterator;
+import java.util.Locale;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -45,11 +47,10 @@ public final class TdAnimatedMessageController implements AutoCloseable {
     }
 
     public void sendAnimated(long chatId, String text, Long replyToMessageId, SendListener listener) {
-        String value = text == null ? "" : text.trim();
-        if (chatId <= 0 || value.isEmpty()) return;
-        int[] codePoints = value.codePoints().toArray();
-        java.util.ArrayList<String> characters = new java.util.ArrayList<>(codePoints.length);
-        for (int codePoint : codePoints) characters.add(new String(Character.toChars(codePoint)));
+        String value = text == null ? "" : text;
+        if (chatId <= 0 || value.trim().isEmpty()) return;
+        List<String> characters = splitGraphemes(value);
+        if (characters.isEmpty()) return;
         TdApi.InputMessageReplyTo reply = replyToMessageId == null ? null
                 : new TdApi.InputMessageReplyToMessage(replyToMessageId, null, 0, null);
         TdApi.InputMessageText content = new TdApi.InputMessageText(
@@ -78,9 +79,6 @@ public final class TdAnimatedMessageController implements AutoCloseable {
                 for (int i = 0; i <= index; i++) builder.append(characters.get(i));
                 String value = builder.toString();
 
-                if (progressListener != null)
-                    progressListener.onTextProgress(chatId, messageId, value);
-
                 TdApi.InputMessageText content = new TdApi.InputMessageText(
                         new TdApi.FormattedText(value, null), null, true);
                 requester.send(new TdApi.EditMessageText(chatId, messageId, null, content),
@@ -91,6 +89,8 @@ public final class TdAnimatedMessageController implements AutoCloseable {
                                             (TdApi.Error) result);
                                     return;
                                 }
+                                if (progressListener != null)
+                                    progressListener.onTextProgress(chatId, messageId, value);
                                 if (index + 1 < characters.size())
                                     scheduleStep(chatId, messageId, characters, index + 1,
                                             0, STEP_DELAY_MS);
@@ -104,6 +104,16 @@ public final class TdAnimatedMessageController implements AutoCloseable {
         } catch (RuntimeException rejected) {
             // The queue is shutting down; do not crash the UI thread.
         }
+    }
+
+    private static List<String> splitGraphemes(String value) {
+        java.util.ArrayList<String> result = new java.util.ArrayList<>();
+        BreakIterator iterator = BreakIterator.getCharacterInstance(Locale.ROOT);
+        iterator.setText(value);
+        int start = iterator.first();
+        for (int end = iterator.next(); end != BreakIterator.DONE; start = end, end = iterator.next())
+            result.add(value.substring(start, end));
+        return result;
     }
 
     private void retryOrStop(long chatId, long messageId, List<String> characters,
