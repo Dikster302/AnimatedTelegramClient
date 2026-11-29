@@ -104,7 +104,9 @@ public final class NativeConversationScreenView extends FrameLayout {
                 pendingSendText=text;pendingSendReplyId=replyId;pendingSendChatId=chat==null?0L:chat.getId();
                 persistDraftSnapshot(text,replyId==null?0L:replyId);
             }
-            draft="";replyingTo=null;persistedReplyMessageId=0L;persistDraftState();render();
+            draft="";replyingTo=null;persistedReplyMessageId=0L;persistDraftState();
+            if(pendingSendText!=null)persistDraftSnapshot(pendingSendText,pendingSendReplyId==null?0L:pendingSendReplyId);
+            render();
             if(listener!=null)listener.onSend(text,animatedMode,replyId);
         }
         @Override public void onSendPhoto(){if(listener!=null)listener.onSendPhoto();}
