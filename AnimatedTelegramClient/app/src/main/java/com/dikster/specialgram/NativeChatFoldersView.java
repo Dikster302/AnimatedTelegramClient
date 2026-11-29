@@ -82,7 +82,7 @@ public final class NativeChatFoldersView extends HorizontalScrollView {
             label.setSingleLine(true);
             label.setIncludeFontPadding(false);
             label.setGravity(Gravity.CENTER);
-            if(active)label.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
+            if(active)label.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
             item.addView(label,new LinearLayout.LayoutParams(
                     LayoutParams.WRAP_CONTENT,0,1f));
             View indicator=new View(getContext());
