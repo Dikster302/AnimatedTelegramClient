@@ -902,6 +902,7 @@ public final class TdLibClient implements AutoCloseable {
     public void sendDocument(long id, String path, String caption) { operationsController.sendDocument(id, path, caption); }
     public void sendVideo(long id, String path, String shape) { operationsController.sendVideo(id, path, shape); }
     public void sendVideoNote(long id, String path, int duration, int length, String shape) { operationsController.sendVideoNote(id, path, duration, length, shape); }
+    public void sendVoiceNote(long id,String path,int duration,byte[] waveform) { operationsController.sendVoiceNote(id,path,duration,waveform); }
     public void reactToMessage(long id, long messageId, String emoji) { operationsController.reactToMessage(id, messageId, emoji); }
     public void forwardMessage(long from, long to, long id) { operationsController.forwardMessage(from, to, id); }
     public void pinMessage(long chatId, long id, boolean pin) { operationsController.pinMessage(chatId, id, pin); }
