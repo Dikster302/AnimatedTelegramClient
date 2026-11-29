@@ -37,6 +37,12 @@ public final class TdChatConversationController {
     }
 
     public void openChat(long chatId) {
+        Long previousChatId = session.getActiveChat();
+        if (previousChatId != null && previousChatId != chatId)
+            history.closeChat(previousChatId, new TdChatHistoryController.Callback() {
+                @Override public void onResult(TdApi.Object result) { }
+                @Override public void onError(TdApi.Error error) { }
+            });
         final int generation = session.open(chatId);
         listener.setSearchResults(new ArrayList<>());
         listener.setMessages(new ArrayList<>());
@@ -77,7 +83,18 @@ public final class TdChatConversationController {
             }
         });
 
-        loadInitialHistory(chatId,generation,0);
+        // OpenChat is part of TDLib's foreground-chat lifecycle. It makes the active
+        // conversation explicit before we ask TDLib for its newest history page.
+        history.openChat(chatId, new TdChatHistoryController.Callback() {
+            @Override public void onResult(TdApi.Object result) {
+                if (isCurrent(chatId, generation)) loadInitialHistory(chatId, generation, 0);
+            }
+            @Override public void onError(TdApi.Error error) {
+                // History retrieval is still attempted: OpenChat can fail transiently
+                // while the local database remains readable.
+                if (isCurrent(chatId, generation)) loadInitialHistory(chatId, generation, 0);
+            }
+        });
 
     }
 
@@ -133,8 +150,14 @@ public final class TdChatConversationController {
     }
 
     public void closeChat() {
+        Long closingChatId = session.getActiveChat();
         session.close();
         listener.setSearchResults(new ArrayList<>());
+        if (closingChatId != null) history.closeChat(closingChatId,
+                new TdChatHistoryController.Callback() {
+                    @Override public void onResult(TdApi.Object result) { }
+                    @Override public void onError(TdApi.Error error) { }
+                });
     }
 
     public void searchChatMessages(long chatId, String query) {
