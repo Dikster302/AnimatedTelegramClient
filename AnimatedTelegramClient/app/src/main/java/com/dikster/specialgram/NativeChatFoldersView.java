@@ -33,7 +33,7 @@ public final class NativeChatFoldersView extends HorizontalScrollView {
         content=new LinearLayout(context);
         content.setOrientation(LinearLayout.HORIZONTAL);
         content.setPadding(dp(2),0,dp(2),0);
-        content.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        content.setGravity(Gravity.CENTER | Gravity.CENTER_VERTICAL);
         addView(content,new LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
         update(selected,folders,text,muted,accent,panel,listener);
     }
@@ -71,7 +71,7 @@ public final class NativeChatFoldersView extends HorizontalScrollView {
             item.setOrientation(LinearLayout.VERTICAL);
             item.setGravity(Gravity.CENTER);
             item.setMinimumHeight(dp(40));
-            item.setPadding(dp(14),0,dp(14),0);
+            item.setPadding(dp(9),0,dp(9),0);
             SpecialgramUi.ensureTouchTarget(item,40);
             int pillColor=active?((accentColor&0x00FFFFFF)|0x3A000000):0x00000000;
             if(active){
@@ -97,6 +97,7 @@ public final class NativeChatFoldersView extends HorizontalScrollView {
             label.setTextColor(active?accentColor:mutedColor);
             label.setTextSize(14);
             label.setSingleLine(true);
+            label.setEllipsize(android.text.TextUtils.TruncateAt.END);
             label.setIncludeFontPadding(false);
             label.setGravity(Gravity.CENTER);
             if(active)label.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
@@ -107,9 +108,10 @@ public final class NativeChatFoldersView extends HorizontalScrollView {
                 com.dikster.specialgram.anim.SpecialgramAnimations.animateTabSelection(item);
                 if(listener!=null)listener.onSelect(folder);
             });
+            boolean distribute=folderNames.size()<=4;
             LinearLayout.LayoutParams itemParams=new LinearLayout.LayoutParams(
-                    LayoutParams.WRAP_CONTENT,dp(40));
-            itemParams.rightMargin=dp(2);
+                    distribute?0:LayoutParams.WRAP_CONTENT,dp(40),distribute?1f:0f);
+            itemParams.rightMargin=distribute?0:dp(6);
             content.addView(item,itemParams);
         }
         revealSelected();
