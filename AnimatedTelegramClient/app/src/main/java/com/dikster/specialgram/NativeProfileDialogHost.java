@@ -279,7 +279,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
         tabsScroll.setHorizontalScrollBarEnabled(false);
         LinearLayout tabs=new LinearLayout(getContext());tabs.setGravity(Gravity.CENTER_VERTICAL);
         tabsScroll.addView(tabs);
-        String[] names={"Подарки","Медиа","Файлы","Ссылки","Музыка","Голосовые","GIF"};
+        String[] names={"Подарки","Медиа","Файлы","Ссылки","Музыка","Голосовые","GIF","Закреплённые"};
         for(String tab:names){
             boolean selected=tab.equals(activeTab);
             TextView chip=label(tab,selected?Color.WHITE:textColor,13,true);
@@ -324,7 +324,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
             emptyText.setGravity(Gravity.CENTER);
             LinearLayout.LayoutParams ep=wrap();ep.topMargin=dp(5);contentCard.addView(emptyText,ep);
         }else{
-            TextView hint=label("Материалы из загруженной истории чата",mutedColor,11,false);
+            TextView hint=label("Материалы из переписки · "+sectionMessages.size(),mutedColor,11,false);
             LinearLayout.LayoutParams hintParams=wrap();hintParams.leftMargin=dp(14);hintParams.topMargin=dp(10);
             contentCard.addView(hint,hintParams);
             int count=Math.min(sectionMessages.size(),30);
@@ -699,7 +699,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
         switch(tab){case "Подарки":return "Подарков пока нет";case "Медиа":return "Здесь будут фото и видео";
             case "Файлы":return "Файлов пока нет";
             case "Ссылки":return "Ссылок пока нет";case "Музыка":return "Музыки пока нет";case "Голосовые":return "Голосовых сообщений пока нет";
-            default:return "GIF пока нет";}
+            case "Закреплённые":return "Закреплённых сообщений пока нет";default:return "GIF пока нет";}
     }
     private String profileName(){return currentProfile!=null&&!empty(currentProfile.getName())?currentProfile.getName():currentChat.getTitle();}
     private String formatPhone(String phone){
