@@ -944,7 +944,7 @@ public final class TdLibClient implements AutoCloseable {
     public void searchChatMessages(long id, String query) { operationsController.searchChatMessages(id, query); }
     public void loadOlderMessages(long id) { operationsController.loadOlderMessages(id); }
     public void clearOperationError() { operationsController.clearOperationError(); }
-    public void updateMyProfile(String first, String last, String bio) { operationsController.updateMyProfile(first, last, bio); }
+    public void updateMyProfile(String first, String last, String username, String bio) { operationsController.updateMyProfile(first, last, username, bio); }
     public void setMyProfilePhoto(String path) { operationsController.setMyProfilePhoto(path); }
     public void reportOperationError(String value) { operationsController.reportOperationError(value); }
     public void sendPhoto(long id, String path, String caption) { operationsController.sendPhoto(id, path, caption); }
