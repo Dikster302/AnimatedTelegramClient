@@ -120,11 +120,13 @@ public final class TdMessageActionsController {
             reportError(new TdApi.Error(400,"Некорректные параметры видеокружка"));
             return;
         }
+        TdApi.InputVideoNote videoNote=new TdApi.InputVideoNote();
+        videoNote.videoNote=new TdApi.InputFileLocal(path);
+        videoNote.thumbnail=null;
+        videoNote.duration=durationSeconds;
+        videoNote.length=length;
         TdApi.InputMessageVideoNote content=new TdApi.InputMessageVideoNote();
-        content.videoNote=new TdApi.InputFileLocal(path);
-        content.thumbnail=null;
-        content.duration=durationSeconds;
-        content.length=length;
+        content.videoNote=videoNote;
         content.selfDestructType=null;
         sendMessage(chatId,content);
     }
