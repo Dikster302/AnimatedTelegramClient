@@ -127,9 +127,11 @@ public final class TdMessageMapper {
         if (content instanceof TdApi.MessageVideoNote) {
             TdApi.File file = ((TdApi.MessageVideoNote) content).videoNote.video;
             notifyMedia(media, file, message.id, "videoNote");
+            String path=localPath(file);
             return new TgMessage(message.id, "🎥 Видеокружок", message.isOutgoing, message.date,
-                    read, "circle", localPath(file), replyId, replyText, reactions,
-                    "", "", "", "", "", 0, 0L, message.isPinned);
+                    read, "circle", path, replyId, replyText, reactions,
+                    "", "videoNote", path, "", "video/mp4",
+                    ((TdApi.MessageVideoNote)content).videoNote.duration, fileSize(file), message.isPinned);
         }
         return new TgMessage(message.id, TdMessageTextFormatter.display(content),
                 message.isOutgoing, message.date, read, "circle", "", replyId, replyText,
