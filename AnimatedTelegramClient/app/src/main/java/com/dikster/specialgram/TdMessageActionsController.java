@@ -121,7 +121,7 @@ public final class TdMessageActionsController {
                 : new TdApi.InputMessageReplyToMessage(replyToMessageId, null, 0, null);
         TdApi.InputMessageText content = new TdApi.InputMessageText(
                 new TdApi.FormattedText(value, null), null, true);
-        requester.send(new TdApi.SendMessage(chatId, null, reply, null, null, content), actionCallback());
+        safeSend(new TdApi.SendMessage(chatId, null, reply, null, null, content), actionCallback());
     }
 
     public void replyToStory(long chatId, int storyId, String text) {
@@ -130,29 +130,29 @@ public final class TdMessageActionsController {
         TdApi.InputMessageReplyTo reply = new TdApi.InputMessageReplyToStory(chatId, storyId);
         TdApi.InputMessageText content = new TdApi.InputMessageText(
                 new TdApi.FormattedText(value, null), null, true);
-        requester.send(new TdApi.SendMessage(chatId, null, reply, null, null, content), actionCallback());
+        safeSend(new TdApi.SendMessage(chatId, null, reply, null, null, content), actionCallback());
     }
 
     public void react(long chatId, long messageId, String emoji, boolean alreadyChosen) {
         TdApi.Function<?> function = alreadyChosen
                 ? new TdApi.RemoveMessageReaction(chatId, messageId, new TdApi.ReactionTypeEmoji(emoji))
                 : new TdApi.AddMessageReaction(chatId, messageId, new TdApi.ReactionTypeEmoji(emoji), false, true);
-        requester.send(function, actionCallback());
+        safeSend(function, actionCallback());
     }
 
     public void forward(long fromChatId, long toChatId, long messageId) {
-        requester.send(new TdApi.ForwardMessages(toChatId, null, fromChatId,
+        safeSend(new TdApi.ForwardMessages(toChatId, null, fromChatId,
                 new long[]{messageId}, null, false, false), actionCallback());
     }
 
     public void pin(long chatId, long messageId, boolean pinned) {
-        requester.send(pinned
+        safeSend(pinned
                 ? new TdApi.PinChatMessage(chatId, messageId, true, false)
                 : new TdApi.UnpinChatMessage(chatId, messageId), actionCallback());
     }
 
     public void delete(long chatId, long messageId, boolean revoke) {
-        requester.send(new TdApi.DeleteMessages(chatId, new long[]{messageId}, revoke),
+        safeSend(new TdApi.DeleteMessages(chatId, new long[]{messageId}, revoke),
                 new Callback() {
                     @Override public void onResult(TdApi.Object result) {
                         if (result instanceof TdApi.Ok) listener.onMessageDeleted(chatId, messageId);
@@ -162,7 +162,7 @@ public final class TdMessageActionsController {
     }
 
     public void clearHistory(long chatId, boolean revoke) {
-        requester.send(new TdApi.DeleteChatHistory(chatId, false, revoke), new Callback() {
+        safeSend(new TdApi.DeleteChatHistory(chatId, false, revoke), new Callback() {
             @Override public void onResult(TdApi.Object result) {
                 if (result instanceof TdApi.Ok) listener.onHistoryCleared(chatId);
             }
@@ -175,11 +175,22 @@ public final class TdMessageActionsController {
         if (value.isEmpty()) return;
         TdApi.InputMessageText content = new TdApi.InputMessageText(
                 new TdApi.FormattedText(value, null), null, true);
-        requester.send(new TdApi.EditMessageText(chatId, messageId, null, content), actionCallback());
+        safeSend(new TdApi.EditMessageText(chatId, messageId, null, content), actionCallback());
     }
 
     private void sendMessage(long chatId, TdApi.InputMessageContent content) {
-        requester.send(new TdApi.SendMessage(chatId, null, null, null, null, content), actionCallback());
+        safeSend(new TdApi.SendMessage(chatId, null, null, null, null, content), actionCallback());
+    }
+
+    /** Routes synchronous dispatcher failures through the normal operation-error callback. */
+    private void safeSend(TdApi.Function<?> function, Callback callback) {
+        try {
+            requester.send(function, callback);
+        } catch (RuntimeException failure) {
+            String message = failure.getMessage();
+            reportError(new TdApi.Error(500, message == null || message.trim().isEmpty()
+                    ? "Не удалось отправить запрос Telegram" : message));
+        }
     }
 
     private Callback actionCallback() {
