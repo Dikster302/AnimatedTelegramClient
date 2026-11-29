@@ -30,9 +30,9 @@ import java.util.List;
 public final class MainActivity extends Activity {
     private static final int PICK_PROFILE=11, PICK_HEADER=12, PICK_CHAT_PHOTO=13,
             PICK_DOCUMENT=14, PICK_STORY_PHOTO=15, PICK_STORY_VIDEO=16, CAPTURE_VIDEO=17;
-    private static final int BG=0xFF0E1621, PANEL=0xFF17212B, PANEL_LIGHT=0xFF202B36,
-            TEXT=0xFFEAF2F8, MUTED=0xFF8A9AA9, ACCENT=0xFF2AABEE,
-            INCOMING=0xFF182533, OUTGOING=0xFF2B5278;
+    private static final int BG=0xFF0F1115, PANEL=0xFF16181D, PANEL_LIGHT=0xFF1D2027,
+            TEXT=Color.WHITE, MUTED=0xFF8B8D93, ACCENT=0xFF3390EC,
+            INCOMING=0xFF2C2C35, OUTGOING=0xFF2B5278;
 
     private final Handler handler=new Handler(Looper.getMainLooper());
     private SpecialgramApp app;
