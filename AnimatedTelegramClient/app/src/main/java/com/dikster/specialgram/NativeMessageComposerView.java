@@ -107,7 +107,7 @@ public final class NativeMessageComposerView extends LinearLayout {
         LayoutParams recordParams=new LayoutParams(dp(48),dp(49));recordParams.leftMargin=dp(5);
         row.addView(record,recordParams);
         record.setBackground(SpecialgramUi.ripple(context,Color.luminance(text)>.5f?0x33FFFFFF:0x22000000,panelLight,24f));
-        record.setContentDescription("Записать видеосообщение");
+        record.setContentDescription("Нажмите, чтобы записать видеокружок; удерживайте, чтобы выбрать форму");
         record.setFocusable(true);
         record.setOnClickListener(v->{if(this.listener!=null)this.listener.onRecordVideo();});
         record.setOnLongClickListener(v->{
