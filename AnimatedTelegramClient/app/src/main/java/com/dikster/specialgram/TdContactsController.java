@@ -61,21 +61,35 @@ public final class TdContactsController {
             if (closed || contactsRequested) return;
             contactsRequested = true;
         }
-        requester.send(new TdApi.GetContacts(), new Callback() {
-            @Override public void onResult(TdApi.Object result) {
-                if (!(result instanceof TdApi.Users)) {
-                    synchronized (TdContactsController.this) { contactsRequested = false; }
-                    listener.onLoadError("Telegram вернул некорректный список контактов");
-                    return;
+        try {
+            requester.send(new TdApi.GetContacts(), new Callback() {
+                @Override public void onResult(TdApi.Object result) {
+                    synchronized (TdContactsController.this) { if (closed) return; }
+                    if (!(result instanceof TdApi.Users)) {
+                        synchronized (TdContactsController.this) { contactsRequested = false; }
+                        listener.onLoadError("Telegram вернул некорректный список контактов");
+                        return;
+                    }
+                    long[] ids = ((TdApi.Users) result).userIds;
+                    if (ids != null) for (long id : ids) enqueueUser(id);
                 }
-                for (long id : ((TdApi.Users) result).userIds) enqueueUser(id);
+                @Override public void onError(TdApi.Error error) {
+                    synchronized (TdContactsController.this) {
+                        if (closed) return;
+                        contactsRequested = false;
+                    }
+                    listener.onLoadError(error == null || error.message == null
+                            ? "Не удалось загрузить контакты" : error.message);
+                }
+            });
+        } catch (RuntimeException failure) {
+            synchronized (this) {
+                contactsRequested = false;
+                if (closed) return;
             }
-            @Override public void onError(TdApi.Error error) {
-                synchronized (TdContactsController.this) { contactsRequested = false; }
-                listener.onLoadError(error == null || error.message == null
-                        ? "Не удалось загрузить контакты" : error.message);
-            }
-        });
+            listener.onLoadError("Ошибка запроса контактов: "
+                    + (failure.getMessage() == null ? "ошибка TDLib" : failure.getMessage()));
+        }
     }
 
     /** Adds a user lookup to the same paced queue used by the contacts screen. */
