@@ -80,7 +80,7 @@ public final class TdProfileController {
                         current.getAvatarPath(), current.getUsername(), current.getStatus(),
                         current.isOnline(), current.isPremium(), current.isVerified(),
                         info.groupInCommonCount,birthday,info.giftCount,info.canBeCalled,
-                        info.supportsVideoCalls,current.getGifts(),current.getUserId(),current.getPhotoPaths()).withBlocked(info.isBlocked));
+                        info.supportsVideoCalls,current.getGifts(),current.getUserId(),current.getPhotoPaths()).withBlocked(info.blockList instanceof TdApi.BlockListMain));
                 listener.onProfileExtraPhotos(userId,info.personalPhoto,info.photo,info.publicPhoto);
                 userActions.loadProfileGifts(userId,new TdUserActionsController.GiftsListener(){
                     @Override public void onGifts(TdApi.ReceivedGifts received){
