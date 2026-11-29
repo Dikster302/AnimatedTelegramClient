@@ -9,6 +9,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
 import android.view.MotionEvent;
+import android.view.ScaleGestureDetector;
 import android.view.View;
 import android.view.ViewOutlineProvider;
 import android.view.Window;
@@ -118,6 +119,22 @@ public final class NativeVideoNoteRecorderDialog {
                             new androidx.camera.core.FocusMeteringAction.Builder(point).build());
                 }catch(RuntimeException ignored){}
             });
+            ScaleGestureDetector zoomGesture=new ScaleGestureDetector(activity,
+                    new ScaleGestureDetector.SimpleOnScaleGestureListener(){
+                @Override public boolean onScale(ScaleGestureDetector detector){
+                    if(camera==null)return false;
+                    androidx.lifecycle.LiveData<androidx.camera.core.ZoomState> state=
+                            camera.getCameraInfo().getZoomState();
+                    androidx.camera.core.ZoomState zoom=state.getValue();
+                    if(zoom==null)return false;
+                    float ratio=Math.max(zoom.getMinZoomRatio(),
+                            Math.min(zoom.getMaxZoomRatio(),zoom.getZoomRatio()*detector.getScaleFactor()));
+                    camera.getCameraControl().setZoomRatio(ratio);
+                    return true;
+                }
+            });
+            previewView.setOnTouchListener((view,event)->zoomGesture.onTouchEvent(event)
+                    &&zoomGesture.isInProgress());
 
             timer=new TextView(activity);timer.setText("00:00");timer.setTextColor(Color.WHITE);
             timer.setTextSize(15);timer.setGravity(Gravity.CENTER);
