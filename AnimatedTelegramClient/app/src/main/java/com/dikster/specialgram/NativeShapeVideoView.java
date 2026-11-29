@@ -81,7 +81,7 @@ public final class NativeShapeVideoView extends FrameLayout {
                 value.start();invalidate();
             });
             player.setOnErrorListener((value,what,extra)->{
-                loading=false;failed=true;invalidate();return true;
+                release();loading=false;failed=true;invalidate();return true;
             });
             player.prepareAsync();
         }catch(IOException|RuntimeException error){loading=false;failed=true;release();invalidate();}
