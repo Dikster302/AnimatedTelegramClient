@@ -353,6 +353,7 @@ public final class NativeVideoNoteRecorderDialog {
 
         private void toggleTorch(){
             torchEnabled=!torchEnabled;
+            torchButton.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
             try{
                 if(frontCamera){
                     Window window=dialog.getWindow();
@@ -570,6 +571,7 @@ public final class NativeVideoNoteRecorderDialog {
 
         private void togglePreviewMute(){
             previewMuted=!previewMuted;
+            torchButton.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
             if(previewMediaPlayer!=null)try{
                 previewMediaPlayer.setVolume(previewMuted?0f:1f,previewMuted?0f:1f);
             }catch(IllegalStateException ignored){}
