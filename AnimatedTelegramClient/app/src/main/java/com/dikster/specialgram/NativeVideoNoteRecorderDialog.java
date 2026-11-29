@@ -67,6 +67,8 @@ public final class NativeVideoNoteRecorderDialog {
         private ProcessCameraProvider cameraProvider;
         private Camera camera;
         private boolean frontCamera=true;
+        private float previousScreenBrightness=WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+        private boolean screenBrightnessSaved;
         private Application.ActivityLifecycleCallbacks activityCallbacks;
         private Recording recording;
         private boolean cameraReady, stopping, cancelled, completed, locked, gestureMoved;
@@ -313,24 +315,58 @@ public final class NativeVideoNoteRecorderDialog {
         private VideoCapture<Recorder> videoCapture;
 
         private void updateTorchAvailability(){
-            boolean available=!frontCamera&&camera!=null&&camera.getCameraInfo().hasFlashUnit();
+            boolean available=frontCamera||(camera!=null&&camera.getCameraInfo().hasFlashUnit());
             torchButton.setVisibility(available?View.VISIBLE:View.GONE);
+            torchButton.setContentDescription(frontCamera
+                    ?"Включить подсветку экрана":"Включить вспышку");
             if(!available)torchEnabled=false;
         }
 
         private void toggleTorch(){
-            if(camera==null||!camera.getCameraInfo().hasFlashUnit())return;
             torchEnabled=!torchEnabled;
             try{
-                camera.getCameraControl().enableTorch(torchEnabled);
+                if(frontCamera){
+                    Window window=dialog.getWindow();
+                    if(window!=null){
+                        WindowManager.LayoutParams params=window.getAttributes();
+                        if(torchEnabled){
+                            if(!screenBrightnessSaved){
+                                previousScreenBrightness=params.screenBrightness;
+                                screenBrightnessSaved=true;
+                            }
+                            params.screenBrightness=1f;
+                        }else{
+                            params.screenBrightness=previousScreenBrightness;
+                            screenBrightnessSaved=false;
+                        }
+                        window.setAttributes(params);
+                    }
+                }else if(camera!=null&&camera.getCameraInfo().hasFlashUnit()){
+                    camera.getCameraControl().enableTorch(torchEnabled);
+                }else{torchEnabled=false;return;}
                 torchButton.setTextColor(torchEnabled?0xFFFFD54F:Color.WHITE);
                 torchButton.setAlpha(torchEnabled?1f:.62f);
-                torchButton.setContentDescription(torchEnabled?"Выключить вспышку":"Включить вспышку");
+                torchButton.setContentDescription(torchEnabled
+                        ?"Выключить вспышку":"Включить вспышку");
             }catch(RuntimeException error){torchEnabled=false;}
+        }
+
+        private void restoreScreenFlash(){
+            if(!screenBrightnessSaved)return;
+            try{
+                Window window=dialog.getWindow();
+                if(window!=null){
+                    WindowManager.LayoutParams params=window.getAttributes();
+                    params.screenBrightness=previousScreenBrightness;
+                    window.setAttributes(params);
+                }
+            }catch(RuntimeException ignored){}
+            screenBrightnessSaved=false;
         }
 
         private void toggleCamera(){
             if(!cameraReady||recording!=null||cameraProvider==null)return;
+            if(torchEnabled){torchEnabled=false;restoreScreenFlash();torchButton.setTextColor(Color.WHITE);}
             frontCamera=!frontCamera;
             try{
                 Preview preview=new Preview.Builder().build();
@@ -541,6 +577,7 @@ public final class NativeVideoNoteRecorderDialog {
                 catch(RuntimeException ignored){}
                 activityCallbacks=null;
             }
+            restoreScreenFlash();
             releaseCamera();
 
         }
