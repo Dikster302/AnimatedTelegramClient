@@ -206,6 +206,7 @@ public final class TdLibClient implements AutoCloseable {
                             if (!performer.isEmpty()) music = music.isEmpty() ? performer : music + " · " + performer;
                         }
                         profileMusic.setValue(music);
+                        loadMyProfileGifts(userId);
                     }
                 });
 
@@ -774,6 +775,36 @@ public final class TdLibClient implements AutoCloseable {
     public TdLibClientState<String> getProfileMusic() { return profileMusic; }
 
     /** Loads the current account story archive once after TDLib authorization. */
+    private void loadMyProfileGifts(long userId) {
+        if (userId <= 0L) return;
+        userActions.loadProfileGifts(userId, new TdUserActionsController.GiftsListener() {
+            @Override public void onGifts(TdApi.ReceivedGifts received) {
+                if (myUserId == null || myUserId != userId || received == null) return;
+                List<String> items = new ArrayList<>();
+                if (received.gifts != null) for (TdApi.ReceivedGift gift : received.gifts) {
+                    if (gift == null) continue;
+                    String emoji = "🎁";
+                    if (gift.gift instanceof TdApi.SentGiftRegular) {
+                        TdApi.Gift original = ((TdApi.SentGiftRegular) gift.gift).gift;
+                        if (original != null && original.sticker != null
+                                && original.sticker.emoji != null && !original.sticker.emoji.trim().isEmpty())
+                            emoji = original.sticker.emoji;
+                    }
+                    String line = emoji + "  " + new java.text.SimpleDateFormat("dd.MM.yyyy", Locale.getDefault())
+                            .format(new java.util.Date(gift.date * 1000L));
+                    if (!gift.isPrivate && gift.text != null && gift.text.text != null
+                            && !gift.text.text.trim().isEmpty()) line += "\n" + gift.text.text.trim();
+                    items.add(line);
+                }
+                TgAccount current = account.getValue();
+                if (current != null) account.setValue(current.withGifts(items));
+            }
+            @Override public void onError(TdApi.Error error) {
+                // Keep the profile usable when gifts are unavailable or hidden by privacy settings.
+            }
+        });
+    }
+
     public void loadMyArchivedStories() {
         Long userId = myUserId;
         if (userId == null || userId <= 0L || !archivedStoriesRequested.compareAndSet(false, true)) return;
