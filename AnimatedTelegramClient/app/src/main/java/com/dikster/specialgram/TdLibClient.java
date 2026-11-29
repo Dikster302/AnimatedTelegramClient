@@ -539,6 +539,7 @@ public final class TdLibClient implements AutoCloseable {
                 send(new TdApi.SetOption("notification_group_size_max", new TdApi.OptionValueInteger(8)),
                         null, null, false);
                 loadChats(); loadContacts(); loadPrivacySettings();
+                operationsController.onAuthorized();
                 send(new TdApi.GetMe(), result -> {
                     if (result instanceof TdApi.User) accountStateController.updateAccount((TdApi.User) result);
                 }, null, true);
