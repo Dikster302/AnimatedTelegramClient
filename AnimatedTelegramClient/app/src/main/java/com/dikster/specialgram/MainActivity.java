@@ -664,7 +664,7 @@ public final class MainActivity extends Activity {
                 case PICK_CHAT_PHOTO:
                     if(selectedChat!=null)td.sendPhoto(selectedChat.getId(),MediaPreparation.prepareOutgoingMedia(this,uri,"specialgram_photo",10L*1024L*1024L).getAbsolutePath(),"");break;
                 case PICK_CHAT_GIF:
-                    if(selectedChat!=null)td.sendAnimation(selectedChat.getId(),MediaPreparation.prepareOutgoingMedia(this,uri,"specialgram_animation",20L*1024L*1024L).getAbsolutePath(),"");break;
+                    if(selectedChat!=null)td.sendAnimation(selectedChat.getId(),MediaPreparation.prepareOutgoingGif(this,uri).getAbsolutePath(),"");break;
                 case PICK_DOCUMENT:
                     if(selectedChat!=null)td.sendDocument(selectedChat.getId(),MediaPreparation.prepareOutgoingMedia(this,uri,"specialgram_document",50L*1024L*1024L).getAbsolutePath(),"");break;
                 case PICK_STORY_PHOTO:td.postPhotoStory(MediaPreparation.prepareStoryPhoto(this,uri).getAbsolutePath(),"");break;
