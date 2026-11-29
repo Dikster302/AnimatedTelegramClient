@@ -1,6 +1,7 @@
 package com.dikster.specialgram;
 
 import android.app.Dialog;
+import android.app.AlertDialog;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
@@ -51,6 +52,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
     public interface Listener {
         void onClose();
         void onToggleMute(TgChat chat, boolean muted);
+        void onSetUserBlocked(TgProfile profile, boolean blocked);
         void onOpenGiftCatalog(TgProfile profile);
         void onLoadProfileSection(TgChat chat,String tab,SectionCallback callback);
     }
@@ -220,6 +222,34 @@ public final class NativeProfileDialogHost extends FrameLayout {
             if(index==2)action.setEnabled(false);
         }
         body.addView(actions);
+
+        if(currentProfile!=null&&currentProfile.getUserId()>0L){
+            boolean blocked=currentProfile.isBlocked();
+            TextView blockUser=label(blocked?"Разблокировать пользователя":"Заблокировать пользователя",
+                    blocked?accentColor:0xFFFF6B6B,14,true);
+            blockUser.setGravity(Gravity.CENTER);
+            blockUser.setPadding(dp(16),dp(14),dp(16),dp(14));
+            blockUser.setBackground(SpecialgramUi.ripple(getContext(),0x22FF6B6B,0x101A1A1A,12f));
+            blockUser.setFocusable(true);
+            blockUser.setClickable(true);
+            LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,LayoutParams.WRAP_CONTENT);
+            bp.leftMargin=dp(4);bp.rightMargin=dp(4);bp.bottomMargin=dp(14);
+            body.addView(blockUser,bp);
+            blockUser.setOnClickListener(v->{
+                boolean nextBlocked=!currentProfile.isBlocked();
+                String action=nextBlocked?"Заблокировать":"Разблокировать";
+                String message=nextBlocked
+                        ?"Пользователь не сможет отправлять вам сообщения и звонить."
+                        :"Пользователь снова сможет отправлять вам сообщения.";
+                new AlertDialog.Builder(getContext())
+                        .setTitle(action+" пользователя?")
+                        .setMessage(message)
+                        .setNegativeButton("Отмена",null)
+                        .setPositiveButton(action,(dialog,which)->{
+                            if(listener!=null)listener.onSetUserBlocked(currentProfile,nextBlocked);
+                        }).show();
+            });
+        }
 
         LinearLayout info=cardColumn();
         if(currentProfile!=null&&!empty(currentProfile.getPhone()))
