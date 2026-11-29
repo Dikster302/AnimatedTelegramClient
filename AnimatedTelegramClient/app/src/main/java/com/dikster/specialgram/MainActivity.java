@@ -387,7 +387,9 @@ public final class MainActivity extends Activity {
                 td.searchProfileSection(chat.getId(),tab,callback::onResult);
             }
             @Override public void onBack(){closeConversation();}
+            @Override public void onDraftChanged(String value){td.sendTypingAction(chatId(),value!=null&&!value.trim().isEmpty());}
             @Override public void onSend(String value,boolean animated,Long replyId){
+                td.sendTypingAction(chatId(),false);
                 String command=value==null?"":value.trim();
                 if("./mute".equalsIgnoreCase(command)||"./unmute".equalsIgnoreCase(command)){
                     long targetChatId=chatId();
@@ -441,6 +443,7 @@ public final class MainActivity extends Activity {
     }
 
     private void closeConversation(){
+        if(selectedChat!=null)td.sendTypingAction(selectedChat.getId(),false);
         td.closeProfile();td.closeChat();selectedChat=null;conversationView=null;lastSnapshot=null;refreshNow();
     }
     private static final int REQUEST_MEDIA_CAPTURE_PERMISSIONS=1107;
