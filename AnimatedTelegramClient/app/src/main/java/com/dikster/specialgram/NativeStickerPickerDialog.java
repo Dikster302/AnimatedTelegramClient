@@ -214,11 +214,13 @@ public final class NativeStickerPickerDialog {
             loadTrending();
         } else if ("recent".equals(value)) {
             sectionTitle.setText("Недавно использованные");
-            td.loadRecent(callback(result -> showStickerList(asStickers(result)),
-                    "Не удалось загрузить недавние стикеры"));
+            td.loadRecent(callback(result -> {
+                if ("recent".equals(mode)) showStickerList(asStickers(result));
+            }, "Не удалось загрузить недавние стикеры"));
         } else if ("favorites".equals(value)) {
             sectionTitle.setText("Избранные стикеры");
             td.loadFavoriteStickers(callback(result -> {
+                if (!"favorites".equals(mode)) return;
                 favoriteIds.clear();
                 TdApi.Sticker[] stickers = asStickers(result);
                 if (stickers != null) for (TdApi.Sticker sticker : stickers)
