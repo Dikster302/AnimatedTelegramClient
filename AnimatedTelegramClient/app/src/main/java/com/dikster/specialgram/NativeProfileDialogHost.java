@@ -628,7 +628,11 @@ public final class NativeProfileDialogHost extends FrameLayout {
             String[] parts=birthday.split("\\.");
             if(parts.length!=3)return "";
             int day=Integer.parseInt(parts[0]),month=Integer.parseInt(parts[1]),year=Integer.parseInt(parts[2]);
-            java.util.Calendar birth=new java.util.GregorianCalendar(year,month-1,day);
+            java.util.Calendar birth=new java.util.GregorianCalendar();
+            birth.clear();
+            birth.setLenient(false);
+            birth.set(year,month-1,day,0,0,0);
+            birth.getTime(); // Reject impossible dates instead of normalizing them.
             java.util.Calendar now=java.util.Calendar.getInstance();
             if(birth.after(now))return "";
             int age=now.get(java.util.Calendar.YEAR)-year;
