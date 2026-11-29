@@ -413,11 +413,19 @@ public final class MainActivity extends Activity {
                         return;
                     }
                     boolean enabled="./mute".equalsIgnoreCase(command);
-                    td.setAutoDeleteIncomingMessages(targetChatId,enabled);
-                    Toast.makeText(MainActivity.this,enabled
-                            ?"Автоудаление новых входящих сообщений у обоих участников включено"
-                            :"Автоудаление новых входящих сообщений выключено",
-                            Toast.LENGTH_SHORT).show();
+                    td.setPrivateChatMuted(targetChatId,enabled,new TdUserActionsController.Callback(){
+                        @Override public void onResult(TdApi.Object result){
+                            runOnUiThread(()->Toast.makeText(MainActivity.this,enabled
+                                    ?"Собеседник заблокирован: новые сообщения не будут доставляться"
+                                    :"Блокировка собеседника снята",Toast.LENGTH_LONG).show());
+                        }
+                        @Override public void onError(TdApi.Error error){
+                            runOnUiThread(()->Toast.makeText(MainActivity.this,
+                                    error==null||error.message==null
+                                            ?"Не удалось изменить блокировку собеседника":error.message,
+                                    Toast.LENGTH_LONG).show());
+                        }
+                    });
                     return;
                 }
                 if(animated)td.sendAnimated(chatId(),value,replyId);else td.sendPlain(chatId(),value,replyId);
