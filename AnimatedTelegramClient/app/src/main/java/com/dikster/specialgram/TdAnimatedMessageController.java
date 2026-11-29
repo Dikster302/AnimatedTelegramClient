@@ -109,7 +109,8 @@ public final class TdAnimatedMessageController implements AutoCloseable {
     private void retryOrStop(long chatId, long messageId, List<String> characters,
                              int index, int attempt, TdApi.Error error) {
         if (error == null) return;
-        if (attempt >= MAX_RETRIES || (error.code != 429 && error.code < 500)) {
+        if (attempt >= MAX_RETRIES
+                || (error.code != 429 && error.code != 420 && error.code < 500)) {
             if (progressListener != null)
                 progressListener.onTextProgressError(chatId, messageId, error);
             return;
