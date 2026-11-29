@@ -134,56 +134,57 @@ public final class NativeHeaderWallpaperView extends View {
     }
 
     private void drawWolfSilhouette(Canvas c,float w,float h){
-        float base=h*.88f,x=w*.29f;
+        float base=h*.90f,x=w*.31f;
         paint.setColor(0xFF050914);
         Path ridge=new Path();ridge.moveTo(0,base+dp(4));
-        ridge.cubicTo(w*.16f,base-dp(8),w*.34f,base+dp(5),w*.53f,base-dp(4));
-        ridge.cubicTo(w*.70f,base-dp(13),w*.84f,base+dp(2),w,base-dp(7));
+        ridge.cubicTo(w*.16f,base-dp(10),w*.34f,base+dp(4),w*.52f,base-dp(5));
+        ridge.cubicTo(w*.72f,base-dp(14),w*.86f,base+dp(2),w,base-dp(8));
         ridge.lineTo(w,h);ridge.lineTo(0,h);ridge.close();c.drawPath(ridge,paint);
 
-        // Seated wolf in profile: haunch, raised chest, pointed ears and muzzle.
-        RectF torso=new RectF(x-w*.075f,base-h*.29f,x+w*.075f,base-h*.105f);
+        // A larger, unmistakable howling wolf in profile: long muzzle raised to the moon,
+        // two pointed ears, sloped neck, deep chest, four legs and a bushy tail.
+        RectF torso=new RectF(x-w*.105f,base-h*.29f,x+w*.105f,base-h*.075f);
         c.drawOval(torso,paint);
-        Path chest=new Path();chest.moveTo(x+w*.015f,base-h*.30f);
-        chest.cubicTo(x+w*.055f,base-h*.38f,x+w*.045f,base-h*.50f,x+w*.065f,base-h*.56f);
-        chest.lineTo(x+w*.025f,base-h*.52f);
-        chest.cubicTo(x-w*.005f,base-h*.43f,x-w*.01f,base-h*.35f,x-w*.025f,base-h*.29f);
-        chest.close();c.drawPath(chest,paint);
+        Path neck=new Path();
+        neck.moveTo(x+w*.015f,base-h*.23f);
+        neck.cubicTo(x+w*.045f,base-h*.37f,x+w*.10f,base-h*.50f,x+w*.115f,base-h*.62f);
+        neck.lineTo(x+w*.045f,base-h*.58f);
+        neck.cubicTo(x-w*.015f,base-h*.48f,x-w*.04f,base-h*.34f,x-w*.04f,base-h*.24f);
+        neck.close();c.drawPath(neck,paint);
 
         Path head=new Path();
-        head.moveTo(x+w*.025f,base-h*.55f);
-        head.lineTo(x+w*.015f,base-h*.70f);
-        head.lineTo(x+w*.055f,base-h*.63f);
-        head.lineTo(x+w*.085f,base-h*.68f);
-        head.lineTo(x+w*.091f,base-h*.59f);
+        head.moveTo(x+w*.065f,base-h*.57f);
+        head.lineTo(x+w*.025f,base-h*.75f);
+        head.lineTo(x+w*.105f,base-h*.69f);
+        head.lineTo(x+w*.145f,base-h*.81f);
+        head.lineTo(x+w*.17f,base-h*.66f);
+        head.lineTo(x+w*.225f,base-h*.61f);
+        head.lineTo(x+w*.195f,base-h*.57f);
         head.lineTo(x+w*.135f,base-h*.55f);
-        head.lineTo(x+w*.119f,base-h*.515f);
-        head.lineTo(x+w*.078f,base-h*.505f);
-        head.lineTo(x+w*.045f,base-h*.515f);
         head.close();c.drawPath(head,paint);
-        // Slightly open jaw and nose make the howling silhouette read clearly.
-        Path jaw=new Path();jaw.moveTo(x+w*.085f,base-h*.515f);
-        jaw.lineTo(x+w*.135f,base-h*.55f);
-        jaw.lineTo(x+w*.123f,base-h*.49f);
-        jaw.lineTo(x+w*.075f,base-h*.49f);jaw.close();c.drawPath(jaw,paint);
+
+        Path muzzle=new Path();
+        muzzle.moveTo(x+w*.13f,base-h*.63f);
+        muzzle.cubicTo(x+w*.17f,base-h*.70f,x+w*.22f,base-h*.75f,x+w*.25f,base-h*.79f);
+        muzzle.lineTo(x+w*.265f,base-h*.755f);
+        muzzle.cubicTo(x+w*.23f,base-h*.68f,x+w*.20f,base-h*.62f,x+w*.16f,base-h*.60f);
+        muzzle.close();c.drawPath(muzzle,paint);
 
         Path legs=new Path();
-        legs.moveTo(x-w*.052f,base-h*.20f);
-        legs.cubicTo(x-w*.075f,base-h*.13f,x-w*.055f,base-h*.045f,x-w*.018f,base-h*.025f);
-        legs.lineTo(x+w*.002f,base-h*.025f);
-        legs.lineTo(x-w*.002f,base-h*.17f);
-        legs.lineTo(x+w*.030f,base-h*.19f);
-        legs.cubicTo(x+w*.055f,base-h*.12f,x+w*.055f,base-h*.045f,x+w*.085f,base-h*.025f);
-        legs.lineTo(x+w*.105f,base-h*.025f);
-        legs.lineTo(x+w*.085f,base-h*.20f);
-        legs.cubicTo(x+w*.065f,base-h*.26f,x-w*.005f,base-h*.27f,x-w*.052f,base-h*.20f);
+        legs.moveTo(x-w*.075f,base-h*.19f);
+        legs.cubicTo(x-w*.09f,base-h*.12f,x-w*.085f,base-h*.035f,x-w*.05f,base-h*.02f);
+        legs.lineTo(x-w*.018f,base-h*.02f);legs.lineTo(x-w*.005f,base-h*.19f);
+        legs.lineTo(x+w*.035f,base-h*.19f);
+        legs.cubicTo(x+w*.045f,base-h*.12f,x+w*.055f,base-h*.035f,x+w*.085f,base-h*.02f);
+        legs.lineTo(x+w*.115f,base-h*.02f);legs.lineTo(x+w*.10f,base-h*.19f);
+        legs.cubicTo(x+w*.07f,base-h*.27f,x-w*.015f,base-h*.28f,x-w*.075f,base-h*.19f);
         legs.close();c.drawPath(legs,paint);
 
-        paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(dp(4));paint.setStrokeCap(Paint.Cap.ROUND);
-        Path tail=new Path();tail.moveTo(x-w*.055f,base-h*.24f);
-        tail.cubicTo(x-w*.13f,base-h*.31f,x-w*.15f,base-h*.19f,x-w*.10f,base-h*.16f);
+        paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(dp(5));paint.setStrokeCap(Paint.Cap.ROUND);
+        Path tail=new Path();tail.moveTo(x-w*.085f,base-h*.23f);
+        tail.cubicTo(x-w*.18f,base-h*.36f,x-w*.22f,base-h*.25f,x-w*.16f,base-h*.16f);
         c.drawPath(tail,paint);paint.setStyle(Paint.Style.FILL);
-        paint.setColor(0xFFB7CFFF);c.drawCircle(x+w*.105f,base-h*.565f,dp(1.05f),paint);
+        paint.setColor(0xFFB7CFFF);c.drawCircle(x+w*.205f,base-h*.615f,dp(1.2f),paint);
     }
 
     private void drawAurora(Canvas c,float w,float h,long now){
@@ -232,7 +233,28 @@ public final class NativeHeaderWallpaperView extends View {
         paint.setStrokeWidth(dp(2.2f));paint.setStrokeCap(Paint.Cap.ROUND);
         c.drawLine(x-w*.20f,y-h*.12f,x,y,paint);paint.setShader(null);
         paint.setColor(Color.WHITE);c.drawCircle(x,y,dp(2.4f),paint);
-        drawMountain(c,w,h,.82f,0xFF121A34);drawMountain(c,w,h,.91f,0xFF090F20);
+        drawCity(c,w,h);
+        drawBottomShade(c,w,h);
+    }
+
+    private void drawCity(Canvas c,float w,float h){
+        paint.setColor(0xFF11182F);
+        float ground=h*.86f;
+        float[] widths={.08f,.055f,.10f,.065f,.12f,.07f,.09f,.06f,.11f,.07f};
+        float[] heights={.24f,.36f,.29f,.48f,.32f,.42f,.25f,.38f,.30f,.44f};
+        float x=0f;
+        for(int i=0;i<widths.length;i++){
+            float bw=w*widths[i],bh=h*heights[i];
+            c.drawRect(x,ground-bh,x+bw,ground,paint);
+            paint.setColor(i%2==0?0xFFFFD98A:0xFF8FCBFF);
+            for(int row=0;row<3;row++)for(int col=0;col<2;col++){
+                float wx=x+bw*(.25f+col*.42f),wy=ground-bh+h*(.07f+row*.085f);
+                if(wy<ground-h*.025f)c.drawRect(wx,wy,wx+dp(1.5f),wy+dp(2.5f),paint);
+            }
+            paint.setColor(0xFF11182F);
+            x+=bw+dp(1);
+        }
+        paint.setColor(0xFF080F20);c.drawRect(0,ground,w,h,paint);
         drawBottomShade(c,w,h);
     }
 
