@@ -91,7 +91,7 @@ public final class NativeChatsScreenView extends FrameLayout {
     private State state;
     private Listener listener;
     private int selectedTab,renderedTab=-1,lastAnimatedTab=-1;
-    private String folder="Все чаты",renderedFolder="";
+    private String folder="Все чаты",renderedFolder="",lastShownOperationError="";
     private boolean unreadOnly;
     private boolean searchExpanded;
     private NativeChatsHeaderView toolbar;
@@ -157,6 +157,17 @@ public final class NativeChatsScreenView extends FrameLayout {
         renderComposeButton();
         renderBottomNavigation();
         renderStoryViewer();
+        if (state.operationError == null || state.operationError.trim().isEmpty()) {
+            lastShownOperationError = "";
+        } else if (selectedTab == 2) {
+            // The settings panel owns its own error sheet.
+            lastShownOperationError = state.operationError;
+        } else if (!state.operationError.equals(lastShownOperationError)) {
+            lastShownOperationError = state.operationError;
+            NativeOperationErrorDialog.show(getContext(), state.operationError,
+                    () -> { if (listener != null) listener.onDismissOperationError(); },
+                    state.text, state.muted, state.accent);
+        }
     }
 
     /** Handles transient overlays and nested settings pages before leaving the main screen. */
