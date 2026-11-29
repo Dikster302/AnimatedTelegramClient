@@ -10,7 +10,7 @@ import java.util.regex.Pattern;
  */
 public final class TdStoryRateLimit {
     private static final Pattern RETRY_AFTER =
-            Pattern.compile("retry after\\s+(\\d+)", Pattern.CASE_INSENSITIVE);
+            Pattern.compile("(?:retry after\\s+|FLOOD_WAIT_)(\\d+)", Pattern.CASE_INSENSITIVE);
     private static final long DEFAULT_BACKOFF_MS = 60_000L;
     private static final long MAX_BACKOFF_MS = 900_000L;
     private static final AtomicLong blockedUntil = new AtomicLong(0L);
