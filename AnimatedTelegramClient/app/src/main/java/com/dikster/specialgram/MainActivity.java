@@ -67,6 +67,7 @@ public final class MainActivity extends Activity {
         super.onCreate(state);
         app=(SpecialgramApp)getApplication();
         td=app.getTd();
+        cleanupExpiredTemporaryMedia();
         if(state!=null){
             pendingVideoChatId=state.getLong("pending_video_chat_id",0L);
             String capturePath=state.getString("pending_video_capture_path");
@@ -484,6 +485,27 @@ public final class MainActivity extends Activity {
         }catch(Exception e){td.reportOperationError("Не удалось обработать файл: "+safeMessage(e));}
         lastSnapshot=null;refreshNow();
     }
+    /** Removes only this app's abandoned media staging files, never active recent uploads. */
+    private void cleanupExpiredTemporaryMedia(){
+        File cache=getCacheDir();
+        File[] files=cache.listFiles();
+        if(files==null)return;
+        long cutoff=System.currentTimeMillis()-48L*60L*60L*1000L;
+        String[] prefixes={"specialgram_profile_","specialgram_story_","specialgram_photo_",
+                "specialgram_document_","specialgram_video_","specialgram_capture_"};
+        for(File file:files){
+            if(file==null||!file.isFile()||file.lastModified()>=cutoff)continue;
+            String name=file.getName();
+            for(String prefix:prefixes){
+                if(name.startsWith(prefix)){
+                    //noinspection ResultOfMethodCallIgnored
+                    file.delete();
+                    break;
+                }
+            }
+        }
+    }
+
     private void clearPendingVideoCapture(boolean deleteFile){
         if(deleteFile&&pendingVideoCaptureFile!=null){
             //noinspection ResultOfMethodCallIgnored
