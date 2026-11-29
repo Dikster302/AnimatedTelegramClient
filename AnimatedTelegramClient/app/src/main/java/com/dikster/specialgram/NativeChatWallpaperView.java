@@ -39,14 +39,14 @@ public final class NativeChatWallpaperView extends View {
         paint.setStrokeWidth(1.25f*unit);
         paint.setStrokeCap(Paint.Cap.ROUND);
         paint.setStrokeJoin(Paint.Join.ROUND);
-        int columns=Math.max(1,(int)(getWidth()/(104f*unit))+2);
-        int rows=Math.max(1,(int)(getHeight()/(104f*unit))+2);
+        int columns=Math.max(1,(int)(getWidth()/(92f*unit))+2);
+        int rows=Math.max(1,(int)(getHeight()/(92f*unit))+2);
         for(int row=-1;row<rows;row++){
             for(int col=-1;col<columns;col++){
-                int kind=(row*3+col*5)%4;
-                if(kind<0)kind+=4;
-                float x=col*104f*unit+(row%2==0?0:52f*unit)+22f*unit;
-                float y=row*104f*unit+26f*unit;
+                int kind=(row*7+col*11)%10;
+                if(kind<0)kind+=10;
+                float x=col*92f*unit+(row%2==0?0:46f*unit)+20f*unit;
+                float y=row*92f*unit+24f*unit;
                 canvas.save();
                 canvas.translate(x,y);
                 canvas.rotate((row*19+col*13)%34-17);
@@ -55,7 +55,13 @@ public final class NativeChatWallpaperView extends View {
                     case 0:drawPlane(canvas,unit);break;
                     case 1:drawStar(canvas,unit);break;
                     case 2:drawHeart(canvas,unit);break;
-                    default:drawSmile(canvas,unit);break;
+                    case 3:drawSmile(canvas,unit);break;
+                    case 4:drawCoffee(canvas,unit);break;
+                    case 5:drawLeaf(canvas,unit);break;
+                    case 6:drawMusic(canvas,unit);break;
+                    case 7:drawCamera(canvas,unit);break;
+                    case 8:drawMoon(canvas,unit);break;
+                    default:drawPaperclip(canvas,unit);break;
                 }
                 canvas.restore();
             }
@@ -99,6 +105,51 @@ public final class NativeChatWallpaperView extends View {
         canvas.drawCircle(5*d,-4*d,1.2f*d,paint);
         RectF mouth=new RectF(-6*d,-1*d,6*d,8*d);
         canvas.drawArc(mouth,15,150,false,paint);
+    }
+
+
+    private void drawCoffee(Canvas c,float d){
+        RectF cup=new RectF(-11*d,-8*d,9*d,10*d);
+        c.drawRoundRect(cup,3*d,3*d,paint);
+        c.drawArc(new RectF(5*d,-5*d,17*d,7*d),-75,250,false,paint);
+        c.drawLine(-13*d,13*d,13*d,13*d,paint);
+        c.drawArc(new RectF(-7*d,-20*d,-1*d,-9*d),190,150,false,paint);
+        c.drawArc(new RectF(1*d,-20*d,7*d,-9*d),190,150,false,paint);
+    }
+    private void drawLeaf(Canvas c,float d){
+        path.reset();path.moveTo(-15*d,12*d);
+        path.cubicTo(-17*d,-8*d,0*d,-19*d,16*d,-15*d);
+        path.cubicTo(16*d,3*d,3*d,17*d,-15*d,12*d);path.close();
+        c.drawPath(path,paint);c.drawLine(-13*d,11*d,11*d,-12*d,paint);
+        c.drawLine(-3*d,1*d,-5*d,-9*d,paint);c.drawLine(3*d,-5*d,12*d,-5*d,paint);
+    }
+    private void drawMusic(Canvas c,float d){
+        c.drawLine(5*d,-15*d,5*d,8*d,paint);c.drawLine(5*d,-15*d,16*d,-18*d,paint);
+        c.drawLine(16*d,-18*d,16*d,4*d,paint);
+        c.drawOval(new RectF(-5*d,5*d,6*d,13*d),paint);
+        c.drawOval(new RectF(6*d,1*d,17*d,9*d),paint);
+    }
+    private void drawCamera(Canvas c,float d){
+        RectF body=new RectF(-16*d,-10*d,16*d,12*d);
+        c.drawRoundRect(body,4*d,4*d,paint);
+        c.drawRoundRect(new RectF(-8*d,-15*d,2*d,-9*d),2*d,2*d,paint);
+        c.drawCircle(0,1*d,6*d,paint);c.drawCircle(0,1*d,3*d,paint);
+        c.drawCircle(11*d,-5*d,1.3f*d,paint);
+    }
+    private void drawMoon(Canvas c,float d){
+        c.drawCircle(0,0,15*d,paint);
+        paint.setColor(backgroundColor);c.drawCircle(7*d,-6*d,13*d,paint);
+        paint.setColor((Color.luminance(backgroundColor)>.5f)?0x16000000:0x16FFFFFF);
+        c.drawCircle(15*d,-13*d,2*d,paint);c.drawCircle(-17*d,11*d,1.5f*d,paint);
+    }
+    private void drawPaperclip(Canvas c,float d){
+        path.reset();path.moveTo(7*d,-14*d);
+        path.cubicTo(19*d,-8*d,14*d,2*d,4*d,12*d);
+        path.cubicTo(-5*d,21*d,-17*d,11*d,-8*d,1*d);
+        path.lineTo(5*d,-12*d);
+        path.cubicTo(12*d,-19*d,20*d,-9*d,12*d,-1*d);
+        path.lineTo(-2*d,13*d);
+        paint.setStyle(Paint.Style.STROKE);c.drawPath(path,paint);paint.setStyle(Paint.Style.FILL);
     }
 
     private static int withAlpha(int color,float alpha){
