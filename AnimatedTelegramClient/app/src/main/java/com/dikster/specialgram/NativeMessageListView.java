@@ -113,6 +113,17 @@ public final class NativeMessageListView extends LinearLayout {
         }
     }
 
+    /** Keep the newest message visible when the composer receives focus or the IME opens. */
+    public void scrollToLatest(){
+        list.post(()->{
+            if(messages.isEmpty())return;
+            list.setSelection(messages.size()-1);
+            list.post(()->{
+                if(!messages.isEmpty())list.setSelection(messages.size()-1);
+            });
+        });
+    }
+
     private final class MessageAdapter extends BaseAdapter {
         @Override public int getCount(){return messages.size();}
         @Override public TgMessage getItem(int position){return messages.get(position);}
