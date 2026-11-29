@@ -66,7 +66,7 @@ public final class NativeVideoNoteRecorderDialog {
         private final FrameLayout previewHolder;
         private final VideoView videoPreview;
         private final ProgressRing progressRing;
-        private final TextView holdButton, hint, timer, close, switchCamera, torchButton, pauseButton, sendButton;
+        private final TextView holdButton, hint, timer, close, switchCamera, torchButton, pauseButton, sendButton, discardButton;
         private final File output;
         private ProcessCameraProvider cameraProvider;
         private Camera camera;
@@ -195,10 +195,18 @@ public final class NativeVideoNoteRecorderDialog {
             sendButton.setTextColor(Color.WHITE);sendButton.setGravity(Gravity.CENTER);
             sendButton.setPadding(dp(18),0,dp(18),0);sendButton.setBackground(round(accent,dp(24)));
             sendButton.setContentDescription("Завершить запись");
-            controls.addView(sendButton,new LinearLayout.LayoutParams(dp(132),dp(48)));
+            controls.addView(sendButton,new LinearLayout.LayoutParams(dp(112),dp(48)));
+            discardButton=new TextView(activity);discardButton.setText("Удалить");
+            discardButton.setTextSize(13);discardButton.setTextColor(0xFFFF8A80);
+            discardButton.setGravity(Gravity.CENTER);
+            discardButton.setBackground(ripple(0x22FF5252));
+            discardButton.setContentDescription("Удалить видеозапись");
+            LinearLayout.LayoutParams discardLp=new LinearLayout.LayoutParams(dp(76),dp(48));
+            discardLp.leftMargin=dp(8);controls.addView(discardButton,discardLp);
             LinearLayout.LayoutParams controlsLp=new LinearLayout.LayoutParams(-1,dp(52));
             controlsLp.topMargin=dp(8);panel.addView(controls,controlsLp);
             pauseButton.setOnClickListener(v->togglePauseOrPreview());
+            discardButton.setOnClickListener(v->cancel());
             sendButton.setOnClickListener(v->{
                 if(previewMode)sendPreview();
                 else stopRecording(false);
@@ -537,6 +545,7 @@ public final class NativeVideoNoteRecorderDialog {
             sendButton.setEnabled(true);sendButton.setAlpha(1f);
             sendButton.setText("Отправить");
             sendButton.setContentDescription("Отправить видеокружок");
+            discardButton.setVisibility(View.VISIBLE);
             hint.setText("Предпросмотр видеокружка");
             long previewElapsed=android.os.SystemClock.elapsedRealtime()-startedAt-pausedTotalMs
                     -(paused?android.os.SystemClock.elapsedRealtime()-pauseStartedAt:0L);
