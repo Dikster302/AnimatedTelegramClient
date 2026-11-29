@@ -29,6 +29,7 @@ public final class NativeMessageComposerView extends LinearLayout {
         void onSendPhoto();
         void onSendDocument();
         void onSendContact();
+        void onSendLocation();
         void onRecordVoice();
         void onRecordVideo();
         void onChooseVideoShape();
@@ -269,6 +270,8 @@ public final class NativeMessageComposerView extends LinearLayout {
                 ()->{if(listener!=null)listener.onSendDocument();},dialog);
         addAttachmentOption(sheet,"🎙","Голосовое сообщение","Записать голос и прослушать перед отправкой",
                 ()->{if(listener!=null)listener.onRecordVoice();},dialog);
+        addAttachmentOption(sheet,"⌖","Местоположение","Отправить свою текущую геопозицию",
+                ()->{if(listener!=null)listener.onSendLocation();},dialog);
         addAttachmentOption(sheet,"♙","Контакт","Поделиться номером телефона из адресной книги",
                 ()->{if(listener!=null)listener.onSendContact();},dialog);
         dialog.setContentView(sheet);dialog.setCancelable(true);
