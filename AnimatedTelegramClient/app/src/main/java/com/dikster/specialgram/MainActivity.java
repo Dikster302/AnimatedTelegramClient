@@ -480,7 +480,15 @@ public final class MainActivity extends Activity {
             @Override public void onLoadOlderMessages(){td.loadOlderMessages(chatId());}
             @Override public void onSendPhoto(){pick(PICK_CHAT_PHOTO,"image/*");}
             @Override public void onSendGif(){pick(PICK_CHAT_GIF,"image/gif");}
-            @Override public void onSendSticker(){pick(PICK_CHAT_STICKER,"image/webp");}
+            @Override public void onSendSticker(){
+                long targetChatId=selectedChat==null?0L:selectedChat.getId();
+                if(targetChatId<=0L){
+                    Toast.makeText(MainActivity.this,"Сначала откройте чат",Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                NativeStickerPickerDialog.show(MainActivity.this,td,targetChatId,accentColor(),
+                        ()->pick(PICK_CHAT_STICKER,"image/webp"));
+            }
             @Override public void onSendDocument(){pick(PICK_DOCUMENT,"*/*");}
             @Override public void onSendLocation(){
                 long targetChatId=selectedChat==null?0L:selectedChat.getId();
