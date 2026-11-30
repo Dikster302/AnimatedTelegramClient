@@ -156,7 +156,9 @@ public final class NativeStoryViewerView extends LinearLayout {
                             })
                             .setNegativeButton("Отмена", null)
                             .show();
-                } else if (item.getItemId() == 4 && listener != null) {\n                    listener.onEditCaption();\n                } else if (item.getItemId() == 3 && listener != null && story != null) {
+                } else if (item.getItemId() == 4 && listener != null) {
+                    listener.onEditCaption();
+                } else if (item.getItemId() == 3 && listener != null && story != null) {
                     listener.onTogglePostedToProfile(!story.isPostedToProfile());
                 } else if (item.getItemId() == 2 && listener != null) {
                     listener.onDelete();
