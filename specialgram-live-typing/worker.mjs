@@ -102,9 +102,8 @@ export class LiveTypingRoom {
       return new Response("Too many connections", { status: 429 });
     }
 
-    const pair = new WebSocketPair();
-    const client = pair[0];
-    const server = pair[1];
+    const [client, server] = Object.values(new WebSocketPair());
+    this.ctx.acceptWebSocket(server);
     server.serializeAttachment({
       sub: claims.sub,
       peer: claims.peer,
@@ -112,7 +111,6 @@ export class LiveTypingRoom {
       rateWindowStartedAt: Date.now(),
       rateCount: 0
     });
-    this.ctx.acceptWebSocket(server);
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -161,9 +159,14 @@ export class LiveTypingRoom {
     }
   }
 
-  webSocketClose(socket) {
+  webSocketClose(socket, code, reason) {
     const metadata = socket.deserializeAttachment();
     if (metadata) this.broadcastClear(socket, metadata);
+    if (code >= 1000 && code < 5000 && ![1004, 1005, 1006, 1015].includes(code)) {
+      try { socket.close(code, reason); } catch { }
+    } else {
+      try { socket.close(); } catch { }
+    }
   }
 
   webSocketError(socket) {
