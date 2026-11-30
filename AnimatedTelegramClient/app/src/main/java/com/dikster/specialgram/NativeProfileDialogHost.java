@@ -647,6 +647,29 @@ public final class NativeProfileDialogHost extends FrameLayout {
         LinearLayout.LayoutParams counterParams=new LinearLayout.LayoutParams(0,dp(42),1f);
         top.addView(photoViewerCounter,counterParams);
         photoViewer.addView(top,new FrameLayout.LayoutParams(-1,LayoutParams.WRAP_CONTENT,Gravity.TOP));
+        if(photoViewerPaths.size()>1){
+            TextView previous=label("‹",Color.WHITE,38,true);
+            previous.setGravity(Gravity.CENTER);
+            previous.setContentDescription("Предыдущее фото профиля");
+            previous.setBackground(SpecialgramUi.ripple(getContext(),0x33FFFFFF,0x44202A35,28f));
+            previous.setFocusable(true);previous.setClickable(true);
+            FrameLayout.LayoutParams previousParams=new FrameLayout.LayoutParams(dp(46),dp(58),
+                    Gravity.LEFT|Gravity.CENTER_VERTICAL);
+            previousParams.leftMargin=dp(10);
+            photoViewer.addView(previous,previousParams);
+            previous.setOnClickListener(v->showPhotoAt(photoViewerIndex-1,-1));
+
+            TextView next=label("›",Color.WHITE,38,true);
+            next.setGravity(Gravity.CENTER);
+            next.setContentDescription("Следующее фото профиля");
+            next.setBackground(SpecialgramUi.ripple(getContext(),0x33FFFFFF,0x44202A35,28f));
+            next.setFocusable(true);next.setClickable(true);
+            FrameLayout.LayoutParams nextParams=new FrameLayout.LayoutParams(dp(46),dp(58),
+                    Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+            nextParams.rightMargin=dp(10);
+            photoViewer.addView(next,nextParams);
+            next.setOnClickListener(v->showPhotoAt(photoViewerIndex+1,1));
+        }
         photoViewer.setOnTouchListener(new View.OnTouchListener(){
             float startX,startY;
             boolean draggingDown,draggingHorizontal;
