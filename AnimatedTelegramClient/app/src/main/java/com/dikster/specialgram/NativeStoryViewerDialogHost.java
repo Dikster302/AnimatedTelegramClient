@@ -60,6 +60,9 @@ public final class NativeStoryViewerDialogHost extends FrameLayout {
             @Override public void onNext(){if(listener!=null)listener.onNext();}
             @Override public void onReact(){if(listener!=null)listener.onReact();}
             @Override public void onDelete(){if(listener!=null)listener.onDelete();}
+            @Override public void onSetPrivacy(int privacyMode){
+                if(listener!=null)listener.onSetPrivacy(privacyMode);
+            }
             @Override public void onReply(String text){if(listener!=null)listener.onReply(text);}
         };
     }
