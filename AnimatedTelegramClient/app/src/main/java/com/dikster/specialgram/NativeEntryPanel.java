@@ -213,9 +213,12 @@ public final class NativeEntryPanel extends LinearLayout {
         submit.setBackground(buttonBackground(accentColor,textColor));
         submit.setText(buttonText);
         footer.setTextColor(mutedColor);
-        boolean codeStep = title != null && title.toLowerCase(java.util.Locale.ROOT).contains("код");
+        String normalizedTitle = title == null ? "" : title.toLowerCase(java.util.Locale.ROOT);
+        boolean codeStep = normalizedTitle.contains("код");
+        boolean phoneStep = normalizedTitle.contains("номер");
         footer.setText(codeStep
                 ? "Не получили код? Нажмите здесь, чтобы запросить повторно."
+                : phoneStep ? "Или войти по QR-коду"
                 : "Продолжая, вы подтверждаете, что номер телефона принадлежит вам.");
         footer.setClickable(false);
         footer.setOnClickListener(null);
