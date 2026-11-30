@@ -402,7 +402,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
                     sectionPhotoPaths.add(candidatePath);
                 }
             }
-            int count=Math.min(sectionMessages.size(),30);
+            int count=sectionMessages.size();
             for(int i=0;i<count;i++){
                 TgMessage message=sectionMessages.get(i);
                 String preview=!empty(message.getMediaName())?message.getMediaName():
