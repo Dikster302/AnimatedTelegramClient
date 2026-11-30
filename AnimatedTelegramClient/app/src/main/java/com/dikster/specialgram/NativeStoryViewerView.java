@@ -555,6 +555,7 @@ public final class NativeStoryViewerView extends LinearLayout {
             player.setVolume(muted ? 0f : 1f);
             videoView.setPlayer(player);
             player.addListener(new Player.Listener() {
+                private boolean advanced;
                 private boolean isCurrentPlayer(){
                     return exoPlayer==player&&requestedKey.equals(mediaKey);
                 }
@@ -563,9 +564,13 @@ public final class NativeStoryViewerView extends LinearLayout {
                     if (playbackState == Player.STATE_READY) {
                         loading.setVisibility(GONE);
                         startProgress(Math.max(1000L, player.getDuration()), false);
-                        if (!storyPaused) player.play();
+                        if (!storyPaused && !hostPausedPlayback) player.play();
+                        else player.pause();
                     } else if (playbackState == Player.STATE_ENDED) {
-                        if (listener != null) listener.onNext();
+                        if (!advanced && !storyPaused && !hostPausedPlayback && listener != null) {
+                            advanced=true;
+                            listener.onNext();
+                        }
                     }
                 }
                 @Override public void onPlayerError(PlaybackException error) {
