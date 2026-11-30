@@ -56,6 +56,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         void onOpenStoryViewers(TgStory story);
         void onDeleteStory(TgStory story);
         void onSetStoryPrivacy(TgStory story,int privacyMode);
+        void onToggleStoryPostedToProfile(TgStory story,boolean posted);
         void onPostStory();
         void onPostVideoStory();
         void onReplyToStory(TgStory story,String text);
