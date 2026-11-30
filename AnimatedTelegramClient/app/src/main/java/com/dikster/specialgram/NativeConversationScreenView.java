@@ -50,9 +50,6 @@ public final class NativeConversationScreenView extends FrameLayout {
 
     private final LinearLayout column;
     private final FrameLayout messageHost;
-    private TextView liveTypingPreview;
-    private final Handler liveTypingHandler=new Handler(Looper.getMainLooper());
-    private final Runnable expireLiveTyping=()->setLiveTypingPreview("");
     private final LinearLayout topOverlay;
     private final NativeChatWallpaperView wallpaper;
     private int bottomInset;
@@ -190,7 +187,6 @@ public final class NativeConversationScreenView extends FrameLayout {
         this.listener=callback;
         long nextChatId=chat==null?0L:chat.getId();
         if(nextChatId!=draftPreferenceChatId){
-            setLiveTypingPreview("");
             if(draftPreferenceChatId>0L)persistDraftState();
             draftPreferenceChatId=nextChatId;
             loadDraftState(nextChatId);
@@ -311,42 +307,6 @@ public final class NativeConversationScreenView extends FrameLayout {
             NativeOperationErrorDialog.show(getContext(),operationError,
                     ()->{if(listener!=null)listener.onDismissOperationError();},textColor,mutedColor,accentColor);
         }
-    }
-
-    /** Displays an incoming unsent draft; callers must enforce explicit consent and chat identity. */
-    public void setLiveTypingPreview(String value){
-        setLiveTypingPreview(value,12000L);
-    }
-
-    /** Displays a short-lived incoming draft using the relay-provided bounded TTL. */
-    public void setLiveTypingPreview(String value,long expiresInMs){
-        String text=value==null?"":value.trim();
-        if(text.isEmpty()){
-            liveTypingHandler.removeCallbacks(expireLiveTyping);
-            if(liveTypingPreview!=null){
-                liveTypingPreview.setText("");
-                liveTypingPreview.setVisibility(GONE);
-            }
-            return;
-        }
-        if(liveTypingPreview==null){
-            liveTypingPreview=new TextView(getContext());
-            liveTypingPreview.setTextSize(13);
-            liveTypingPreview.setMaxLines(2);
-            liveTypingPreview.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            liveTypingPreview.setPadding(dp(14),dp(7),dp(14),dp(7));
-            liveTypingPreview.setBackground(SpecialgramUi.ripple(getContext(),0x00000000,panelLightColor,dp(12)));
-            LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(
-                    LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT);
-            params.setMargins(dp(10),dp(3),dp(10),dp(3));
-            column.addView(liveTypingPreview,Math.max(0,column.getChildCount()-1),params);
-        }
-        liveTypingPreview.setText("✎  Собеседник набирает: "+text);
-        liveTypingPreview.setTextColor(textColor);
-        liveTypingPreview.setVisibility(VISIBLE);
-        liveTypingHandler.removeCallbacks(expireLiveTyping);
-        long safeTtl=Math.max(1000L,Math.min(12000L,expiresInMs));
-        liveTypingHandler.postDelayed(expireLiveTyping,safeTtl);
     }
 
     /** Called after the keyboard changes the available conversation viewport. */
@@ -497,11 +457,6 @@ public final class NativeConversationScreenView extends FrameLayout {
     private int dp(int value){return Math.round(value*getResources().getDisplayMetrics().density);}
     @Override protected void onDetachedFromWindow(){
         handler.removeCallbacks(pendingSearch);
-        liveTypingHandler.removeCallbacks(expireLiveTyping);
-        if(liveTypingPreview!=null){
-            liveTypingPreview.setText("");
-            liveTypingPreview.setVisibility(GONE);
-        }
         if(profileHost!=null){NativeProfileDialogHost old=profileHost;profileHost=null;old.dismiss();}
         super.onDetachedFromWindow();
     }
