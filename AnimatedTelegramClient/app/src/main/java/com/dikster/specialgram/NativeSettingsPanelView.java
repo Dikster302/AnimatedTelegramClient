@@ -706,14 +706,27 @@ public final class NativeSettingsPanelView extends LinearLayout {
         if(constructor==new TdApi.FileTypeVideoNote().getConstructor())return "Видеосообщения";
         if(constructor==new TdApi.FileTypeAnimation().getConstructor())return "GIF и анимации";
         if(constructor==new TdApi.FileTypeSticker().getConstructor())return "Стикеры";
-        return null;
+        if(constructor==new TdApi.FileTypePhotoStory().getConstructor()
+                ||constructor==new TdApi.FileTypeVideoStory().getConstructor())return "Истории";
+        if(constructor==new TdApi.FileTypeProfilePhoto().getConstructor())return "Фотографии профиля";
+        if(constructor==new TdApi.FileTypeWallpaper().getConstructor())return "Обои";
+        if(constructor==new TdApi.FileTypeThumbnail().getConstructor()
+                ||constructor==new TdApi.FileTypeSecretThumbnail().getConstructor())return "Миниатюры";
+        if(constructor==new TdApi.FileTypeNotificationSound().getConstructor())return "Звуки уведомлений";
+        if(constructor==new TdApi.FileTypeSecret().getConstructor()
+                ||constructor==new TdApi.FileTypeSecure().getConstructor()
+                ||constructor==new TdApi.FileTypeSelfDestructingPhoto().getConstructor()
+                ||constructor==new TdApi.FileTypeSelfDestructingVideo().getConstructor()
+                ||constructor==new TdApi.FileTypeSelfDestructingVideoNote().getConstructor()
+                ||constructor==new TdApi.FileTypeSelfDestructingVoiceNote().getConstructor())return "Защищённые медиа";
+        return "Другие файлы";
     }
 
     private void showStorageClearDialog(TdLibClient client,Runnable refresh){
         if(client==null){toast("Хранилище недоступно");return;}
         String[] labels={"Фотографии","Видео","Файлы и документы","Музыка и аудио",
-                "Голосовые сообщения","Видеосообщения","GIF и анимации","Стикеры"};
-        boolean[] checked={true,true,true,true,true,true,true,false};
+                "Голосовые сообщения","Видеосообщения","GIF и анимации","Истории","Стикеры"};
+        boolean[] checked={true,true,true,true,true,true,true,true,false};
         new android.app.AlertDialog.Builder(getContext())
                 .setTitle("Очистить кэш")
                 .setMultiChoiceItems(labels,checked,(dialog,which,isChecked)->checked[which]=isChecked)
@@ -727,7 +740,8 @@ public final class NativeSettingsPanelView extends LinearLayout {
                     if(checked[4])selected.add(new TdApi.FileTypeVoiceNote());
                     if(checked[5])selected.add(new TdApi.FileTypeVideoNote());
                     if(checked[6])selected.add(new TdApi.FileTypeAnimation());
-                    if(checked[7])selected.add(new TdApi.FileTypeSticker());
+                    if(checked[7]){selected.add(new TdApi.FileTypePhotoStory());selected.add(new TdApi.FileTypeVideoStory());}
+                    if(checked[8])selected.add(new TdApi.FileTypeSticker());
                     if(selected.isEmpty()){toast("Выбери хотя бы одну категорию");return;}
                     toast("Очистка кэша…");
                     client.clearStorageCache(selected.toArray(new TdApi.FileType[0]),
