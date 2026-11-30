@@ -48,6 +48,7 @@ public final class MainActivity extends Activity implements LifecycleOwner {
     private static final int PICK_PROFILE=11, PICK_HEADER=12, PICK_CHAT_PHOTO=13,
             PICK_DOCUMENT=14, PICK_STORY_PHOTO=15, PICK_STORY_VIDEO=16, PICK_CHAT_GIF=18, PICK_CHAT_STICKER=19,
             CAPTURE_STORY_PHOTO=20, CAPTURE_STORY_VIDEO=21, REQUEST_ATTACHMENT_ACCESS=2003;
+    // Default dark palette is shared with native views through SpecialgramTheme.
     private static final int BG=SpecialgramTheme.BACKGROUND, PANEL=SpecialgramTheme.SURFACE,
             PANEL_LIGHT=SpecialgramTheme.SURFACE_ELEVATED, TEXT=SpecialgramTheme.TEXT_PRIMARY,
             MUTED=SpecialgramTheme.TEXT_SECONDARY, ACCENT=SpecialgramTheme.ACCENT,
