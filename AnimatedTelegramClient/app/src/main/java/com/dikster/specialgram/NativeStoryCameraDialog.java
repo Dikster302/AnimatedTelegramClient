@@ -68,7 +68,7 @@ public final class NativeStoryCameraDialog {
     private File outputFile;
     private boolean frontCamera;
     private int flashMode;
-    private boolean completed;
+    private boolean completed,dismissing;
     private long recordingStarted;
     private final Runnable durationTick = new Runnable() {
         @Override public void run() {
@@ -301,9 +301,10 @@ public final class NativeStoryCameraDialog {
             return;
         }
         completed = true;
-        dialog.dismiss();
-        cameraExecutor.shutdown();
-        if (callback != null) callback.onCaptured(file, video);
+        dismissAnimated(()->{
+            if (!cameraExecutor.isShutdown()) cameraExecutor.shutdown();
+            if (callback != null) callback.onCaptured(file, video);
+        });
     }
 
     private void cycleFlash() {
@@ -385,8 +386,7 @@ public final class NativeStoryCameraDialog {
             try { active.stop(); } catch (Exception ignored) { }
         }
         if (outputFile != null) outputFile.delete();
-        dialog.dismiss();
-        if (callback != null) callback.onError(error);
+        dismissAnimated(()->{if (callback != null) callback.onError(error);});
     }
 
     private void cancel() {
@@ -397,7 +397,26 @@ public final class NativeStoryCameraDialog {
             try { active.stop(); } catch (Exception ignored) { }
         }
         if (outputFile != null) outputFile.delete();
-        dialog.dismiss();
+        dismissAnimated(null);
+    }
+
+    private void dismissAnimated(Runnable completion){
+        if(dismissing)return;
+        dismissing=true;
+        Window window=dialog.getWindow();
+        View decor=window==null?null:window.getDecorView();
+        if(decor==null){
+            dialog.dismiss();
+            if(completion!=null)completion.run();
+            return;
+        }
+        decor.animate().cancel();
+        decor.animate().alpha(0f).setDuration(135L)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator())
+                .withEndAction(()->{
+                    dialog.dismiss();
+                    if(completion!=null)completion.run();
+                }).start();
     }
 
     private void release() {
