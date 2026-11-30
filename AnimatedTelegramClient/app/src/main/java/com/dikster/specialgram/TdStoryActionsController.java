@@ -171,7 +171,7 @@ public final class TdStoryActionsController {
 
     private void postPhoto(long userId, TdApi.InputStoryContent content,
                            TdApi.FormattedText caption, String temporaryPath, int privacyMode) {
-        post(userId, content, caption, temporaryPath, privacyMode);
+        post(userId, content, caption, temporaryPath, privacyMode, 86400);
     }
 
     private void post(long userId, TdApi.InputStoryContent content, TdApi.FormattedText caption,
