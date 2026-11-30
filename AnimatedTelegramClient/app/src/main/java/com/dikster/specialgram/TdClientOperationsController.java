@@ -212,13 +212,17 @@ public final class TdClientOperationsController {
     }
 
     public void postVideoStory(String path, double duration) {
+        postVideoStory(path, duration, "");
+    }
+
+    public void postVideoStory(String path, double duration, String caption) {
         listener.clearOperationError();
         Long userId = listener.myUserId();
         if (userId == null) {
             listener.reportOperationError("Не удалось определить аккаунт Telegram");
             return;
         }
-        storyActions.postVideo(userId, path, duration);
+        storyActions.postVideo(userId, path, duration, caption);
     }
 
     public void openChat(long id) { conversation.openChat(id); }
