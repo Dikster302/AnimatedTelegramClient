@@ -1361,12 +1361,15 @@ public final class NativeChatsScreenView extends FrameLayout {
                 &&orderedStories.get(i).getStoryId()==viewingStory.getStoryId()){index=i;break;}
         if(index<0){closeStoryViewer();return;}
         viewingStory=orderedStories.get(index);
+        int[] bounds=storyGroupBounds(viewingStory.getChatId());
+        int groupPosition=index-bounds[0]+1;
+        int groupCount=bounds[1]-bounds[0]+1;
         if(storyViewer==null){
             storyViewer=new NativeStoryViewerDialogHost(getContext(),viewingStory,storyAvatarPath(viewingStory.getChatId()),
-                    index+1,orderedStories.size(),storyViewerListener());
+                    groupPosition,groupCount,storyViewerListener());
             addView(storyViewer,new FrameLayout.LayoutParams(dp(1),dp(1)));
         }else storyViewer.update(viewingStory,storyAvatarPath(viewingStory.getChatId()),
-                index+1,orderedStories.size(),storyViewerListener());
+                groupPosition,groupCount,storyViewerListener());
     }
     private NativeStoryViewerDialogHost.Listener storyViewerListener(){
         return new NativeStoryViewerDialogHost.Listener(){
@@ -1377,13 +1380,39 @@ public final class NativeChatsScreenView extends FrameLayout {
             @Override public void onReply(String text){if(listener!=null&&viewingStory!=null)listener.onReplyToStory(viewingStory,text);}
         };
     }
+    private int[] storyGroupBounds(long chatId){
+        int first=-1,last=-1;
+        for(int i=0;i<orderedStories.size();i++){
+            if(orderedStories.get(i).getChatId()==chatId){
+                if(first<0)first=i;
+                last=i;
+            }else if(first>=0)break;
+        }
+        return new int[]{first,last};
+    }
     private void moveStory(int delta){
         if(viewingStory==null)return;
-        int index=-1;for(int i=0;i<orderedStories.size();i++)if(orderedStories.get(i).getChatId()==viewingStory.getChatId()
-                &&orderedStories.get(i).getStoryId()==viewingStory.getStoryId()){index=i;break;}
+        int index=-1;
+        for(int i=0;i<orderedStories.size();i++){
+            TgStory item=orderedStories.get(i);
+            if(item.getChatId()==viewingStory.getChatId()&&item.getStoryId()==viewingStory.getStoryId()){
+                index=i;break;
+            }
+        }
+        if(index<0){closeStoryViewer();return;}
+        int[] bounds=storyGroupBounds(viewingStory.getChatId());
         int next=index+delta;
-        if(index<0||next<0||next>=orderedStories.size()){closeStoryViewer();return;}
-        TgStory previous=viewingStory;viewingStory=orderedStories.get(next);
+        if(next<bounds[0]||next>bounds[1]){
+            int nextGroupIndex=delta>0?bounds[1]+1:bounds[0]-1;
+            if(nextGroupIndex<0||nextGroupIndex>=orderedStories.size()){
+                closeStoryViewer();return;
+            }
+            long nextChatId=orderedStories.get(nextGroupIndex).getChatId();
+            int[] nextBounds=storyGroupBounds(nextChatId);
+            next=delta>0?nextBounds[0]:nextBounds[1];
+        }
+        TgStory previous=viewingStory;
+        viewingStory=orderedStories.get(next);
         if(listener!=null){listener.onCloseStory(previous);listener.onOpenStory(viewingStory);}
         renderStoryViewer();
     }
