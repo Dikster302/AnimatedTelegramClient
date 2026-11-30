@@ -61,7 +61,7 @@ public final class NativeChatFoldersView extends HorizontalScrollView {
         accentColor=accent;
         panelColor=panel;
         GradientDrawable glassRow=new GradientDrawable();
-        glassRow.setColor((panelColor&0x00FFFFFF)|0xD9000000);
+        glassRow.setColor((panelColor&0x00FFFFFF)|(Color.luminance(textColor)>.5f?0xD9000000:0xD9FFFFFF));
         glassRow.setCornerRadius(dp(28));
         glassRow.setStroke(dp(1),(textColor&0x00FFFFFF)|0x26000000);
         setBackground(glassRow);
