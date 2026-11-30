@@ -44,10 +44,9 @@ public final class MainActivity extends Activity implements LifecycleOwner {
     private static final int PICK_PROFILE=11, PICK_HEADER=12, PICK_CHAT_PHOTO=13,
             PICK_DOCUMENT=14, PICK_STORY_PHOTO=15, PICK_STORY_VIDEO=16, PICK_CHAT_GIF=18, PICK_CHAT_STICKER=19,
             CAPTURE_STORY_PHOTO=20, CAPTURE_STORY_VIDEO=21, REQUEST_ATTACHMENT_ACCESS=2003;
-    // Telegram-like dark defaults; individual appearance settings can still override them.
-    private static final int BG=0xFF0F1115, PANEL=0xFF16181D, PANEL_LIGHT=0xFF1E222A,
-            TEXT=0xFFFFFFFF, MUTED=0xFFA5A5B3, ACCENT=0xFF3390EC,
-            INCOMING=0xFF2C2C35, OUTGOING=0xFF2B5278;
+    private static final int BG=0xFF191A17, PANEL=0xFF22231F, PANEL_LIGHT=0xFF2B2C27,
+            TEXT=0xFFF2F1EB, MUTED=0xFFA3A49A, ACCENT=0xFFB7B9A8,
+            INCOMING=0xFF30312C, OUTGOING=0xFF46513F;
 
     private final Handler handler=new Handler(Looper.getMainLooper());
     private final java.util.concurrent.ExecutorService attachmentPreparationExecutor=java.util.concurrent.Executors.newSingleThreadExecutor();
