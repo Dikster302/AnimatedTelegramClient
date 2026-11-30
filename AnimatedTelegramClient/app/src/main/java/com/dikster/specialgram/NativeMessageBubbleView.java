@@ -66,7 +66,7 @@ public final class NativeMessageBubbleView extends LinearLayout {
         boolean visualStyleChanged = textColor != text || mutedColor != muted || accentColor != accent
                 || incomingColor != incoming || outgoingColor != outgoing || panelColor != panel
                 || radius != bubbleRadius || groupedPrevious != previousGrouped
-                || groupedNext != previousGrouped;
+                || groupedNext != nextGrouped;
         boolean changed = message == null || !message.equals(value) || visualStyleChanged;
         this.textColor = text; this.mutedColor = muted; this.accentColor = accent;
         this.incomingColor = incoming; this.outgoingColor = outgoing;
