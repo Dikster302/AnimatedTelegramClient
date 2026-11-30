@@ -2,7 +2,6 @@ package com.dikster.specialgram;
 
 import org.drinkless.tdlib.TdApi;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
