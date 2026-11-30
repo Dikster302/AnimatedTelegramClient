@@ -58,6 +58,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         void onSetStoryPrivacy(TgStory story,int privacyMode);
         void onToggleStoryPostedToProfile(TgStory story,boolean posted);
         void onEditStoryCaption(TgStory story);
+        void onManageStoryAlbums(TgStory story);
         void onPostStory();
         void onPostVideoStory();
         void onReplyToStory(TgStory story,String text);
@@ -1396,6 +1397,10 @@ public final class NativeChatsScreenView extends FrameLayout {
             @Override public void onEditCaption(){
                 if(listener!=null&&viewingStory!=null&&isOwnStory(viewingStory))
                     listener.onEditStoryCaption(viewingStory);
+            }
+            @Override public void onManageAlbums(){
+                if(listener!=null&&viewingStory!=null&&isOwnStory(viewingStory))
+                    listener.onManageStoryAlbums(viewingStory);
             }
             @Override public void onReply(String text){if(listener!=null&&viewingStory!=null)listener.onReplyToStory(viewingStory,text);}
         };
