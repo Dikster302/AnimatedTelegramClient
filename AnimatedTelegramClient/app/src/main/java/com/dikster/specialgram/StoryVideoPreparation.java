@@ -80,8 +80,15 @@ public final class StoryVideoPreparation {
                                 callback.onError(message(failure));
                                 return;
                             }
-                            // Keep application callback failures separate from media validation.
-                            callback.onPrepared(target, duration);
+                            // Keep application callback failures separate from media validation,
+                            // but do not leave an orphaned export if the UI cannot accept it.
+                            try{
+                                callback.onPrepared(target, duration);
+                            }catch(RuntimeException callbackFailure){
+                                //noinspection ResultOfMethodCallIgnored
+                                target.delete();
+                                callback.onError("Не удалось открыть редактор видеоистории");
+                            }
                         }
 
                         @Override public void onError(
