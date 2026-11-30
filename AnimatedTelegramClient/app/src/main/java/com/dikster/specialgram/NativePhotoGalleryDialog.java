@@ -215,11 +215,8 @@ public final class NativePhotoGalleryDialog {
             options.inSampleSize=sample;
             try{
                 decoded=BitmapFactory.decodeFile(path,options);
+                if(decoded==null)return null;
             }catch(OutOfMemoryError exhausted){
-                if(sample>=1<<29)return null;
-                sample*=2;
-            }
-            if(decoded==null){
                 if(sample>=1<<29)return null;
                 sample*=2;
             }
