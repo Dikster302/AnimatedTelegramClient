@@ -434,6 +434,10 @@ public final class NativeMessageBubbleView extends LinearLayout {
                 if(listener!=null)listener.onDownloadMedia();
                 shapeVideo.setDownloading(true);
             });
+            shapeVideo.setOnLongClickListener(v->{
+                if(listener!=null)listener.onLongPress();
+                return true;
+            });
             shapeVideo.setOnClickListener(v->{
                 if(shapeVideo.isDownloaded())shapeVideo.togglePlayback();
                 else shapeVideo.performDownloadClick();
