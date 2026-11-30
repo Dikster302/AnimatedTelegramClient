@@ -176,7 +176,7 @@ test("room clears only the reciprocal peer preview", () => {
   const room = new LiveTypingRoom({ getWebSockets: () =>
     [sender, intendedPeer, unrelated] }, {});
   room.webSocketMessage(sender, JSON.stringify({ type: "clear" }));
-  assert.deepEqual(intendedPeer.sent.map(JSON.parse), [{ type: "clear" }]);
+  assert.deepEqual(intendedPeer.sent.map(value => JSON.parse(value)), [{ type: "clear" }]);
   assert.equal(unrelated.sent.length, 0);
 });
 
