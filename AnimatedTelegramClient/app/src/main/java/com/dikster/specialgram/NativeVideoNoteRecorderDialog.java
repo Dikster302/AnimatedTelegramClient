@@ -329,6 +329,7 @@ public final class NativeVideoNoteRecorderDialog {
             View decor=dialog.getWindow()==null?null:dialog.getWindow().getDecorView();
             if(decor!=null){decor.setTranslationY(dp(80));decor.setAlpha(.85f);
                 decor.animate().translationY(0f).alpha(1f).setDuration(220L).start();}
+            if(startImmediately)hint.setText("Подключаем камеру для видеокружка…");
             initializeCamera();
         }
 
