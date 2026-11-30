@@ -188,7 +188,6 @@ public final class NativeSettingsPanelView extends LinearLayout {
             case "appearance":renderAppearance();break;
             case "cover":renderCover();break;
             case "privacy":renderPrivacy();break;
-            case "secret":renderSecret();break;
             case "account":renderAccount();break;
             case "account-edit":renderAccountEdit();break;
             case "notifications":renderNotifications();break;
@@ -240,7 +239,6 @@ public final class NativeSettingsPanelView extends LinearLayout {
         navigation("Внешний вид","Темы, обложка и оформление","appearance");
         navigation("Уведомления","Звуки и оповещения","notifications");
         navigation("Конфиденциальность","Последний визит и безопасность","privacy");
-        navigation("Секретное","Скрытые возможности Specialgram","secret");
         navigation("Данные и память","Сеть и хранилище","storage");
         navigation("Диагностика","Журнал технических ошибок TDLib","diagnostics");
         navigation("О приложении","Specialgram · 0.4.2","about");
@@ -289,25 +287,6 @@ public final class NativeSettingsPanelView extends LinearLayout {
         cover("Моя фотография","Выбрать изображение из галереи",
                 headerWallpaper!=null&&!headerWallpaper.startsWith("preset:"),
                 ()->{if(listener!=null)listener.onPickHeaderWallpaper();});
-    }
-
-    private void renderSecret(){
-        section("SPECIALGRAM · СЕКРЕТНОЕ");
-        paragraph("Дополнительные функции, которые управляются отдельно от обычных настроек Telegram.");
-        android.content.SharedPreferences prefs=getContext().getSharedPreferences("secret_features",Context.MODE_PRIVATE);
-        boolean liveTyping=prefs.getBoolean("live_typing_enabled",false);
-        toggle("Живой набор","Показывать собеседнику набираемый текст в реальном времени",
-                liveTyping,value->{
-                    prefs.edit().putBoolean("live_typing_enabled",value).apply();
-                    if(value){
-                        toast("Разрешение сохранено. Передача заработает после подключения бесплатного Cloudflare relay и защищённой авторизации.");
-                    }else{
-                        toast("Живой набор выключен");
-                    }
-                });
-        paragraph("Черновики не должны сохраняться на сервере: только временная передача в оперативной памяти, очистка после отправки или удаления текста и автоматическое истечение при потере соединения.");
-        divider();
-        paragraph("Важно: переключатель сохраняет разрешение, но сам по себе не запускает передачу. Для работы нужны развёрнутый Cloudflare Workers Free relay и защищённая выдача короткоживущих токенов. Бесплатный тариф имеет лимиты нагрузки. Функция работает только между пользователями Specialgram, у которых она включена; обычный Telegram не поддерживает получение текста до отправки.");
     }
 
     private void renderPrivacy(){
@@ -1144,7 +1123,7 @@ public final class NativeSettingsPanelView extends LinearLayout {
         switch(page){
             case "cover":return "Обложка Specialgram";case "appearance":return "Внешний вид";
             case "account":return "Мой профиль";case "account-edit":return "Редактировать профиль";case "notifications":return "Уведомления";
-            case "privacy":return "Конфиденциальность";case "secret":return "Секретное";case "storage":return "Данные и память";
+            case "privacy":return "Конфиденциальность";case "storage":return "Данные и память";
             case "diagnostics":return "Диагностика";default:return "О приложении";
         }
     }
