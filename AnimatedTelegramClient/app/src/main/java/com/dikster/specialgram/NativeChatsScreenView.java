@@ -15,6 +15,8 @@ import com.dikster.specialgram.anim.SpecialgramAnimations;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.HashMap;
 
 /** Native Java coordinator for chats, folders, stories, contacts and settings. */
 public final class NativeChatsScreenView extends FrameLayout {
@@ -24,6 +26,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         public final List<TgStory> stories,archivedStories;
         public final List<TgChatFolder> folders;
         public final String query,contactsQuery,privacyLastSeen,privacyPhone,privacyPhoto,profileMusic;
+        public final Map<Integer,String> privacyExtra;
         public final boolean sortNewest,compactChats;
         public final TgAccount account;
         public final String operationError,themeName,accentName,wallpaperName,headerWallpaper;
@@ -49,6 +52,19 @@ public final class NativeChatsScreenView extends FrameLayout {
                 String themeName,float glass,float fontScale,String accentName,float bubbleRadius,
                 String wallpaperName,String headerWallpaper,int background,int panel,int text,
                 int muted,int accent,int panelLight,List<TgChatFolder> folders,long myUserId){
+            this(chats,contacts,stories,archivedStories,profileMusic,query,contactsQuery,sortNewest,compactChats,
+                    account,operationError,privacyLastSeen,privacyPhone,privacyPhoto,themeName,glass,fontScale,
+                    accentName,bubbleRadius,wallpaperName,headerWallpaper,background,panel,text,muted,accent,
+                    panelLight,folders,myUserId,Collections.emptyMap());
+        }
+
+        public State(List<TgChat> chats,List<TgContact> contacts,List<TgStory> stories,List<TgStory> archivedStories,String profileMusic,
+                String query,String contactsQuery,boolean sortNewest,boolean compactChats,TgAccount account,
+                String operationError,String privacyLastSeen,String privacyPhone,String privacyPhoto,
+                String themeName,float glass,float fontScale,String accentName,float bubbleRadius,
+                String wallpaperName,String headerWallpaper,int background,int panel,int text,
+                int muted,int accent,int panelLight,List<TgChatFolder> folders,long myUserId,
+                Map<Integer,String> privacyExtra){
             this.chats=copy(chats);this.contacts=copy(contacts);this.stories=copy(stories);this.archivedStories=copy(archivedStories);this.profileMusic=safe(profileMusic);
             this.folders=copy(folders);
             this.query=safe(query);this.contactsQuery=safe(contactsQuery);this.sortNewest=sortNewest;
@@ -59,6 +75,8 @@ public final class NativeChatsScreenView extends FrameLayout {
             this.wallpaperName=safe(wallpaperName);this.headerWallpaper=headerWallpaper;
             this.background=background;this.panel=panel;this.text=text;this.muted=muted;
             this.accent=accent;this.panelLight=panelLight;this.myUserId=Math.max(0L,myUserId);
+            this.privacyExtra=Collections.unmodifiableMap(privacyExtra==null
+                    ?new HashMap<>():new HashMap<>(privacyExtra));
         }
     }
 
@@ -86,6 +104,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         void onPrivacyLastSeen(String value);
         void onPrivacyPhone(String value);
         void onPrivacyPhoto(String value);
+        default void onPrivacyExtra(int type,String value) { }
         void onTheme(String value);
         void onGlass(float value);
         void onFontScale(float value);
