@@ -19,6 +19,7 @@ public final class NativeStoryViewerDialogHost extends FrameLayout {
         void onViewers();
         void onDelete();
         void onSetPrivacy(int privacyMode);
+        void onTogglePostedToProfile(boolean posted);
         void onReply(String text);
     }
     private final Dialog dialog;
