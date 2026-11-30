@@ -14,6 +14,9 @@ import android.widget.Spinner;
 import android.widget.TextView;
 import android.view.View;
 import android.view.ViewGroup;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
 
 /** Editor for Telegram-style text stories rendered as a full-screen story image. */
 public final class NativeStoryTextDialog {
@@ -23,8 +26,12 @@ public final class NativeStoryTextDialog {
         public final int font;
         public final int privacyMode;
         public final int activePeriod;
-        Result(String text,int background,int font,int privacyMode,int activePeriod){
+        public final long[] selectedUserIds, excludedUserIds;
+        Result(String text,int background,int font,int privacyMode,int activePeriod,
+               long[] selectedUserIds,long[] excludedUserIds){
             this.text=text;this.background=background;this.font=font;this.privacyMode=privacyMode;this.activePeriod=activePeriod;
+            this.selectedUserIds=selectedUserIds==null?new long[0]:selectedUserIds.clone();
+            this.excludedUserIds=excludedUserIds==null?new long[0]:excludedUserIds.clone();
         }
     }
     private NativeStoryTextDialog(){}
@@ -36,6 +43,13 @@ public final class NativeStoryTextDialog {
 
     public static void show(Context context,int panelColor,int textColor,int mutedColor,
                             int accentColor,boolean premium,java.util.function.Consumer<Result> onPublish){
+        show(context,panelColor,textColor,mutedColor,accentColor,premium,
+                java.util.Collections.emptyList(),onPublish);
+    }
+
+    public static void show(Context context,int panelColor,int textColor,int mutedColor,
+                            int accentColor,boolean premium,List<TgContact> contacts,
+                            java.util.function.Consumer<Result> onPublish){
         Dialog dialog=new Dialog(context);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout sheet=new LinearLayout(context);
