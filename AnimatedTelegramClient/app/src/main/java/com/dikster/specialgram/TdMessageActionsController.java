@@ -218,18 +218,27 @@ public final class TdMessageActionsController {
     }
 
     public void sendAudioFile(long chatId,String path,int durationSeconds){
+        String lower=path==null?"":path.toLowerCase(java.util.Locale.US);
+        boolean supported=lower.endsWith(".m4a")||lower.endsWith(".mp3");
         if(chatId<=0L||path==null||path.trim().isEmpty()||!new java.io.File(path).isFile()
-                ||!path.toLowerCase(java.util.Locale.US).endsWith(".m4a")
-                ||durationSeconds<1||durationSeconds>300){
-            reportError(new TdApi.Error(400,"Некорректный аудиофайл или длительность"));
+                ||!supported||durationSeconds<1||durationSeconds>86400){
+            reportError(new TdApi.Error(400,"Для музыкального сообщения нужен файл MP3 или M4A с корректной длительностью"));
             return;
         }
+        android.media.MediaMetadataRetriever metadata=new android.media.MediaMetadataRetriever();
+        String title=null,performer=null;
+        try{
+            metadata.setDataSource(path);
+            title=metadata.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_TITLE);
+            performer=metadata.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_ARTIST);
+        }catch(Exception ignored){
+        }finally{try{metadata.release();}catch(Exception ignored){}}
         TdApi.InputAudio inputAudio=new TdApi.InputAudio();
         inputAudio.audio=new TdApi.InputFileLocal(path);
         inputAudio.albumCoverThumbnail=null;
         inputAudio.duration=durationSeconds;
-        inputAudio.title="Голосовое сообщение";
-        inputAudio.performer="";
+        inputAudio.title=title==null||title.trim().isEmpty()?new java.io.File(path).getName():title;
+        inputAudio.performer=performer==null?"":performer;
         TdApi.InputMessageAudio content=new TdApi.InputMessageAudio();
         content.audio=inputAudio;
         content.caption=new TdApi.FormattedText("",null);
