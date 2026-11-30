@@ -45,6 +45,8 @@ public final class NativeStoryViewerView extends LinearLayout {
     private final TextView owner;
     private final TextView ownerDate;
     private final Button close;
+    private final Button mute;
+    private boolean muted;
     private final LinearLayout progressBars;
     private final FrameLayout mediaFrame;
     private final TextView caption;
@@ -104,6 +106,18 @@ public final class NativeStoryViewerView extends LinearLayout {
         ownerDate.setTextSize(11);
         ownerDate.setIncludeFontPadding(false);
         ownerLabels.addView(ownerDate);
+        mute = button(context, "🔊");
+        mute.setTextSize(17);
+        mute.setContentDescription("Выключить звук видеоистории");
+        mute.setVisibility(GONE);
+        header.addView(mute);
+        mute.setOnClickListener(view -> {
+            muted = !muted;
+            mute.setText(muted ? "🔇" : "🔊");
+            mute.setContentDescription(muted ? "Включить звук видеоистории"
+                    : "Выключить звук видеоистории");
+            if (exoPlayer != null) exoPlayer.setVolume(muted ? 0f : 1f);
+        });
         close = button(context, "×");
         close.setTextSize(26);
         close.setContentDescription("Закрыть просмотр историй");
@@ -384,8 +398,10 @@ public final class NativeStoryViewerView extends LinearLayout {
         } else if ("unsupported".equals(value.getPath())) {
             if (unsupported != null) unsupported.setVisibility(VISIBLE);
         } else if (value.isVideo()) {
+            mute.setVisibility(VISIBLE);
             releaseVideo();
             exoPlayer = new ExoPlayer.Builder(getContext()).build();
+            exoPlayer.setVolume(muted ? 0f : 1f);
             videoView.setPlayer(exoPlayer);
             exoPlayer.addListener(new Player.Listener() {
                 @Override public void onPlaybackStateChanged(int playbackState) {
@@ -412,6 +428,7 @@ public final class NativeStoryViewerView extends LinearLayout {
             mediaFrame.addView(videoView, 0, new FrameLayout.LayoutParams(
                     LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         } else {
+            mute.setVisibility(GONE);
             loading.setVisibility(VISIBLE);
             final String requestedKey=key;
             final String path=value.getPath();
