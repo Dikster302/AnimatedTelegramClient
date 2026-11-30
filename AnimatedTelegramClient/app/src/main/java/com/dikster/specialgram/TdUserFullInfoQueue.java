@@ -87,9 +87,13 @@ public final class TdUserFullInfoQueue implements AutoCloseable {
                             }
                         }
                     }
-                    if(result instanceof TdApi.UserFullInfo&&listener!=null)
-                        listener.onUserFullInfo(userId,(TdApi.UserFullInfo)result);
-                    complete(GAP_MS);
+                    try {
+                        if(result instanceof TdApi.UserFullInfo&&listener!=null)
+                            listener.onUserFullInfo(userId,(TdApi.UserFullInfo)result);
+                    } catch (RuntimeException ignored) {
+                    } finally {
+                        complete(GAP_MS);
+                    }
                 }
                 @Override public void onError(TdApi.Error error){
                     long delay=GAP_MS;
