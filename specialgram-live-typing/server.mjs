@@ -36,7 +36,8 @@ function verifyToken(token) {
       || claims.exp <= now || claims.exp > now + 15 * 60
       || !Number.isSafeInteger(claims.sub) || !Number.isSafeInteger(claims.peer)
       || !Number.isSafeInteger(claims.chat) || claims.sub <= 0 || claims.peer <= 0
-      || claims.chat <= 0 || claims.sub === claims.peer) {
+      || claims.chat <= 0 || claims.sub === claims.peer
+      || claims.liveTyping !== true) {
     throw new Error("invalid claims");
   }
   return claims;
@@ -123,7 +124,8 @@ wss.on("connection", ws => {
     // Relay only. No draft is cached, queued, logged, or written to disk.
     const peers = connections.get(ws.roomKey);
     if (peers) for (const peer of peers) {
-      if (peer !== ws && peer.claims.sub === ws.claims.peer
+      if (peer !== ws && peer.claims.liveTyping === true
+          && peer.claims.sub === ws.claims.peer
           && peer.claims.peer === ws.claims.sub) {
         send(peer, { type: "draft", text: packet.text, expiresInMs: IDLE_TTL_MS });
       }
