@@ -20,7 +20,18 @@ public final class TdChatStateController {
     private static final ConcurrentMap<Long, String> PRE_ACTIVITY_STATUS = new ConcurrentHashMap<>();
     // A chat can leave one list before TDLib announces its position in the other list.
     // Keep the model briefly available so the following positive position can restore it.
-    private static final ConcurrentMap<Long, TgChat> PENDING_LIST_REMOVALS = new ConcurrentHashMap<>();
+    private static final long PENDING_LIST_REMOVAL_TTL_MS = 120_000L;
+    private static final int MAX_PENDING_LIST_REMOVALS = 512;
+    private static final class PendingListRemoval {
+        final TgChat chat;
+        final long createdAt;
+        PendingListRemoval(TgChat chat, long createdAt) {
+            this.chat = chat;
+            this.createdAt = createdAt;
+        }
+    }
+    private static final ConcurrentMap<Long, PendingListRemoval> PENDING_LIST_REMOVALS =
+            new ConcurrentHashMap<>();
 
     private TdChatStateController() { }
 
@@ -60,6 +71,7 @@ public final class TdChatStateController {
     public static List<TgChat> updatePinned(List<TgChat> source, long chatId, TdApi.ChatPosition position) {
         if (!(position.list instanceof TdApi.ChatListMain)
                 && !(position.list instanceof TdApi.ChatListArchive)) return source;
+        prunePendingListRemovals(System.currentTimeMillis());
         boolean positionIsArchive = position.list instanceof TdApi.ChatListArchive;
         List<TgChat> result = new ArrayList<>(source.size() + 1);
         TgChat current = null;
@@ -70,7 +82,7 @@ public final class TdChatStateController {
         if (position.order > 0L) {
             // Positive position is authoritative for the target list. It may also
             // complete a move whose old-list removal arrived first.
-            if (current == null) current = PENDING_LIST_REMOVALS.remove(chatId);
+            if (current == null) current = takePendingListRemoval(chatId, System.currentTimeMillis());
             else PENDING_LIST_REMOVALS.remove(chatId);
             if (current != null)
                 result.add(copyChatWithPosition(current, positionIsArchive,
@@ -79,18 +91,39 @@ public final class TdChatStateController {
             // order=0 removes the chat from this particular list. If it is already
             // represented in the opposite list, this is just the old half of a move.
             if (current.getArchived() == positionIsArchive) {
-                PENDING_LIST_REMOVALS.put(chatId, current);
+                PENDING_LIST_REMOVALS.put(chatId,
+                        new PendingListRemoval(current, System.currentTimeMillis()));
             } else {
                 result.add(current);
                 PENDING_LIST_REMOVALS.remove(chatId);
             }
         } else {
-            TgChat pending = PENDING_LIST_REMOVALS.get(chatId);
-            if (pending != null && pending.getArchived() != positionIsArchive)
+            PendingListRemoval pending = PENDING_LIST_REMOVALS.get(chatId);
+            if (pending != null && pending.chat.getArchived() != positionIsArchive)
                 PENDING_LIST_REMOVALS.remove(chatId);
         }
         sortChats(result);
         return result;
+    }
+
+    private static TgChat takePendingListRemoval(long chatId, long now) {
+        PendingListRemoval pending = PENDING_LIST_REMOVALS.remove(chatId);
+        if (pending == null || now - pending.createdAt > PENDING_LIST_REMOVAL_TTL_MS) return null;
+        return pending.chat;
+    }
+
+    private static void prunePendingListRemovals(long now) {
+        for (java.util.Map.Entry<Long, PendingListRemoval> entry : PENDING_LIST_REMOVALS.entrySet()) {
+            PendingListRemoval pending = entry.getValue();
+            if (pending == null || now - pending.createdAt > PENDING_LIST_REMOVAL_TTL_MS)
+                PENDING_LIST_REMOVALS.remove(entry.getKey(), pending);
+        }
+        if (PENDING_LIST_REMOVALS.size() > MAX_PENDING_LIST_REMOVALS) {
+            for (Long id : PENDING_LIST_REMOVALS.keySet()) {
+                PENDING_LIST_REMOVALS.remove(id);
+                if (PENDING_LIST_REMOVALS.size() <= MAX_PENDING_LIST_REMOVALS) break;
+            }
+        }
     }
 
     /** TDLib position.order is authoritative for both pinned and unpinned chats. */
