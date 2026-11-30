@@ -851,6 +851,31 @@ public final class TdLibClient implements AutoCloseable {
         requestGateway.send(function, result, error, reportError);
     }
 
+    /** Clears only downloaded media belonging to one chat; the chat history is untouched. */
+    public void clearChatStorageCache(long chatId, StorageStatisticsCallback callback) {
+        if (chatId == 0L) {
+            if (callback != null) callback.onError(new TdApi.Error(400, "Invalid chat"));
+            return;
+        }
+        TdApi.FileType[] types = {
+                new TdApi.FileTypePhoto(), new TdApi.FileTypeVideo(),
+                new TdApi.FileTypeDocument(), new TdApi.FileTypeAudio(),
+                new TdApi.FileTypeVoiceNote(), new TdApi.FileTypeVideoNote(),
+                new TdApi.FileTypeAnimation(), new TdApi.FileTypePhotoStory(),
+                new TdApi.FileTypeVideoStory()
+        };
+        TdApi.OptimizeStorage optimize = new TdApi.OptimizeStorage();
+        optimize.size = 0L; optimize.ttl = 0; optimize.count = 0; optimize.immunityDelay = 0;
+        optimize.fileTypes = types; optimize.chatIds = new long[]{chatId};
+        optimize.excludeChatIds = new long[0]; optimize.chatLimit = 0;
+        send(optimize, result -> {
+            if (callback == null) return;
+            if (result instanceof TdApi.StorageStatistics)
+                callback.onResult((TdApi.StorageStatistics) result);
+            else if (result instanceof TdApi.Error) callback.onError((TdApi.Error) result);
+        }, error -> { if (callback != null) callback.onError(error); }, false);
+    }
+
     /** Configures TDLib's background cache optimizer; zero disables automatic removal. */
     public void setStorageRetention(int seconds) {
         boolean enabled = seconds > 0;
@@ -869,7 +894,7 @@ public final class TdLibClient implements AutoCloseable {
 
     /** Returns TDLib's authoritative cache statistics, grouped by media type. */
     public void getStorageStatistics(StorageStatisticsCallback callback) {
-        send(new TdApi.GetStorageStatistics(0), result -> {
+        send(new TdApi.GetStorageStatistics(30), result -> {
             if (callback == null) return;
             if (result instanceof TdApi.StorageStatistics)
                 callback.onResult((TdApi.StorageStatistics) result);
