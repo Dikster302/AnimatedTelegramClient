@@ -341,9 +341,9 @@ public final class NativeEntryPanel extends LinearLayout {
 
     private void submit() {
         String value = input.getText() == null ? "" : input.getText().toString().trim();
-        if (modeTitle.toLowerCase(Locale.ROOT).contains("номер")) {
+        if (currentTitle.toLowerCase(Locale.ROOT).contains("номер")) {
             value = normalizePhone(value);
-            if (value.replaceAll("\\\\D", "").length() < 7) {
+            if (value.replaceAll("\\D", "").length() < 7) {
                 Toast.makeText(getContext(), english ? "Enter a valid phone number" : "Введите корректный номер телефона", Toast.LENGTH_SHORT).show();
                 return;
             }
@@ -449,9 +449,12 @@ public final class NativeEntryPanel extends LinearLayout {
                 english ? Locale.ENGLISH : new Locale("ru")).compareToIgnoreCase(
                 new Locale("", b).getDisplayCountry(english ? Locale.ENGLISH : new Locale("ru"))));
         ArrayList<String> labels = new ArrayList<>();
-        for (String region : regions) labels.add(flag(region) + "  "
+        for (String region : regions) {
+            if (region == null || region.length() != 2 || !region.matches("[A-Z]{2}")) continue;
+            labels.add(flag(region) + "  "
                 + new Locale("", region).getDisplayCountry(english ? Locale.ENGLISH : new Locale("ru"))
                 + "  +" + phoneUtil.getCountryCodeForRegion(region));
+        }
         ArrayAdapter<String> adapter = new ArrayAdapter<>(getContext(), android.R.layout.simple_list_item_1, labels);
         ListView list = new ListView(getContext());
         list.setAdapter(adapter);
@@ -473,6 +476,7 @@ public final class NativeEntryPanel extends LinearLayout {
         list.setOnItemClickListener((parent, view, position, id) -> {
             String label = adapter.getItem(position);
             for (String region : regions) {
+                if (region == null || region.length() != 2 || !region.matches("[A-Z]{2}")) continue;
                 String candidate = flag(region) + "  "
                         + new Locale("", region).getDisplayCountry(english ? Locale.ENGLISH : new Locale("ru"))
                         + "  +" + phoneUtil.getCountryCodeForRegion(region);
