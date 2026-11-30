@@ -512,6 +512,9 @@ public final class NativeMessageBubbleView extends LinearLayout {
             parent.addView(shapeVideo, new LayoutParams(dp(224), dp(224)));
         } else {
             shapeVideo=new NativeShapeVideoView(getContext(),path,"rect");
+            shapeVideo.setOnOptionsClickListener(()->{
+                if(listener!=null)listener.onLongPress();
+            });
             shapeVideo.setOnDownloadClickListener(()->{
                 if(listener!=null)listener.onDownloadMedia();
                 shapeVideo.setDownloading(true);
