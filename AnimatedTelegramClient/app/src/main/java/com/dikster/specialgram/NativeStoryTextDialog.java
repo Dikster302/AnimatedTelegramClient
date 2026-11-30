@@ -164,22 +164,24 @@ public final class NativeStoryTextDialog {
             }
             int mode=privacy.getSelectedItemPosition();
             LinkedHashSet<Long> target=mode==3?selectedIds:excludedIds;
+            LinkedHashSet<Long> pending=new LinkedHashSet<>(target);
             String[] names=new String[audienceContacts.size()];
             boolean[] checked=new boolean[audienceContacts.size()];
             for(int i=0;i<audienceContacts.size();i++){
                 TgContact contact=audienceContacts.get(i);
                 names[i]=contact.getName().isEmpty()?contact.getPhone():contact.getName();
                 if(contact.getUsername()!=null&&!contact.getUsername().isEmpty())names[i]+="  @"+contact.getUsername();
-                checked[i]=target.contains(contact.getId());
+                checked[i]=pending.contains(contact.getId());
             }
             new android.app.AlertDialog.Builder(context)
                     .setTitle(mode==3?"Кто увидит историю":"Кого исключить")
                     .setMultiChoiceItems(names,checked,(d,which,value)->{
                         long id=audienceContacts.get(which).getId();
-                        if(value)target.add(id);else target.remove(id);
-                        updateAudience.run();
+                        if(value)pending.add(id);else pending.remove(id);
                     }).setNegativeButton("Отмена",null)
-                    .setPositiveButton("Готово",(d,which)->updateAudience.run()).show();
+                    .setPositiveButton("Готово",(d,which)->{
+                        target.clear();target.addAll(pending);updateAudience.run();
+                    }).show();
         });
         updateAudience.run();
 
