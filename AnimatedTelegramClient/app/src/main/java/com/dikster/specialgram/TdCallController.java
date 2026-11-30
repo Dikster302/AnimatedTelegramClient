@@ -84,6 +84,14 @@ public final class TdCallController {
         mediaExecutor.execute(()->{
             try{
                 prepareMedia(userId);
+                if(closed.get()||hangupRequested){
+                    stopMedia(userId);
+                    main.post(()->{
+                        TgCallState latest=state;
+                        if(latest!=null&&latest.userId==userId&&latest.callId<=0)finish(userId);
+                    });
+                    return;
+                }
                 Protocol protocol=NTgCalls.getProtocol();
                 TdApi.CallProtocol tdProtocol=new TdApi.CallProtocol(
                         protocol.udpP2P,protocol.udpReflector,protocol.minLayer,
@@ -131,23 +139,27 @@ public final class TdCallController {
         TgCallState current=state;
         if(current==null)return;
         if(current.callId>0)discard(current.callId,current.userId);
-        else{
-            hangupRequested=true;
-            publish(copyState("Отмена звонка…",false,current.error));
-            mediaExecutor.execute(()->stopMedia(current.userId));
-        }
+        else cancelPendingCall(current);
     }
 
     public void hangUp(){
         TgCallState current=state;
         if(current==null)return;
-        if(current.callId<=0){
-            hangupRequested=true;
-            publish(copyState("Отмена звонка…",false,current.error));
-            mediaExecutor.execute(()->stopMedia(current.userId));
-            return;
-        }
-        discard(current.callId,current.userId);
+        if(current.callId<=0)cancelPendingCall(current);
+        else discard(current.callId,current.userId);
+    }
+
+    private void cancelPendingCall(TgCallState current){
+        hangupRequested=true;
+        publish(copyState("Отмена звонка…",false,current.error));
+        mediaExecutor.execute(()->{
+            stopMedia(current.userId);
+            main.post(()->{
+                TgCallState latest=state;
+                if(latest!=null&&latest.userId==current.userId&&latest.callId<=0)
+                    finish(current.userId);
+            });
+        });
     }
 
     public void toggleMute(){
@@ -369,6 +381,17 @@ public final class TdCallController {
         main.post(()->{
             TgCallState current=state;
             if(current==null||current.userId!=userId)return;
+            TdApi.Call call=activeCall;
+            if(!hangupRequested&&current.callId>0&&call!=null&&call.id==current.callId
+                    &&!(call.state instanceof TdApi.CallStateError)
+                    &&!(call.state instanceof TdApi.CallStateDiscarded)
+                    &&!(call.state instanceof TdApi.CallStateHangingUp)){
+                int duration=connectedAt<=0L?0:(int)Math.min(Integer.MAX_VALUE,
+                        Math.max(0L,(SystemClock.elapsedRealtime()-connectedAt)/1000L));
+                requester.send(new TdApi.DiscardCall(current.callId,false,"",duration,current.video,0L),
+                        null,error->{});
+            }
+            hangupRequested=true;
             String detail=reason==null||reason.trim().isEmpty()?"Ошибка звонка":reason;
             publish(new TgCallState(current.callId,current.userId,current.outgoing,current.video,
                     false,current.muted,current.speaker,"Не удалось установить звонок",detail));
