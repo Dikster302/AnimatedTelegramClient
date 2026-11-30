@@ -130,9 +130,23 @@ public final class NativeStoryViewerView extends LinearLayout {
         header.addView(more);
         more.setOnClickListener(view -> {
             android.widget.PopupMenu menu = new android.widget.PopupMenu(getContext(), more);
-            menu.getMenu().add("Удалить историю");
+            menu.getMenu().add(0, 1, 0, "Изменить аудиторию");
+            menu.getMenu().add(0, 2, 1, "Удалить историю");
             menu.setOnMenuItemClickListener(item -> {
-                if (listener != null) listener.onDelete();
+                if (item.getItemId() == 1) {
+                    String[] options = {"Все", "Мои контакты", "Близкие друзья"};
+                    new android.app.AlertDialog.Builder(getContext(),
+                            android.R.style.Theme_Material_Dialog_Alert)
+                            .setTitle("Кто может видеть историю")
+                            .setSingleChoiceItems(options, -1, (dialog, which) -> {
+                                dialog.dismiss();
+                                if (listener != null) listener.onSetPrivacy(which);
+                            })
+                            .setNegativeButton("Отмена", null)
+                            .show();
+                } else if (item.getItemId() == 2 && listener != null) {
+                    listener.onDelete();
+                }
                 return true;
             });
             menu.show();
