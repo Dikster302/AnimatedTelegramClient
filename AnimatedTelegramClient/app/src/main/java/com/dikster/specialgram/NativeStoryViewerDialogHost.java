@@ -66,6 +66,9 @@ public final class NativeStoryViewerDialogHost extends FrameLayout {
             @Override public void onSetPrivacy(int privacyMode){
                 if(listener!=null)listener.onSetPrivacy(privacyMode);
             }
+            @Override public void onTogglePostedToProfile(boolean posted){
+                if(listener!=null)listener.onTogglePostedToProfile(posted);
+            }
             @Override public void onReply(String text){if(listener!=null)listener.onReply(text);}
         };
     }
