@@ -93,3 +93,59 @@ test("JWT without explicit Live Typing consent is rejected", async () => {
   const response = await worker.fetch(request, env);
   assert.equal(response.status, 401);
 });
+
+test("expired and overlong JWT lifetimes are rejected", async () => {
+  const secret = "e".repeat(48);
+  for (const claims of [
+    { exp: Math.floor(Date.now() / 1000) - 1 },
+    { exp: Math.floor(Date.now() / 1000) + 16 * 60 }
+  ]) {
+    const token = makeToken(secret, claims);
+    const request = new Request("https://unit.test/live-typing", {
+      headers: { Upgrade: "websocket", Authorization: "Bearer " + token }
+    });
+    const env = {
+      LIVE_TYPING_JWT_SECRET: secret,
+      LIVE_TYPING_ROOM: { idFromName() { throw new Error("invalid token reached room"); } }
+    };
+    const response = await worker.fetch(request, env);
+    assert.equal(response.status, 401);
+  }
+});
+
+test("JWTs cannot choose another issuer, audience, or invalid participant pair", async () => {
+  const secret = "c".repeat(48);
+  const invalidClaims = [
+    { iss: "untrusted-issuer" },
+    { aud: "another-service" },
+    { sub: 0 },
+    { peer: 0 },
+    { sub: 100, peer: 100 }
+  ];
+  for (const claims of invalidClaims) {
+    const token = makeToken(secret, claims);
+    const request = new Request("https://unit.test/live-typing", {
+      headers: { Upgrade: "websocket", Authorization: "Bearer " + token }
+    });
+    const env = {
+      LIVE_TYPING_JWT_SECRET: secret,
+      LIVE_TYPING_ROOM: { idFromName() { throw new Error("invalid token reached room"); } }
+    };
+    const response = await worker.fetch(request, env);
+    assert.equal(response.status, 401);
+  }
+});
+
+test("tampered JWT signatures are rejected", async () => {
+  const secret = "t".repeat(48);
+  const token = makeToken(secret).slice(0, -2) + "aa";
+  const request = new Request("https://unit.test/live-typing", {
+    headers: { Upgrade: "websocket", Authorization: "Bearer " + token }
+  });
+  const env = {
+    LIVE_TYPING_JWT_SECRET: secret,
+    LIVE_TYPING_ROOM: { idFromName() { throw new Error("tampered token reached room"); } }
+  };
+  const response = await worker.fetch(request, env);
+  assert.equal(response.status, 401);
+});
