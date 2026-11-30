@@ -676,6 +676,12 @@ public final class MainActivity extends Activity implements LifecycleOwner {
             }
             @Override public void onDismissOperationError(){td.clearOperationError();}
             @Override public void onLoadOlderMessages(){td.loadOlderMessages(chatId());}
+            @Override public void onDownloadMessageMedia(TgMessage message){
+                long targetChatId=selectedChat==null?0L:selectedChat.getId();
+                if(message==null||targetChatId<=0L)return;
+                if(!td.downloadMessageVideo(targetChatId,message.getId()))
+                    Toast.makeText(MainActivity.this,"Файл уже загружается или недоступен",Toast.LENGTH_SHORT).show();
+            }
             @Override public void onSendPhoto(){pendingMediaChatId=selectedChat==null?0L:selectedChat.getId();if(pendingMediaChatId>0L)pick(PICK_CHAT_PHOTO,"image/*");}
             @Override public void onSendGif(){pendingMediaChatId=selectedChat==null?0L:selectedChat.getId();if(pendingMediaChatId>0L)pick(PICK_CHAT_GIF,"image/gif");}
             @Override public void onSendSticker(){
