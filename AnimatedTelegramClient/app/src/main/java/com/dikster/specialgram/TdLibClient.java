@@ -1069,7 +1069,8 @@ public final class TdLibClient implements AutoCloseable {
     private synchronized void updateCallForegroundService(TgCallState value){
         boolean incoming=value!=null&&!value.outgoing&&!value.connected&&value.error.isEmpty()
                 &&"Входящий звонок".equals(value.status);
-        if(incoming){
+        boolean notifyIncoming=incoming&&!MainActivity.isAppVisible();
+        if(notifyIncoming){
             if(!incomingCallNotificationVisible||incomingCallNotificationVideo!=value.video
                     ||incomingCallNotificationUserId!=value.userId)
                 SpecialgramIncomingCallNotification.show(app,value.video);
@@ -1115,6 +1116,7 @@ public final class TdLibClient implements AutoCloseable {
         }
     }
 
+    public void onAppVisibilityChanged(){updateCallForegroundService(callState.getValue());}
     public TdLibClientState<TgCallState> getCallState(){return callState;}
     public void startCall(long userId,boolean video){callController.start(userId,video);}
     public void acceptCall(int callId){callController.accept(callId);}
