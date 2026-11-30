@@ -260,6 +260,7 @@ public final class TdCallController {
         }
         if(preparedUsers.contains(userId))return;
         media.createP2PCall(userId);
+        preparedUsers.add(userId);
         MediaDevices devices=NTgCalls.getMediaDevices();
         if(devices==null||devices.microphone==null||devices.microphone.isEmpty())
             throw new IllegalStateException("Не найден микрофон");
@@ -267,7 +268,6 @@ public final class TdCallController {
         media.setStreamSources(userId,StreamMode.CAPTURE,
                 new MediaDescription(new AudioDescription(MediaSource.DEVICE,
                         microphone.metadata,false,48000,2),null,null,null));
-        preparedUsers.add(userId);
         if(audioManager!=null){
             audioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
             audioManager.setSpeakerphoneOn(false);
