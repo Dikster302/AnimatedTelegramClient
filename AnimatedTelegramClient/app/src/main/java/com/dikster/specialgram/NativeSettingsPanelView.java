@@ -642,7 +642,8 @@ public final class NativeSettingsPanelView extends LinearLayout {
         body.addView(total,match());
         LinearLayout categories=vertical();
         body.addView(categories,match());
-        Runnable refresh=()->{
+        final Runnable[] refresh=new Runnable[1];
+        refresh[0]=()->{
             total.setText("Обновление…");
             categories.removeAllViews();
             if(client==null){total.setText("Хранилище недоступно");return;}
@@ -690,7 +691,7 @@ public final class NativeSettingsPanelView extends LinearLayout {
                                 final String targetTitle=title;
                                 categories.addView(NativeSettingsRows.navigation(getContext(),title,
                                         MediaPreparation.formatFileSize(chatStats.size),textColor,mutedColor,
-                                        ()->confirmClearChatCache(client,targetChatId,targetTitle,refresh)));
+                                        ()->confirmClearChatCache(client,targetChatId,targetTitle,refresh[0])));
                             }
                         }
                     });
@@ -700,11 +701,11 @@ public final class NativeSettingsPanelView extends LinearLayout {
                 }
             });
         };
-        refresh.run();
-        body.addView(button("Обновить статистику",refresh),match());
+        refresh[0].run();
+        body.addView(button("Обновить статистику",refresh[0]),match());
         LinearLayout.LayoutParams clearParams=new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT);
         clearParams.topMargin=dp(8);
-        body.addView(button("Очистить кэш",()->showStorageClearDialog(client,refresh)),clearParams);
+        body.addView(button("Очистить кэш",()->showStorageClearDialog(client,refresh[0])),clearParams);
         section("Хранить медиа");
         android.content.SharedPreferences storagePrefs=getContext().getSharedPreferences(
                 "specialgram_storage",Context.MODE_PRIVATE);
