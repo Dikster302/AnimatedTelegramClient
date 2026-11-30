@@ -133,6 +133,7 @@ public final class NativePhotoGalleryDialog {
                         return true;
                     }
                     final int targetIndex=next;
+                    index[0]=targetIndex;
                     image.animate().translationX(dx<0?-dp(context,34):dp(context,34)).alpha(.35f)
                             .setDuration(90L).withEndAction(()->{
                                 index[0]=targetIndex;render[0].run();
