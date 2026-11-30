@@ -149,7 +149,8 @@ public final class TdStoryActionsController {
             listener.onValidationError("Видео для истории не найдено");
             return;
         }
-        if (duration < 1.0 || duration > 60.0) {
+        if (Double.isNaN(duration) || Double.isInfinite(duration)
+                || duration < 1.0 || duration > 60.0) {
             listener.onValidationError("Длительность видеоистории должна быть от 1 до 60 секунд");
             return;
         }
@@ -168,7 +169,8 @@ public final class TdStoryActionsController {
             listener.onValidationError("Видео для истории не найдено");
             return;
         }
-        if (duration < 1.0 || duration > 60.0) {
+        if (Double.isNaN(duration) || Double.isInfinite(duration)
+                || duration < 1.0 || duration > 60.0) {
             listener.onValidationError("Длительность видеоистории должна быть от 1 до 60 секунд");
             return;
         }
