@@ -7,9 +7,10 @@ import android.graphics.Bitmap;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.SystemClock;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.Gravity;
 import android.view.View;
-import android.view.WindowManager;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.ImageView;
@@ -35,6 +36,16 @@ public final class NativeCallDialog extends Dialog {
     private final View spacer;
     private Bitmap lastVideoFrame;
     private TgCallState current;
+    private final Handler durationHandler=new Handler(Looper.getMainLooper());
+    private final Runnable durationTicker=new Runnable(){
+        @Override public void run(){
+            TgCallState value=current;
+            if(value==null||!isShowing())return;
+            if(value.connected&&value.connectedAtElapsedRealtime>0L&&value.error.isEmpty())
+                status.setText(formatDuration(value.connectedAtElapsedRealtime));
+            durationHandler.postDelayed(this,1000L);
+        }
+    };
 
     public NativeCallDialog(Activity activity,int background,int panel,int text,int muted,
                             int accent,Listener listener){
@@ -130,6 +141,9 @@ public final class NativeCallDialog extends Dialog {
         current=value;
         name.setText(displayName==null||displayName.trim().isEmpty()?"Звонок":displayName);
         if(value==null)return;
+        durationHandler.removeCallbacks(durationTicker);
+        if(value.connected&&value.connectedAtElapsedRealtime>0L)
+            durationHandler.postDelayed(durationTicker,1000L);
         boolean incoming=!value.outgoing&&value.callId>0&&!value.connected
                 &&"Входящий звонок".equals(value.status)&&value.error.isEmpty();
         String statusText=!value.error.isEmpty()?value.error:
@@ -150,16 +164,12 @@ public final class NativeCallDialog extends Dialog {
         avatar.setVisibility(showRemoteVideo?View.GONE:View.VISIBLE);
         spacer.setVisibility(showRemoteVideo?View.GONE:View.VISIBLE);
         if(value.video&&value.remoteVideoFrame!=null&&value.remoteVideoFrame!=lastVideoFrame){
-            Bitmap previous=lastVideoFrame;
             remoteVideo.setImageBitmap(value.remoteVideoFrame);
             remoteVideo.setRotation(value.remoteVideoRotation);
             lastVideoFrame=value.remoteVideoFrame;
-            if(previous!=null&&!previous.isRecycled())previous.recycle();
         }else if(value.video&&value.remoteVideoFrame==null&&lastVideoFrame!=null){
             remoteVideo.setImageDrawable(null);
-            Bitmap previous=lastVideoFrame;
             lastVideoFrame=null;
-            if(!previous.isRecycled())previous.recycle();
         }
     }
 
@@ -172,8 +182,18 @@ public final class NativeCallDialog extends Dialog {
                 :String.format(Locale.ROOT,"%02d:%02d",totalSeconds/60L,seconds);
     }
 
+    @Override public void dismiss(){
+        durationHandler.removeCallbacks(durationTicker);
+        current=null;
+        remoteVideo.setImageDrawable(null);
+        lastVideoFrame=null;
+        super.dismiss();
+    }
+
     @Override public void show(){
         super.show();
+        durationHandler.removeCallbacks(durationTicker);
+        durationHandler.post(durationTicker);
         Window window=getWindow();
         if(window!=null){
             window.setBackgroundDrawableResource(android.R.color.transparent);
