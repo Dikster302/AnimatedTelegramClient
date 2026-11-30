@@ -33,47 +33,50 @@ public final class NativeVideoShapePickerDialog {
         sheet.setPadding(dp(context,20),dp(context,16),dp(context,20),dp(context,18));
         sheet.setBackground(round(panelColor,dp(context,22)));
 
-        TextView title=label(context,"Форма видеосообщения",textColor,19,true);
+        TextView title=label(context,"Оформление видеокружков",textColor,19,true);
         sheet.addView(title,new LinearLayout.LayoutParams(-1,dp(context,34)));
-        TextView subtitle=label(context,"Выберите форму отображения видеокружка",mutedColor,13,false);
+        TextView subtitle=label(context,"Выберите стиль предпросмотра для сообщений Specialgram",mutedColor,13,false);
         LinearLayout.LayoutParams sub=new LinearLayout.LayoutParams(-1,dp(context,34));
         sheet.addView(subtitle,sub);
 
-        NativeActionGlyphView[] marks=new NativeActionGlyphView[SHAPES.length];
-        for(int i=0;i<SHAPES.length;i++){
-            final int index=i;
+        LinearLayout grid=new LinearLayout(context);
+        grid.setOrientation(LinearLayout.VERTICAL);
+        for(int rowIndex=0;rowIndex<3;rowIndex++){
             LinearLayout row=new LinearLayout(context);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(dp(context,12),0,dp(context,12),0);
-            row.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,surfaceColor,dp(context,13)));
-            row.setFocusable(true);row.setClickable(true);
-            ShapePreviewView preview=new ShapePreviewView(context,SHAPES[i],accentColor);
-            preview.setContentDescription("Форма: "+LABELS[i]);
-            row.addView(preview,new LinearLayout.LayoutParams(dp(context,48),dp(context,50)));
-            TextView name=label(context,LABELS[i],textColor,15,i==checked);
-            LinearLayout.LayoutParams nameParams=new LinearLayout.LayoutParams(0,dp(context,50),1f);
-            nameParams.leftMargin=dp(context,10);
-            name.setGravity(Gravity.CENTER_VERTICAL);
-            row.addView(name,nameParams);
-            NativeActionGlyphView mark=new NativeActionGlyphView(context,
-                    NativeActionGlyphView.CHECK,accentColor);
-            mark.setVisibility(i==checked?View.VISIBLE:View.INVISIBLE);
-            marks[i]=mark;
-            row.addView(mark,new LinearLayout.LayoutParams(dp(context,34),dp(context,50)));
-            LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(-1,dp(context,50));
-            rp.bottomMargin=dp(context,7);
-            sheet.addView(row,rp);
-            row.setContentDescription(LABELS[i]+(i==checked?", выбрано":""));
-            row.setOnClickListener(v->{
-                for(int j=0;j<marks.length;j++){
-                    marks[j].setVisibility(j==index?View.VISIBLE:View.INVISIBLE);
-                    View rowView=(View)marks[j].getParent();
-                    if(rowView!=null)rowView.setContentDescription(LABELS[j]+(j==index?", выбрано":""));
-                }
-                if(listener!=null)listener.onSelect(SHAPES[index]);
-                dialog.dismiss();
-            });
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            for(int col=0;col<2;col++){
+                final int index=rowIndex*2+col;
+                LinearLayout card=new LinearLayout(context);
+                card.setOrientation(LinearLayout.VERTICAL);
+                card.setGravity(Gravity.CENTER);
+                card.setPadding(dp(context,8),dp(context,8),dp(context,8),dp(context,7));
+                GradientDrawable cardBg=round(surfaceColor,dp(context,15));
+                if(index==checked)cardBg.setStroke(dp(context,2),accentColor);
+                else cardBg.setStroke(dp(context,1),0x22666666);
+                card.setBackground(cardBg);
+                card.setFocusable(true);card.setClickable(true);
+                ShapePreviewView preview=new ShapePreviewView(context,SHAPES[index],accentColor);
+                preview.setContentDescription("Предпросмотр: "+LABELS[index]);
+                card.addView(preview,new LinearLayout.LayoutParams(dp(context,76),dp(context,70)));
+                TextView name=label(context,LABELS[index],textColor,13,index==checked);
+                name.setGravity(Gravity.CENTER);
+                card.addView(name,new LinearLayout.LayoutParams(-1,dp(context,28)));
+                TextView state=label(context,index==checked?"✓ Выбрано":"Выбрать",
+                        index==checked?accentColor:mutedColor,11,true);
+                state.setGravity(Gravity.CENTER);
+                card.addView(state,new LinearLayout.LayoutParams(-1,dp(context,20)));
+                LinearLayout.LayoutParams cardParams=new LinearLayout.LayoutParams(0,dp(context,126),1f);
+                cardParams.setMargins(dp(context,3),dp(context,3),dp(context,3),dp(context,3));
+                row.addView(card,cardParams);
+                card.setContentDescription(LABELS[index]+(index==checked?", выбрано":", выбрать"));
+                card.setOnClickListener(v->{
+                    if(listener!=null)listener.onSelect(SHAPES[index]);
+                    dialog.dismiss();
+                });
+            }
+            grid.addView(row,new LinearLayout.LayoutParams(-1,dp(context,132)));
         }
+        sheet.addView(grid,new LinearLayout.LayoutParams(-1,dp(context,396)));
 
         TextView cancel=label(context,"Отмена",accentColor,15,true);
         cancel.setGravity(Gravity.CENTER);
