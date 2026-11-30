@@ -10,6 +10,8 @@ import androidx.media3.common.MediaItem;
 import androidx.media3.common.MimeTypes;
 import androidx.media3.effect.Presentation;
 import androidx.media3.transformer.EditedMediaItem;
+import androidx.media3.transformer.DefaultEncoderFactory;
+import androidx.media3.transformer.VideoEncoderSettings;
 import androidx.media3.transformer.Effects;
 import androidx.media3.transformer.ExportException;
 import androidx.media3.transformer.ExportResult;
@@ -51,7 +53,14 @@ public final class StoryVideoPreparation {
 
         final Transformer transformer;
         try {
+            DefaultEncoderFactory encoderFactory = new DefaultEncoderFactory.Builder(
+                    context.getApplicationContext())
+                    .setRequestedVideoEncoderSettings(new VideoEncoderSettings.Builder()
+                            .setBitrate(2_500_000)
+                            .build())
+                    .build();
             transformer = new Transformer.Builder(context.getApplicationContext())
+                    .setEncoderFactory(encoderFactory)
                     .setVideoMimeType(MimeTypes.VIDEO_H265)
                     .setAudioMimeType(MimeTypes.AUDIO_AAC)
                     .addListener(new Transformer.Listener() {
