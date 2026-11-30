@@ -940,6 +940,7 @@ public final class TdLibClient implements AutoCloseable {
     public void email(String value) { operationsController.email(value); }
     public void emailCode(String value) { operationsController.emailCode(value); }
     public void register(String firstName, String lastName) { operationsController.register(firstName, lastName); }
+    public void resendAuthCode() { operationsController.resendCode(); }
     public void loadChats() { operationsController.loadChats(); }
     public void archiveChat(long id, boolean archived) { operationsController.archiveChat(id, archived); }
     public void toggleChatPinned(long id, boolean pinned, boolean archived) { operationsController.toggleChatPinned(id, pinned, archived); }
