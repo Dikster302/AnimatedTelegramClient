@@ -257,7 +257,7 @@ public final class NativeStoryViewerView extends LinearLayout {
             if (action == android.view.MotionEvent.ACTION_CANCEL) {
                 storyTouchHandler.removeCallbacks(pauseStoryRunnable);
                 if (longPressTriggered) resumePlayback();
-                mediaFrame.animate().translationX(0f).translationY(0f).alpha(1f).setDuration(160L).start();
+                mediaFrame.animate().translationX(0f).translationY(0f).alpha(1f).setDuration(160L).withLayer().start();
                 longPressTriggered = false;
                 storyGestureMoved[0] = false;
                 storyMultiTouch[0] = false;
@@ -285,7 +285,7 @@ public final class NativeStoryViewerView extends LinearLayout {
                     }
                     if (!(dy > dp(90) && Math.abs(dy) > Math.abs(dx) * 1.25f))
                         mediaFrame.animate().translationX(0f).translationY(0f).alpha(1f)
-                                .setDuration(170L).start();
+                                .setDuration(170L).withLayer().start();
                 }
                 storyGestureMoved[0] = false;
                 storyMultiTouch[0] = false;
@@ -570,7 +570,7 @@ public final class NativeStoryViewerView extends LinearLayout {
         mediaFrame.animate().cancel();
         mediaFrame.setAlpha(0f);
         mediaFrame.animate().alpha(1f).setDuration(180L)
-                .setInterpolator(new android.view.animation.DecelerateInterpolator(1.4f)).start();
+                .setInterpolator(new android.view.animation.DecelerateInterpolator(1.4f)).withLayer().start();
     }
 
     private void submitReply() {
