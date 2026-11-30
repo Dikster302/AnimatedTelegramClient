@@ -206,13 +206,17 @@ public final class TdClientOperationsController {
     }
 
     public void postPhotoStory(String path, String caption, int privacyMode) {
+        postPhotoStory(path, caption, privacyMode, 86400);
+    }
+
+    public void postPhotoStory(String path, String caption, int privacyMode, int activePeriod) {
         listener.clearOperationError();
         Long userId = listener.myUserId();
         if (userId == null) {
             listener.reportOperationError("Не удалось определить аккаунт Telegram");
             return;
         }
-        storyActions.postPhoto(userId, path, caption, privacyMode);
+        storyActions.postPhoto(userId, path, caption, privacyMode, activePeriod);
     }
 
     public void postVideoStory(String path, double duration) {
@@ -224,13 +228,17 @@ public final class TdClientOperationsController {
     }
 
     public void postVideoStory(String path, double duration, String caption, int privacyMode) {
+        postVideoStory(path, duration, caption, privacyMode, 86400);
+    }
+
+    public void postVideoStory(String path, double duration, String caption, int privacyMode, int activePeriod) {
         listener.clearOperationError();
         Long userId = listener.myUserId();
         if (userId == null) {
             listener.reportOperationError("Не удалось определить аккаунт Telegram");
             return;
         }
-        storyActions.postVideo(userId, path, duration, caption, privacyMode);
+        storyActions.postVideo(userId, path, duration, caption, privacyMode, activePeriod);
     }
 
     public void openChat(long id) { conversation.openChat(id); }
