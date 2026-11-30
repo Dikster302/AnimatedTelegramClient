@@ -224,7 +224,18 @@ public final class TdCallController {
         callIdByUser.put(call.userId,call.id);
         userByCallId.put(call.id,call.userId);
         if(hangupRequested){
-            discard(call.id,call.userId);
+            if(call.state instanceof TdApi.CallStateDiscarded
+                    ||call.state instanceof TdApi.CallStateError){
+                finish(call.userId);
+                return;
+            }
+            if(call.state instanceof TdApi.CallStateHangingUp){
+                publish(copyState("Завершение звонка…",false,""));
+                return;
+            }
+            TgCallState latest=state;
+            if(latest==null||!latest.status.startsWith("Завершение"))
+                discard(call.id,call.userId);
             return;
         }
         if(call.state instanceof TdApi.CallStatePending){
