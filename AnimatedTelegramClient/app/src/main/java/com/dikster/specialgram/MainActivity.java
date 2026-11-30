@@ -55,7 +55,7 @@ public final class MainActivity extends Activity implements LifecycleOwner {
     private NativeChatsScreenView chatsView;
     private NativeConversationScreenView conversationView;
     private TgChat selectedChat;
-    private String phone="",code="",password="",query="",contactsQuery="";
+    private String phone="",code="",password="",email="",emailCode="",registrationName="",deviceLink="",query="",contactsQuery="";
     private String themeName="Telegram",accentName="По теме",wallpaperName="По теме",
             headerWallpaper=null,videoNoteShape="circle";
     private float glass=.35f,fontScale=1f,bubbleRadius=18f;
@@ -184,6 +184,10 @@ public final class MainActivity extends Activity implements LifecycleOwner {
         if(auth==Auth.Phone){showAuth("Ваш номер телефона","Введите номер в международном формате",phone,"Продолжить",false,()->{td.clearOperationError();td.phone(phone);},v->phone=v,(String)s[11]);return;}
         if(auth==Auth.Code){showAuth("Код подтверждения","Мы отправили код в Telegram или SMS",code,"Подтвердить",false,()->{td.clearOperationError();td.code(code);},v->code=v,(String)s[11]);return;}
         if(auth==Auth.Password){showAuth("Облачный пароль","Введите пароль двухэтапной проверки",password,"Войти",true,()->{td.clearOperationError();td.password(password);},v->password=v,(String)s[11]);return;}
+        if(auth==Auth.Email){showAuth("Электронная почта","Введите адрес почты для получения кода входа",email,"Продолжить",false,()->{td.clearOperationError();td.email(email);},v->email=v,(String)s[11]);return;}
+        if(auth==Auth.EmailCode){showAuth("Код из почты","Введите код, отправленный на вашу электронную почту",emailCode,"Подтвердить",false,()->{td.clearOperationError();td.emailCode(emailCode);},v->emailCode=v,(String)s[11]);return;}
+        if(auth==Auth.Registration){showAuth("Создание аккаунта","Введите имя и фамилию (фамилию можно не указывать)",registrationName,"Создать аккаунт",false,()->{String value=registrationName==null?"":registrationName.trim();int split=value.indexOf(' ');String first=split<0?value:value.substring(0,split).trim();String last=split<0?"":value.substring(split+1).trim();td.clearOperationError();td.register(first,last);},v->registrationName=v,(String)s[11]);return;}
+        if(auth instanceof Auth.DeviceConfirmation){String link=((Auth.DeviceConfirmation)auth).getLink();deviceLink=link;showAuth("Подтверждение на другом устройстве","Откройте ссылку Telegram, затем подтвердите вход на уже авторизованном устройстве",deviceLink,"Открыть Telegram",false,()->openAuthorizationLink(deviceLink),v->deviceLink=v,(String)s[11]);return;}
         if(auth instanceof Auth.Error){showLoading("Не удалось подключиться",((Auth.Error)auth).getText());return;}
         if(auth!=Auth.Ready)return;
 
@@ -402,6 +406,12 @@ public final class MainActivity extends Activity implements LifecycleOwner {
         chatsView=null;conversationView=null;
         setScreenWithTransition(NativeEntryPanel.loading(this,title,subtitle,BG,TEXT,MUTED,ACCENT), false);
     }
+    private void openAuthorizationLink(String value){
+        if(value==null||value.trim().isEmpty())return;
+        try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(value.trim())));}
+        catch(android.content.ActivityNotFoundException error){Toast.makeText(this,"Не найдено приложение для подтверждения входа. Откройте Telegram на другом устройстве и подтвердите запрос.",Toast.LENGTH_LONG).show();}
+    }
+
     private void showAuth(String title,String subtitle,String value,String button,boolean secret,
                           Runnable submit,java.util.function.Consumer<String> changed,String error){
         chatsView=null;conversationView=null;
