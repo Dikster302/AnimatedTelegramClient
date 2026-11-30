@@ -210,6 +210,8 @@ public final class TdCallController {
             userByCallId.put(call.id,call.userId);
             if(pending==null)publish(new TgCallState(call.id,call.userId,call.isOutgoing,call.isVideo,false,
                     false,false,call.isOutgoing?"Вызов…":"Входящий звонок",""));
+            else publish(new TgCallState(call.id,call.userId,call.isOutgoing,call.isVideo,
+                    pending.connected,pending.muted,pending.speaker,pending.status,pending.error));
         }else if(previous.id!=call.id){
             if(call.state instanceof TdApi.CallStatePending)
                 requester.send(new TdApi.DiscardCall(call.id,false,"",0,call.isVideo,0L),null,null);
