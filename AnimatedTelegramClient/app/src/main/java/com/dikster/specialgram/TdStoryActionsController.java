@@ -128,19 +128,25 @@ public final class TdStoryActionsController {
     }
 
     public void postVideo(long userId, String path, double duration) {
+        postVideo(userId, path, duration, "");
+    }
+
+    public void postVideo(long userId, String path, double duration, String caption) {
         if (userId <= 0 || path == null || path.trim().isEmpty()
                 || !new java.io.File(path).isFile()) {
             listener.onValidationError("Видео для истории не найдено");
             return;
         }
-        if (duration <= 0.0 || duration > 60.0) {
+        if (duration < 1.0 || duration > 60.0) {
             listener.onValidationError("Длительность видеоистории должна быть от 1 до 60 секунд");
             return;
         }
         TdApi.InputStoryContentVideo content =
                 new TdApi.InputStoryContentVideo(new TdApi.InputFileLocal(path),
                         new int[0], duration, 0.0, false);
-        post(userId, content, null, path);
+        String value = caption == null ? "" : caption.trim();
+        TdApi.FormattedText text = value.isEmpty() ? null : new TdApi.FormattedText(value, null);
+        post(userId, content, text, path);
     }
 
     private void post(long userId, TdApi.InputStoryContent content, TdApi.FormattedText caption,
