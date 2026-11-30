@@ -876,23 +876,27 @@ public final class MainActivity extends Activity implements LifecycleOwner {
         Runnable show=()->NativeAttachmentPickerDialog.show(this,screenPanel(),screenPanelLight(),screenText(),screenMuted(),accentColor(),initialKind,
                 (uri,kind,mime,name)->sendPickedChatAttachment(targetChatId,uri,kind,mime,name));
         if(Build.VERSION.SDK_INT>=33){
-            String[] permissions=Build.VERSION.SDK_INT>=34
-                    ?new String[]{android.Manifest.permission.READ_MEDIA_IMAGES,
-                            android.Manifest.permission.READ_MEDIA_VIDEO,
-                            android.Manifest.permission.READ_MEDIA_AUDIO,
-                            android.Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED}
-                    :new String[]{android.Manifest.permission.READ_MEDIA_IMAGES,
-                            android.Manifest.permission.READ_MEDIA_VIDEO,
-                            android.Manifest.permission.READ_MEDIA_AUDIO};
-            boolean missing=false;
-            for(String permission:permissions){
-                if(androidx.core.content.ContextCompat.checkSelfPermission(this,permission)
-                        !=android.content.pm.PackageManager.PERMISSION_GRANTED)missing=true;
+            boolean images=androidx.core.content.ContextCompat.checkSelfPermission(this,
+                    android.Manifest.permission.READ_MEDIA_IMAGES)==android.content.pm.PackageManager.PERMISSION_GRANTED;
+            boolean videos=androidx.core.content.ContextCompat.checkSelfPermission(this,
+                    android.Manifest.permission.READ_MEDIA_VIDEO)==android.content.pm.PackageManager.PERMISSION_GRANTED;
+            boolean selected=Build.VERSION.SDK_INT>=34
+                    &&androidx.core.content.ContextCompat.checkSelfPermission(this,
+                    android.Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)==android.content.pm.PackageManager.PERMISSION_GRANTED;
+            boolean audio=androidx.core.content.ContextCompat.checkSelfPermission(this,
+                    android.Manifest.permission.READ_MEDIA_AUDIO)==android.content.pm.PackageManager.PERMISSION_GRANTED;
+            if((images&&videos||selected)&&audio){show.run();return;}
+            ArrayList<String> permissions=new ArrayList<>();
+            if(!(images&&videos||selected)){
+                permissions.add(android.Manifest.permission.READ_MEDIA_IMAGES);
+                permissions.add(android.Manifest.permission.READ_MEDIA_VIDEO);
+                if(Build.VERSION.SDK_INT>=34)permissions.add(android.Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED);
             }
-            if(!missing){show.run();return;}
+            if(!audio)permissions.add(android.Manifest.permission.READ_MEDIA_AUDIO);
             pendingAttachmentKind=initialKind;
             pendingAttachmentChatId=targetChatId;
-            androidx.core.app.ActivityCompat.requestPermissions(this,permissions,REQUEST_ATTACHMENT_ACCESS);
+            androidx.core.app.ActivityCompat.requestPermissions(this,
+                    permissions.toArray(new String[0]),REQUEST_ATTACHMENT_ACCESS);
         }else if(Build.VERSION.SDK_INT>=23
                 &&androidx.core.content.ContextCompat.checkSelfPermission(this,
                 android.Manifest.permission.READ_EXTERNAL_STORAGE)
