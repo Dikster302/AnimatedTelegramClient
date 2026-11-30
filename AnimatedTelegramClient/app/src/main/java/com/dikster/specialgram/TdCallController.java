@@ -389,6 +389,11 @@ public final class TdCallController {
         media.setStreamSources(userId,StreamMode.CAPTURE,
                 new MediaDescription(new AudioDescription(MediaSource.DEVICE,
                         microphone.metadata,false,48000,2),null,cameraSource,null));
+        if(video){
+            VideoDescription remoteCamera=new VideoDescription(MediaSource.EXTERNAL,"",false,480,480,15);
+            media.setStreamSources(userId,StreamMode.PLAYBACK,
+                    new MediaDescription(null,null,remoteCamera,null));
+        }
         if(audioManager!=null){
             audioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
             audioManager.setSpeakerphoneOn(false);
