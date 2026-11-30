@@ -1124,6 +1124,7 @@ public final class TdLibClient implements AutoCloseable {
     public void hangUpCall(){callController.hangUp();}
     public void toggleCallMute(){callController.toggleMute();}
     public void setCallSpeaker(boolean enabled){callController.setSpeaker(enabled);}
+    public void switchCallCamera(){callController.switchCamera();}
     public TdLibClientState<String> getOperationError() { return operationError; }
 
     public void removeNotification(int groupId, int notificationId) {
