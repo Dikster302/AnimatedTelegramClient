@@ -213,7 +213,7 @@ public final class TdChatConversationController {
             @Override public void onResult(TdApi.Object result){
                 if(!isCurrent(chatId,generation))return;
                 if(!(result instanceof TdApi.FoundChatMessages)){
-                    listener.onOperationError("Не удалось загрузить раздел профиля");
+                    // Profile media tabs are optional; keep the chat and profile usable.
                     callback.onResult(new ArrayList<>(),0L);
                     return;
                 }
@@ -227,8 +227,7 @@ public final class TdChatConversationController {
             }
             @Override public void onError(TdApi.Error error){
                 if(isCurrent(chatId,generation)){
-                    listener.onOperationError(error == null ? "Не удалось загрузить раздел профиля"
-                            : "Не удалось загрузить раздел профиля: " + error.message);
+                    // A missing media section must not be surfaced as a global connection failure.
                     callback.onResult(new ArrayList<>(),0L);
                 }
             }
