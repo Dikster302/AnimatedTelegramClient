@@ -39,6 +39,7 @@ public final class TdLibClient implements AutoCloseable {
     private final Context app;
     private boolean callServiceRunning;
     private boolean callServiceVideo;
+    private boolean callServiceStartFailed;
     private long callServiceUserId;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final ChatCacheRepository chatCacheRepository;
@@ -1067,7 +1068,8 @@ public final class TdLibClient implements AutoCloseable {
                 &&(value.connected||value.outgoing||value.status.startsWith("Подготовка")
                 ||value.status.startsWith("Соединение"));
         if(shouldRun){
-            if(callServiceRunning&&callServiceVideo==value.video&&callServiceUserId==value.userId)return;
+            if((callServiceRunning||callServiceStartFailed)
+                    &&callServiceVideo==value.video&&callServiceUserId==value.userId)return;
             Intent start=new Intent(app,SpecialgramCallService.class)
                     .setAction(SpecialgramCallService.ACTION_START)
                     .putExtra(SpecialgramCallService.EXTRA_VIDEO,value.video);
@@ -1075,15 +1077,20 @@ public final class TdLibClient implements AutoCloseable {
                 if(Build.VERSION.SDK_INT>=26)app.startForegroundService(start);
                 else app.startService(start);
                 callServiceRunning=true;
+                callServiceStartFailed=false;
                 callServiceVideo=value.video;
                 callServiceUserId=value.userId;
             }catch(RuntimeException failure){
                 callServiceRunning=false;
+                callServiceStartFailed=true;
+                callServiceVideo=value.video;
+                callServiceUserId=value.userId;
                 Log.w("SpecialgramCall","Unable to start foreground call service",failure);
             }
         }else if(callServiceRunning){
             app.stopService(new Intent(app,SpecialgramCallService.class));
             callServiceRunning=false;
+            callServiceStartFailed=false;
             callServiceVideo=false;
             callServiceUserId=0L;
         }
