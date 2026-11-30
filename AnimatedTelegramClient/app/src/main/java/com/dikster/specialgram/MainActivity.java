@@ -434,6 +434,21 @@ public final class MainActivity extends Activity {
             @Override public void onToggleStoryPostedToProfile(TgStory story,boolean posted){
                 if(story!=null)td.toggleStoryPostedToProfile(story.getChatId(),story.getStoryId(),posted);
             }
+            @Override public void onEditStoryCaption(TgStory story){
+                if(story==null)return;
+                android.widget.EditText input=new android.widget.EditText(MainActivity.this);
+                input.setText(story.getCaption());
+                input.setHint("Подпись к истории");
+                input.setTextColor(screenText());
+                input.setHintTextColor(screenMuted());
+                new android.app.AlertDialog.Builder(MainActivity.this)
+                        .setTitle("Изменить подпись")
+                        .setView(input)
+                        .setNegativeButton("Отмена",null)
+                        .setPositiveButton("Сохранить",(dialog,which)->td.editStoryCaption(
+                                story.getChatId(),story.getStoryId(),input.getText().toString()))
+                        .show();
+            }
             @Override public void onPostStory(){NativeStoryComposerDialog.show(MainActivity.this,screenPanel(),screenPanelLight(),screenText(),screenMuted(),accentColor(),()->pick(PICK_STORY_PHOTO,"image/*"),()->pick(PICK_STORY_VIDEO,"video/*"),MainActivity.this::captureStoryPhoto,MainActivity.this::captureStoryVideo,MainActivity.this::createTextStory);}
             @Override public void onPostVideoStory(){pick(PICK_STORY_VIDEO,"video/*");}
             @Override public void onReplyToStory(TgStory story,String text){td.replyToStory(story.getChatId(),story.getStoryId(),text);}
