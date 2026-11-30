@@ -79,7 +79,7 @@ public final class TdMessageStateController {
                 LinkedHashMap<Long, TgMessage> unique = new LinkedHashMap<>();
                 for (TgMessage item : messages) unique.putIfAbsent(item.getId(), item);
                 messages = new ArrayList<>(unique.values());
-                messages.sort((a, b) -> Integer.compare(a.getDate(), b.getDate()));
+                messages.sort(TgMessageOrder.CHRONOLOGICAL);
                 listener.setMessages(messages);
                 if (!message.isOutgoing) listener.enqueueViewedMessages(message.chatId,
                         new long[]{message.id});
