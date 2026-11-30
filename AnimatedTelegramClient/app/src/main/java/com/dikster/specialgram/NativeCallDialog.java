@@ -10,6 +10,7 @@ import android.os.SystemClock;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
+import android.widget.FrameLayout;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
@@ -33,9 +34,10 @@ public final class NativeCallDialog extends Dialog {
     private final int backgroundColor,panelColor,textColor,mutedColor,accentColor;
     private final Listener listener;
     private final TextView avatar,name,status,accept,decline,hangup,mute,speaker,switchCamera;
-    private final ImageView remoteVideo;
+    private final FrameLayout videoContainer;
+    private final ImageView remoteVideo,localVideo;
     private final View spacer;
-    private Bitmap lastVideoFrame;
+    private Bitmap lastVideoFrame,lastLocalVideoFrame;
     private TgCallState current;
     private long durationStartAt;
     private final Handler durationHandler=new Handler(Looper.getMainLooper());
@@ -60,11 +62,21 @@ public final class NativeCallDialog extends Dialog {
         root.setPadding(dp(28),dp(32),dp(28),dp(28));
         root.setBackgroundColor(backgroundColor);
 
+        videoContainer=new FrameLayout(activity);
+        videoContainer.setVisibility(View.GONE);
         remoteVideo=new ImageView(activity);
         remoteVideo.setScaleType(ImageView.ScaleType.CENTER_CROP);
         remoteVideo.setBackgroundColor(panelColor);
-        remoteVideo.setVisibility(View.GONE);
-        root.addView(remoteVideo,new LinearLayout.LayoutParams(
+        videoContainer.addView(remoteVideo,new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,FrameLayout.LayoutParams.MATCH_PARENT));
+        localVideo=new ImageView(activity);
+        localVideo.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        localVideo.setBackgroundColor(panelColor);
+        FrameLayout.LayoutParams localVideoParams=new FrameLayout.LayoutParams(dp(104),dp(156),
+                Gravity.TOP|Gravity.END);
+        localVideoParams.setMargins(0,dp(14),dp(14),0);
+        videoContainer.addView(localVideo,localVideoParams);
+        root.addView(videoContainer,new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,0,1f));
 
         avatar=new TextView(activity);
@@ -169,18 +181,33 @@ public final class NativeCallDialog extends Dialog {
         accept.setVisibility(incoming?View.VISIBLE:View.GONE);
         decline.setVisibility(incoming?View.VISIBLE:View.GONE);
         hangup.setVisibility(!incoming?View.VISIBLE:View.GONE);
-        boolean showRemoteVideo=value.video&&value.remoteVideoFrame!=null;
-        remoteVideo.setVisibility(showRemoteVideo?View.VISIBLE:View.GONE);
-        avatar.setVisibility(showRemoteVideo?View.GONE:View.VISIBLE);
-        spacer.setVisibility(showRemoteVideo?View.GONE:View.VISIBLE);
-        if(value.video&&value.remoteVideoFrame!=null&&value.remoteVideoFrame!=lastVideoFrame){
-            remoteVideo.setImageBitmap(value.remoteVideoFrame);
-            remoteVideo.setRotation(value.remoteVideoRotation);
-            lastVideoFrame=value.remoteVideoFrame;
-        }else if(value.video&&value.remoteVideoFrame==null&&lastVideoFrame!=null){
+        boolean hasRemote=value.video&&value.remoteVideoFrame!=null;
+        boolean hasLocal=value.video&&value.localVideoFrame!=null;
+        boolean showVideo=hasRemote||hasLocal;
+        videoContainer.setVisibility(showVideo?View.VISIBLE:View.GONE);
+        remoteVideo.setVisibility(showVideo?View.VISIBLE:View.GONE);
+        localVideo.setVisibility(hasRemote&&hasLocal?View.VISIBLE:View.GONE);
+        avatar.setVisibility(showVideo?View.GONE:View.VISIBLE);
+        spacer.setVisibility(showVideo?View.GONE:View.VISIBLE);
+        Bitmap mainFrame=hasRemote?value.remoteVideoFrame:hasLocal?value.localVideoFrame:null;
+        int mainRotation=hasRemote?value.remoteVideoRotation:value.localVideoRotation;
+        if(mainFrame!=null&&(mainFrame!=lastVideoFrame||(!hasRemote&&mainFrame!=lastLocalVideoFrame))){
+            remoteVideo.setImageBitmap(mainFrame);
+            remoteVideo.setRotation(mainRotation);
+            lastVideoFrame=hasRemote?mainFrame:null;
+        }else if(!showVideo&&lastVideoFrame!=null){
             remoteVideo.setImageDrawable(null);
             lastVideoFrame=null;
         }
+        if(hasRemote&&hasLocal&&value.localVideoFrame!=lastLocalVideoFrame){
+            localVideo.setImageBitmap(value.localVideoFrame);
+            localVideo.setRotation(value.localVideoRotation);
+            lastLocalVideoFrame=value.localVideoFrame;
+        }else if(!hasLocal&&lastLocalVideoFrame!=null){
+            localVideo.setImageDrawable(null);
+            lastLocalVideoFrame=null;
+        }
+        if(!hasRemote&&hasLocal)lastLocalVideoFrame=value.localVideoFrame;
     }
 
     private String formatDuration(long startedAt){
@@ -197,7 +224,9 @@ public final class NativeCallDialog extends Dialog {
         durationStartAt=0L;
         current=null;
         remoteVideo.setImageDrawable(null);
+        localVideo.setImageDrawable(null);
         lastVideoFrame=null;
+        lastLocalVideoFrame=null;
         super.dismiss();
     }
 
