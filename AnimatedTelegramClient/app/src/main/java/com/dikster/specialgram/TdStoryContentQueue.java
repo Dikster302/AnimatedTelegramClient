@@ -23,6 +23,7 @@ public final class TdStoryContentQueue implements AutoCloseable {
     public interface Listener {
         void onStory(TdApi.Story story, boolean viewed);
         default void onError(TdApi.Error error) { }
+        default void onUnavailable(long chatId, int storyId) { }
     }
 
     private static final long REQUEST_GAP_MS = 1_500L;
@@ -135,7 +136,8 @@ public final class TdStoryContentQueue implements AutoCloseable {
                     // Stories can disappear or become private while the queue is loading.
                     // This is a stale item, not an app-wide connection failure.
                     try {
-                        if (!unavailable && (!retryable || exhausted))
+                        if (unavailable) listener.onUnavailable(item.chatId, item.storyId);
+                        else if (!retryable || exhausted)
                             listener.onError(error == null
                                     ? new TdApi.Error(500, "Не удалось загрузить историю") : error);
                     } catch (RuntimeException ignored) {
@@ -171,7 +173,9 @@ public final class TdStoryContentQueue implements AutoCloseable {
     private boolean isUnavailableStory(TdApi.Error error) {
         if (error == null || error.code != 400 && error.code != 404) return false;
         String message = error.message == null ? "" : error.message.toLowerCase(java.util.Locale.ROOT);
-        return message.contains("cant access the chat")
+        return error.code == 404
+                || message.contains("chat not found")
+                || message.contains("cant access the chat")
                 || message.contains("can't access the chat")
                 || message.contains("story not found")
                 || message.contains("story is not found")
