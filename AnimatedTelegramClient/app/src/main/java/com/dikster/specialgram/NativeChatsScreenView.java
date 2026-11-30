@@ -932,6 +932,36 @@ public final class NativeChatsScreenView extends FrameLayout {
         tabsParams.setMargins(dp(12),dp(16),dp(12),dp(12));
         profilePanel.addView(tabsScroll,tabsParams);
 
+        LinearLayout albumTools=new LinearLayout(getContext());
+        albumTools.setOrientation(LinearLayout.HORIZONTAL);
+        albumTools.setGravity(Gravity.CENTER_VERTICAL);
+        albumTools.setPadding(dp(16),dp(13),dp(16),dp(13));
+        GradientDrawable albumToolsBg=new GradientDrawable();
+        albumToolsBg.setColor(state.panel);albumToolsBg.setCornerRadius(dp(18));
+        albumTools.setBackground(SpecialgramUi.ripple(getContext(),state.panel,0xFF293747,18f));
+        LinearLayout albumLabels=new LinearLayout(getContext());
+        albumLabels.setOrientation(LinearLayout.VERTICAL);
+        TextView albumTitle=new TextView(getContext());
+        albumTitle.setText("Альбомы историй");
+        albumTitle.setTextColor(state.text);albumTitle.setTextSize(15);
+        albumTitle.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));
+        TextView albumSubtitle=new TextView(getContext());
+        albumSubtitle.setText("Сохранённые истории в профиле");
+        albumSubtitle.setTextColor(state.muted);albumSubtitle.setTextSize(12);
+        albumLabels.addView(albumTitle);albumLabels.addView(albumSubtitle);
+        albumTools.addView(albumLabels,new LinearLayout.LayoutParams(0,LayoutParams.WRAP_CONTENT,1f));
+        TextView albumManage=new TextView(getContext());
+        albumManage.setText("Управлять  ›");albumManage.setTextColor(state.accent);
+        albumManage.setTextSize(14);
+        albumTools.addView(albumManage);
+        LinearLayout.LayoutParams albumToolsParams=new LinearLayout.LayoutParams(
+                LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT);
+        albumToolsParams.setMargins(dp(16),dp(2),dp(16),dp(10));
+        profilePanel.addView(albumTools,albumToolsParams);
+        albumTools.setOnClickListener(v->{
+            if(listener!=null)listener.onManageStoryAlbums(null);
+        });
+
         if(profileSection==0){
             if(ownStories.isEmpty()){
                 TextView emptyStories=new TextView(getContext());
