@@ -130,6 +130,7 @@ public final class TdLibClient implements AutoCloseable {
 
     public TdLibClient(Context context) {
         app = context.getApplicationContext();
+        SpecialgramIncomingCallNotification.cancel(app);
         notificationController = new TdNotificationController(app, chatId -> {
             for (TgChat chat : chats.getValue()) if (chat.getId() == chatId) return chat.getTitle();
             return "Specialgram";
