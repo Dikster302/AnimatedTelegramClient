@@ -464,19 +464,26 @@ public final class NativeProfileDialogHost extends FrameLayout {
         photoViewer.addView(top,new FrameLayout.LayoutParams(-1,LayoutParams.WRAP_CONTENT,Gravity.TOP));
         photoViewer.setOnTouchListener(new View.OnTouchListener(){
             float startX,startY;
-            boolean draggingDown;
+            boolean draggingDown,draggingHorizontal;
             @Override public boolean onTouch(View view,android.view.MotionEvent event){
                 int action=event.getActionMasked();
                 if(action==android.view.MotionEvent.ACTION_DOWN){
-                    startX=event.getX();startY=event.getY();draggingDown=false;return true;
+                    startX=event.getX();startY=event.getY();draggingDown=false;draggingHorizontal=false;
+                    if(photoViewerImage!=null){photoViewerImage.animate().cancel();photoViewerImage.setTranslationX(0f);photoViewerImage.setTranslationY(0f);photoViewerImage.setAlpha(1f);}
+                    return true;
                 }
                 if(action==android.view.MotionEvent.ACTION_MOVE){
                     float dx=event.getX()-startX,dy=event.getY()-startY;
                     if(dy>dp(8)&&dy>Math.abs(dx)*1.1f)draggingDown=true;
-                    if(draggingDown&&photoViewerImage!=null){
+                    else if(Math.abs(dx)>dp(8)&&Math.abs(dx)>Math.abs(dy)*1.1f)draggingHorizontal=true;
+                    if(photoViewerImage!=null&&draggingDown){
                         float offset=Math.max(0f,dy);
                         photoViewerImage.setTranslationY(offset*.62f);
                         photoViewerImage.setAlpha(Math.max(.58f,1f-offset/Math.max(1f,getHeight()*1.5f)));
+                    }else if(photoViewerImage!=null&&draggingHorizontal){
+                        float width=Math.max(1f,photoViewer.getWidth());
+                        photoViewerImage.setTranslationX(Math.max(-width*.88f,Math.min(width*.88f,dx)));
+                        photoViewerImage.setAlpha(Math.max(.66f,1f-Math.abs(dx)/width*.34f));
                     }
                     return true;
                 }
@@ -485,8 +492,21 @@ public final class NativeProfileDialogHost extends FrameLayout {
                     if(draggingDown){
                         if(dy>dp(100))closePhotoViewer();
                         else if(photoViewerImage!=null)photoViewerImage.animate().translationY(0f).alpha(1f)
-                                .setDuration(190L).setInterpolator(new android.view.animation.DecelerateInterpolator()).withLayer().start();
-                        draggingDown=false;return true;
+                                .setDuration(190L).setInterpolator(new android.view.animation.PathInterpolator(.22f,.72f,.18f,1f)).withLayer().start();
+                        draggingDown=false;draggingHorizontal=false;return true;
+                    }
+                    if(draggingHorizontal){
+                        float width=Math.max(1f,photoViewer.getWidth());
+                        int direction=dx<0?1:-1;
+                        int target=photoViewerIndex+direction;
+                        if(Math.abs(dx)>=width*.22f&&target>=0&&target<photoViewerPaths.size()){
+                            if(photoViewerImage!=null){photoViewerImage.setTranslationX(0f);photoViewerImage.setAlpha(1f);}
+                            showPhotoAt(target,direction);
+                        }else if(photoViewerImage!=null){
+                            photoViewerImage.animate().translationX(0f).alpha(1f).setDuration(180L)
+                                    .setInterpolator(new android.view.animation.PathInterpolator(.22f,.72f,.18f,1f)).withLayer().start();
+                        }
+                        draggingHorizontal=false;return true;
                     }
                     if(Math.abs(dx)>dp(42)&&Math.abs(dx)>Math.abs(dy))showPhotoAt(photoViewerIndex+(dx<0?1:-1),dx<0?1:-1);
                     else if(Math.abs(dx)<dp(24)&&Math.abs(dy)<dp(24)&&startX<getWidth()*.28f)showPhotoAt(photoViewerIndex-1,-1);
@@ -496,7 +516,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
                 if(action==android.view.MotionEvent.ACTION_CANCEL){
                     if(draggingDown&&photoViewerImage!=null)photoViewerImage.animate().translationY(0f).alpha(1f)
                             .setDuration(160L).withLayer().start();
-                    draggingDown=false;return true;
+                    draggingDown=false;draggingHorizontal=false;return true;
                 }
                 return true;
             }
