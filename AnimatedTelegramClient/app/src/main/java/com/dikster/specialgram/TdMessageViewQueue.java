@@ -95,7 +95,7 @@ public final class TdMessageViewQueue implements AutoCloseable {
                     complete(REQUEST_GAP_MS,false,!(result instanceof TdApi.Ok));
                 }
                 @Override public void onError(TdApi.Error error){
-                    boolean retry=error!=null&&error.code==429;
+                    boolean retry=error!=null&&(error.code==429||error.code==420||error.code==408||error.code>=500);
                     long delay=retry?retryDelay(error.message):REQUEST_GAP_MS;
                     complete(delay,retry,true);
                 }
