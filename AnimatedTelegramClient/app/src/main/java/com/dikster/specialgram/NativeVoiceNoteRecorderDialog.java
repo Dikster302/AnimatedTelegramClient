@@ -98,10 +98,10 @@ public final class NativeVoiceNoteRecorderDialog {
                     case MotionEvent.ACTION_MOVE:
                         if(recording&&!locked){
                             float dx=e.getRawX()-downX,dy=e.getRawY()-downY;
-                            if(dx < -dp(90)){
+                            if(dx < -dp(90)&&-dx>Math.abs(dy)*1.15f){
                                 if(!cancelArmed)action.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
                                 cancelArmed=true;hint.setText("Отпустите, чтобы отменить");action.setText("×");
-                            }else if(dy < -dp(90)){
+                            }else if(dy < -dp(90)&&-dy>Math.abs(dx)*1.15f){
                                 if(!locked)action.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
                                 locked=true;cancelArmed=false;hint.setText("Запись закреплена");action.setText("■");
                             }else if(cancelArmed){
@@ -109,10 +109,12 @@ public final class NativeVoiceNoteRecorderDialog {
                             }
                         }return true;
                     case MotionEvent.ACTION_UP:
+                        boolean cancelGesture=cancelArmed;
                         cancelArmed=false;
                         if(recording&&locked){if(lockedTap)stopRecording();lockedTap=false;return true;}
                         if(recording){
-                            if(e.getRawX()-downX < -dp(90))cancelRecording();
+                            float dx=e.getRawX()-downX,dy=e.getRawY()-downY;
+                            if(cancelGesture||(dx < -dp(90)&&-dx>Math.abs(dy)*1.15f))cancelRecording();
                             else stopRecording();
                         }return true;
                     case MotionEvent.ACTION_CANCEL:
