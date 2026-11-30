@@ -1171,62 +1171,120 @@ public final class TdLibClient implements AutoCloseable {
         void onError(String message);
     }
 
-    /** Loads the real Telegram viewer/reaction list for an owned story. */
+    /** Loads every available page of the real Telegram viewer/reaction list for an owned story. */
     public void loadStoryViewers(int storyId, StoryViewersCallback callback) {
         if (storyId <= 0 || callback == null) return;
-        send(new TdApi.GetStoryInteractions(storyId, "", false, false, false, "", 100), result -> {
-            if (!(result instanceof TdApi.StoryInteractions)) {
-                callback.onError("Telegram не вернул список просмотров");
-                return;
+        final class ViewerPager {
+            private static final int PAGE_SIZE = 100;
+            private static final int MAX_PAGES = 100;
+            private final java.util.List<String> allRows = new java.util.ArrayList<>();
+            private final java.util.Set<String> usedOffsets = new java.util.HashSet<>();
+            private int pageCount = 0;
+            private boolean completed = false;
+
+            void load(String offset) {
+                if (completed) return;
+                if (pageCount >= MAX_PAGES || (!offset.isEmpty() && !usedOffsets.add(offset))) {
+                    finish();
+                    return;
+                }
+                pageCount++;
+                send(new TdApi.GetStoryInteractions(storyId, "", false, false, false, offset, PAGE_SIZE),
+                        result -> {
+                            if (!(result instanceof TdApi.StoryInteractions)) {
+                                fail("Telegram не вернул список просмотров");
+                                return;
+                            }
+                            TdApi.StoryInteractions page = (TdApi.StoryInteractions) result;
+                            TdApi.StoryInteraction[] interactions = page.interactions;
+                            if (interactions == null || interactions.length == 0) {
+                                finish();
+                                return;
+                            }
+                            java.util.List<String> pageRows = java.util.Collections.synchronizedList(
+                                    new java.util.ArrayList<>(java.util.Collections.nCopies(interactions.length, "")));
+                            java.util.concurrent.atomic.AtomicInteger remaining =
+                                    new java.util.concurrent.atomic.AtomicInteger(interactions.length);
+                            for (int i = 0; i < interactions.length; i++) {
+                                resolveInteraction(interactions[i], pageRows, i, remaining, () -> {
+                                    if (remaining.get() == 0) {
+                                        synchronized (ViewerPager.this) {
+                                            if (completed) return;
+                                            for (String row : pageRows) allRows.add(row);
+                                            String next = page.nextOffset == null ? "" : page.nextOffset;
+                                            if (next.isEmpty() || allRows.size() >= 10000 || pageCount >= MAX_PAGES) {
+                                                finish();
+                                            } else {
+                                                load(next);
+                                            }
+                                        }
+                                    }
+                                });
+                            }
+                        },
+                        error -> fail(error == null || error.message == null
+                                ? "Не удалось загрузить просмотры истории" : error.message),
+                        false);
             }
-            TdApi.StoryInteraction[] interactions=((TdApi.StoryInteractions)result).interactions;
-            if(interactions==null||interactions.length==0){
-                callback.onResult(java.util.Collections.emptyList());
-                return;
-            }
-            java.util.List<String> rows=java.util.Collections.synchronizedList(
-                    new java.util.ArrayList<>(java.util.Collections.nCopies(interactions.length,"")));
-            java.util.concurrent.atomic.AtomicInteger remaining=new java.util.concurrent.atomic.AtomicInteger(interactions.length);
-            for(int i=0;i<interactions.length;i++){
-                final int index=i;
-                TdApi.StoryInteraction interaction=interactions[i];
-                String suffix=storyInteractionSuffix(interaction);
-                String date=interaction==null?"":formatStoryInteractionDate(interaction.interactionDate);
-                TdApi.MessageSender sender=interaction==null?null:interaction.actorId;
-                if(sender instanceof TdApi.MessageSenderUser){
-                    long id=((TdApi.MessageSenderUser)sender).userId;
-                    send(new TdApi.GetUser(id),userResult->{
-                        String name="Пользователь "+id;
-                        if(userResult instanceof TdApi.User){
-                            TdApi.User user=(TdApi.User)userResult;
-                            String first=user.firstName==null?"":user.firstName.trim();
-                            String last=user.lastName==null?"":user.lastName.trim();
-                            String joined=(first+" "+last).trim();
-                            if(!joined.isEmpty())name=joined;
+
+            private void resolveInteraction(TdApi.StoryInteraction interaction,
+                                            java.util.List<String> rows, int index,
+                                            java.util.concurrent.atomic.AtomicInteger remaining,
+                                            Runnable onResolved) {
+                String suffix = storyInteractionSuffix(interaction);
+                String date = interaction == null ? "" : formatStoryInteractionDate(interaction.interactionDate);
+                TdApi.MessageSender sender = interaction == null ? null : interaction.actorId;
+                if (sender instanceof TdApi.MessageSenderUser) {
+                    long id = ((TdApi.MessageSenderUser) sender).userId;
+                    send(new TdApi.GetUser(id), userResult -> {
+                        String name = "Пользователь " + id;
+                        if (userResult instanceof TdApi.User) {
+                            TdApi.User user = (TdApi.User) userResult;
+                            String first = user.firstName == null ? "" : user.firstName.trim();
+                            String last = user.lastName == null ? "" : user.lastName.trim();
+                            String joined = (first + " " + last).trim();
+                            if (!joined.isEmpty()) name = joined;
                         }
-                        rows.set(index,name+suffix+date);
-                        if(remaining.decrementAndGet()==0)callback.onResult(new java.util.ArrayList<>(rows));
-                    },error->{
-                        rows.set(index,"Пользователь "+id+suffix+date);
-                        if(remaining.decrementAndGet()==0)callback.onResult(new java.util.ArrayList<>(rows));
-                    },false);
-                }else if(sender instanceof TdApi.MessageSenderChat){
-                    long id=((TdApi.MessageSenderChat)sender).chatId;
-                    send(new TdApi.GetChat(id),chatResult->{
-                        String name=chatResult instanceof TdApi.Chat?((TdApi.Chat)chatResult).title:"Чат "+id;
-                        rows.set(index,name+suffix+date);
-                        if(remaining.decrementAndGet()==0)callback.onResult(new java.util.ArrayList<>(rows));
-                    },error->{
-                        rows.set(index,"Чат "+id+suffix+date);
-                        if(remaining.decrementAndGet()==0)callback.onResult(new java.util.ArrayList<>(rows));
-                    },false);
-                }else{
-                    rows.set(index,"Просмотр"+suffix+date);
-                    if(remaining.decrementAndGet()==0)callback.onResult(new java.util.ArrayList<>(rows));
+                        rows.set(index, name + suffix + date);
+                        if (remaining.decrementAndGet() == 0) onResolved.run();
+                    }, error -> {
+                        rows.set(index, "Пользователь " + id + suffix + date);
+                        if (remaining.decrementAndGet() == 0) onResolved.run();
+                    }, false);
+                } else if (sender instanceof TdApi.MessageSenderChat) {
+                    long id = ((TdApi.MessageSenderChat) sender).chatId;
+                    send(new TdApi.GetChat(id), chatResult -> {
+                        String name = chatResult instanceof TdApi.Chat ? ((TdApi.Chat) chatResult).title : "Чат " + id;
+                        rows.set(index, name + suffix + date);
+                        if (remaining.decrementAndGet() == 0) onResolved.run();
+                    }, error -> {
+                        rows.set(index, "Чат " + id + suffix + date);
+                        if (remaining.decrementAndGet() == 0) onResolved.run();
+                    }, false);
+                } else {
+                    rows.set(index, "Просмотр" + suffix + date);
+                    if (remaining.decrementAndGet() == 0) onResolved.run();
                 }
             }
-        },error->callback.onError(error==null||error.message==null
-                ?"Не удалось загрузить просмотры истории":error.message),false);
+
+            private synchronized void finish() {
+                if (completed) return;
+                completed = true;
+                callback.onResult(new java.util.ArrayList<>(allRows));
+            }
+
+            private synchronized void fail(String message) {
+                if (completed) return;
+                if (!allRows.isEmpty()) {
+                    completed = true;
+                    callback.onResult(new java.util.ArrayList<>(allRows));
+                } else {
+                    completed = true;
+                    callback.onError(message);
+                }
+            }
+        }
+        new ViewerPager().load("");
     }
 
     private static String storyInteractionSuffix(TdApi.StoryInteraction interaction){
