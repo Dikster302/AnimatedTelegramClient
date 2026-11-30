@@ -20,8 +20,9 @@ public final class TdStoryRateLimit {
     private TdStoryRateLimit() { }
 
     public static void blockFor(long delayMs) {
-        long bounded = Math.max(1_000L, Math.min(MAX_BACKOFF_MS, delayMs));
-        long deadline = System.currentTimeMillis() + bounded;
+        long delay = Math.max(1_000L, delayMs);
+        long now = System.currentTimeMillis();
+        long deadline = delay > Long.MAX_VALUE - now ? Long.MAX_VALUE : now + delay;
         blockedUntil.accumulateAndGet(deadline, Math::max);
     }
 
