@@ -129,6 +129,11 @@ public final class NativeChatsScreenView extends FrameLayout {
     private float archivePullStartY,archivePullStartX;
     private int pendingFolderTransitionDirection;
     private float folderSwipeStartX,folderSwipeStartY;
+    private FrameLayout folderPagerOverlay;
+    private View folderPagerNeighbor;
+    private int folderPagerDirection;
+    private float folderPagerWidth,folderPagerTop;
+    private String folderPagerTarget;
     private final int folderSwipeTouchSlop;
     private int bottomSystemInset;
     private boolean myProfilePhotosRequested;
@@ -301,16 +306,22 @@ public final class NativeChatsScreenView extends FrameLayout {
             if(Math.abs(dx)>folderSwipeTouchSlop*1.5f&&Math.abs(dx)>Math.abs(dy)*1.25f){
                 folderSwipeActive=true;folderSwipeCandidate=false;
                 performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
-                selectAdjacentFolder(dx);
+                updateFolderPager(dx);
                 return true;
             }
-        }
-        if(folderSwipeActive){
-            if(action==android.view.MotionEvent.ACTION_UP||action==android.view.MotionEvent.ACTION_CANCEL){
-                folderSwipeActive=false;return true;
-            }
+        }else if(action==android.view.MotionEvent.ACTION_MOVE&&folderSwipeActive){
+            updateFolderPager(event.getX()-folderSwipeStartX);
+            return true;
+        }else if(action==android.view.MotionEvent.ACTION_UP&&folderSwipeActive){
+            finishFolderPager(false);
+            folderSwipeActive=false;
+            return true;
+        }else if(action==android.view.MotionEvent.ACTION_CANCEL&&folderSwipeActive){
+            finishFolderPager(true);
+            folderSwipeActive=false;
             return true;
         }
+        if(folderSwipeActive)return true;
         if(action==android.view.MotionEvent.ACTION_UP||action==android.view.MotionEvent.ACTION_CANCEL)
             folderSwipeCandidate=false;
         return super.dispatchTouchEvent(event);
@@ -329,22 +340,132 @@ public final class NativeChatsScreenView extends FrameLayout {
         return -1;
     }
 
-    private void selectAdjacentFolder(float swipeDx){
-        if(state==null||archiveScreen||selectedTab!=0)return;
+    private List<String> availableFolderNames(){
         List<String> names=new ArrayList<>();
         names.add("Все чаты");
-        if(state.folders!=null)for(TgChatFolder item:state.folders){
+        if(state!=null&&state.folders!=null)for(TgChatFolder item:state.folders){
             if(item==null||item.getTitle()==null||item.getTitle().trim().isEmpty())continue;
             String name=item.getTitle().trim();
             if(!names.contains(name))names.add(name);
         }
+        return names;
+    }
+
+    /** Track the neighboring folder continuously under the user's finger. */
+    private void updateFolderPager(float rawDx){
+        if(state==null||archiveScreen||selectedTab!=0||chatList==null||chatList.getWidth()<=0)return;
+        int wantedDirection=rawDx<0f?1:-1;
+        if(rawDx==0f)wantedDirection=folderPagerDirection==0?1:folderPagerDirection;
+        if(folderPagerDirection!=wantedDirection||folderPagerOverlay==null){
+            createFolderPager(wantedDirection);
+        }
+        if(folderPagerOverlay==null||folderPagerNeighbor==null)return;
+        float width=Math.max(1f,folderPagerWidth);
+        float dx=Math.max(-width,Math.min(width,rawDx));
+        List<String> names=availableFolderNames();
         int current=names.indexOf(folder);
         if(current<0)current=0;
-        int target=current+(swipeDx<0?1:-1);
+        int target=current+folderPagerDirection;
+        if(target<0||target>=names.size()){
+            dx*=.22f;
+            chatList.setTranslationX(dx);
+            folderPagerNeighbor.setTranslationX(folderPagerDirection>0?width+dx:-width+dx);
+            return;
+        }
+        chatList.setTranslationX(dx);
+        folderPagerNeighbor.setTranslationX((folderPagerDirection>0?width:-width)+dx);
+    }
+
+    private void createFolderPager(int direction){
+        clearFolderPager();
+        if(chatList==null||chatList.getWidth()<=0)return;
+        List<String> names=availableFolderNames();
+        int current=names.indexOf(folder);
+        if(current<0)current=0;
+        int target=current+direction;
         if(target<0||target>=names.size())return;
-        folder=names.get(target);
-        pendingFolderTransitionDirection=swipeDx<0?1:-1;
-        update(state,listener);
+        folderPagerDirection=direction;
+        folderPagerTarget=names.get(target);
+        int[] listLocation=new int[2],hostLocation=new int[2];
+        chatList.getLocationOnScreen(listLocation);
+        contentHost.getLocationOnScreen(hostLocation);
+        int left=listLocation[0]-hostLocation[0];
+        int top=listLocation[1]-hostLocation[1];
+        int width=chatList.getWidth(),height=chatList.getHeight();
+        folderPagerWidth=width;folderPagerTop=top;
+        folderPagerOverlay=new FrameLayout(getContext());
+        folderPagerOverlay.setClipChildren(false);
+        folderPagerOverlay.setClipToPadding(false);
+        folderPagerOverlay.setClickable(false);
+        folderPagerNeighbor=null;
+        List<TgChat> adjacent=TdChatListFilter.filter(state.chats,state.query,state.sortNewest,
+                unreadOnly,folderPagerTarget,state.folders);
+        if(adjacent.isEmpty()){
+            folderPagerNeighbor=new NativeChatEmptyStateView(getContext(),
+                    new NativeChatEmptyStateView.ListState(false,!state.query.trim().isEmpty()
+                    ||unreadOnly||!"Все чаты".equals(folderPagerTarget)),state.text,state.muted);
+        }else{
+            NativeChatListView next=new NativeChatListView(getContext(),adjacent,state.compactChats,
+                    state.text,state.muted,state.accent,state.panel,chatListListener());
+            next.setBottomSafeInset(dp(66+9+12)+bottomSystemInset);
+            folderPagerNeighbor=next;
+        }
+        FrameLayout.LayoutParams overlayParams=new FrameLayout.LayoutParams(
+                LayoutParams.MATCH_PARENT,LayoutParams.MATCH_PARENT);
+        contentHost.addView(folderPagerOverlay,overlayParams);
+        FrameLayout.LayoutParams pageParams=new FrameLayout.LayoutParams(width,height);
+        pageParams.leftMargin=left+(direction>0?width:-width);
+        pageParams.topMargin=top;
+        folderPagerOverlay.addView(folderPagerNeighbor,pageParams);
+        folderPagerNeighbor.setTranslationX(0f);
+        folderPagerOverlay.bringToFront();
+        if(composeButton!=null&&composeButton.getParent()==contentHost)composeButton.bringToFront();
+    }
+
+    private void finishFolderPager(boolean cancelled){
+        if(folderPagerOverlay==null||chatList==null){
+            clearFolderPager();
+            return;
+        }
+        float width=Math.max(1f,folderPagerWidth);
+        float current=chatList.getTranslationX();
+        boolean commit=!cancelled&&folderPagerTarget!=null
+                &&Math.abs(current)>=width*.32f;
+        float destination=commit?(folderPagerDirection>0?-width:width):0f;
+        long duration=Math.max(90L,Math.min(230L,
+                (long)(190L*(Math.abs(destination-current)/width))));
+        chatList.animate().cancel();
+        folderPagerNeighbor.animate().cancel();
+        chatList.animate().translationX(destination).setDuration(duration)
+                .setInterpolator(new android.view.animation.PathInterpolator(.22f,.72f,.18f,1f)).withLayer().start();
+        folderPagerNeighbor.animate().translationX(
+                (folderPagerDirection>0?width:-width)+destination)
+                .setDuration(duration)
+                .setInterpolator(new android.view.animation.PathInterpolator(.22f,.72f,.18f,1f))
+                .withLayer().withEndAction(()->{
+                    String next=commit?folderPagerTarget:null;
+                    clearFolderPager();
+                    if(next!=null&&!next.equals(folder)){
+                        folder=next;
+                        pendingFolderTransitionDirection=0;
+                        update(state,listener);
+                    }
+                }).start();
+    }
+
+    private void clearFolderPager(){
+        if(chatList!=null){
+            chatList.animate().cancel();
+            chatList.setTranslationX(0f);
+        }
+        if(folderPagerOverlay!=null){
+            folderPagerOverlay.animate().cancel();
+            if(folderPagerOverlay.getParent()==contentHost)contentHost.removeView(folderPagerOverlay);
+        }
+        folderPagerOverlay=null;
+        folderPagerNeighbor=null;
+        folderPagerTarget=null;
+        folderPagerDirection=0;
     }
 
     private boolean isWithinChatList(android.view.MotionEvent event){
