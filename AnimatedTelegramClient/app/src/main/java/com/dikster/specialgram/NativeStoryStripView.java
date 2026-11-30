@@ -56,7 +56,7 @@ public final class NativeStoryStripView extends HorizontalScrollView {
                        int text, int accent, int panel, TgAccount account,
                        boolean showOwnStory, Listener callback) {
         listener=callback;
-        List<TgStory> safeStories=nextStories==null?new ArrayList<>():new ArrayList<>(nextStories);
+        List<TgStory> safeStories=TdStoryListFilter.ordered(nextStories);
         List<TgChat> safeChats=nextChats==null?new ArrayList<>():new ArrayList<>(nextChats);
         // Do not tear down and recreate avatar views for unrelated chat/account updates.
         // Rebuilding here used to briefly expose the initials while profile photos decoded.
