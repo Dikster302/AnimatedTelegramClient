@@ -228,6 +228,7 @@ public final class NativeMessageListView extends LinearLayout {
         private final int swipeTouchSlop;
         private float swipeStartX,swipeStartY;
         private boolean swipeActive;
+        private android.view.VelocityTracker swipeVelocity;
         private TgMessage boundMessage;
         MessageRow(Context context){
             super(context);setOrientation(VERTICAL);
@@ -256,10 +257,14 @@ public final class NativeMessageListView extends LinearLayout {
         @Override public boolean onInterceptTouchEvent(MotionEvent event){
             int action=event.getActionMasked();
             if(action==MotionEvent.ACTION_DOWN){
+                if(swipeVelocity!=null)swipeVelocity.recycle();
+                swipeVelocity=android.view.VelocityTracker.obtain();
+                swipeVelocity.addMovement(event);
                 swipeStartX=event.getX();swipeStartY=event.getY();swipeActive=false;
                 return false;
             }
             if(action==MotionEvent.ACTION_MOVE&&!swipeActive){
+                if(swipeVelocity!=null)swipeVelocity.addMovement(event);
                 float dx=event.getX()-swipeStartX,dy=event.getY()-swipeStartY;
                 if(dx>swipeTouchSlop*1.5f&&dx>Math.abs(dy)*1.2f){
                     swipeActive=true;
@@ -273,6 +278,7 @@ public final class NativeMessageListView extends LinearLayout {
         }
         @Override public boolean onTouchEvent(MotionEvent event){
             int action=event.getActionMasked();
+            if(swipeVelocity!=null)swipeVelocity.addMovement(event);
             if(action==MotionEvent.ACTION_MOVE&&swipeActive){
                 float dx=Math.max(0f,event.getX()-swipeStartX);
                 float resisted=Math.min(dp(76),dx*.82f);
@@ -281,22 +287,27 @@ public final class NativeMessageListView extends LinearLayout {
                 return true;
             }
             if(action==MotionEvent.ACTION_UP&&swipeActive){
-                float dx=event.getX()-swipeStartX;
+                float dx=event.getX()-swipeStartX,velocityX=0f;
+                if(swipeVelocity!=null){swipeVelocity.computeCurrentVelocity(1000);velocityX=swipeVelocity.getXVelocity();}
                 bubble.animate().translationX(0f).alpha(1f).setDuration(190L)
                         .setInterpolator(new android.view.animation.OvershootInterpolator(.55f)).withLayer().start();
                 replyHint.animate().alpha(0f).setDuration(150L).withLayer().start();
-                if(dx>=dp(64)&&boundMessage!=null&&listener!=null){
+                if((dx>=dp(64)||(dx>=dp(30)&&velocityX>=850f))&&boundMessage!=null&&listener!=null){
                     performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
                     listener.onSwipeReply(boundMessage);
                 }
-                swipeActive=false;return true;
+                swipeActive=false;recycleSwipeVelocity();return true;
             }
             if(action==MotionEvent.ACTION_CANCEL&&swipeActive){
                 bubble.animate().translationX(0f).alpha(1f).setDuration(160L).withLayer().start();
                 replyHint.animate().alpha(0f).setDuration(140L).withLayer().start();
-                swipeActive=false;return true;
+                swipeActive=false;recycleSwipeVelocity();return true;
             }
+            if(action==MotionEvent.ACTION_CANCEL){recycleSwipeVelocity();}
             return swipeActive||super.onTouchEvent(event);
+        }
+        private void recycleSwipeVelocity(){
+            if(swipeVelocity!=null){swipeVelocity.recycle();swipeVelocity=null;}
         }
         void update(int position){
             TgMessage message=messages.get(position);
