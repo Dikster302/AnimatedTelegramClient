@@ -546,6 +546,7 @@ public final class NativeStoryViewerView extends LinearLayout {
         if (value.getPath().isEmpty()) {
             loading.setVisibility(VISIBLE);
         } else if ("unsupported".equals(value.getPath())) {
+            videoFallbackActive=value.isVideo();
             if (unsupported != null) unsupported.setVisibility(VISIBLE);
             startProgress(5000L, true);
         } else if (value.isVideo()) {
