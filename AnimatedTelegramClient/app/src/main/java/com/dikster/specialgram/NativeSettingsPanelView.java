@@ -671,6 +671,22 @@ public final class NativeSettingsPanelView extends LinearLayout {
                                         MediaPreparation.formatFileSize(entry.getValue()[0]),textColor,mutedColor));
                             }
                         }
+                        section("По чатам");
+                        if(statistics!=null&&statistics.byChat!=null){
+                            for(TdApi.StorageStatisticsByChat chatStats:statistics.byChat){
+                                if(chatStats==null||chatStats.chatId==0L||chatStats.size<=0L)continue;
+                                String title="Чат";
+                                java.util.List<TgChat> knownChats=client.getChats().getValue();
+                                if(knownChats!=null)for(TgChat item:knownChats){
+                                    if(item!=null&&item.getId()==chatStats.chatId){title=item.getTitle();break;}
+                                }
+                                final long targetChatId=chatStats.chatId;
+                                final String targetTitle=title;
+                                categories.addView(NativeSettingsRows.navigation(getContext(),title,
+                                        MediaPreparation.formatFileSize(chatStats.size),textColor,mutedColor,
+                                        ()->confirmClearChatCache(client,targetChatId,targetTitle,refresh)));
+                            }
+                        }
                     });
                 }
                 @Override public void onError(TdApi.Error error){
