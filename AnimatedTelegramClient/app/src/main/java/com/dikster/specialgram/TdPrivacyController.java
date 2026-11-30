@@ -64,17 +64,46 @@ public final class TdPrivacyController {
             listener.onError(type, "Неподдерживаемый вариант конфиденциальности");
             return;
         }
-        requester.request(new TdApi.SetUserPrivacySettingRules(
-                privacySetting, new TdApi.UserPrivacySettingRules(new TdApi.UserPrivacySettingRule[]{rule})),
-                new Callback() {
-                    @Override public void onResult(TdApi.Object result) {
-                        if (result instanceof TdApi.Ok) listener.onValue(type, value);
+        // Read the current rules first so changing the general audience does not
+        // silently erase Telegram's per-user and per-chat exceptions.
+        requester.request(new TdApi.GetUserPrivacySettingRules(privacySetting), new Callback() {
+            @Override public void onResult(TdApi.Object result) {
+                if (!(result instanceof TdApi.UserPrivacySettingRules)) {
+                    listener.onError(type, "Не удалось загрузить текущие исключения конфиденциальности");
+                    return;
+                }
+                TdApi.UserPrivacySettingRules current = (TdApi.UserPrivacySettingRules) result;
+                java.util.ArrayList<TdApi.UserPrivacySettingRule> preserved = new java.util.ArrayList<>();
+                if (current.rules != null) {
+                    for (TdApi.UserPrivacySettingRule existing : current.rules) {
+                        if (existing == null || isGeneralRule(existing)) continue;
+                        preserved.add(existing);
+                    }
+                }
+                preserved.add(rule);
+                TdApi.UserPrivacySettingRule[] updated =
+                        preserved.toArray(new TdApi.UserPrivacySettingRule[0]);
+                requester.request(new TdApi.SetUserPrivacySettingRules(
+                        privacySetting, new TdApi.UserPrivacySettingRules(updated)), new Callback() {
+                    @Override public void onResult(TdApi.Object updateResult) {
+                        if (updateResult instanceof TdApi.Ok) listener.onValue(type, value);
                         else listener.onError(type, "Telegram не подтвердил изменение настроек");
                     }
                     @Override public void onError(TdApi.Error error) {
                         listener.onError(type, errorMessage(error));
                     }
                 });
+            }
+            @Override public void onError(TdApi.Error error) {
+                listener.onError(type, errorMessage(error));
+            }
+        });
+    }
+
+    private static boolean isGeneralRule(TdApi.UserPrivacySettingRule rule) {
+        return rule instanceof TdApi.UserPrivacySettingRuleAllowAll
+                || rule instanceof TdApi.UserPrivacySettingRuleAllowContacts
+                || rule instanceof TdApi.UserPrivacySettingRuleRestrictAll;
     }
 
     private static TdApi.UserPrivacySetting setting(int type) {
