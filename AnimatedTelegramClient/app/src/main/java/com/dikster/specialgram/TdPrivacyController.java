@@ -7,6 +7,14 @@ public final class TdPrivacyController {
     public static final int STATUS = 0;
     public static final int PHONE = 1;
     public static final int PHOTO = 2;
+    public static final int BIO = 3;
+    public static final int BIRTHDATE = 4;
+    public static final int FORWARDED_LINK = 5;
+    public static final int CHAT_INVITES = 6;
+    public static final int CALLS = 7;
+    public static final int PEER_TO_PEER_CALLS = 8;
+    public static final int FIND_BY_PHONE = 9;
+    public static final int PRIVATE_VOICE_VIDEO_NOTES = 10;
 
     public interface Callback {
         void onResult(TdApi.Object result);
@@ -31,9 +39,7 @@ public final class TdPrivacyController {
     }
 
     public void loadAll() {
-        load(STATUS);
-        load(PHONE);
-        load(PHOTO);
+        for(int type=STATUS;type<=PRIVATE_VOICE_VIDEO_NOTES;type++)load(type);
     }
 
     private void load(int type) {
@@ -59,7 +65,7 @@ public final class TdPrivacyController {
             listener.onError(type, "Неизвестный параметр конфиденциальности");
             return;
         }
-        TdApi.UserPrivacySettingRule rule = rule(value);
+        TdApi.UserPrivacySettingRule rule = rule(type,value);
         if (rule == null) {
             listener.onError(type, "Неподдерживаемый вариант конфиденциальности");
             return;
@@ -123,14 +129,23 @@ public final class TdPrivacyController {
             case STATUS: return new TdApi.UserPrivacySettingShowStatus();
             case PHONE: return new TdApi.UserPrivacySettingShowPhoneNumber();
             case PHOTO: return new TdApi.UserPrivacySettingShowProfilePhoto();
+            case BIO: return new TdApi.UserPrivacySettingShowBio();
+            case BIRTHDATE: return new TdApi.UserPrivacySettingShowBirthdate();
+            case FORWARDED_LINK: return new TdApi.UserPrivacySettingShowLinkInForwardedMessages();
+            case CHAT_INVITES: return new TdApi.UserPrivacySettingAllowChatInvites();
+            case CALLS: return new TdApi.UserPrivacySettingAllowCalls();
+            case PEER_TO_PEER_CALLS: return new TdApi.UserPrivacySettingAllowPeerToPeerCalls();
+            case FIND_BY_PHONE: return new TdApi.UserPrivacySettingAllowFindingByPhoneNumber();
+            case PRIVATE_VOICE_VIDEO_NOTES: return new TdApi.UserPrivacySettingAllowPrivateVoiceAndVideoNoteMessages();
             default: throw new IllegalArgumentException("Unknown privacy setting");
         }
     }
 
-    private static TdApi.UserPrivacySettingRule rule(String value) {
-        if ("Все".equals(value)) return new TdApi.UserPrivacySettingRuleAllowAll();
-        if ("Мои контакты".equals(value)) return new TdApi.UserPrivacySettingRuleAllowContacts();
-        if ("Никто".equals(value)) return new TdApi.UserPrivacySettingRuleRestrictAll();
+    private static TdApi.UserPrivacySettingRule rule(int type,String value) {
+        if("Все".equals(value))return new TdApi.UserPrivacySettingRuleAllowAll();
+        if("Мои контакты".equals(value))return new TdApi.UserPrivacySettingRuleAllowContacts();
+        if("Никто".equals(value)&&type!=FIND_BY_PHONE)
+            return new TdApi.UserPrivacySettingRuleRestrictAll();
         return null;
     }
 
