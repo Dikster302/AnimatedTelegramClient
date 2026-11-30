@@ -162,6 +162,12 @@ public final class NativeChatListView extends LinearLayout {
                     swipeActive=true;return true;
                 }
             }
+            int action=event.getActionMasked();
+            if((action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL)
+                    &&!swipeActive&&!archivePullActive){
+                archivePullCandidate=false;
+                recycleSwipeVelocity();
+            }
             return false;
         }
         @Override public boolean onTouchEvent(MotionEvent event){
