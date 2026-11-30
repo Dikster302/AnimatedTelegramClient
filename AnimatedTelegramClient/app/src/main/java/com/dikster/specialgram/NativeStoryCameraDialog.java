@@ -177,7 +177,10 @@ public final class NativeStoryCameraDialog {
         NativeStoryCameraDialog camera = new NativeStoryCameraDialog(activity, videoMode, accent, callback);
         camera.dialog.show();
         Window window = camera.dialog.getWindow();
-        if (window != null) window.setLayout(-1, -1);
+        if (window != null) {
+            window.setLayout(-1, -1);
+            com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(window.getDecorView());
+        }
         camera.startCamera();
     }
 
