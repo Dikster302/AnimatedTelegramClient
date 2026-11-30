@@ -59,6 +59,13 @@ public final class NativeStoryViewerView extends LinearLayout {
 
     private static final ExecutorService STORY_IMAGE_LOADER=Executors.newFixedThreadPool(2);
     private static final Handler MAIN_HANDLER=new Handler(Looper.getMainLooper());
+    private final Handler storyTouchHandler = new Handler(Looper.getMainLooper());
+    private boolean storyPaused;
+    private boolean longPressTriggered;
+    private final Runnable pauseStoryRunnable = () -> {
+        longPressTriggered = true;
+        pausePlayback();
+    };
 
     private static final class VideoViewHolder {
         final android.widget.VideoView view;
@@ -139,26 +146,54 @@ public final class NativeStoryViewerView extends LinearLayout {
         unsupported.setVisibility(GONE);
 
         final float[] storyTouchStart = new float[2];
-        mediaFrame.setOnTouchListener((view, event) -> {
-            if (event.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
+        android.view.View.OnTouchListener storyTouchListener = (view, event) -> {
+            int action = event.getActionMasked();
+            if (action == android.view.MotionEvent.ACTION_DOWN) {
                 storyTouchStart[0] = event.getX();
                 storyTouchStart[1] = event.getY();
+                longPressTriggered = false;
+                storyTouchHandler.removeCallbacks(pauseStoryRunnable);
+                storyTouchHandler.postDelayed(pauseStoryRunnable, 180L);
                 return true;
             }
-            if (event.getActionMasked() == android.view.MotionEvent.ACTION_UP && this.listener != null) {
+            if (action == android.view.MotionEvent.ACTION_MOVE) {
                 float dx = event.getX() - storyTouchStart[0];
                 float dy = event.getY() - storyTouchStart[1];
-                if (dy > dp(90) && Math.abs(dy) > Math.abs(dx) * 1.25f) {
-                    this.listener.onDismiss();
-                } else if (Math.abs(dx) > dp(55) && Math.abs(dx) > Math.abs(dy)) {
-                    if (dx < 0) this.listener.onNext(); else this.listener.onPrevious();
-                } else if (Math.abs(dx) < dp(24) && Math.abs(dy) < dp(24)) {
-                    if (event.getX() < view.getWidth() / 2f) this.listener.onPrevious();
-                    else this.listener.onNext();
+                if (Math.abs(dx) > dp(18) || Math.abs(dy) > dp(18))
+                    storyTouchHandler.removeCallbacks(pauseStoryRunnable);
+                return true;
+            }
+            if (action == android.view.MotionEvent.ACTION_CANCEL) {
+                storyTouchHandler.removeCallbacks(pauseStoryRunnable);
+                if (longPressTriggered) resumePlayback();
+                longPressTriggered = false;
+                return true;
+            }
+            if (action == android.view.MotionEvent.ACTION_UP) {
+                storyTouchHandler.removeCallbacks(pauseStoryRunnable);
+                if (longPressTriggered) {
+                    resumePlayback();
+                    longPressTriggered = false;
+                    return true;
                 }
+                if (this.listener != null) {
+                    float dx = event.getX() - storyTouchStart[0];
+                    float dy = event.getY() - storyTouchStart[1];
+                    if (dy > dp(90) && Math.abs(dy) > Math.abs(dx) * 1.25f) {
+                        this.listener.onDismiss();
+                    } else if (Math.abs(dx) > dp(55) && Math.abs(dx) > Math.abs(dy)) {
+                        if (dx < 0) this.listener.onNext(); else this.listener.onPrevious();
+                    } else if (Math.abs(dx) < dp(24) && Math.abs(dy) < dp(24)) {
+                        if (event.getX() < view.getWidth() / 2f) this.listener.onPrevious();
+                        else this.listener.onNext();
+                    }
+                }
+                return true;
             }
             return true;
-        });
+        };
+        mediaFrame.setOnTouchListener(storyTouchListener);
+        videoHolder.view.setOnTouchListener(storyTouchListener);
 
         caption = new TextView(context);
         caption.setTextColor(Color.WHITE);
@@ -294,14 +329,14 @@ public final class NativeStoryViewerView extends LinearLayout {
     }
 
     private void startProgress(long duration, boolean advanceWhenComplete) {
-        if (currentProgressBar == null) return;
+        if (currentProgressBar == null || storyPaused) return;
         View active = currentProgressBar;
         active.animate().cancel();
         active.setPivotX(0f);
-        active.setScaleX(0f);
+        float remaining = Math.max(0f, 1f - active.getScaleX());
         active.post(() -> {
-            if (active != currentProgressBar || listener == null) return;
-            active.animate().scaleX(1f).setDuration(Math.max(1000L, duration))
+            if (active != currentProgressBar || listener == null || storyPaused) return;
+            active.animate().scaleX(1f).setDuration(Math.max(250L, (long)(duration * remaining)))
                     .setInterpolator(new android.view.animation.LinearInterpolator())
                     .withEndAction(() -> {
                         if (advanceWhenComplete && active == currentProgressBar && listener != null)
@@ -314,6 +349,8 @@ public final class NativeStoryViewerView extends LinearLayout {
         String key = value.getChatId() + ":" + value.getStoryId() + ":" + value.getPath() + ":" + value.isVideo();
         if (key.equals(mediaKey)) return;
         mediaKey = key;
+        storyTouchHandler.removeCallbacks(pauseStoryRunnable);
+        storyPaused = false;
         stopVideo();
         image.setVisibility(GONE);
         loading.setVisibility(GONE);
@@ -398,6 +435,32 @@ public final class NativeStoryViewerView extends LinearLayout {
         reply.setText("");
     }
 
+    private void pausePlayback() {
+        if (storyPaused) return;
+        storyPaused = true;
+        if (currentProgressBar != null) currentProgressBar.animate().cancel();
+        try {
+            if (videoHolder.view.isPlaying()) videoHolder.view.pause();
+        } catch (RuntimeException ignored) { }
+    }
+
+    private void resumePlayback() {
+        if (!storyPaused) return;
+        storyPaused = false;
+        try {
+            if (story != null && story.isVideo() && videoHolder.view.getVisibility() == VISIBLE)
+                videoHolder.view.start();
+        } catch (RuntimeException ignored) { }
+        if (currentProgressBar != null) {
+            long fullDuration = 5000L;
+            if (story != null && story.isVideo()) {
+                try { fullDuration = Math.max(1000L, videoHolder.view.getDuration()); }
+                catch (RuntimeException ignored) { }
+            }
+            startProgress(fullDuration, !story.isVideo());
+        }
+    }
+
     private void stopVideo() {
         try { videoHolder.view.stopPlayback(); } catch (RuntimeException ignored) { }
         videoHolder.view.setVisibility(GONE);
@@ -480,6 +543,7 @@ public final class NativeStoryViewerView extends LinearLayout {
         if (bitmap != null && !bitmap.isRecycled()) bitmap.recycle();
         bitmap = null;
         if (currentProgressBar != null) currentProgressBar.animate().cancel();
+        storyTouchHandler.removeCallbacks(pauseStoryRunnable);
         currentProgressBar = null;
         mediaKey = "";
         super.onDetachedFromWindow();
