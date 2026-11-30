@@ -311,6 +311,14 @@ public final class NativeMessageListView extends LinearLayout {
         private void recycleSwipeVelocity(){
             if(swipeVelocity!=null){swipeVelocity.recycle();swipeVelocity=null;}
         }
+        @Override protected void onDetachedFromWindow(){
+            recycleSwipeVelocity();
+            swipeActive=false;
+            bubble.animate().cancel();
+            bubble.setTranslationX(0f);bubble.setAlpha(1f);
+            replyHint.animate().cancel();replyHint.setAlpha(0f);
+            super.onDetachedFromWindow();
+        }
         void update(int position){
             TgMessage message=messages.get(position);
             boundMessage=message;
