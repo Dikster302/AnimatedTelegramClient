@@ -214,7 +214,7 @@ public final class TdChatConversationController {
                 if(!isCurrent(chatId,generation))return;
                 if(!(result instanceof TdApi.FoundChatMessages)){
                     // Profile media tabs are optional; keep the chat and profile usable.
-                    callback.onResult(new ArrayList<>(),0L);
+                    callback.onResult(null,0L);
                     return;
                 }
                 TdApi.FoundChatMessages page=(TdApi.FoundChatMessages)result;
@@ -228,7 +228,7 @@ public final class TdChatConversationController {
             @Override public void onError(TdApi.Error error){
                 if(isCurrent(chatId,generation)){
                     // A missing media section must not be surfaced as a global connection failure.
-                    callback.onResult(new ArrayList<>(),0L);
+                    callback.onResult(null,0L);
                 }
             }
         });
