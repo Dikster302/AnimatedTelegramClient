@@ -23,6 +23,10 @@ public final class NativeShapeVideoView extends FrameLayout {
     private final TextView muteIndicator;
     private final String path;
     private final String shape;
+    private SurfaceTexture availableTexture;
+    private TextView actionButton;
+    private Runnable downloadClick;
+    private boolean downloading;
     private final Paint progressPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint loadingPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF progressBounds=new RectF();
@@ -36,10 +40,10 @@ public final class NativeShapeVideoView extends FrameLayout {
 
     public NativeShapeVideoView(Context context,String path,String shape){
         super(context);this.path=path==null?"":path;this.shape=shape==null?"circle":shape;
-        loading=this.path.isEmpty()||new java.io.File(this.path).isFile();
+        loading=false;
         texture=new TextureView(context);texture.setOpaque(false);texture.setAlpha(0f);
         texture.setSurfaceTextureListener(new TextureView.SurfaceTextureListener(){
-            @Override public void onSurfaceTextureAvailable(SurfaceTexture value,int width,int height){start(value);}
+            @Override public void onSurfaceTextureAvailable(SurfaceTexture value,int width,int height){availableTexture=value;}
             @Override public void onSurfaceTextureSizeChanged(SurfaceTexture value,int width,int height){}
             @Override public boolean onSurfaceTextureDestroyed(SurfaceTexture value){release();return true;}
             @Override public void onSurfaceTextureUpdated(SurfaceTexture value){}
@@ -52,15 +56,26 @@ public final class NativeShapeVideoView extends FrameLayout {
         GradientDrawable muteBg=new GradientDrawable();
         muteBg.setColor(0xAA111820);muteBg.setShape(GradientDrawable.OVAL);
         muteIndicator.setBackground(muteBg);
-        muteIndicator.setVisibility(VISIBLE);
+        muteIndicator.setVisibility(GONE);
         muteIndicator.setClickable(true);
         muteIndicator.setFocusable(true);
         muteIndicator.setContentDescription("Выключить звук видеокружка");
         muteIndicator.setBackground(SpecialgramUi.ripple(context,0x33FFFFFF,0xAA111820,20f));
         muteIndicator.setOnClickListener(v->toggleMute());
         LayoutParams muteLp=new LayoutParams(LayoutParams.WRAP_CONTENT,Math.round(dp(30)),Gravity.TOP|Gravity.END);
-        muteLp.setMargins(0,Math.round(dp(9)),Math.round(dp(9)),0);
+        muteLp.setMargins(0,Math.round(dp(28)),Math.round(dp(28)),0);
         addView(muteIndicator,muteLp);
+        actionButton=new TextView(context);
+        actionButton.setText(isDownloaded()?"▶":"↓");
+        actionButton.setTextColor(Color.WHITE);
+        actionButton.setTextSize(25);
+        actionButton.setGravity(Gravity.CENTER);
+        actionButton.setIncludeFontPadding(false);
+        actionButton.setBackground(SpecialgramUi.ripple(context,0x33FFFFFF,0xAA111820,28f));
+        actionButton.setClickable(true);actionButton.setFocusable(true);
+        actionButton.setContentDescription(isDownloaded()?"Воспроизвести видео":"Загрузить видео");
+        actionButton.setOnClickListener(v->performDownloadClick());
+        addView(actionButton,new LayoutParams(Math.round(dp(54)),Math.round(dp(54)),Gravity.CENTER));
         loadingPaint.setStyle(Paint.Style.STROKE);
         loadingPaint.setStrokeWidth(dp(3));
         loadingPaint.setStrokeCap(Paint.Cap.ROUND);
@@ -68,7 +83,23 @@ public final class NativeShapeVideoView extends FrameLayout {
         setWillNotDraw(false);
     }
 
+    public boolean isDownloaded(){return !path.isEmpty()&&new java.io.File(path).isFile();}
+    public void setDownloading(boolean value){
+        downloading=value;
+        if(actionButton!=null){actionButton.setText(value?"":"↓");actionButton.setContentDescription(value?"Загрузка видео":"Загрузить видео");}
+        invalidate();
+    }
+    public void setOnDownloadClickListener(Runnable callback){downloadClick=callback;}
+    public void performDownloadClick(){
+        if(!isDownloaded()){
+            if(!downloading&&downloadClick!=null)downloadClick.run();
+            return;
+        }
+        togglePlayback();
+    }
+
     private void start(SurfaceTexture textureSurface){
+        loading=true;
         release();
         loading=path.isEmpty()||new java.io.File(path).isFile();
         failed=false;
@@ -82,6 +113,8 @@ public final class NativeShapeVideoView extends FrameLayout {
             player.setOnPreparedListener(value->{
                 value.setVolume(muted?0f:1f,muted?0f:1f);
                 paused=false;pauseOverlayAlpha=0f;loading=false;failed=false;
+                if(actionButton!=null)actionButton.setText("Ⅱ");
+                muteIndicator.setVisibility(VISIBLE);
                 setContentDescription(muted
                         ?"Видеокружок со звуком. Нажмите, чтобы приостановить"
                         :"Видеокружок. Нажмите, чтобы приостановить");
@@ -98,13 +131,18 @@ public final class NativeShapeVideoView extends FrameLayout {
 
     public void stop(){release();}
     public void togglePlayback(){
-        if(player==null)return;
+        if(player==null){
+            if(isDownloaded()&&availableTexture!=null)start(availableTexture);
+            return;
+        }
         try{
             if(player.isPlaying()){
                 player.pause();paused=true;animatePauseOverlay(true);
+                if(actionButton!=null)actionButton.setText("▶");
                 setContentDescription("Видеокружок приостановлен. Нажмите, чтобы продолжить");
             }else if(paused){
                 player.start();paused=false;animatePauseOverlay(false);
+                if(actionButton!=null)actionButton.setText("Ⅱ");
                 setContentDescription(muted?"Видеокружок без звука":"Видеокружок воспроизводится");
             }
             performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
@@ -152,6 +190,13 @@ public final class NativeShapeVideoView extends FrameLayout {
         progressPaint.setStrokeCap(Paint.Cap.ROUND);
         progressPaint.setColor(0x55FFFFFF);
         canvas.drawArc(progressBounds,-90f,360f,false,progressPaint);
+        if(downloading){
+            float ring=dp(12),cx=getWidth()*.76f,cy=getHeight()*.24f;
+            progressBounds.set(cx-ring,cy-ring,cx+ring,cy+ring);
+            float angle=(android.os.SystemClock.uptimeMillis()%1000L)*.36f;
+            canvas.drawArc(progressBounds,angle,105f,false,loadingPaint);
+            postInvalidateDelayed(40L);
+        }
         if(loading){
             float cx=getWidth()/2f,cy=getHeight()/2f;
             float radius=Math.min(getWidth(),getHeight())*.49f;
@@ -207,6 +252,8 @@ public final class NativeShapeVideoView extends FrameLayout {
         float left=(w-min)/2f,top=(h-min)/2f,right=left+min,bottom=top+min;
         float cx=w/2f,cy=h/2f;
         switch(shape){
+            case "rect":
+                path.addRect(0,0,w,h,Path.Direction.CW);break;
             case "square":
                 path.addRect(left,top,right,bottom,Path.Direction.CW);break;
             case "rounded":
