@@ -479,7 +479,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
                     if(draggingDown){
                         if(dy>dp(100))closePhotoViewer();
                         else if(photoViewerImage!=null)photoViewerImage.animate().translationY(0f).alpha(1f)
-                                .setDuration(190L).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+                                .setDuration(190L).setInterpolator(new android.view.animation.DecelerateInterpolator()).withLayer().start();
                         draggingDown=false;return true;
                     }
                     if(Math.abs(dx)>dp(42)&&Math.abs(dx)>Math.abs(dy))showPhotoAt(photoViewerIndex+(dx<0?1:-1),dx<0?1:-1);
@@ -489,7 +489,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
                 }
                 if(action==android.view.MotionEvent.ACTION_CANCEL){
                     if(draggingDown&&photoViewerImage!=null)photoViewerImage.animate().translationY(0f).alpha(1f)
-                            .setDuration(160L).start();
+                            .setDuration(160L).withLayer().start();
                     draggingDown=false;return true;
                 }
                 return true;
@@ -497,7 +497,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
         });
         addView(photoViewer,new FrameLayout.LayoutParams(-1,-1));
         showPhotoAt(photoViewerIndex,1);
-        photoViewer.setAlpha(0f);photoViewer.animate().alpha(1f).setDuration(180L).start();
+        photoViewer.setAlpha(0f);photoViewer.animate().alpha(1f).setDuration(180L).withLayer().start();
     }
 
     private void showPhotoAt(int next,int direction){
@@ -514,7 +514,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
         // during the 90 ms transition when the user swipes quickly.
         int token=++photoLoadToken;
         photoViewerImage.animate().cancel();
-        photoViewerImage.animate().translationX(direction*dp(24)).alpha(.35f).setDuration(90L)
+        photoViewerImage.animate().translationX(direction*dp(24)).alpha(.35f).setDuration(90L).withLayer()
                 .withEndAction(()->{
                     if(photoViewer==null||token!=photoLoadToken)return;
                     photoViewerIndex=target;
@@ -554,7 +554,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
                                 }
                                 photoViewerImage.setTranslationX(-direction*dp(24));
                                 photoViewerImage.animate().translationX(0f).alpha(1f).setDuration(190L)
-                                        .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+                                        .setInterpolator(new android.view.animation.DecelerateInterpolator()).withLayer().start();
                             }else if(result!=null&&!result.isRecycled())result.recycle();
                         });
                     });
@@ -820,7 +820,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
         decor.animate().cancel();
         decor.animate().alpha(0f).translationY(dp(12)).scaleX(.99f).scaleY(.99f)
                 .setDuration(145L).setInterpolator(new android.view.animation.DecelerateInterpolator())
-                .withEndAction(dialog::dismiss).start();
+                .withLayer().withEndAction(dialog::dismiss).start();
     }
 
     @Override protected void onDetachedFromWindow(){
