@@ -38,23 +38,22 @@ public final class TdPrivacyController {
         this.listener = listener;
     }
 
-    public void loadAll() {
-        for(int type=STATUS;type<=PRIVATE_VOICE_VIDEO_NOTES;type++)load(type);
-    }
+    public void loadAll(){loadNext(STATUS);}
 
-    private void load(int type) {
-        safeRequest(new TdApi.GetUserPrivacySettingRules(setting(type)), new Callback() {
-            @Override public void onResult(TdApi.Object result) {
-                if (result instanceof TdApi.UserPrivacySettingRules) {
-                    listener.onValue(type, label((TdApi.UserPrivacySettingRules) result));
-                } else {
-                    listener.onError(type, "Telegram вернул неожиданный ответ при загрузке настроек");
-                }
+    private void loadNext(int type){
+        if(type>PRIVATE_VOICE_VIDEO_NOTES)return;
+        safeRequest(new TdApi.GetUserPrivacySettingRules(setting(type)),new Callback(){
+            @Override public void onResult(TdApi.Object result){
+                if(result instanceof TdApi.UserPrivacySettingRules)
+                    listener.onValue(type,label((TdApi.UserPrivacySettingRules)result));
+                else listener.onError(type,"Telegram вернул неожиданный ответ при загрузке настроек");
+                loadNext(type+1);
             }
-            @Override public void onError(TdApi.Error error) {
-                listener.onError(type, errorMessage(error));
+            @Override public void onError(TdApi.Error error){
+                listener.onError(type,errorMessage(error));
+                loadNext(type+1);
             }
-        }, type);
+        },type);
     }
 
     public void set(int type, String value) {
@@ -113,8 +112,8 @@ public final class TdPrivacyController {
             requester.request(function, callback);
         } catch (RuntimeException failure) {
             String message = failure.getMessage();
-            listener.onError(type, message == null || message.trim().isEmpty()
-                    ? "Не удалось отправить запрос конфиденциальности" : message);
+            callback.onError(new TdApi.Error(500,message==null||message.trim().isEmpty()
+                    ?"Не удалось отправить запрос конфиденциальности":message));
         }
     }
 
