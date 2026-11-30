@@ -48,6 +48,10 @@ public final class TgStory {
         return new TgStory(chatId,storyId,ownerName,date,caption,video,value,viewed,viewCount,
                 privacyMode,postedToProfile,canTogglePostedToProfile,canEdit,canBeAddedToAlbum,albumIds);
     }
+    public TgStory withViewed(boolean value){
+        return new TgStory(chatId,storyId,ownerName,date,caption,video,path,value,viewCount,
+                privacyMode,postedToProfile,canTogglePostedToProfile,canEdit,canBeAddedToAlbum,albumIds);
+    }
     public long getChatId(){return chatId;} public int getStoryId(){return storyId;}
     public String getOwnerName(){return ownerName;} public int getDate(){return date;}
     public String getCaption(){return caption;} public boolean isVideo(){return video;}
