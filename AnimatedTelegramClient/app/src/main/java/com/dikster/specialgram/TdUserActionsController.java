@@ -69,7 +69,7 @@ public final class TdUserActionsController {
                                     if(photos instanceof TdApi.ChatPhotos) {
                                         listener.onPhotos(userId,(TdApi.ChatPhotos)photos);
                                     } else {
-                                        listener.onError(new TdApi.Error(500,
+                                        listener.onOptionalError(new TdApi.Error(500,
                                                 "Telegram вернул некорректный список фотографий профиля"));
                                     }
                                 }
@@ -78,7 +78,7 @@ public final class TdUserActionsController {
                                 }
                             });
                     }
-                    @Override public void onError(TdApi.Error error) { listener.onOptionalError(error); }
+                    @Override public void onError(TdApi.Error error) { listener.onError(error); }
                 });
                 requester.send(new TdApi.GetUserFullInfo(userId), new Callback() {
                     @Override public void onResult(TdApi.Object info) {
@@ -89,7 +89,7 @@ public final class TdUserActionsController {
                                     "Telegram вернул некорректные дополнительные данные профиля"));
                         }
                     }
-                    @Override public void onError(TdApi.Error error) { listener.onError(error); }
+                    @Override public void onError(TdApi.Error error) { listener.onOptionalError(error); }
                 });
             }
             @Override public void onError(TdApi.Error error) { listener.onError(error); }
