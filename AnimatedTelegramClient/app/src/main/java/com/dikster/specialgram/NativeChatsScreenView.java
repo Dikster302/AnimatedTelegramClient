@@ -247,6 +247,8 @@ public final class NativeChatsScreenView extends FrameLayout {
         }else if(action==android.view.MotionEvent.ACTION_MOVE&&archivePullCandidate){
             float dy=event.getY()-archivePullStartY;
             float dx=event.getX()-archivePullStartX;
+            if(dy>0f&&dy>Math.abs(dx)*1.25f&&chatList!=null)
+                chatList.setTranslationY(Math.min(dp(28),dy*.20f));
             if(dy>folderSwipeTouchSlop*1.5f&&dy>Math.abs(dx)*1.25f){
                 archivePullActive=true;archivePullCandidate=false;
                 performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
@@ -256,8 +258,13 @@ public final class NativeChatsScreenView extends FrameLayout {
             archivePullActive=false;archivePullCandidate=false;
             openArchiveScreen();
             return true;
+        }else if(action==android.view.MotionEvent.ACTION_UP&&archivePullCandidate){
+            archivePullCandidate=false;
+            if(chatList!=null)chatList.animate().translationY(0f).setDuration(190L)
+                    .setInterpolator(new android.view.animation.OvershootInterpolator(.55f)).start();
         }else if(action==android.view.MotionEvent.ACTION_CANCEL){
             archivePullCandidate=false;archivePullActive=false;
+            if(chatList!=null)chatList.animate().translationY(0f).setDuration(160L).start();
         }
         if(archivePullActive)return true;
         if(action==android.view.MotionEvent.ACTION_DOWN
