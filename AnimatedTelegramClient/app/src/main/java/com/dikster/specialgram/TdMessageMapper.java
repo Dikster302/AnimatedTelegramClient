@@ -14,6 +14,9 @@ public final class TdMessageMapper {
     }
     public interface MediaListener {
         void onMediaFile(TdApi.File file, long messageId, String kind);
+        default void onMediaFileDeferred(TdApi.File file,long messageId,String kind){
+            onMediaFile(file,messageId,kind);
+        }
     }
 
     private static final Map<String,String> LOCAL_VIDEO_NOTE_SHAPES=new ConcurrentHashMap<>();
