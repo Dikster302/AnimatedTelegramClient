@@ -214,6 +214,11 @@ public final class NativeEntryPanel extends LinearLayout {
         updateSubmitState();
     }
 
+    public void resetSubmitState() {
+        submitting = false;
+        updateSubmitState();
+    }
+
     public void setFooterAction(Runnable action) {
         if (action == null) {
             footer.setClickable(false);
