@@ -98,6 +98,7 @@ public final class ChatStoryRequestQueue implements AutoCloseable {
                     if (closed.get()) return;
                     pending.remove(chatId);
                     try { resultListener.onResult(result); }
+                    catch (RuntimeException ignored) { }
                     finally { finish(NORMAL_DELAY_MS); }
                 }
                 @Override public void onError(TdApi.Error error) {
