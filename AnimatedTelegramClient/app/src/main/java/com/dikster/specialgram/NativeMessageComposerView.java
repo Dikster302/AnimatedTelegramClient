@@ -46,7 +46,7 @@ public final class NativeMessageComposerView extends LinearLayout {
     private final AttachmentGlyph attachment;
     private final EditText input;
     private Listener listener;
-    private boolean changing;
+    private boolean changing,videoMode;
     private int textColor, mutedColor, accentColor, panelColor, panelLightColor;
 
     public NativeMessageComposerView(Context context,String draft,TgMessage replyingTo,String chatTitle,
@@ -122,13 +122,10 @@ public final class NativeMessageComposerView extends LinearLayout {
         LayoutParams recordParams=new LayoutParams(dp(48),dp(49));recordParams.leftMargin=dp(5);
         row.addView(record,recordParams);
         record.setBackground(SpecialgramUi.ripple(context,Color.luminance(text)>.5f?0x33FFFFFF:0x22000000,panelLight,24f));
-        record.setContentDescription("Записать голосовое сообщение; удерживайте, чтобы выбрать форму видеокружка");
+        updateRecordMode();
         record.setFocusable(true);
-        record.setOnClickListener(v->{if(this.listener!=null)this.listener.onRecordVoice();});
-        record.setOnLongClickListener(v->{
-            if(this.listener!=null)this.listener.onChooseVideoShape();
-            return true;
-        });
+        record.setOnClickListener(v->{videoMode=!videoMode;updateRecordMode();record.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);});
+        record.setOnLongClickListener(v->{if(this.listener!=null){if(videoMode)this.listener.onRecordVideo();else this.listener.onRecordVoice();}return true;});
         send=new SendGlyph(context);
         send.setTextColor(Color.WHITE);
         SpecialgramUi.ensureTouchTarget(send,48);
@@ -289,6 +286,8 @@ public final class NativeMessageComposerView extends LinearLayout {
         com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(sheet);
     }
 
+    private void updateRecordMode(){record.setMode(videoMode);record.setContentDescription(videoMode?"Видеокружок включён. Нажмите для переключения на голосовое сообщение; удерживайте для записи":"Голосовое сообщение включено. Нажмите для переключения на видеокружок; удерживайте для записи");}
+
     private void setSendActionVisible(boolean hasText){
         if(sendActionVisible==hasText){
             View active=hasText?send:record;
@@ -400,6 +399,8 @@ public final class NativeMessageComposerView extends LinearLayout {
                 ()->{if(listener!=null)listener.onSendDocument();},dialog);
         addAttachmentOption(sheet,"◉","Видеокружок","Записать и отправить видеосообщение кружком",
                 ()->{if(listener!=null)listener.onRecordVideo();},dialog);
+        addAttachmentOption(sheet,"▣","Внешний вид видеокружка","Выбрать форму отображения видеосообщений",
+                ()->{if(listener!=null)listener.onChooseVideoShape();},dialog);
         addAttachmentOption(sheet,"🎙","Голосовое сообщение","Записать голос и прослушать перед отправкой",
                 ()->{if(listener!=null)listener.onRecordVoice();},dialog);
         addAttachmentOption(sheet,"⌖","Местоположение","Отправить свою текущую геопозицию",
@@ -488,8 +489,10 @@ public final class NativeMessageComposerView extends LinearLayout {
     private final class RecordGlyph extends View {
         private final Paint glyphPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
         private int color;
+        private boolean videoMode;
         RecordGlyph(Context context,int color){super(context);this.color=color;}
         void setColor(int value){color=value;invalidate();}
+        void setMode(boolean video){videoMode=video;invalidate();}
         @Override protected void onDraw(Canvas canvas){
             super.onDraw(canvas);
             float cx=getWidth()/2f,cy=getHeight()/2f,d=getResources().getDisplayMetrics().density;
@@ -498,11 +501,7 @@ public final class NativeMessageComposerView extends LinearLayout {
             glyphPaint.setStrokeWidth(2f*d);
             glyphPaint.setStrokeCap(Paint.Cap.ROUND);
             glyphPaint.setStrokeJoin(Paint.Join.ROUND);
-            RectF capsule=new RectF(cx-4*d,cy-9*d,cx+4*d,cy+3*d);
-            canvas.drawRoundRect(capsule,4*d,4*d,glyphPaint);
-            canvas.drawArc(cx-7*d,cy-4*d,cx+7*d,cy+10*d,0f,180f,false,glyphPaint);
-            canvas.drawLine(cx,cy+10*d,cx,cy+13*d,glyphPaint);
-            canvas.drawLine(cx-4*d,cy+13*d,cx+4*d,cy+13*d,glyphPaint);
+            if(videoMode){RectF body=new RectF(cx-7*d,cy-5*d,cx+3*d,cy+5*d);canvas.drawRoundRect(body,2*d,2*d,glyphPaint);Path lens=new Path();lens.moveTo(cx+3*d,cy-2.5f*d);lens.lineTo(cx+8*d,cy-5*d);lens.lineTo(cx+8*d,cy+5*d);lens.lineTo(cx+3*d,cy+2.5f*d);lens.close();canvas.drawPath(lens,glyphPaint);}else{RectF capsule=new RectF(cx-4*d,cy-9*d,cx+4*d,cy+3*d);canvas.drawRoundRect(capsule,4*d,4*d,glyphPaint);canvas.drawArc(cx-7*d,cy-4*d,cx+7*d,cy+10*d,0f,180f,false,glyphPaint);canvas.drawLine(cx,cy+10*d,cx,cy+13*d,glyphPaint);canvas.drawLine(cx-4*d,cy+13*d,cx+4*d,cy+13*d,glyphPaint);}
         }
     }
 
