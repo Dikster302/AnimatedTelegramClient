@@ -102,6 +102,7 @@ public final class NativePhotoGalleryDialog {
             if(action==MotionEvent.ACTION_DOWN){
                 start[0]=event.getX();start[1]=event.getY();
                 image.animate().cancel();
+                image.setTranslationX(0f);image.setTranslationY(0f);image.setAlpha(1f);
                 return true;
             }
             if(action==MotionEvent.ACTION_MOVE){
