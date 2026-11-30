@@ -8,6 +8,8 @@ import android.content.Intent;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
+import android.graphics.Matrix;
+import androidx.exifinterface.media.ExifInterface;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.content.ClipData;
@@ -545,8 +547,42 @@ public final class NativeProfileDialogHost extends FrameLayout {
                                 BitmapFactory.Options options=new BitmapFactory.Options();
                                 options.inSampleSize=sample;
                                 decoded=BitmapFactory.decodeFile(path,options);
+                                if(decoded!=null){
+                                    int orientation=ExifInterface.ORIENTATION_NORMAL;
+                                    try{
+                                        orientation=new ExifInterface(path).getAttributeInt(
+                                                ExifInterface.TAG_ORIENTATION,ExifInterface.ORIENTATION_NORMAL);
+                                    }catch(Exception ignored){}
+                                    Matrix transform=new Matrix();
+                                    switch(orientation){
+                                        case ExifInterface.ORIENTATION_FLIP_HORIZONTAL:
+                                            transform.setScale(-1f,1f);break;
+                                        case ExifInterface.ORIENTATION_ROTATE_180:
+                                            transform.setRotate(180f);break;
+                                        case ExifInterface.ORIENTATION_FLIP_VERTICAL:
+                                            transform.setScale(1f,-1f);break;
+                                        case ExifInterface.ORIENTATION_TRANSPOSE:
+                                            transform.setRotate(90f);transform.postScale(-1f,1f);break;
+                                        case ExifInterface.ORIENTATION_ROTATE_90:
+                                            transform.setRotate(90f);break;
+                                        case ExifInterface.ORIENTATION_TRANSVERSE:
+                                            transform.setRotate(-90f);transform.postScale(-1f,1f);break;
+                                        case ExifInterface.ORIENTATION_ROTATE_270:
+                                            transform.setRotate(270f);break;
+                                        default:break;
+                                    }
+                                    if(!transform.isIdentity()){
+                                        Bitmap oriented=Bitmap.createBitmap(decoded,0,0,
+                                                decoded.getWidth(),decoded.getHeight(),transform,true);
+                                        if(oriented!=decoded)decoded.recycle();
+                                        decoded=oriented;
+                                    }
+                                }
                             }
-                        }catch(RuntimeException ignored){decoded=null;}
+                        }catch(Exception ignored){
+                            if(decoded!=null&&!decoded.isRecycled())decoded.recycle();
+                            decoded=null;
+                        }
                         final Bitmap result=decoded;
                         MAIN_HANDLER.post(()->{
                             if(token==photoLoadToken&&photoViewer!=null&&photoViewerImage!=null){
