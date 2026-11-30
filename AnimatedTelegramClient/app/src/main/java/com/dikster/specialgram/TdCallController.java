@@ -521,8 +521,8 @@ public final class TdCallController {
             });
         }
         if(preparedUsers.contains(userId))return;
-        media.createP2PCall(userId);
         try{
+            media.createP2PCall(userId);
             MediaDevices devices=NTgCalls.getMediaDevices();
             if(devices==null||devices.microphone==null||devices.microphone.isEmpty())
                 throw new IllegalStateException("Не найден микрофон");
