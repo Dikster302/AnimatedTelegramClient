@@ -98,26 +98,58 @@ public final class NativePhotoGalleryDialog {
         back.setOnClickListener(v->dialog.dismiss());
         float[] start={0f,0f};
         root.setOnTouchListener((v,event)->{
-            if(event.getActionMasked()==MotionEvent.ACTION_DOWN){
-                start[0]=event.getX();start[1]=event.getY();return true;
+            int action=event.getActionMasked();
+            if(action==MotionEvent.ACTION_DOWN){
+                start[0]=event.getX();start[1]=event.getY();
+                image.animate().cancel();
+                return true;
             }
-            if(event.getActionMasked()==MotionEvent.ACTION_UP){
+            if(action==MotionEvent.ACTION_MOVE){
                 float dx=event.getX()-start[0],dy=event.getY()-start[1];
-                if(dy>dp(context,80)){dialog.dismiss();return true;}
-                int next=index[0];
-                if(Math.abs(dx)>dp(context,42))next+=dx<0?1:-1;
-                else if(start[0]<root.getWidth()*.28f)next--;
-                else if(start[0]>root.getWidth()*.72f)next++;
-                else return true;
-                if(next<0||next>=paths.size())return true;
-                final int targetIndex=next;
-                image.animate().translationX(dx<0?-dp(context,28):dp(context,28)).alpha(.35f)
-                        .setDuration(90L).withEndAction(()->{
-                            index[0]=targetIndex;render[0].run();
-                            image.setTranslationX(dx<0?dp(context,28):-dp(context,28));
-                            image.animate().translationX(0).alpha(1f).setDuration(190L)
-                                    .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
-                        }).start();
+                if(dy>dp(context,10)&&dy>Math.abs(dx)*1.15f){
+                    image.setTranslationY(Math.min(dp(context,170),dy*.62f));
+                    image.setAlpha(Math.max(.52f,1f-dy/Math.max(1f,root.getHeight()*1.7f)));
+                }else if(Math.abs(dx)>dp(context,12)&&Math.abs(dx)>Math.abs(dy)){
+                    image.setTranslationX(Math.max(-dp(context,82),Math.min(dp(context,82),dx*.55f)));
+                    image.setAlpha(Math.max(.72f,1f-Math.abs(dx)/Math.max(1f,root.getWidth()*2f)));
+                }
+                return true;
+            }
+            if(action==MotionEvent.ACTION_CANCEL){
+                image.animate().translationX(0f).translationY(0f).alpha(1f).setDuration(170L).start();
+                return true;
+            }
+            if(action==MotionEvent.ACTION_UP){
+                float dx=event.getX()-start[0],dy=event.getY()-start[1];
+                if(dy>dp(context,80)&&dy>Math.abs(dx)*1.15f){dialog.dismiss();return true;}
+                if(Math.abs(dx)>dp(context,42)&&Math.abs(dx)>Math.abs(dy)){
+                    int next=index[0]+(dx<0?1:-1);
+                    if(next<0||next>=paths.size()){
+                        image.animate().translationX(0f).translationY(0f).alpha(1f).setDuration(170L).start();
+                        return true;
+                    }
+                    final int targetIndex=next;
+                    image.animate().translationX(dx<0?-dp(context,34):dp(context,34)).alpha(.35f)
+                            .setDuration(90L).withEndAction(()->{
+                                index[0]=targetIndex;render[0].run();
+                                image.setTranslationX(dx<0?dp(context,34):-dp(context,34));
+                                image.setTranslationY(0f);
+                                image.animate().translationX(0f).translationY(0f).alpha(1f).setDuration(190L)
+                                        .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+                            }).start();
+                    return true;
+                }
+                if(Math.abs(dx)<dp(context,24)&&Math.abs(dy)<dp(context,24)){
+                    int next=index[0];
+                    if(start[0]<root.getWidth()*.28f)next--;
+                    else if(start[0]>root.getWidth()*.72f)next++;
+                    else return true;
+                    if(next<0||next>=paths.size())return true;
+                    index[0]=next;render[0].run();
+                    image.setTranslationX(0f);image.setTranslationY(0f);image.setAlpha(1f);
+                    return true;
+                }
+                image.animate().translationX(0f).translationY(0f).alpha(1f).setDuration(170L).start();
                 return true;
             }
             return true;
