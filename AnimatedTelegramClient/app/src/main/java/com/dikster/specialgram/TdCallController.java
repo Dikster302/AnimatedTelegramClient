@@ -522,48 +522,57 @@ public final class TdCallController {
         }
         if(preparedUsers.contains(userId))return;
         media.createP2PCall(userId);
-        preparedUsers.add(userId);
-        MediaDevices devices=NTgCalls.getMediaDevices();
-        if(devices==null||devices.microphone==null||devices.microphone.isEmpty())
-            throw new IllegalStateException("Не найден микрофон");
-        DeviceInfo microphone=devices.microphone.get(0);
-        if(microphone==null||microphone.metadata==null||microphone.metadata.isEmpty())
-            throw new IllegalStateException("Микрофон недоступен");
-        VideoDescription cameraSource=null;
-        if(video){
-            if(devices.camera==null||devices.camera.isEmpty())
-                throw new IllegalStateException("Камера недоступна");
-            DeviceInfo camera=null;
-            for(DeviceInfo candidate:devices.camera){
-                if(candidate==null)continue;
-                if(camera==null)camera=candidate;
-                String cameraName=candidate.name==null?"":
-                        candidate.name.toLowerCase(java.util.Locale.ROOT);
-                if(cameraName.contains("front")||cameraName.contains("user")){
-                    camera=candidate;
-                    break;
+        try{
+            MediaDevices devices=NTgCalls.getMediaDevices();
+            if(devices==null||devices.microphone==null||devices.microphone.isEmpty())
+                throw new IllegalStateException("Не найден микрофон");
+            DeviceInfo microphone=devices.microphone.get(0);
+            if(microphone==null||microphone.metadata==null||microphone.metadata.isEmpty())
+                throw new IllegalStateException("Микрофон недоступен");
+            VideoDescription cameraSource=null;
+            if(video){
+                if(devices.camera==null||devices.camera.isEmpty())
+                    throw new IllegalStateException("Камера недоступна");
+                DeviceInfo camera=null;
+                for(DeviceInfo candidate:devices.camera){
+                    if(candidate==null)continue;
+                    if(camera==null)camera=candidate;
+                    String cameraName=candidate.name==null?"":
+                            candidate.name.toLowerCase(java.util.Locale.ROOT);
+                    if(cameraName.contains("front")||cameraName.contains("user")){
+                        camera=candidate;
+                        break;
+                    }
                 }
+                if(camera==null||camera.metadata==null||camera.metadata.isEmpty())
+                    throw new IllegalStateException("Камера недоступна");
+                cameraSource=new VideoDescription(MediaSource.DEVICE,camera.metadata,false,640,480,15);
+                camerasByUser.put(userId,new ArrayList<>(devices.camera));
+                cameraIndexByUser.put(userId,devices.camera.indexOf(camera));
             }
-            if(camera==null||camera.metadata==null||camera.metadata.isEmpty())
-                throw new IllegalStateException("Камера недоступна");
-            cameraSource=new VideoDescription(MediaSource.DEVICE,camera.metadata,false,640,480,15);
-            camerasByUser.put(userId,new ArrayList<>(devices.camera));
-            cameraIndexByUser.put(userId,devices.camera.indexOf(camera));
-        }
-        microphonesByUser.put(userId,microphone.metadata);
-        media.setStreamSources(userId,StreamMode.CAPTURE,
-                new MediaDescription(new AudioDescription(MediaSource.DEVICE,
-                        microphone.metadata,false,48000,2),null,cameraSource,null));
-        if(video){
-            VideoDescription remoteCamera=new VideoDescription(MediaSource.EXTERNAL,"",false,640,480,15);
-            media.setStreamSources(userId,StreamMode.PLAYBACK,
-                    new MediaDescription(null,null,remoteCamera,null));
-        }
-        if(audioManager!=null){
-            audioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
-            audioManager.setSpeakerphoneOn(false);
-            audioManager.requestAudioFocus(audioFocusListener,AudioManager.STREAM_VOICE_CALL,
-                    AudioManager.AUDIOFOCUS_GAIN_TRANSIENT);
+            microphonesByUser.put(userId,microphone.metadata);
+            media.setStreamSources(userId,StreamMode.CAPTURE,
+                    new MediaDescription(new AudioDescription(MediaSource.DEVICE,
+                            microphone.metadata,false,48000,2),null,cameraSource,null));
+            if(video){
+                VideoDescription remoteCamera=new VideoDescription(MediaSource.EXTERNAL,"",false,640,480,15);
+                media.setStreamSources(userId,StreamMode.PLAYBACK,
+                        new MediaDescription(null,null,remoteCamera,null));
+            }
+            if(audioManager!=null){
+                audioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
+                audioManager.setSpeakerphoneOn(false);
+                audioManager.requestAudioFocus(audioFocusListener,AudioManager.STREAM_VOICE_CALL,
+                        AudioManager.AUDIOFOCUS_GAIN_TRANSIENT);
+            }
+            preparedUsers.add(userId);
+        }catch(Exception error){
+            preparedUsers.remove(userId);
+            microphonesByUser.remove(userId);
+            camerasByUser.remove(userId);
+            cameraIndexByUser.remove(userId);
+            try{media.stop(userId);}catch(Exception ignored){ }
+            throw error;
         }
     }
 
@@ -786,8 +795,23 @@ public final class TdCallController {
     }
 
     private void publish(TgCallState value){
+        TgCallState previous=state;
         state=value;
-        main.post(()->listener.onState(value));
+        main.post(()->{
+            listener.onState(value);
+            releaseReplacedFrames(previous,value);
+        });
+    }
+
+    private static void releaseReplacedFrames(TgCallState previous,TgCallState next){
+        if(previous==null)return;
+        Bitmap oldRemote=previous.remoteVideoFrame;
+        Bitmap oldLocal=previous.localVideoFrame;
+        if(oldRemote!=null&&(next==null||oldRemote!=next.remoteVideoFrame
+                &&oldRemote!=next.localVideoFrame)&&!oldRemote.isRecycled())oldRemote.recycle();
+        if(oldLocal!=null&&oldLocal!=oldRemote
+                &&(next==null||oldLocal!=next.remoteVideoFrame&&oldLocal!=next.localVideoFrame)
+                &&!oldLocal.isRecycled())oldLocal.recycle();
     }
 
     private void notifyError(String message){
