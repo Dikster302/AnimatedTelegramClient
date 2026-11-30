@@ -27,11 +27,12 @@ public final class NativeCallDialog extends Dialog {
         void onHangUp();
         void onToggleMute();
         void onToggleSpeaker();
+        void onSwitchCamera();
     }
 
     private final int backgroundColor,panelColor,textColor,mutedColor,accentColor;
     private final Listener listener;
-    private final TextView avatar,name,status,accept,decline,hangup,mute,speaker;
+    private final TextView avatar,name,status,accept,decline,hangup,mute,speaker,switchCamera;
     private final ImageView remoteVideo;
     private final View spacer;
     private Bitmap lastVideoFrame;
@@ -107,6 +108,9 @@ public final class NativeCallDialog extends Dialog {
         speaker=control(activity,"Динамик",panelColor,textColor,()->{
             if(listener!=null)listener.onToggleSpeaker();
         });
+        switchCamera=control(activity,"Камера",panelColor,textColor,()->{
+            if(listener!=null)listener.onSwitchCamera();
+        });
         accept=control(activity,"Ответить",0xff2eaa63,Color.WHITE,()->{
             if(listener!=null)listener.onAccept();
         });
@@ -118,6 +122,7 @@ public final class NativeCallDialog extends Dialog {
         });
         controls.addView(mute,buttonParams());
         controls.addView(speaker,buttonParams());
+        controls.addView(switchCamera,buttonParams());
         root.addView(controls,new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,LinearLayout.LayoutParams.WRAP_CONTENT));
 
@@ -156,6 +161,7 @@ public final class NativeCallDialog extends Dialog {
         boolean active=value.connected;
         mute.setVisibility(active?View.VISIBLE:View.GONE);
         speaker.setVisibility(active?View.VISIBLE:View.GONE);
+        switchCamera.setVisibility(active&&value.video?View.VISIBLE:View.GONE);
         accept.setVisibility(incoming?View.VISIBLE:View.GONE);
         decline.setVisibility(incoming?View.VISIBLE:View.GONE);
         hangup.setVisibility(!incoming?View.VISIBLE:View.GONE);
