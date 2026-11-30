@@ -327,7 +327,6 @@ public final class NativeStoryAlbumsDialog {
 
     private void showStoryActions(TgStoryAlbum album, List<TgStory> stories, int selectedIndex) {
         TgStory selected = stories.get(selectedIndex);
-        String[] actions = {"Убрать из альбома", "Переместить в начало"};
         AlertDialog dialog = builder().setTitle(selected.getCaption().isEmpty()
                         ? "История" : selected.getCaption())
                 .setItems(new String[]{"Открыть просмотр отсюда", "Убрать из альбома", "Переместить в начало"}, (d, which) -> {
