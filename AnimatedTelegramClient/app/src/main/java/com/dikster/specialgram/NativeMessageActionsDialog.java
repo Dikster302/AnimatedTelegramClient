@@ -135,7 +135,16 @@ public final class NativeMessageActionsDialog {
             addActionRow(context,root,"⚑","Закрепить",textColor,"›",mutedColor,
                     ()->{if(listener!=null)listener.onPin(message);dialog.dismiss();});
         }
-        if(message.getOutgoing()){
+        boolean canDeleteForEveryone=message.getOutgoing();
+        if(!canDeleteForEveryone&&chats!=null){
+            for(TgChat item:chats){
+                if(item!=null&&item.getId()==currentChatId&&item.isPrivateChat()){
+                    canDeleteForEveryone=true;
+                    break;
+                }
+            }
+        }
+        if(canDeleteForEveryone){
             addActionRow(context,root,"⌫","Удалить у всех",0xFFFF6478,"✓",accentColor,
                     ()->{if(listener!=null)listener.onDelete(message,true);dialog.dismiss();});
         }
