@@ -168,7 +168,8 @@ public final class NativeChatRowView extends LinearLayout {
         preview.setText(activity ? value.getStatus() : value.getPreview().isEmpty()
                 ? (value.getStatus().isEmpty() ? "Нет сообщений" : value.getStatus())
                 : value.getPreview());
-        preview.setTextColor(mutedColor);
+        preview.setTextColor(activity ? accentColor : mutedColor);
+        preview.setTypeface(Typeface.create(activity ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL));
         premium.setText(value.isPremium() ? "✦" : "");
         premium.setTextColor(Color.rgb(181, 140, 255));
         pin.setVisibility(value.isPinned()?VISIBLE:GONE);
