@@ -210,13 +210,19 @@ public final class TdClientOperationsController {
     }
 
     public void postPhotoStory(String path, String caption, int privacyMode, int activePeriod) {
+        postPhotoStory(path, caption, privacyMode, activePeriod, new long[0], new long[0]);
+    }
+
+    public void postPhotoStory(String path, String caption, int privacyMode, int activePeriod,
+                               long[] selectedUserIds, long[] excludedUserIds) {
         listener.clearOperationError();
         Long userId = listener.myUserId();
         if (userId == null) {
             listener.reportOperationError("Не удалось определить аккаунт Telegram");
             return;
         }
-        storyActions.postPhoto(userId, path, caption, privacyMode, activePeriod);
+        storyActions.postPhoto(userId, path, caption, privacyMode, activePeriod,
+                selectedUserIds, excludedUserIds);
     }
 
     public void postVideoStory(String path, double duration) {
@@ -232,13 +238,19 @@ public final class TdClientOperationsController {
     }
 
     public void postVideoStory(String path, double duration, String caption, int privacyMode, int activePeriod) {
+        postVideoStory(path, duration, caption, privacyMode, activePeriod, new long[0], new long[0]);
+    }
+
+    public void postVideoStory(String path, double duration, String caption, int privacyMode,
+                               int activePeriod, long[] selectedUserIds, long[] excludedUserIds) {
         listener.clearOperationError();
         Long userId = listener.myUserId();
         if (userId == null) {
             listener.reportOperationError("Не удалось определить аккаунт Telegram");
             return;
         }
-        storyActions.postVideo(userId, path, duration, caption, privacyMode, activePeriod);
+        storyActions.postVideo(userId, path, duration, caption, privacyMode, activePeriod,
+                selectedUserIds, excludedUserIds);
     }
 
     public void openChat(long id) { conversation.openChat(id); }
