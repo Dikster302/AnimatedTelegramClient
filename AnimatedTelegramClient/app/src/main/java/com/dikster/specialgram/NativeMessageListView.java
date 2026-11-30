@@ -20,6 +20,7 @@ public final class NativeMessageListView extends LinearLayout {
     public interface Listener {
         void onLongPress(TgMessage message);
         void onReaction(TgMessage message,String emoji);
+        default void onDownloadMedia(TgMessage message) { }
         default void onSwipeReply(TgMessage message) { }
         void onLoadOlder();
     }
@@ -247,6 +248,9 @@ public final class NativeMessageListView extends LinearLayout {
                 }
                 @Override public void onReaction(String emoji) {
                     if (listener != null) listener.onReaction(message, emoji);
+                }
+                @Override public void onDownloadMedia(){
+                    if(listener!=null)listener.onDownloadMedia(message);
                 }
             };
             // Incoming bubbles stay dark in every app theme, so their text must remain light
