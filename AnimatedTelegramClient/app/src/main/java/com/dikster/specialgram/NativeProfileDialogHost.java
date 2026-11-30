@@ -956,7 +956,11 @@ public final class NativeProfileDialogHost extends FrameLayout {
         return d;
     }
     private LinearLayout.LayoutParams wrap(){return new LinearLayout.LayoutParams(-1,-2);}
-    private String first(String value){return value==null||value.isEmpty()?"?":value.substring(0,1).toUpperCase();}
+    private String first(String value){
+        if(value==null||value.isEmpty())return "?";
+        int codePoint=value.codePointAt(0);
+        return new String(Character.toChars(codePoint)).toUpperCase(java.util.Locale.ROOT);
+    }
     private boolean empty(String value){return value==null||value.trim().isEmpty();}
     private int statusBarHeight(){
         int id=getResources().getIdentifier("status_bar_height","dimen","android");
