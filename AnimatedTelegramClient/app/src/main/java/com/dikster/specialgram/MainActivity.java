@@ -1164,7 +1164,7 @@ public final class MainActivity extends Activity implements LifecycleOwner {
         LocationManager locationManager=(LocationManager)getSystemService(LOCATION_SERVICE);
         if(locationManager!=null)finishLocationRequest(locationManager);
         handler.removeCallbacks(refreshTask);
-        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY);
         super.onDestroy();
+        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY);
     }
 }
