@@ -317,7 +317,7 @@ public final class TdCallController {
                 }
             });
             media.setConnectionChangeCallback((chatId,info)->{
-                if(closed.get()||info==null)return;
+                if(closed.get()||info==null||info.kind!=NetworkInfo.Kind.NORMAL)return;
                 if(info.state==NetworkInfo.State.CONNECTED){
                     main.post(()->markConnected(chatId));
                 }else if(info.state==NetworkInfo.State.FAILED
