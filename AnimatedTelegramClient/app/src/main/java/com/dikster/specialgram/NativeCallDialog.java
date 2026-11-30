@@ -14,7 +14,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** Full-screen native controls for an active or incoming private voice call. */
+/** Full-screen native controls for an active or incoming private voice/video call. */
 public final class NativeCallDialog extends Dialog {
     public interface Listener {
         void onAccept();
