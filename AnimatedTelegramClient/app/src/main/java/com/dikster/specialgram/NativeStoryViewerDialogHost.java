@@ -16,6 +16,7 @@ public final class NativeStoryViewerDialogHost extends FrameLayout {
         void onPrevious();
         void onNext();
         void onReact();
+        void onDelete();
         void onReply(String text);
     }
     private final Dialog dialog;
