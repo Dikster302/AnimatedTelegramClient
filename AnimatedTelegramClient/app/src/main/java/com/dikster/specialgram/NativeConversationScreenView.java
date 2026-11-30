@@ -8,6 +8,7 @@ import android.view.View;
 import android.view.Gravity;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -49,6 +50,9 @@ public final class NativeConversationScreenView extends FrameLayout {
 
     private final LinearLayout column;
     private final FrameLayout messageHost;
+    private TextView liveTypingPreview;
+    private final Handler liveTypingHandler=new Handler(Looper.getMainLooper());
+    private final Runnable expireLiveTyping=()->setLiveTypingPreview("");
     private final LinearLayout topOverlay;
     private final NativeChatWallpaperView wallpaper;
     private int bottomInset;
@@ -306,6 +310,33 @@ public final class NativeConversationScreenView extends FrameLayout {
             NativeOperationErrorDialog.show(getContext(),operationError,
                     ()->{if(listener!=null)listener.onDismissOperationError();},textColor,mutedColor,accentColor);
         }
+    }
+
+    /** Displays an incoming unsent draft; callers must enforce explicit consent and chat identity. */
+    public void setLiveTypingPreview(String value){
+        String text=value==null?"":value.trim();
+        if(text.isEmpty()){
+            liveTypingHandler.removeCallbacks(expireLiveTyping);
+            if(liveTypingPreview!=null)liveTypingPreview.setVisibility(GONE);
+            return;
+        }
+        if(liveTypingPreview==null){
+            liveTypingPreview=new TextView(getContext());
+            liveTypingPreview.setTextSize(13);
+            liveTypingPreview.setMaxLines(2);
+            liveTypingPreview.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            liveTypingPreview.setPadding(dp(14),dp(7),dp(14),dp(7));
+            liveTypingPreview.setBackground(SpecialgramUi.ripple(getContext(),0x00000000,panelLightColor,dp(12)));
+            LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(
+                    LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT);
+            params.setMargins(dp(10),dp(3),dp(10),dp(3));
+            column.addView(liveTypingPreview,params);
+        }
+        liveTypingPreview.setText("✎  Собеседник набирает: "+text);
+        liveTypingPreview.setTextColor(textColor);
+        liveTypingPreview.setVisibility(VISIBLE);
+        liveTypingHandler.removeCallbacks(expireLiveTyping);
+        liveTypingHandler.postDelayed(expireLiveTyping,12000L);
     }
 
     /** Called after the keyboard changes the available conversation viewport. */
