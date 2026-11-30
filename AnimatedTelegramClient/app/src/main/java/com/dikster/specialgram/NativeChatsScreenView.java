@@ -590,7 +590,14 @@ public final class NativeChatsScreenView extends FrameLayout {
                     listColumn.addView(folders,0,new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,dp(48)));
                 }
                 folders.update(folder,state.folders,state.text,state.muted,state.accent,state.panel,
-                        value->{folder=value;update(state,listener);});
+                        value->{
+                            if(!folder.equals(value)){
+                                int oldIndex=folderIndex(folder),newIndex=folderIndex(value);
+                                pendingFolderTransitionDirection=newIndex>=0&&oldIndex>=0&&newIndex>oldIndex?1:-1;
+                                folder=value;
+                                update(state,listener);
+                            }
+                        });
             }
         }else if(folders!=null&&folders.getParent()==listColumn){
             listColumn.removeView(folders);
