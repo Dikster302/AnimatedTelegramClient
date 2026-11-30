@@ -57,6 +57,7 @@ public final class StoryVideoPreparation {
                     context.getApplicationContext())
                     .setRequestedVideoEncoderSettings(new VideoEncoderSettings.Builder()
                             .setBitrate(2_500_000)
+                            .setiFrameIntervalSeconds(1f)
                             .build())
                     .build();
             transformer = new Transformer.Builder(context.getApplicationContext())
