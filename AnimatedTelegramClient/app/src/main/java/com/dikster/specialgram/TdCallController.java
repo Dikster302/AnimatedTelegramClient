@@ -153,7 +153,9 @@ public final class TdCallController {
         publish(copyState("Подготовка звонка…",false,""));
         executeMedia(()->{
             try{
+                if(closed.get()||hangupRequested){stopMedia(userId);return;}
                 prepareMedia(userId);
+                if(closed.get()||hangupRequested){stopMedia(userId);return;}
                 TdApi.CallProtocol protocol=localProtocol();
                 requester.send(new TdApi.AcceptCall(callId,protocol),result->{
                     if(result instanceof TdApi.Error)fail(userId,errorText((TdApi.Error)result));
