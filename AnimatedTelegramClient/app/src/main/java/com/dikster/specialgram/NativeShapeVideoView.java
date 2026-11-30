@@ -87,7 +87,7 @@ public final class NativeShapeVideoView extends FrameLayout {
     public boolean isDownloaded(){return !path.isEmpty()&&new java.io.File(path).isFile();}
     public void setDownloading(boolean value){
         downloading=value;
-        if(actionButton!=null){actionButton.setText(value?"":"↓");actionButton.setContentDescription(value?"Загрузка видео":"Загрузить видео");}
+        if(actionButton!=null){actionButton.setText("↓");actionButton.setContentDescription(value?"Загрузка видео":"Загрузить видео");}
         invalidate();
     }
     public void setOnDownloadClickListener(Runnable callback){downloadClick=callback;}
