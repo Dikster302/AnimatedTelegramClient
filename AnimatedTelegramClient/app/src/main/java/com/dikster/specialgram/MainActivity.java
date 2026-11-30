@@ -771,16 +771,43 @@ public final class MainActivity extends Activity {
                             MediaPreparation.prepareOutgoingSticker(this,uri).getAbsolutePath());break;
                 case PICK_DOCUMENT:
                     if(mediaChatId>0L)td.sendDocument(mediaChatId,MediaPreparation.prepareOutgoingMedia(this,uri,"specialgram_document",50L*1024L*1024L).getAbsolutePath(),"");break;
-                case PICK_STORY_PHOTO:td.postPhotoStory(MediaPreparation.prepareStoryPhoto(this,uri).getAbsolutePath(),"");break;
+                case PICK_STORY_PHOTO: {
+                    File storyPhoto = MediaPreparation.prepareStoryPhoto(this, uri);
+                    NativeStoryCaptionDialog.show(this, "Подпись к истории", screenPanel(),
+                            screenText(), screenMuted(), accentColor(),
+                            () -> { //noinspection ResultOfMethodCallIgnored
+                                storyPhoto.delete();
+                            },
+                            caption -> {
+                                if (td != null && !isFinishing()) {
+                                    td.postPhotoStory(storyPhoto.getAbsolutePath(), caption);
+                                    lastSnapshot = null;
+                                    refreshNow();
+                                } else { //noinspection ResultOfMethodCallIgnored
+                                    storyPhoto.delete();
+                                }
+                            });
+                    return;
+                }
                 case PICK_STORY_VIDEO:
                     StoryVideoPreparation.prepare(this, uri, new StoryVideoPreparation.Callback() {
                         @Override public void onPrepared(File file, double durationSeconds) {
                             if (td != null && !isFinishing()) {
-                                td.postVideoStory(file.getAbsolutePath(), durationSeconds);
-                                lastSnapshot = null;
-                                refreshNow();
-                            } else if (file != null) {
-                                //noinspection ResultOfMethodCallIgnored
+                                NativeStoryCaptionDialog.show(MainActivity.this, "Подпись к истории",
+                                        screenPanel(), screenText(), screenMuted(), accentColor(),
+                                        () -> { //noinspection ResultOfMethodCallIgnored
+                                            file.delete();
+                                        },
+                                        caption -> {
+                                            if (td != null && !isFinishing()) {
+                                                td.postVideoStory(file.getAbsolutePath(), durationSeconds, caption);
+                                                lastSnapshot = null;
+                                                refreshNow();
+                                            } else { //noinspection ResultOfMethodCallIgnored
+                                                file.delete();
+                                            }
+                                        });
+                            } else if (file != null) { //noinspection ResultOfMethodCallIgnored
                                 file.delete();
                             }
                         }
