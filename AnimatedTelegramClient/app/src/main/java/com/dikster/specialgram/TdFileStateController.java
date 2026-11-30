@@ -63,18 +63,18 @@ public final class TdFileStateController {
                 || !new java.io.File(file.local.path).isFile()) return true;
 
         listener.markDownloadCompleted(file.id);
-        Long chatId = fileToChat.remove(file.id);
+        Long avatarChatId = fileToChat.remove(file.id);
         boolean myPhoto = listener.isMyPhotoFile(file.id);
-        String avatarPath = (chatId != null || myPhoto)
+        String avatarPath = (avatarChatId != null || myPhoto)
                 ? listener.persistAvatar(file.id, file.local.path) : file.local.path;
         if (avatarPath == null || avatarPath.isEmpty()) avatarPath = file.local.path;
-        if (chatId != null) {
+        if (avatarChatId != null) {
             List<TgChat> chats = new ArrayList<>(listener.chats().size());
-            for (TgChat chat : listener.chats()) chats.add(chat.getId() == chatId
+            for (TgChat chat : listener.chats()) chats.add(chat.getId() == avatarChatId
                     ? copyAvatar(chat, avatarPath) : chat);
             listener.setChats(chats);
             TgProfile profile = listener.profile();
-            if (profile != null && profile.getChatId() == chatId)
+            if (profile != null && profile.getChatId() == avatarChatId)
                 listener.setProfile(copyAvatar(profile, avatarPath));
         }
 
@@ -83,19 +83,19 @@ public final class TdFileStateController {
         if(videoMessage!=null&&mediaMessage!=null
                 &&videoMessage.getFirst().equals(mediaMessage.getFirst())
                 &&videoMessage.getSecond().equals(mediaMessage.getSecond())){
-            long chatId=videoMessage.getFirst(),messageId=videoMessage.getSecond();
-            if(isActive(chatId))updateMessage(chatId,messageId,file,true,true);
-            else listener.refreshCachedMessage(chatId,messageId);
+            long messageChatId=videoMessage.getFirst(),messageId=videoMessage.getSecond();
+            if(isActive(messageChatId))updateMessage(messageChatId,messageId,file,true,true);
+            else listener.refreshCachedMessage(messageChatId,messageId);
         }else{
             if(videoMessage!=null){
-                long chatId=videoMessage.getFirst(),messageId=videoMessage.getSecond();
-                if(isActive(chatId))updateMessage(chatId,messageId,file,false,true);
-                else listener.refreshCachedMessage(chatId,messageId);
+                long messageChatId=videoMessage.getFirst(),messageId=videoMessage.getSecond();
+                if(isActive(messageChatId))updateMessage(messageChatId,messageId,file,false,true);
+                else listener.refreshCachedMessage(messageChatId,messageId);
             }
             if(mediaMessage!=null){
-                long chatId=mediaMessage.getFirst(),messageId=mediaMessage.getSecond();
-                if(isActive(chatId))updateMessage(chatId,messageId,file,true,false);
-                else listener.refreshCachedMessage(chatId,messageId);
+                long messageChatId=mediaMessage.getFirst(),messageId=mediaMessage.getSecond();
+                if(isActive(messageChatId))updateMessage(messageChatId,messageId,file,true,false);
+                else listener.refreshCachedMessage(messageChatId,messageId);
             }
         }
 
