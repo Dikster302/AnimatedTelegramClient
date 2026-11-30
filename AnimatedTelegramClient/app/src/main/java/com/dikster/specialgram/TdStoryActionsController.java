@@ -91,10 +91,6 @@ public final class TdStoryActionsController {
         TdApi.AvailableReaction match = findEmoji(available.topReactions, preferredEmoji);
         if (match == null) match = findEmoji(available.recentReactions, preferredEmoji);
         if (match == null) match = findEmoji(available.popularReactions, preferredEmoji);
-        if (match != null) return match;
-        match = firstFreeEmoji(available.topReactions);
-        if (match == null) match = firstFreeEmoji(available.recentReactions);
-        if (match == null) match = firstFreeEmoji(available.popularReactions);
         return match;
     }
 
@@ -105,15 +101,6 @@ public final class TdStoryActionsController {
             if (value == null || value.needsPremium
                     || !(value.type instanceof TdApi.ReactionTypeEmoji)) continue;
             if (emoji.equals(((TdApi.ReactionTypeEmoji) value.type).emoji)) return value;
-        }
-        return null;
-    }
-
-    private static TdApi.AvailableReaction firstFreeEmoji(TdApi.AvailableReaction[] values) {
-        if (values == null) return null;
-        for (TdApi.AvailableReaction value : values) {
-            if (value != null && !value.needsPremium
-                    && value.type instanceof TdApi.ReactionTypeEmoji) return value;
         }
         return null;
     }
