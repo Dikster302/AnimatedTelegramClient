@@ -287,15 +287,23 @@ public final class NativeChatsScreenView extends FrameLayout {
                 &&event.getY()>=bottomNavigation.getTop()
                 &&event.getY()<=bottomNavigation.getBottom()){
             navSwipeActive=true;
+            navSwipeStartX=event.getX();
             folderSwipeCandidate=false;folderSwipeActive=false;
-            selectTab(tabFromNavX(event.getX()-bottomNavigation.getLeft()));
             return true;
         }
         if(navSwipeActive){
-            if(action==android.view.MotionEvent.ACTION_MOVE){
-                selectTab(tabFromNavX(event.getX()-bottomNavigation.getLeft()));return true;
+            if(action==android.view.MotionEvent.ACTION_UP){
+                float dx=event.getX()-navSwipeStartX;
+                if(Math.abs(dx)>=dp(36)){
+                    // A horizontal flick moves exactly one destination, rather than
+                    // selecting every tab the finger happens to pass over.
+                    selectTab(Math.max(0,Math.min(3,selectedTab+(dx<0f?1:-1))));
+                }else{
+                    selectTab(tabFromNavX(navSwipeStartX-bottomNavigation.getLeft()));
+                }
+                navSwipeActive=false;return true;
             }
-            if(action==android.view.MotionEvent.ACTION_UP||action==android.view.MotionEvent.ACTION_CANCEL){
+            if(action==android.view.MotionEvent.ACTION_CANCEL){
                 navSwipeActive=false;return true;
             }
             return true;
