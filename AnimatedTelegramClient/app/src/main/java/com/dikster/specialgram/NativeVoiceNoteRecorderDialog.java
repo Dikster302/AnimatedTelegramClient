@@ -44,7 +44,7 @@ public final class NativeVoiceNoteRecorderDialog {
         Dialog dialog; TextView action,hint,timer,previewButton,sendButton,cancelButton;
         MediaRecorder recorder; MediaPlayer player; File output;
         Application.ActivityLifecycleCallbacks lifecycleCallbacks;
-        long startedAt; boolean recording,locked,lockedTap,previewing,finished,muted,legacyAudioFile,cancelArmed;
+        long startedAt; boolean recording,locked,lockedTap,previewing,finished,muted,legacyAudioFile,cancelArmed,preparingPreview;
         int durationSeconds;
         final Runnable ticker=new Runnable(){@Override public void run(){
             if(!recording||recorder==null)return;
@@ -190,14 +190,37 @@ public final class NativeVoiceNoteRecorderDialog {
             if(output==null||!output.isFile())return;
             try{
                 if(player!=null){
+                    if(preparingPreview)return;
                     if(player.isPlaying()){player.pause();previewButton.setText("Продолжить");}
                     else{player.start();previewButton.setText("Пауза");}
                     return;
                 }
-                player=new MediaPlayer();player.setDataSource(output.getAbsolutePath());
-                player.setOnCompletionListener(mp->{releasePlayer();previewButton.setText("Прослушать");});
-                player.prepare();player.start();previewButton.setText("Пауза");
-            }catch(Exception error){releasePlayer();fail("Не удалось прослушать запись: "+message(error));}
+                MediaPlayer media=new MediaPlayer();
+                player=media;
+                media.setDataSource(output.getAbsolutePath());
+                media.setOnPreparedListener(prepared->{
+                    if(player!=prepared||finished)return;
+                    preparingPreview=false;
+                    try{prepared.start();previewButton.setText("Пауза");}
+                    catch(RuntimeException error){releasePlayer();fail("Не удалось прослушать запись: "+message(error));}
+                });
+                media.setOnCompletionListener(completed->{
+                    if(player!=completed)return;
+                    releasePlayer();previewButton.setText("Прослушать");
+                });
+                media.setOnErrorListener((failedPlayer,what,extra)->{
+                    if(player==failedPlayer){
+                        releasePlayer();
+                        previewButton.setText("Прослушать");
+                        fail("Не удалось прослушать запись");
+                    }
+                    return true;
+                });
+                preparingPreview=true;
+                previewButton.setText("Подготовка…");
+                media.prepareAsync();
+            }catch(Exception error){releasePlayer();previewButton.setText("Прослушать");
+                fail("Не удалось прослушать запись: "+message(error));}
         }
         void send(){
             if(finished||output==null||!output.isFile())return;
@@ -263,7 +286,7 @@ public final class NativeVoiceNoteRecorderDialog {
         void cancel(){if(finished)return;finished=true;handler.removeCallbacks(ticker);releaseRecorder();releasePlayer();if(output!=null&&output.exists())output.delete();}
         void fail(String error){if(listener!=null)listener.onError(error);}
         void releaseRecorder(){if(recorder!=null){try{recorder.reset();}catch(RuntimeException ignored){}try{recorder.release();}catch(RuntimeException ignored){}recorder=null;}}
-        void releasePlayer(){if(player!=null){try{player.stop();}catch(RuntimeException ignored){}try{player.release();}catch(RuntimeException ignored){}player=null;}}
+        void releasePlayer(){preparingPreview=false;if(player!=null){try{player.setOnPreparedListener(null);}catch(RuntimeException ignored){}try{player.setOnCompletionListener(null);}catch(RuntimeException ignored){}try{player.setOnErrorListener(null);}catch(RuntimeException ignored){}try{player.stop();}catch(RuntimeException ignored){}try{player.release();}catch(RuntimeException ignored){}player=null;}}
         TextView control(String value){TextView v=text(value,Color.WHITE,13,true);v.setGravity(Gravity.CENTER);v.setBackground(round(0xFF344252,dp(12)));return v;}
         LinearLayout.LayoutParams weight(){LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(46),1f);p.setMargins(dp(3),0,dp(3),0);return p;}
         TextView text(String value,int color,int size,boolean bold){TextView v=new TextView(activity);v.setText(value);v.setTextColor(color);v.setTextSize(size);v.setGravity(Gravity.CENTER_VERTICAL);v.setIncludeFontPadding(false);if(bold)v.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));return v;}
