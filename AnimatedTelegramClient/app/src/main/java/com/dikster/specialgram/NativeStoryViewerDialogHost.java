@@ -15,7 +15,7 @@ public final class NativeStoryViewerDialogHost extends FrameLayout {
         void onDismiss();
         void onPrevious();
         void onNext();
-        void onReact();
+        void onReact(String emoji);
         void onDelete();
         void onSetPrivacy(int privacyMode);
         void onReply(String text);
@@ -58,7 +58,7 @@ public final class NativeStoryViewerDialogHost extends FrameLayout {
             @Override public void onDismiss(){if(dialog.isShowing())dialog.dismiss();}
             @Override public void onPrevious(){if(listener!=null)listener.onPrevious();}
             @Override public void onNext(){if(listener!=null)listener.onNext();}
-            @Override public void onReact(){if(listener!=null)listener.onReact();}
+            @Override public void onReact(String emoji){if(listener!=null)listener.onReact(emoji);}
             @Override public void onDelete(){if(listener!=null)listener.onDelete();}
             @Override public void onSetPrivacy(int privacyMode){
                 if(listener!=null)listener.onSetPrivacy(privacyMode);
