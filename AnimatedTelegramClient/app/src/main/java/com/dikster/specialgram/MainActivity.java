@@ -260,8 +260,8 @@ public final class MainActivity extends Activity implements LifecycleOwner {
                 conversationView=new NativeConversationScreenView(this,selectedChat,chats,messages,search,
                         profile,videoNoteShape,error,screenBackground(),chatBackground(),panel,panelLight,screenText(),screenMuted(),
                         accentColor(),INCOMING,outgoingBubbleColor(),bubbleRadius,conversationListener());
-                bindConversationInsets(conversationView);
                 setScreenWithTransition(conversationView, true);
+                bindConversationInsets(conversationView);
             }else conversationView.update(selectedChat,chats,messages,search,profile,videoNoteShape,error,
                     screenBackground(),chatBackground(),panel,panelLight,screenText(),screenMuted(),accentColor(),INCOMING,outgoingBubbleColor(),
                     bubbleRadius,conversationListener());
