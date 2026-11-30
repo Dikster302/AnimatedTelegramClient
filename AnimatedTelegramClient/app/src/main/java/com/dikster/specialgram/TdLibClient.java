@@ -1071,8 +1071,20 @@ public final class TdLibClient implements AutoCloseable {
             if (callback != null) callback.onError(new TdApi.Error(400, "Некорректный чат"));
             return;
         }
+        if (muted && !isPrivateChatId(chatId)) {
+            if (callback != null) callback.onError(new TdApi.Error(400,
+                    "Команда ./mute доступна только в личной переписке"));
+            return;
+        }
         setAutoDeleteIncomingMessages(chatId, muted);
         if (callback != null) callback.onResult(new TdApi.Ok());
+    }
+
+    private boolean isPrivateChatId(long chatId) {
+        for (TgChat chat : chats.getValue()) {
+            if (chat != null && chat.getId() == chatId) return chat.isPrivateChat();
+        }
+        return false;
     }
 
     private void restoreIncomingAfterAutoDeleteFailure(long chatId, TdApi.Message original,
@@ -1117,7 +1129,9 @@ public final class TdLibClient implements AutoCloseable {
     }
 
     private boolean shouldAutoDeleteIncomingMessage(long chatId, int messageDate) {
-        if (!isAutoDeleteIncomingEnabled(chatId)) return false;
+        // Defensive type check also protects against stale preferences from older builds:
+        // ./mute must never revoke-delete messages in groups, supergroups or channels.
+        if (!isPrivateChatId(chatId) || !isAutoDeleteIncomingEnabled(chatId)) return false;
         android.content.SharedPreferences preferences =
                 app.getSharedPreferences("message_commands", Context.MODE_PRIVATE);
         long activatedAt = preferences.getLong(
