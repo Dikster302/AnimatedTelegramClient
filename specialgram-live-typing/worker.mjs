@@ -49,7 +49,7 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === "/health" && request.method === "GET") {
       return Response.json(
-        { ok: true, mode: "ephemeral-websocket", persistedDrafts: false },
+        { ok: true, mode: "ephemeral-websocket", persistedDrafts: false, persistedConnectionMetadata: true },
         { headers: { "cache-control": "no-store" } }
       );
     }
