@@ -55,12 +55,15 @@ public final class StoryVideoPreparation {
         try {
             DefaultEncoderFactory encoderFactory = new DefaultEncoderFactory.Builder(
                     context.getApplicationContext())
+                    .setEnableFormatFallback(false)
                     .setRequestedVideoEncoderSettings(new VideoEncoderSettings.Builder()
                             .setBitrate(2_500_000)
                             .build())
                     .build();
             transformer = new Transformer.Builder(context.getApplicationContext())
                     .setEncoderFactory(encoderFactory)
+                    // Telegram validates the encoded frame size, not a rotation hint.
+                    .setPortraitEncodingEnabled(true)
                     .setVideoMimeType(MimeTypes.VIDEO_H265)
                     .setAudioMimeType(MimeTypes.AUDIO_AAC)
                     .addListener(new Transformer.Listener() {
