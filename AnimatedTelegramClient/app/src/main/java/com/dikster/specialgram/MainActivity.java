@@ -432,12 +432,20 @@ public final class MainActivity extends Activity implements LifecycleOwner {
                           Runnable submit,java.util.function.Consumer<String> changed,String error){
         chatsView=null;conversationView=null;
         View old=root.getChildCount()>0?root.getChildAt(0):null;
+        Runnable footerAction = title != null
+                && title.toLowerCase(java.util.Locale.ROOT).contains("код")
+                ? () -> { td.clearOperationError(); td.resendAuthCode(); } : null;
         if(old instanceof NativeEntryPanel){
-            ((NativeEntryPanel)old).update(title,subtitle,value,button,secret,BG,TEXT,MUTED,ACCENT,
-                    changed,submit,error);return;
+            NativeEntryPanel panel=(NativeEntryPanel)old;
+            panel.update(title,subtitle,value,button,secret,BG,TEXT,MUTED,ACCENT,
+                    changed,submit,error);
+            panel.setFooterAction(footerAction);
+            return;
         }
-        setScreenWithTransition(new NativeEntryPanel(this,title,subtitle,value,button,secret,BG,TEXT,MUTED,
-                ACCENT,changed,submit,error), false);
+        NativeEntryPanel panel=new NativeEntryPanel(this,title,subtitle,value,button,secret,BG,TEXT,MUTED,
+                ACCENT,changed,submit,error);
+        panel.setFooterAction(footerAction);
+        setScreenWithTransition(panel, false);
     }
 
     private NativeChatsScreenView.Listener chatListener(){
