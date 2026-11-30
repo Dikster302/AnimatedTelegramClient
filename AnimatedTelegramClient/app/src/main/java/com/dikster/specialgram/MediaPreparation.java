@@ -434,6 +434,19 @@ public final class MediaPreparation {
         try {
             File file = new File(path);
             require(file.isFile(), "Файл ещё не загружен");
+            String mime = mimeType == null ? "" : mimeType.toLowerCase(Locale.US);
+            String name = file.getName().toLowerCase(Locale.US);
+            if (mime.startsWith("image/") || name.endsWith(".jpg") || name.endsWith(".jpeg")
+                    || name.endsWith(".png") || name.endsWith(".webp")) {
+                NativePhotoGalleryDialog.show(context,
+                        java.util.Collections.singletonList(file.getAbsolutePath()), 0);
+                return;
+            }
+            if (mime.startsWith("video/") || name.endsWith(".mp4") || name.endsWith(".m4v")
+                    || name.endsWith(".3gp") || name.endsWith(".mkv") || name.endsWith(".webm")) {
+                NativeVideoViewerDialog.show(context, file.getAbsolutePath());
+                return;
+            }
             Uri uri = FileProvider.getUriForFile(context,
                     context.getPackageName() + ".fileprovider", file);
             Intent intent = new Intent(Intent.ACTION_VIEW)
