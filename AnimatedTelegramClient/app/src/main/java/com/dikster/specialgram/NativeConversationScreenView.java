@@ -349,15 +349,6 @@ public final class NativeConversationScreenView extends FrameLayout {
         liveTypingHandler.postDelayed(expireLiveTyping,safeTtl);
     }
 
-    @Override protected void onDetachedFromWindow(){
-        liveTypingHandler.removeCallbacks(expireLiveTyping);
-        if(liveTypingPreview!=null){
-            liveTypingPreview.setText("");
-            liveTypingPreview.setVisibility(GONE);
-        }
-        super.onDetachedFromWindow();
-    }
-
     /** Called after the keyboard changes the available conversation viewport. */
     public void scrollToLatestMessage(){
         if(messageList!=null)messageList.scrollToLatest();
@@ -506,6 +497,11 @@ public final class NativeConversationScreenView extends FrameLayout {
     private int dp(int value){return Math.round(value*getResources().getDisplayMetrics().density);}
     @Override protected void onDetachedFromWindow(){
         handler.removeCallbacks(pendingSearch);
+        liveTypingHandler.removeCallbacks(expireLiveTyping);
+        if(liveTypingPreview!=null){
+            liveTypingPreview.setText("");
+            liveTypingPreview.setVisibility(GONE);
+        }
         if(profileHost!=null){NativeProfileDialogHost old=profileHost;profileHost=null;old.dismiss();}
         super.onDetachedFromWindow();
     }
