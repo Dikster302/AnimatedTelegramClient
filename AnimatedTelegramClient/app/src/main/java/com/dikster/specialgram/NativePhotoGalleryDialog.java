@@ -97,7 +97,14 @@ public final class NativePhotoGalleryDialog {
                 displayedBitmap[0].recycle();
             displayedBitmap[0]=null;
         });
-        back.setOnClickListener(v->dialog.dismiss());
+        final boolean[] closing={false};
+        Runnable closeGallery=()->{
+            if(closing[0])return;
+            closing[0]=true;
+            root.animate().alpha(.22f).translationY(dp(context,110)).setDuration(145L)
+                    .withEndAction(dialog::dismiss).start();
+        };
+        back.setOnClickListener(v->closeGallery.run());
         float[] start={0f,0f};
         root.setOnTouchListener((v,event)->{
             int action=event.getActionMasked();
@@ -126,8 +133,7 @@ public final class NativePhotoGalleryDialog {
             if(action==MotionEvent.ACTION_UP){
                 float dx=event.getX()-start[0],dy=event.getY()-start[1];
                 if(dy>dp(context,80)&&dy>Math.abs(dx)*1.15f){
-                    root.animate().alpha(.25f).translationY(dp(context,120)).setDuration(150L)
-                            .withEndAction(dialog::dismiss).start();
+                    closeGallery.run();
                     return true;
                 }
                 if(Math.abs(dx)>dp(context,42)&&Math.abs(dx)>Math.abs(dy)){
