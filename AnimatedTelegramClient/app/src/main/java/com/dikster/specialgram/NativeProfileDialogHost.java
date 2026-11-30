@@ -465,13 +465,17 @@ public final class NativeProfileDialogHost extends FrameLayout {
         photoViewer.setOnTouchListener(new View.OnTouchListener(){
             float startX,startY;
             boolean draggingDown,draggingHorizontal;
+            android.view.VelocityTracker velocity;
             @Override public boolean onTouch(View view,android.view.MotionEvent event){
                 int action=event.getActionMasked();
                 if(action==android.view.MotionEvent.ACTION_DOWN){
+                    if(velocity!=null)velocity.recycle();
+                    velocity=android.view.VelocityTracker.obtain();velocity.addMovement(event);
                     startX=event.getX();startY=event.getY();draggingDown=false;draggingHorizontal=false;
                     if(photoViewerImage!=null){photoViewerImage.animate().cancel();photoViewerImage.setTranslationX(0f);photoViewerImage.setTranslationY(0f);photoViewerImage.setAlpha(1f);}
                     return true;
                 }
+                if(velocity!=null&&action!=android.view.MotionEvent.ACTION_DOWN)velocity.addMovement(event);
                 if(action==android.view.MotionEvent.ACTION_MOVE){
                     float dx=event.getX()-startX,dy=event.getY()-startY;
                     if(dy>dp(8)&&dy>Math.abs(dx)*1.1f)draggingDown=true;
@@ -488,9 +492,14 @@ public final class NativeProfileDialogHost extends FrameLayout {
                     return true;
                 }
                 if(action==android.view.MotionEvent.ACTION_UP){
+                    float velocityX=0f,velocityY=0f;
+                    if(velocity!=null){
+                        velocity.computeCurrentVelocity(1000);velocityX=velocity.getXVelocity();velocityY=velocity.getYVelocity();
+                        velocity.recycle();velocity=null;
+                    }
                     float dx=event.getX()-startX,dy=event.getY()-startY;
                     if(draggingDown){
-                        if(dy>dp(100))closePhotoViewer();
+                        if(dy>dp(100)||(dy>dp(48)&&velocityY>=850f))closePhotoViewer();
                         else if(photoViewerImage!=null)photoViewerImage.animate().translationY(0f).alpha(1f)
                                 .setDuration(190L).setInterpolator(new android.view.animation.PathInterpolator(.22f,.72f,.18f,1f)).withLayer().start();
                         draggingDown=false;draggingHorizontal=false;return true;
@@ -499,7 +508,9 @@ public final class NativeProfileDialogHost extends FrameLayout {
                         float width=Math.max(1f,photoViewer.getWidth());
                         int direction=dx<0?1:-1;
                         int target=photoViewerIndex+direction;
-                        if(Math.abs(dx)>=width*.22f&&target>=0&&target<photoViewerPaths.size()){
+                        boolean fling=(dx<0&&velocityX<=-850f)||(dx>0&&velocityX>=850f);
+                        if((Math.abs(dx)>=width*.22f||(Math.abs(dx)>=width*.14f&&fling))
+                                &&target>=0&&target<photoViewerPaths.size()){
                             if(photoViewerImage!=null){photoViewerImage.setTranslationX(0f);photoViewerImage.setAlpha(1f);}
                             showPhotoAt(target,direction);
                         }else if(photoViewerImage!=null){
@@ -514,6 +525,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
                     return true;
                 }
                 if(action==android.view.MotionEvent.ACTION_CANCEL){
+                    if(velocity!=null){velocity.recycle();velocity=null;}
                     if(photoViewerImage!=null)photoViewerImage.animate().translationX(0f).translationY(0f).alpha(1f)
                             .setDuration(170L).setInterpolator(new android.view.animation.PathInterpolator(.22f,.72f,.18f,1f)).withLayer().start();
                     draggingDown=false;draggingHorizontal=false;return true;
