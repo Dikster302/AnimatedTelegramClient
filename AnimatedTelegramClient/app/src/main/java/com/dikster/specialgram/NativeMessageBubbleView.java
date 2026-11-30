@@ -30,6 +30,7 @@ public final class NativeMessageBubbleView extends LinearLayout {
     public interface Listener {
         void onLongPress();
         void onReaction(String emoji);
+        default void onDownloadMedia() { }
     }
 
     private TgMessage message;
@@ -179,6 +180,8 @@ public final class NativeMessageBubbleView extends LinearLayout {
             bubble.addView(text("GIF загружается…",mutedColor,13,false));
         } else if ("videoNote".equals(kind)) {
             addVideo(bubble,message.getVideoPath(),true);
+        } else if ("video".equals(kind)) {
+            addVideo(bubble,message.getVideoPath(),false);
         } else if (!empty(message.getVideoPath())) {
             addVideo(bubble, message.getVideoPath(), true);
             bubble.addView(text(message.getText(), textColor, 12, false));
@@ -427,7 +430,14 @@ public final class NativeMessageBubbleView extends LinearLayout {
             shapeVideo.setContentDescription(empty(path)
                     ?"Видеокружок загружается"
                     :"Видеокружок. Нажмите, чтобы приостановить или продолжить");
-            shapeVideo.setOnClickListener(v->shapeVideo.togglePlayback());
+            shapeVideo.setOnDownloadClickListener(()->{
+                if(listener!=null)listener.onDownloadMedia();
+                shapeVideo.setDownloading(true);
+            });
+            shapeVideo.setOnClickListener(v->{
+                if(shapeVideo.isDownloaded())shapeVideo.togglePlayback();
+                else shapeVideo.performDownloadClick();
+            });
             // Long press on a video note opens the same message action sheet as text/media.
             // Playback sound remains controlled by the player's on-screen controls.
             shapeVideo.setOnLongClickListener(v->{
@@ -436,10 +446,16 @@ public final class NativeMessageBubbleView extends LinearLayout {
             });
             parent.addView(shapeVideo, new LayoutParams(dp(224), dp(224)));
         } else {
-            video = new VideoView(getContext());
-            video.setVideoPath(path);
-            video.setOnPreparedListener(player -> { player.setLooping(true); video.start(); });
-            parent.addView(video, new LayoutParams(dp(230), dp(230)));
+            shapeVideo=new NativeShapeVideoView(getContext(),path,"rect");
+            shapeVideo.setOnDownloadClickListener(()->{
+                if(listener!=null)listener.onDownloadMedia();
+                shapeVideo.setDownloading(true);
+            });
+            shapeVideo.setOnClickListener(v->{
+                if(shapeVideo.isDownloaded())shapeVideo.togglePlayback();
+                else shapeVideo.performDownloadClick();
+            });
+            parent.addView(shapeVideo,new LayoutParams(dp(230),dp(150)));
         }
     }
 
