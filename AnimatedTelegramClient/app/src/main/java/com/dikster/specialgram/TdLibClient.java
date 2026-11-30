@@ -8,6 +8,7 @@ import org.drinkless.tdlib.TdApi;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import com.dikster.specialgram.data.ChatCacheRepository;
 
 /** Native Java TDLib client: owns state, update routing, request dispatch and all controllers. */
@@ -18,6 +19,7 @@ public final class TdLibClient implements AutoCloseable {
         final Set<Integer> fileIds = ConcurrentHashMap.newKeySet();
         final AtomicInteger pending = new AtomicInteger();
         final AtomicBoolean finished = new AtomicBoolean();
+        final AtomicBoolean sealed = new AtomicBoolean();
         StoryAlbumLoad(int count, StoryAlbumStoriesCallback callback) {
             stories = new TgStory[count];
             this.callback = callback;
@@ -1191,6 +1193,7 @@ public final class TdLibClient implements AutoCloseable {
                     fileDownloadQueue.enqueue(media.id);
                 }
             }
+            load.sealed.set(true);
             if (load.pending.get() == 0) {
                 finishStoryAlbumLoad(load, false);
             } else {
@@ -1213,7 +1216,8 @@ public final class TdLibClient implements AutoCloseable {
                 TgStory story = load.stories[waiter.index];
                 if (story != null) load.stories[waiter.index] = story.withPath(path);
                 load.fileIds.remove(fileId);
-                if (load.pending.decrementAndGet() <= 0) finishStoryAlbumLoad(load, false);
+                if (load.pending.decrementAndGet() <= 0 && load.sealed.get())
+                    finishStoryAlbumLoad(load, false);
             }
         }
     }
