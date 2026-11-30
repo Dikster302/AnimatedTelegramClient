@@ -15,15 +15,23 @@ public final class TgCallState {
     public final String error;
     public final Bitmap remoteVideoFrame;
     public final int remoteVideoRotation;
+    public final long connectedAtElapsedRealtime;
 
     public TgCallState(int callId,long userId,boolean outgoing,boolean video,
                        boolean connected,boolean muted,boolean speaker,String status,String error){
-        this(callId,userId,outgoing,video,connected,muted,speaker,status,error,null,0);
+        this(callId,userId,outgoing,video,connected,muted,speaker,status,error,null,0,0L);
     }
 
     public TgCallState(int callId,long userId,boolean outgoing,boolean video,
                        boolean connected,boolean muted,boolean speaker,String status,String error,
                        Bitmap remoteVideoFrame,int remoteVideoRotation){
+        this(callId,userId,outgoing,video,connected,muted,speaker,status,error,
+                remoteVideoFrame,remoteVideoRotation,0L);
+    }
+
+    public TgCallState(int callId,long userId,boolean outgoing,boolean video,
+                       boolean connected,boolean muted,boolean speaker,String status,String error,
+                       Bitmap remoteVideoFrame,int remoteVideoRotation,long connectedAtElapsedRealtime){
         this.callId=callId;
         this.userId=userId;
         this.outgoing=outgoing;
@@ -35,6 +43,7 @@ public final class TgCallState {
         this.error=error==null?"":error;
         this.remoteVideoFrame=remoteVideoFrame;
         this.remoteVideoRotation=remoteVideoRotation;
+        this.connectedAtElapsedRealtime=connectedAtElapsedRealtime;
     }
 
     public TgCallState withStatus(String value,boolean isConnected){
@@ -50,12 +59,20 @@ public final class TgCallState {
         return copy(connected,muted,speaker,status,value,remoteVideoFrame,remoteVideoRotation);
     }
     public TgCallState withVideoFrame(Bitmap frame,int rotation){
-        return copy(connected,muted,speaker,status,error,frame,rotation);
+        return copy(connected,muted,speaker,status,error,frame,rotation,connectedAtElapsedRealtime);
+    }
+    public TgCallState withConnectedAt(long value){
+        return copy(connected,muted,speaker,status,error,remoteVideoFrame,remoteVideoRotation,value);
     }
 
     private TgCallState copy(boolean isConnected,boolean isMuted,boolean isSpeaker,
                              String nextStatus,String nextError,Bitmap frame,int rotation){
+        return copy(isConnected,isMuted,isSpeaker,nextStatus,nextError,frame,rotation,connectedAtElapsedRealtime);
+    }
+
+    private TgCallState copy(boolean isConnected,boolean isMuted,boolean isSpeaker,
+                             String nextStatus,String nextError,Bitmap frame,int rotation,long connectedAt){
         return new TgCallState(callId,userId,outgoing,video,isConnected,isMuted,isSpeaker,
-                nextStatus,nextError,frame,rotation);
+                nextStatus,nextError,frame,rotation,connectedAt);
     }
 }
