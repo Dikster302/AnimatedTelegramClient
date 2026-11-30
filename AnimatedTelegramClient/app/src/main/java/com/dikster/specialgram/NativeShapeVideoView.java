@@ -128,10 +128,12 @@ public final class NativeShapeVideoView extends FrameLayout {
 
     private void updateVideoTransform(){
         if(!"rect".equals(shape)||sourceWidth<=0||sourceHeight<=0||getWidth()<=0||getHeight()<=0)return;
+        float viewAspect=(float)getWidth()/(float)getHeight();
+        float scaleX=1f,scaleY=1f;
+        if(sourceAspect>viewAspect)scaleY=viewAspect/sourceAspect;
+        else scaleX=sourceAspect/viewAspect;
         Matrix matrix=new Matrix();
-        RectF source=new RectF(0,0,sourceWidth,sourceHeight);
-        RectF destination=new RectF(0,0,getWidth(),getHeight());
-        matrix.setRectToRect(source,destination,Matrix.ScaleToFit.CENTER);
+        matrix.setScale(scaleX,scaleY,getWidth()/2f,getHeight()/2f);
         texture.setTransform(matrix);
     }
 
