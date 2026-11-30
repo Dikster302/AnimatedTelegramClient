@@ -1165,6 +1165,7 @@ public final class TdLibClient implements AutoCloseable {
         }
         send(new TdApi.CreateStoryAlbum(userId, value, validStoryIds(storyIds)), result -> {
             if (result instanceof TdApi.StoryAlbum) {
+                refreshStoryAlbumMembership(userId, validStoryIds(storyIds));
                 if (callback != null) callback.onComplete();
             } else if (callback != null) callback.onError("Telegram не подтвердил создание альбома");
         }, error -> albumActionError(callback, error, "Не удалось создать альбом"), false);
@@ -1181,6 +1182,7 @@ public final class TdLibClient implements AutoCloseable {
         send(new TdApi.CreateStoryAlbum(userId, value, validStoryIds(storyIds)), result -> {
             if (result instanceof TdApi.StoryAlbum) {
                 TdApi.StoryAlbum album = (TdApi.StoryAlbum) result;
+                refreshStoryAlbumMembership(userId, validStoryIds(storyIds));
                 if (callback != null) callback.onCreated(new TgStoryAlbum(album.id, album.name));
             } else if (callback != null) callback.onError("Telegram не подтвердил создание альбома");
         }, error -> {
@@ -1235,6 +1237,7 @@ public final class TdLibClient implements AutoCloseable {
                 : new TdApi.RemoveStoryAlbumStories(userId, albumId, ids);
         send(function, result -> {
             if (result instanceof TdApi.StoryAlbum) {
+                refreshStoryAlbumMembership(userId, ids);
                 if (callback != null) callback.onComplete();
             } else if (callback != null) callback.onError("Telegram не подтвердил изменение альбома");
         }, error -> albumActionError(callback, error,
@@ -1268,6 +1271,17 @@ public final class TdLibClient implements AutoCloseable {
                 if (callback != null) callback.onComplete();
             } else if (callback != null) callback.onError("Telegram не подтвердил порядок альбомов");
         }, error -> albumActionError(callback, error, "Не удалось изменить порядок альбомов"), false);
+    }
+
+    private void refreshStoryAlbumMembership(long userId, int[] storyIds) {
+        if (userId <= 0L || storyIds == null || storyIds.length == 0) return;
+        for (int storyId : storyIds) {
+            if (storyId <= 0) continue;
+            send(new TdApi.GetStory(userId, storyId, false), result -> {
+                if (result instanceof TdApi.Story)
+                    storyStateController.updateStory((TdApi.Story) result, null);
+            }, error -> { }, false);
+        }
     }
 
     private static int[] validStoryIds(int[] source) {
