@@ -2,7 +2,7 @@ package com.dikster.specialgram;
 
 import org.drinkless.tdlib.TdApi;
 import java.util.List;
-import java.text.BreakIterator;
+import android.icu.text.BreakIterator;
 import java.util.Locale;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -112,6 +112,7 @@ public final class TdAnimatedMessageController implements AutoCloseable {
         }
     }
 
+    /** Use ICU's extended grapheme boundaries so emoji/ZWJ sequences are never split. */
     private static List<String> splitGraphemes(String value) {
         java.util.ArrayList<String> result = new java.util.ArrayList<>();
         BreakIterator iterator = BreakIterator.getCharacterInstance(Locale.ROOT);
