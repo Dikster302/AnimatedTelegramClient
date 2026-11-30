@@ -108,7 +108,7 @@ public final class NativeAttachmentPickerDialog {
             chip.setPadding(dp(10),0,dp(10),0);chip.setMinHeight(dp(38));
             LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,dp(38),1);
             cp.setMargins(dp(2),dp(5),dp(2),dp(8));tabs.addView(chip,cp);
-            chip.setOnClickListener(v->{selectedTab=tab;filterKind="";selectedItems.clear();updateSelectionAction();load();});
+            chip.setOnClickListener(v->{selectedTab=tab;filterKind="";updateSelectionAction();load();});
         }
         root.addView(tabs);
         FrameLayout content=new FrameLayout(activity);
