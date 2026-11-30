@@ -42,17 +42,17 @@ public final class StoryVideoPreparation {
 
         File output = new File(context.getCacheDir(),
                 "specialgram_story_hevc_" + System.currentTimeMillis() + ".mp4");
-        MediaItem mediaItem = MediaItem.fromUri(input);
-        Effect framing = Presentation.createForWidthAndHeight(
-                720, 1280, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP);
-        EditedMediaItem edited = new EditedMediaItem.Builder(mediaItem)
-                .setEffects(new Effects(
-                        Collections.emptyList(),
-                        Collections.singletonList(framing)))
-                .build();
-
         final Transformer transformer;
         try {
+            MediaItem mediaItem = MediaItem.fromUri(input);
+            Effect framing = Presentation.createForWidthAndHeight(
+                    720, 1280, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP);
+            EditedMediaItem edited = new EditedMediaItem.Builder(mediaItem)
+                    .setEffects(new Effects(
+                            Collections.emptyList(),
+                            Collections.singletonList(framing)))
+                    .build();
+
             DefaultEncoderFactory encoderFactory = new DefaultEncoderFactory.Builder(
                     context.getApplicationContext())
                     .setRequestedVideoEncoderSettings(new VideoEncoderSettings.Builder()
