@@ -810,7 +810,7 @@ public final class NativeSettingsPanelView extends LinearLayout {
         if(seconds==7*24*60*60)return "1 неделю";
         if(seconds==30*24*60*60)return "1 месяц";
         long days=Math.max(1L,Math.round(seconds/86400f));
-        if(days==1L)return "1 день";
+        if(days%10L==1L&&days%100L!=11L)return days+" день";
         if(days%10L>=2L&&days%10L<=4L&&(days%100L<12L||days%100L>14L))return days+" дня";
         return days+" дней";
     }
