@@ -33,6 +33,7 @@ import java.io.File;
 import java.util.List;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
+import java.util.Map;
 
 /**
  * Native Android application shell. Chat list, folders, stories, settings and
@@ -174,7 +175,8 @@ public final class MainActivity extends Activity implements LifecycleOwner {
                 td.getStories().getValue(),td.getMessages().getValue(),td.getSearchResults().getValue(),
                 td.getProfile().getValue(),td.getAccount().getValue(),td.getPrivacyLastSeen().getValue(),
                 td.getPrivacyPhone().getValue(),td.getPrivacyPhoto().getValue(),td.getOperationError().getValue(),
-                td.getChatFolders().getValue(),td.getArchivedStories().getValue(),td.getProfileMusic().getValue()};
+                td.getChatFolders().getValue(),td.getArchivedStories().getValue(),td.getProfileMusic().getValue(),
+                td.getPrivacyExtra().getValue()};
     }
     private boolean sameSnapshot(Object[] a,Object[] b){
         if(a==null||b==null)return false;
@@ -209,6 +211,7 @@ public final class MainActivity extends Activity implements LifecycleOwner {
         List<TgChatFolder> folders=(List<TgChatFolder>)s[12];
         List<TgStory> archivedStories=(List<TgStory>)s[13];
         String profileMusic=(String)s[14];
+        Map<Integer,String> privacyExtra=(Map<Integer,String>)s[15];
         td.loadMyArchivedStories();
         if(selectedChat==null&&pendingNotificationChatId>0L){
             TgChat notificationChat=findChat(chats,pendingNotificationChatId);
@@ -235,7 +238,7 @@ public final class MainActivity extends Activity implements LifecycleOwner {
                     query,contactsQuery,sortNewest,compactChats,account,error,privacyLast,privacyPhone,
                     privacyPhoto,themeName,glass,fontScale,accentName,bubbleRadius,wallpaperName,
                     headerWallpaper,screenBg,screenPanel,screenText(),screenMuted(),accentColor(),screenPanelLight,
-                    folders,td.getMyUserId()==null?0L:td.getMyUserId());
+                    folders,td.getMyUserId()==null?0L:td.getMyUserId(),privacyExtra);
             if(chatsView==null){
                 chatsView=new NativeChatsScreenView(this,state,chatListener());
                 setScreenWithTransition(chatsView, false);
@@ -529,6 +532,7 @@ public final class MainActivity extends Activity implements LifecycleOwner {
             @Override public void onPrivacyLastSeen(String value){td.setLastSeenPrivacy(value);}
             @Override public void onPrivacyPhone(String value){td.setPhonePrivacy(value);}
             @Override public void onPrivacyPhoto(String value){td.setPhotoPrivacy(value);}
+            @Override public void onPrivacyExtra(int type,String value){td.setPrivacyExtra(type,value);}
             @Override public void onTheme(String value){themeName=value;savePreferences();refreshNow();}
             @Override public void onGlass(float value){glass=value;savePreferences();refreshNow();}
             @Override public void onFontScale(float value){fontScale=value;savePreferences();refreshNow();}
