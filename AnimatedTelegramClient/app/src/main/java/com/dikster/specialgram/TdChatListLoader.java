@@ -126,8 +126,10 @@ public final class TdChatListLoader implements AutoCloseable {
                         // Keep loading until TDLib explicitly reports that the list is exhausted.
                         tasks.offer(task);
                     } else {
-                        retryOrReport(task, new TdApi.Error(500,
+                        long retryDelay = retryTask(task, new TdApi.Error(500,
                                 "Unexpected response while loading " + task.key));
+                        finish(retryDelay);
+                        return;
                     }
                     finish(REQUEST_INTERVAL_MS);
                 }
@@ -142,40 +144,31 @@ public final class TdChatListLoader implements AutoCloseable {
                         markListCompleted(task.key);
                         finish(REQUEST_INTERVAL_MS);
                     } else {
-                        // Do not silently abandon the first chat-list load on a transient
-                        // TDLib error. Retry a few times with bounded exponential backoff.
-                        int attempt = transientRetries.merge(task.key, 1, Integer::sum);
-                        if (attempt <= 5) {
-                            tasks.offer(task);
-                            finish(Math.min(15_000L, 750L << attempt));
-                        } else {
-                            loadingLists.remove(task.key);
-                            transientRetries.remove(task.key);
-                            reportFailure(task.key, error);
-                            finish(REQUEST_INTERVAL_MS);
-                        }
+                        // A temporary TDLib/network failure must not permanently stop chat
+                        // loading after the first five retries. Keep the list queued and use
+                        // capped exponential backoff until TDLib confirms end-of-list (404)
+                        // or a later request succeeds.
+                        finish(retryTask(task, error));
                     }
                 }
             });
         } catch (RuntimeException failure) {
             if (closed.get()) return;
-            loadingLists.remove(task.key);
-            transientRetries.remove(task.key);
-            reportFailure(task.key, new TdApi.Error(500, failure.getMessage() == null
-                    ? "Chat list request failed" : failure.getMessage()));
-            finish(REQUEST_INTERVAL_MS);
+            // A thrown transport/request error is treated like a transient TDLib error;
+            // otherwise one local exception could leave the user's chat list half-loaded.
+            finish(retryTask(task, new TdApi.Error(500, failure.getMessage() == null
+                    ? "Chat list request failed" : failure.getMessage())));
         }
     }
 
-    private void retryOrReport(Task task, TdApi.Error error) {
+    private long retryTask(Task task, TdApi.Error error) {
         int attempt = transientRetries.merge(task.key, 1, Integer::sum);
-        if (attempt <= 5) {
-            tasks.offer(task);
-            return;
-        }
-        loadingLists.remove(task.key);
-        transientRetries.remove(task.key);
-        reportFailure(task.key, error);
+        tasks.offer(task);
+        // Surface a persistent failure without abandoning the queue. Report at the
+        // threshold and then sparsely so the UI is not flooded during a long outage.
+        if (attempt == 6 || attempt % 10 == 0) reportFailure(task.key, error);
+        int shift = Math.min(attempt, 11);
+        return Math.min(MAX_BACKOFF_MS, 750L << shift);
     }
 
     private void reportFailure(String key, TdApi.Error error) {
