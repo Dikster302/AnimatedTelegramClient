@@ -206,6 +206,9 @@ public final class NativeStickerPickerDialog {
         NativeStickerPickerDialog picker = new NativeStickerPickerDialog(
                 activity, td, chatId, accent, importAction);
         picker.dialog.show();
+        Window pickerWindow=picker.dialog.getWindow();
+        if(pickerWindow!=null)
+            com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(pickerWindow.getDecorView());
         picker.loadFavorites(picker::loadInstalled);
     }
 
