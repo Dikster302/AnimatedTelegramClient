@@ -315,6 +315,11 @@ public final class NativeConversationScreenView extends FrameLayout {
 
     /** Displays an incoming unsent draft; callers must enforce explicit consent and chat identity. */
     public void setLiveTypingPreview(String value){
+        setLiveTypingPreview(value,12000L);
+    }
+
+    /** Displays a short-lived incoming draft using the relay-provided bounded TTL. */
+    public void setLiveTypingPreview(String value,long expiresInMs){
         String text=value==null?"":value.trim();
         if(text.isEmpty()){
             liveTypingHandler.removeCallbacks(expireLiveTyping);
@@ -337,7 +342,14 @@ public final class NativeConversationScreenView extends FrameLayout {
         liveTypingPreview.setTextColor(textColor);
         liveTypingPreview.setVisibility(VISIBLE);
         liveTypingHandler.removeCallbacks(expireLiveTyping);
-        liveTypingHandler.postDelayed(expireLiveTyping,12000L);
+        long safeTtl=Math.max(1000L,Math.min(12000L,expiresInMs));
+        liveTypingHandler.postDelayed(expireLiveTyping,safeTtl);
+    }
+
+    @Override protected void onDetachedFromWindow(){
+        liveTypingHandler.removeCallbacks(expireLiveTyping);
+        if(liveTypingPreview!=null)liveTypingPreview.setVisibility(GONE);
+        super.onDetachedFromWindow();
     }
 
     /** Called after the keyboard changes the available conversation viewport. */
