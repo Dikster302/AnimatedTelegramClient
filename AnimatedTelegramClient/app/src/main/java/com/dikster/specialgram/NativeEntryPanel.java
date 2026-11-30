@@ -507,6 +507,9 @@ public final class NativeEntryPanel extends LinearLayout {
             dialog.dismiss();
         });
         dialog.show();
+        android.view.Window countryWindow=dialog.getWindow();
+        if(countryWindow!=null)
+            com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(countryWindow.getDecorView());
     }
 
     private GradientDrawable fieldBackground(int textColor,int strokeColor) {
