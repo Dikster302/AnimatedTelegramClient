@@ -138,9 +138,10 @@ public final class NativeCallDialog extends Dialog {
         accept.setVisibility(incoming?View.VISIBLE:View.GONE);
         decline.setVisibility(incoming?View.VISIBLE:View.GONE);
         hangup.setVisibility(!incoming?View.VISIBLE:View.GONE);
-        remoteVideo.setVisibility(value.video?View.VISIBLE:View.GONE);
-        avatar.setVisibility(value.video?View.GONE:View.VISIBLE);
-        spacer.setVisibility(value.video?View.GONE:View.VISIBLE);
+        boolean showRemoteVideo=value.video&&value.remoteVideoFrame!=null;
+        remoteVideo.setVisibility(showRemoteVideo?View.VISIBLE:View.GONE);
+        avatar.setVisibility(showRemoteVideo?View.GONE:View.VISIBLE);
+        spacer.setVisibility(showRemoteVideo?View.GONE:View.VISIBLE);
         if(value.video&&value.remoteVideoFrame!=null&&value.remoteVideoFrame!=lastVideoFrame){
             Bitmap previous=lastVideoFrame;
             remoteVideo.setImageBitmap(value.remoteVideoFrame);
