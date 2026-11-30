@@ -397,6 +397,7 @@ public final class NativeStoryCameraDialog {
     }
 
     private void cancel() {
+        if(completed)return;
         completed = true;
         if (recording != null) {
             Recording active = recording;
