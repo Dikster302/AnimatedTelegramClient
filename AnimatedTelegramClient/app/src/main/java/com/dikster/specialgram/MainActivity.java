@@ -1604,6 +1604,7 @@ public final class MainActivity extends Activity implements LifecycleOwner {
         edgeBackCandidate=false;edgeBackActive=false;
         if(conversationView!=null)conversationView.animate().cancel();
         if(chatsView!=null)chatsView.animate().cancel();
+        if(callDialog!=null){try{if(callDialog.isShowing())callDialog.dismiss();}catch(RuntimeException ignored){}callDialog=null;}
         super.onDestroy();
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY);
     }
