@@ -340,7 +340,7 @@ public final class NativeStoryCaptionDialog {
             } catch (RuntimeException ignored) {
                 frame = null;
             } finally {
-                try { retriever.release(); } catch (RuntimeException ignored) { }
+                try { retriever.release(); } catch (java.io.IOException | RuntimeException ignored) { }
             }
             if (frame == null || frame.isRecycled()) return null;
             int width = frame.getWidth(), height = frame.getHeight();
