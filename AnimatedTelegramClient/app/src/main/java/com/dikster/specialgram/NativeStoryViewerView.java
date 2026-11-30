@@ -38,6 +38,7 @@ public final class NativeStoryViewerView extends LinearLayout {
         void onPrevious();
         void onNext();
         void onReact(String emoji);
+        void onViewers();
         void onDelete();
         void onSetPrivacy(int privacyMode);
         void onReply(String text);
@@ -111,6 +112,10 @@ public final class NativeStoryViewerView extends LinearLayout {
         ownerDate.setTextSize(11);
         ownerDate.setIncludeFontPadding(false);
         ownerLabels.addView(ownerDate);
+        ownerDate.setContentDescription("Открыть список просмотров истории");
+        ownerDate.setOnClickListener(view->{
+            if(this.ownStory&&this.story!=null&&this.listener!=null)this.listener.onViewers();
+        });
         mute = button(context, "🔊");
         mute.setTextSize(17);
         mute.setContentDescription("Выключить звук видеоистории");
