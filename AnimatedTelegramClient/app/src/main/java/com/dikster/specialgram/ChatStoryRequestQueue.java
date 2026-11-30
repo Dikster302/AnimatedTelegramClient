@@ -54,7 +54,7 @@ public final class ChatStoryRequestQueue implements AutoCloseable {
 
     public void enqueue(long chatId) {
         if (closed.get() || chatId == 0L) return;
-        long now = System.currentTimeMillis();
+        long now = (System.nanoTime() / 1_000_000L);
         Long last = lastRequestedAt.get(chatId);
         if (last != null && now - last < CHAT_REFRESH_COOLDOWN_MS) return;
         if (pending.add(chatId)) {
@@ -82,7 +82,7 @@ public final class ChatStoryRequestQueue implements AutoCloseable {
             inFlight.set(false);
             return;
         }
-        long waitMs = Math.max(Math.max(0L, backoffUntil.get() - System.currentTimeMillis()),
+        long waitMs = Math.max(Math.max(0L, backoffUntil.get() - (System.nanoTime() / 1_000_000L)),
                 TdStoryRateLimit.remainingDelayMs());
         if (waitMs == 0L) waitMs = TdStoryRateLimit.reserveRequestSlot();
         if (waitMs > 0L) {
@@ -92,7 +92,7 @@ public final class ChatStoryRequestQueue implements AutoCloseable {
             return;
         }
         try {
-            lastRequestedAt.put(chatId, System.currentTimeMillis());
+            lastRequestedAt.put(chatId, (System.nanoTime() / 1_000_000L));
             requester.request(chatId, new Callback() {
                 @Override public void onResult(TdApi.Object result) {
                     if (closed.get()) return;
@@ -105,7 +105,7 @@ public final class ChatStoryRequestQueue implements AutoCloseable {
                     if (closed.get()) return;
                     if (error != null && (error.code == 429 || error.code == 420)) {
                         long delay = parseBackoff(error.message);
-                        long now = System.currentTimeMillis();
+                        long now = (System.nanoTime() / 1_000_000L);
                         long deadline = delay > Long.MAX_VALUE - now ? Long.MAX_VALUE : now + delay;
                         backoffUntil.accumulateAndGet(deadline, Math::max);
                         TdStoryRateLimit.blockFor(delay);
