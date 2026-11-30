@@ -180,7 +180,7 @@ public final class NativeChatListView extends LinearLayout {
             if(event.getActionMasked()==MotionEvent.ACTION_UP&&swipeActive){
                 float dx=event.getX()-swipeStartX;
                 row.animate().translationX(0f).alpha(1f).setDuration(190L)
-                        .setInterpolator(new android.view.animation.OvershootInterpolator(0.65f)).start();
+                        .setInterpolator(new android.view.animation.OvershootInterpolator(0.65f)).withLayer().start();
                 swipeHint.animate().alpha(0f).setDuration(150L).withEndAction(()->{
                     swipeHint.setVisibility(GONE);swipeHint.setAlpha(1f);
                 }).start();
@@ -196,7 +196,7 @@ public final class NativeChatListView extends LinearLayout {
             }
             if(event.getActionMasked()==MotionEvent.ACTION_CANCEL){
                 row.animate().translationX(0f).alpha(1f).setDuration(190L)
-                        .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+                        .setInterpolator(new android.view.animation.DecelerateInterpolator()).withLayer().start();
                 swipeHint.animate().alpha(0f).setDuration(140L).withEndAction(()->{
                     swipeHint.setVisibility(GONE);swipeHint.setAlpha(1f);
                 }).start();
