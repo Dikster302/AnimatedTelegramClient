@@ -15,6 +15,7 @@ public final class TdPrivacyController {
     public static final int PEER_TO_PEER_CALLS = 8;
     public static final int FIND_BY_PHONE = 9;
     public static final int PRIVATE_VOICE_VIDEO_NOTES = 10;
+    public static final int PROFILE_AUDIO = 11;
 
     public interface Callback {
         void onResult(TdApi.Object result);
@@ -41,7 +42,7 @@ public final class TdPrivacyController {
     public void loadAll(){loadNext(STATUS);}
 
     private void loadNext(int type){
-        if(type>PRIVATE_VOICE_VIDEO_NOTES)return;
+        if(type>PROFILE_AUDIO)return;
         safeRequest(new TdApi.GetUserPrivacySettingRules(setting(type)),new Callback(){
             @Override public void onResult(TdApi.Object result){
                 if(result instanceof TdApi.UserPrivacySettingRules)
@@ -136,6 +137,7 @@ public final class TdPrivacyController {
             case PEER_TO_PEER_CALLS: return new TdApi.UserPrivacySettingAllowPeerToPeerCalls();
             case FIND_BY_PHONE: return new TdApi.UserPrivacySettingAllowFindingByPhoneNumber();
             case PRIVATE_VOICE_VIDEO_NOTES: return new TdApi.UserPrivacySettingAllowPrivateVoiceAndVideoNoteMessages();
+            case PROFILE_AUDIO: return new TdApi.UserPrivacySettingShowProfileAudio();
             default: throw new IllegalArgumentException("Unknown privacy setting");
         }
     }
