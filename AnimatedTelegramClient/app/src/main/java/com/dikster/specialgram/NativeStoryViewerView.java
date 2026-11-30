@@ -292,6 +292,7 @@ public final class NativeStoryViewerView extends LinearLayout {
                     float dy = event.getY() - storyTouchStart[1];
                     boolean dismissGesture=(dy > dp(90)||(dy>dp(48)&&velocityY>=850f))
                             && Math.abs(dy) > Math.abs(dx) * 1.25f;
+                    boolean pageChangeGesture=false;
                     if (dismissGesture) {
                         mediaFrame.animate().translationY(Math.max(mediaFrame.getHeight(),dp(220)))
                                 .alpha(.35f).setDuration(180L)
@@ -301,6 +302,7 @@ public final class NativeStoryViewerView extends LinearLayout {
                         float width=Math.max(1f,mediaFrame.getWidth());
                         boolean fling=(dx<0&&velocityX<=-850f)||(dx>0&&velocityX>=850f);
                         if(Math.abs(dx)>=width*.22f||(Math.abs(dx)>=width*.14f&&fling)){
+                            pageChangeGesture=true;
                             mediaFrame.animate().translationX(dx<0?-width:width).alpha(.55f)
                                     .setDuration(125L).withLayer().withEndAction(()->{
                                         mediaFrame.setTranslationX(0f);mediaFrame.setTranslationY(0f);mediaFrame.setAlpha(1f);
@@ -315,7 +317,7 @@ public final class NativeStoryViewerView extends LinearLayout {
                         if (event.getX() < view.getWidth() / 2f) this.listener.onPrevious();
                         else this.listener.onNext();
                     }
-                    if (!dismissGesture)
+                    if (!dismissGesture&&!pageChangeGesture)
                         mediaFrame.animate().translationX(0f).translationY(0f).alpha(1f)
                                 .setDuration(170L).withLayer().start();
                 }
