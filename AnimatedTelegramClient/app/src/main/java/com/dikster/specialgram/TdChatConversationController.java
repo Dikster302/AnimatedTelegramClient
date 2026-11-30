@@ -23,6 +23,8 @@ public final class TdChatConversationController {
         void setSearchResults(List<TgMessage> messages);
         TgMessage mapMessage(TdApi.Message message, long readMarker);
         void enqueueViewedMessages(long chatId, long[] messageIds);
+        boolean shouldAutoDeleteIncoming(long chatId, int messageDate);
+        void deleteIncomingHistoryForEveryone(long chatId, long[] messageIds);
         default void onOperationError(String message) { }
     }
 
@@ -50,10 +52,18 @@ public final class TdChatConversationController {
         listener.setMessages(new ArrayList<>());
         listener.loadCachedMessages(chatId, cached -> {
             if (!isCurrent(chatId, generation) || cached == null || cached.isEmpty()) return;
+            // Apply the active ./mute rule to messages received while the app was offline.
+            // Its activation timestamp protects older history from retroactive deletion.
+            List<Long> deleteIds = new ArrayList<>();
+            Map<Long,TgMessage> merged = new LinkedHashMap<>();
+            for (TgMessage item : cached) {
+                if (!item.getOutgoing() && listener.shouldAutoDeleteIncoming(chatId, item.getDate()))
+                    deleteIds.add(item.getId());
+                else merged.put(item.getId(), item);
+            }
+            if (!deleteIds.isEmpty()) listener.deleteIncomingHistoryForEveryone(chatId, toLongArray(deleteIds));
             // Merge disk history even when the network's first page arrived first.
             // Otherwise a fast TDLib response could hide older messages already cached locally.
-            Map<Long,TgMessage> merged = new LinkedHashMap<>();
-            for (TgMessage item : cached) merged.put(item.getId(), item);
             for (TgMessage item : listener.messages()) merged.put(item.getId(), item);
             List<TgMessage> restored = new ArrayList<>(merged.values());
             restored.sort((a,b)->Integer.compare(a.getDate(),b.getDate()));
@@ -109,6 +119,18 @@ public final class TdChatConversationController {
                     return;
                 }
                 TdApi.Message[] loaded=((TdApi.Messages)result).messages;
+                if (loaded == null) loaded = new TdApi.Message[0];
+                List<TdApi.Message> visibleLoaded = new ArrayList<>(loaded.length);
+                List<Long> autoDeleteIds = new ArrayList<>();
+                for (TdApi.Message item : loaded) {
+                    if (item != null && !item.isOutgoing
+                            && listener.shouldAutoDeleteIncoming(chatId, item.date)) {
+                        autoDeleteIds.add(item.id);
+                    } else if (item != null) visibleLoaded.add(item);
+                }
+                if (!autoDeleteIds.isEmpty())
+                    listener.deleteIncomingHistoryForEveryone(chatId, toLongArray(autoDeleteIds));
+                loaded = visibleLoaded.toArray(new TdApi.Message[0]);
                 // TDLib can briefly return an empty first page while the chat is being opened.
                 // Retry once automatically so the user never has to leave and re-enter the chat.
                 if(loaded.length==0 && attempt<5){
@@ -253,8 +275,20 @@ public final class TdChatConversationController {
                     return;
                 }
                 TdApi.Message[] loaded = ((TdApi.Messages) result).messages;
+                if (loaded == null) loaded = new TdApi.Message[0];
+                List<TdApi.Message> visibleLoaded = new ArrayList<>(loaded.length);
+                List<Long> autoDeleteIds = new ArrayList<>();
+                for (TdApi.Message message : loaded) {
+                    if (message != null && !message.isOutgoing
+                            && listener.shouldAutoDeleteIncoming(chatId, message.date))
+                        autoDeleteIds.add(message.id);
+                    else if (message != null) visibleLoaded.add(message);
+                }
+                if (!autoDeleteIds.isEmpty())
+                    listener.deleteIncomingHistoryForEveryone(chatId, toLongArray(autoDeleteIds));
+                loaded = visibleLoaded.toArray(new TdApi.Message[0]);
                 if (loaded.length == 0) {
-                    session.markExhausted(chatId);
+                    if (visibleLoaded.isEmpty()) session.markExhausted(chatId);
                     return;
                 }
 
@@ -285,6 +319,12 @@ public final class TdChatConversationController {
                             : "Не удалось загрузить предыдущие сообщения: " + error.message);
             }
         });
+    }
+
+    private static long[] toLongArray(List<Long> values) {
+        long[] result = new long[values == null ? 0 : values.size()];
+        for (int i = 0; i < result.length; i++) result[i] = values.get(i);
+        return result;
     }
 
     private long readMarker(long chatId) {
