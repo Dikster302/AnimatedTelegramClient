@@ -38,11 +38,29 @@ public final class TdAuthorizationStateRouter {
             listener.onAuthChanged(Auth.Code);
         } else if (state instanceof TdApi.AuthorizationStateWaitPassword) {
             listener.onAuthChanged(Auth.Password);
+        } else if (state instanceof TdApi.AuthorizationStateWaitEmailAddress) {
+            listener.onAuthChanged(Auth.Email);
+        } else if (state instanceof TdApi.AuthorizationStateWaitEmailCode) {
+            listener.onAuthChanged(Auth.EmailCode);
+        } else if (state instanceof TdApi.AuthorizationStateWaitRegistration) {
+            listener.onAuthChanged(Auth.Registration);
+        } else if (state instanceof TdApi.AuthorizationStateWaitOtherDeviceConfirmation) {
+            listener.onAuthChanged(new Auth.DeviceConfirmation(
+                    ((TdApi.AuthorizationStateWaitOtherDeviceConfirmation) state).link));
+        } else if (state instanceof TdApi.AuthorizationStateWaitPremiumPurchase) {
+            listener.onAuthChanged(new Auth.Error(
+                    "Telegram требует Premium для подтверждения входа этим способом. Попробуйте позже или войдите другим способом."));
+        } else if (state instanceof TdApi.AuthorizationStateLoggingOut
+                || state instanceof TdApi.AuthorizationStateClosing) {
+            listener.onAuthChanged(Auth.Loading);
         } else if (state instanceof TdApi.AuthorizationStateReady) {
             listener.onAuthChanged(Auth.Ready);
             listener.onAuthorized();
         } else if (state instanceof TdApi.AuthorizationStateClosed) {
-            listener.onAuthChanged(new Auth.Error("TDLib connection closed"));
+            listener.onAuthChanged(new Auth.Error("Соединение с Telegram закрыто. Перезапустите приложение."));
+        } else {
+            listener.onAuthChanged(new Auth.Error("Неизвестный этап авторизации Telegram: "
+                    + state.getClass().getSimpleName()));
         }
     }
 }
