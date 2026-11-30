@@ -58,6 +58,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
         void onOpenGiftCatalog(TgProfile profile);
         void onLoadProfileSection(TgChat chat,String tab,long fromMessageId,SectionCallback callback);
         void onOpenMedia(TgMessage message);
+        void onDownloadMedia(TgMessage message);
         void onOpenLink(String url);
         void onCall(long userId);
     }
@@ -447,7 +448,12 @@ public final class NativeProfileDialogHost extends FrameLayout {
                 String localMediaPath=message.getMediaPath();
                 if(empty(localMediaPath)&&"videoNote".equals(message.getMediaKind()))
                     localMediaPath=message.getVideoPath();
-                if(empty(photoPath)&&!empty(localMediaPath)&&new File(localMediaPath).isFile()){
+                File localFile=empty(localMediaPath)?null:new File(localMediaPath);
+                boolean localReady=localFile!=null&&localFile.isFile()&&localFile.length()>0L;
+                String mediaKind=message.getMediaKind();
+                boolean hasMedia=!empty(mediaKind)&&!"text".equalsIgnoreCase(mediaKind)
+                        &&!"none".equalsIgnoreCase(mediaKind);
+                if(empty(photoPath)&&localReady){
                     itemRow.setFocusable(true);itemRow.setClickable(true);
                     itemRow.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,Color.TRANSPARENT,10f));
                     itemRow.setContentDescription("Открыть файл: "+preview);
@@ -462,6 +468,14 @@ public final class NativeProfileDialogHost extends FrameLayout {
                         itemRow.setContentDescription("Открыть ссылку: "+linkUrl);
                         itemRow.setOnClickListener(v->{if(listener!=null)listener.onOpenLink(linkUrl);});
                     }
+                }else if(hasMedia){
+                    TextView download=label("↓",accentColor,16,true);
+                    download.setGravity(Gravity.CENTER);
+                    itemRow.addView(download,new LinearLayout.LayoutParams(dp(36),dp(42)));
+                    itemRow.setFocusable(true);itemRow.setClickable(true);
+                    itemRow.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,Color.TRANSPARENT,10f));
+                    itemRow.setContentDescription("Загрузить файл: "+preview);
+                    itemRow.setOnClickListener(v->{if(listener!=null)listener.onDownloadMedia(message);});
                 }
                 contentCard.addView(itemRow,wrap());
                 if(i<count-1){View divider=new View(getContext());divider.setBackgroundColor(profileDividerColor());
