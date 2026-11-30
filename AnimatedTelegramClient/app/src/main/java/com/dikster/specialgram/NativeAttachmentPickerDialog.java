@@ -244,7 +244,7 @@ public final class NativeAttachmentPickerDialog {
     }
 
     private void select(Item item){
-        if(callback!=null)callback.onSelected(item.uri,item.kind,item.mime,item.name);
+        if(callback!=null)callback.onSelected(item.uri,filterKind.isEmpty()?item.kind:filterKind,item.mime,item.name);
         if(dialog!=null)dialog.dismiss();
     }
 
