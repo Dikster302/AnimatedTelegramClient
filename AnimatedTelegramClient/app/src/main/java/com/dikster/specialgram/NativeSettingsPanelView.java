@@ -683,8 +683,13 @@ public final class NativeSettingsPanelView extends LinearLayout {
         LinearLayout.LayoutParams clearParams=new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT);
         clearParams.topMargin=dp(8);
         body.addView(button("Очистить кэш",()->showStorageClearDialog(client,refresh)),clearParams);
-        section("Автоматическая очистка");
-        paragraph("Срок хранения кэша и автоматическое удаление по расписанию пока не подключены к TDLib. Сейчас доступна ручная очистка выбранных типов файлов.");
+        section("Хранить медиа");
+        android.content.SharedPreferences storagePrefs=getContext().getSharedPreferences(
+                "specialgram_storage",Context.MODE_PRIVATE);
+        int keepSeconds=storagePrefs.getInt("keep_media_seconds",7*24*60*60);
+        body.addView(button("Удалять неиспользуемые медиа: "+storageRetentionLabel(keepSeconds),
+                ()->showStorageRetentionDialog(client,storagePrefs)),match());
+        paragraph("Медиа старше выбранного срока автоматически удаляются из локального кэша, если давно не открывались. В сообщениях они остаются и при необходимости загружаются повторно.");
         navigation("Настройки хранилища Android","Размер приложения и системные данные",()->{
             try{getContext().startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                     Uri.parse("package:"+getContext().getPackageName())));}
