@@ -7,7 +7,7 @@ plugins {
 
 android {
     namespace = "com.dikster.specialgram"
-    compileSdk = 35
+    compileSdk = 36
     defaultConfig {
         applicationId = "com.dikster.specialgram"
         minSdk = 24
@@ -41,7 +41,7 @@ android {
 
 dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
-    implementation("io.github.pytgcalls:ntgcalls:2.0.4")
+    implementation("io.github.pytgcalls:ntgcalls:3.0.5")
     implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
     implementation("com.google.firebase:firebase-messaging")
     implementation("com.google.firebase:firebase-crashlytics")
