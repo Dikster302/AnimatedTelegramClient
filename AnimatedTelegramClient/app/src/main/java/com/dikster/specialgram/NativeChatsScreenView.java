@@ -291,7 +291,8 @@ public final class NativeChatsScreenView extends FrameLayout {
             return true;
         }
         if(action==android.view.MotionEvent.ACTION_DOWN){
-            folderSwipeCandidate=selectedTab==0&&!archiveScreen&&isWithinFolderTabs(event);
+            folderSwipeCandidate=selectedTab==0&&!archiveScreen
+                    &&(isWithinFolderTabs(event)||isWithinChatList(event));
             folderSwipeActive=false;
             folderSwipeStartX=event.getX();folderSwipeStartY=event.getY();
         }else if(action==android.view.MotionEvent.ACTION_MOVE&&folderSwipeCandidate){
