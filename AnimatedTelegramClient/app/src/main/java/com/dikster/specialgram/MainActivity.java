@@ -43,7 +43,7 @@ public final class MainActivity extends Activity implements LifecycleOwner {
     @Override public Lifecycle getLifecycle(){return lifecycleRegistry;}
     private static final int PICK_PROFILE=11, PICK_HEADER=12, PICK_CHAT_PHOTO=13,
             PICK_DOCUMENT=14, PICK_STORY_PHOTO=15, PICK_STORY_VIDEO=16, PICK_CONTACT=17, PICK_CHAT_GIF=18, PICK_CHAT_STICKER=19,
-            CAPTURE_STORY_PHOTO=20, CAPTURE_STORY_VIDEO=21;
+            CAPTURE_STORY_PHOTO=20, CAPTURE_STORY_VIDEO=21, REQUEST_ATTACHMENT_ACCESS=2003;
     private static final int BG=0xFF191A17, PANEL=0xFF22231F, PANEL_LIGHT=0xFF2B2C27,
             TEXT=0xFFF2F1EB, MUTED=0xFFA3A49A, ACCENT=0xFFB7B9A8,
             INCOMING=0xFF30312C, OUTGOING=0xFF46513F;
@@ -682,8 +682,10 @@ public final class MainActivity extends Activity implements LifecycleOwner {
                 if(!td.downloadMessageVideo(targetChatId,message.getId()))
                     Toast.makeText(MainActivity.this,"Файл уже загружается или недоступен",Toast.LENGTH_SHORT).show();
             }
-            @Override public void onSendPhoto(){pendingMediaChatId=selectedChat==null?0L:selectedChat.getId();if(pendingMediaChatId>0L)pick(PICK_CHAT_PHOTO,"image/*");}
-            @Override public void onSendGif(){pendingMediaChatId=selectedChat==null?0L:selectedChat.getId();if(pendingMediaChatId>0L)pick(PICK_CHAT_GIF,"image/gif");}
+            @Override public void onSendPhoto(){openChatAttachmentPicker("photo");}
+            @Override public void onSendVideo(){openChatAttachmentPicker("video");}
+            @Override public void onSendMusic(){openChatAttachmentPicker("audio");}
+            @Override public void onSendGif(){openChatAttachmentPicker("gif");}
             @Override public void onSendSticker(){
                 long targetChatId=selectedChat==null?0L:selectedChat.getId();
                 if(targetChatId<=0L){
@@ -691,9 +693,9 @@ public final class MainActivity extends Activity implements LifecycleOwner {
                     return;
                 }
                 NativeStickerPickerDialog.show(MainActivity.this,td,targetChatId,accentColor(),
-                        ()->{pendingMediaChatId=targetChatId;pick(PICK_CHAT_STICKER,"image/webp");});
+                        ()->openChatAttachmentPicker("sticker"));
             }
-            @Override public void onSendDocument(){pendingMediaChatId=selectedChat==null?0L:selectedChat.getId();if(pendingMediaChatId>0L)pick(PICK_DOCUMENT,"*/*");}
+            @Override public void onSendDocument(){openChatAttachmentPicker("document");}
             @Override public void onSendLocation(){
                 long targetChatId=selectedChat==null?0L:selectedChat.getId();
                 if(targetChatId<=0L){Toast.makeText(MainActivity.this,"Сначала откройте чат",Toast.LENGTH_SHORT).show();return;}
@@ -822,6 +824,19 @@ public final class MainActivity extends Activity implements LifecycleOwner {
     }
     @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){
         super.onRequestPermissionsResult(requestCode,permissions,grantResults);
+        if(requestCode==REQUEST_ATTACHMENT_ACCESS){
+            boolean granted=false;
+            if(grantResults!=null)for(int result:grantResults)
+                granted|=result==android.content.pm.PackageManager.PERMISSION_GRANTED;
+            long chatId=pendingAttachmentChatId;
+            String kind=pendingAttachmentKind;
+            pendingAttachmentChatId=0L;
+            if(granted&&chatId>0L){
+                NativeAttachmentPickerDialog.show(this,accentColor(),kind,
+                        (uri,type,mime,name)->sendPickedChatAttachment(chatId,uri,type,mime,name));
+            }else Toast.makeText(this,"Разрешите доступ к фото, видео и музыке, чтобы показать медиатеку Specialgram",Toast.LENGTH_LONG).show();
+            return;
+        }
         if(requestCode==1001){
             boolean granted=grantResults.length>0
                     &&grantResults[0]==android.content.pm.PackageManager.PERMISSION_GRANTED;
@@ -849,6 +864,81 @@ public final class MainActivity extends Activity implements LifecycleOwner {
                         :"Необходимо разрешить доступ для выбранного действия";
                 Toast.makeText(this,message,Toast.LENGTH_LONG).show();
             }
+        }
+    }
+
+    private void openChatAttachmentPicker(String initialKind){
+        final long targetChatId=selectedChat==null?0L:selectedChat.getId();
+        if(targetChatId<=0L){
+            Toast.makeText(this,"Сначала откройте чат",Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Runnable show=()->NativeAttachmentPickerDialog.show(this,accentColor(),initialKind,
+                (uri,kind,mime,name)->sendPickedChatAttachment(targetChatId,uri,kind,mime,name));
+        if(Build.VERSION.SDK_INT>=33){
+            String[] permissions={
+                    android.Manifest.permission.READ_MEDIA_IMAGES,
+                    android.Manifest.permission.READ_MEDIA_VIDEO,
+                    android.Manifest.permission.READ_MEDIA_AUDIO
+            };
+            boolean missing=false;
+            for(String permission:permissions){
+                if(androidx.core.content.ContextCompat.checkSelfPermission(this,permission)
+                        !=android.content.pm.PackageManager.PERMISSION_GRANTED)missing=true;
+            }
+            if(!missing){show.run();return;}
+            pendingAttachmentKind=initialKind;
+            pendingAttachmentChatId=targetChatId;
+            androidx.core.app.ActivityCompat.requestPermissions(this,permissions,REQUEST_ATTACHMENT_ACCESS);
+        }else if(Build.VERSION.SDK_INT>=23
+                &&androidx.core.content.ContextCompat.checkSelfPermission(this,
+                android.Manifest.permission.READ_EXTERNAL_STORAGE)
+                !=android.content.pm.PackageManager.PERMISSION_GRANTED){
+            pendingAttachmentKind=initialKind;
+            pendingAttachmentChatId=targetChatId;
+            androidx.core.app.ActivityCompat.requestPermissions(this,
+                    new String[]{android.Manifest.permission.READ_EXTERNAL_STORAGE},REQUEST_ATTACHMENT_ACCESS);
+        }else show.run();
+    }
+
+    private long pendingAttachmentChatId;
+    private String pendingAttachmentKind="photo";
+
+    private void sendPickedChatAttachment(long targetChatId,Uri uri,String kind,String mime,String displayName){
+        if(uri==null||td==null||targetChatId<=0L)return;
+        File prepared=null;
+        try{
+            String lower=(mime==null?"":mime).toLowerCase(java.util.Locale.US);
+            if("sticker".equals(kind)){
+                prepared=MediaPreparation.prepareOutgoingSticker(this,uri);
+                td.sendSticker(targetChatId,prepared.getAbsolutePath());
+            }else if("gif".equals(kind)||"image/gif".equals(lower)){
+                prepared=MediaPreparation.prepareOutgoingGif(this,uri);
+                td.sendAnimation(targetChatId,prepared.getAbsolutePath(),"");
+            }else if("image".equals(kind)||lower.startsWith("image/")){
+                prepared=MediaPreparation.prepareOutgoingMedia(this,uri,"specialgram_photo",20L*1024L*1024L);
+                td.sendPhoto(targetChatId,prepared.getAbsolutePath(),"");
+            }else if("video".equals(kind)||lower.startsWith("video/")){
+                prepared=MediaPreparation.prepareOutgoingMedia(this,uri,"specialgram_video",50L*1024L*1024L);
+                td.sendVideo(targetChatId,prepared.getAbsolutePath(),"rect");
+            }else if("audio".equals(kind)||lower.startsWith("audio/")){
+                prepared=MediaPreparation.prepareOutgoingMedia(this,uri,"specialgram_audio",50L*1024L*1024L);
+                int duration=0;
+                android.media.MediaMetadataRetriever retriever=new android.media.MediaMetadataRetriever();
+                try{
+                    retriever.setDataSource(prepared.getAbsolutePath());
+                    String value=retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION);
+                    if(value!=null)duration=Math.max(0,Math.round(Long.parseLong(value)/1000f));
+                }finally{try{retriever.release();}catch(Exception ignored){}}
+                td.sendAudioFile(targetChatId,prepared.getAbsolutePath(),duration);
+            }else{
+                prepared=MediaPreparation.prepareOutgoingMedia(this,uri,"specialgram_document",50L*1024L*1024L);
+                td.sendDocument(targetChatId,prepared.getAbsolutePath(),"");
+            }
+            refreshNow();
+        }catch(Exception error){
+            if(prepared!=null&&prepared.exists())prepared.delete();
+            if(td!=null)td.reportOperationError("Не удалось подготовить вложение: "+safeMessage(error));
         }
     }
 
