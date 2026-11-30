@@ -692,10 +692,15 @@ public final class NativeProfileDialogHost extends FrameLayout {
     }
 
     private void requestSection(String tab){
-        if("Подарки".equals(tab)||listener==null)return;
+        if("Подарки".equals(tab)||listener==null||currentChat==null)return;
+        final long requestedChatId=currentChat.getId();
         loadingTabs.add(tab);render();
         listener.onLoadProfileSection(currentChat,tab,values->{
-            if(!dialog.isShowing())return;
+            // A profile host can be refreshed for another chat while a section
+            // request is still in flight. Never let the old response contaminate
+            // the new profile's cache or clear its loading indicator.
+            if(!dialog.isShowing()||currentChat==null
+                    ||currentChat.getId()!=requestedChatId)return;
             sectionCache.put(tab,values==null?Collections.emptyList():new ArrayList<>(values));
             loadingTabs.remove(tab);
             if(tab.equals(activeTab))render();
