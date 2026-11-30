@@ -6,8 +6,6 @@ import android.graphics.Typeface;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
-import android.os.Handler;
-import android.os.Looper;
 import android.media.MediaPlayer;
 import android.view.Gravity;
 import android.view.GestureDetector;
@@ -23,7 +21,6 @@ public final class NativeAudioMessagePlayerView extends LinearLayout {
     private final TextView detailView;
     private final WaveformView waveformView;
     private GestureDetector waveformGestureDetector;
-    private final Handler progressHandler=new Handler(Looper.getMainLooper());
     private String path = "";
     private String title = "";
     private int duration;
@@ -36,6 +33,7 @@ public final class NativeAudioMessagePlayerView extends LinearLayout {
     private boolean pendingPlay;
     private boolean failed;
     private byte[] waveformData=new byte[0];
+    private int lastProgressSecond=-1;
 
     public NativeAudioMessagePlayerView(Context context, String path, String title, int duration,
                                          int textColor, int mutedColor, int accentColor) {
@@ -161,7 +159,7 @@ public final class NativeAudioMessagePlayerView extends LinearLayout {
             if (playing) {
                 player.pause();
                 playing = false;
-                progressHandler.removeCallbacks(progressTick);
+                removeCallbacks(progressTick);
             } else {
                 player.start();
                 playing = true;
@@ -195,7 +193,7 @@ public final class NativeAudioMessagePlayerView extends LinearLayout {
             media.setOnCompletionListener(completed -> {
                 if (player != completed) return;
                 playing = false;
-                progressHandler.removeCallbacks(progressTick);
+                removeCallbacks(progressTick);
                 try { completed.seekTo(0); } catch (IllegalStateException ignored) { }
                 waveformView.setProgress(0f);
                 renderState();
@@ -238,8 +236,8 @@ public final class NativeAudioMessagePlayerView extends LinearLayout {
     }
 
     private void scheduleProgress(){
-        progressHandler.removeCallbacks(progressTick);
-        progressHandler.post(progressTick);
+        removeCallbacks(progressTick);
+        postOnAnimation(progressTick);
     }
 
     private final Runnable progressTick=new Runnable(){
@@ -249,17 +247,22 @@ public final class NativeAudioMessagePlayerView extends LinearLayout {
                 int position=player.getCurrentPosition();
                 int total=player.getDuration();
                 waveformView.setProgress(total>0?(float)position/total:0f);
-                detailView.setText(MediaPreparation.formatDuration(position/1000)+" / "
-                        +MediaPreparation.formatDuration(duration));
-                progressHandler.postDelayed(this,80L);
+                int currentSecond=position/1000;
+                if(currentSecond!=lastProgressSecond){
+                    detailView.setText(MediaPreparation.formatDuration(currentSecond)+" / "
+                            +MediaPreparation.formatDuration(duration));
+                    lastProgressSecond=currentSecond;
+                }
+                NativeAudioMessagePlayerView.this.postOnAnimation(this);
             }catch(IllegalStateException ignored){playing=false;}
         }
     };
 
     private void releasePlayer() {
         pendingPlay = false;
-        progressHandler.removeCallbacks(progressTick);
+        removeCallbacks(progressTick);
         waveformView.setProgress(0f);
+        lastProgressSecond=-1;
         prepared = false;
         playing = false;
         if (player != null) {
