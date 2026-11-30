@@ -47,7 +47,9 @@ public final class NativeStoryViewerView extends LinearLayout {
     private final TextView ownerDate;
     private final Button close;
     private final Button mute;
+    private final Button more;
     private boolean muted;
+    private boolean ownStory;
     private final LinearLayout progressBars;
     private final FrameLayout mediaFrame;
     private final TextView caption;
@@ -78,10 +80,11 @@ public final class NativeStoryViewerView extends LinearLayout {
     };
 
     public NativeStoryViewerView(Context context, TgStory story, String ownerAvatarPath,
-                                 int storyPosition, int storyCount, Listener listener) {
+                                 int storyPosition, int storyCount, boolean ownStory, Listener listener) {
         super(context);
         setOrientation(VERTICAL);
         this.ownerAvatarPath=ownerAvatarPath==null?"":ownerAvatarPath;
+        this.ownStory=ownStory;
         setPadding(dp(14), dp(10), dp(14), dp(12));
         setBackgroundColor(Color.BLACK);
 
@@ -118,6 +121,20 @@ public final class NativeStoryViewerView extends LinearLayout {
             mute.setContentDescription(muted ? "Включить звук видеоистории"
                     : "Выключить звук видеоистории");
             if (exoPlayer != null) exoPlayer.setVolume(muted ? 0f : 1f);
+        });
+        more = button(context, "⋮");
+        more.setTextSize(21);
+        more.setContentDescription("Действия с историей");
+        more.setVisibility(ownStory ? VISIBLE : GONE);
+        header.addView(more);
+        more.setOnClickListener(view -> {
+            android.widget.PopupMenu menu = new android.widget.PopupMenu(getContext(), more);
+            menu.getMenu().add("Удалить историю");
+            menu.setOnMenuItemClickListener(item -> {
+                if (listener != null) listener.onDelete();
+                return true;
+            });
+            menu.show();
         });
         close = button(context, "×");
         close.setTextSize(26);
@@ -288,11 +305,14 @@ public final class NativeStoryViewerView extends LinearLayout {
             }
             return false;
         });
-        update(story,ownerAvatarPath,storyPosition,storyCount,listener);
+        update(story,ownerAvatarPath,storyPosition,storyCount,ownStory,listener);
     }
 
-    public void update(TgStory value,String avatarPath,int positionValue,int countValue,Listener listener) {
+    public void update(TgStory value,String avatarPath,int positionValue,int countValue,
+                       boolean ownStory,Listener listener) {
         ownerAvatarPath=avatarPath==null?"":avatarPath;
+        this.ownStory=ownStory;
+        more.setVisibility(ownStory ? VISIBLE : GONE);
         boolean newStory = story == null || story.getChatId() != value.getChatId()
                 || story.getStoryId() != value.getStoryId();
         int nextCount = Math.max(1, countValue);
