@@ -393,6 +393,7 @@ public final class NativeStoryViewerView extends LinearLayout {
         image.setImageDrawable(null);
         if (bitmap != null && !bitmap.isRecycled()) bitmap.recycle();
         bitmap = null;
+        mute.setVisibility(GONE);
         if (value.getPath().isEmpty()) {
             loading.setVisibility(VISIBLE);
         } else if ("unsupported".equals(value.getPath())) {
