@@ -105,7 +105,8 @@ public final class ChatStoryRequestQueue implements AutoCloseable {
                     if (closed.get()) return;
                     if (error != null && (error.code == 429 || error.code == 420)) {
                         long delay = parseBackoff(error.message);
-                        long deadline = System.currentTimeMillis() + delay;
+                        long now = System.currentTimeMillis();
+                        long deadline = delay > Long.MAX_VALUE - now ? Long.MAX_VALUE : now + delay;
                         backoffUntil.accumulateAndGet(deadline, Math::max);
                         TdStoryRateLimit.blockFor(delay);
                         queue.offer(chatId);
@@ -137,7 +138,11 @@ public final class ChatStoryRequestQueue implements AutoCloseable {
         if (!matcher.find()) return DEFAULT_BACKOFF_MS;
         try {
             long seconds = Long.parseLong(matcher.group(1));
-            return Math.max(1_000L, Math.min(MAX_BACKOFF_MS, seconds * 1_000L));
+            // Respect Telegram's explicit flood wait even when it exceeds our
+            // locally chosen exponential-backoff ceiling.
+            long serverDelay = seconds > Long.MAX_VALUE / 1_000L
+                    ? Long.MAX_VALUE : seconds * 1_000L;
+            return Math.max(1_000L, serverDelay);
         } catch (NumberFormatException ignored) {
             return DEFAULT_BACKOFF_MS;
         }
