@@ -69,7 +69,8 @@ public final class TdProfileController {
             }
 
             @Override public void onOptionalError(TdApi.Error error) {
-                // The basic profile remains usable when optional metadata/photos are unavailable.
+                // Keep the basic profile visible when optional metadata or photos are unavailable.
+                // The optional request must never replace a usable profile with a connection dialog.
             }
 
             @Override public void onFullInfo(long userId, TdApi.UserFullInfo info) {
