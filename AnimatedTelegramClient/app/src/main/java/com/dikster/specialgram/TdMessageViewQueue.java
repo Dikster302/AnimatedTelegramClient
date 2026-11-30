@@ -96,7 +96,7 @@ public final class TdMessageViewQueue implements AutoCloseable {
                 }
                 @Override public void onError(TdApi.Error error){
                     boolean retry=error!=null&&(error.code==429||error.code==420||error.code==408||error.code>=500);
-                    long delay=retry?retryDelay(error.message):REQUEST_GAP_MS;
+                    long delay=retry?retryDelay(error.message,activeRetries+1):REQUEST_GAP_MS;
                     complete(delay,retry,true);
                 }
             });
@@ -126,7 +126,7 @@ public final class TdMessageViewQueue implements AutoCloseable {
         scheduleSend(delay);
     }
 
-    private long retryDelay(String message){
+    private long retryDelay(String message,int attempt){
         if(message!=null){
             Matcher matcher=RETRY_AFTER.matcher(message);
             if(matcher.find())try{
@@ -136,7 +136,7 @@ public final class TdMessageViewQueue implements AutoCloseable {
                 return Math.max(1_000L,serverDelay);
             }catch(NumberFormatException ignored){}
         }
-        return 2_000L;
+        return Math.min(MAX_BACKOFF_MS,1_000L<<Math.min(attempt,10));
     }
 
     @Override public synchronized void close(){
