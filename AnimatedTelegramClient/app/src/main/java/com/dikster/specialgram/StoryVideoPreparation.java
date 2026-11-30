@@ -161,6 +161,8 @@ public final class StoryVideoPreparation {
             }
             if (lastKeyFrameUs < 0L)
                 throw new IllegalArgumentException("В видео не найдены ключевые кадры");
+            if (durationUs - lastKeyFrameUs > 1_500_000L)
+                throw new IllegalArgumentException("Последний ключевой кадр расположен слишком рано");
             return duration;
         } finally {
             extractor.release();
