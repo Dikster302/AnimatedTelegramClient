@@ -90,6 +90,17 @@ public final class NativeMessageListView extends LinearLayout {
                 }
             }
         }
+        // During gradual sending, only the newest message text changes every 40 ms.
+        // Track a single changed row so the ListView does not rebind every visible bubble.
+        int changedContentIndex=-1;
+        if(!structureChanged&&values!=null){
+            for(int i=0;i<values.size();i++){
+                if(!values.get(i).equals(messages.get(i))){
+                    if(changedContentIndex>=0){changedContentIndex=-2;break;}
+                    changedContentIndex=i;
+                }
+            }
+        }
         boolean modeChanged=searchMode!=searching;
         int oldFirst=list.getFirstVisiblePosition();
         long anchorId=oldFirst>=0&&oldFirst<messages.size()?messages.get(oldFirst).getId():0L;
@@ -109,26 +120,37 @@ public final class NativeMessageListView extends LinearLayout {
                     ?nextLastMessageId:0L;
         }
         lastDisplayedMessageId=nextLastMessageId;
-        if(listChanged||styleChanged||modeChanged||chatChanged){
+        if(structureChanged||styleChanged||modeChanged||chatChanged){
             adapter.notifyDataSetChanged();
             // Restore scroll only when rows were inserted/removed/reordered or the
             // conversation/style changed. Content-only edits keep the current viewport.
-            if (structureChanged || styleChanged || modeChanged || chatChanged) {
-                list.post(()->{
-                    if(messages.isEmpty())return;
-                    if(searchMode&&searchIndex>=0&&searchIndex<messages.size()){
-                        list.setSelection(searchIndex);
-                    }else if(chatChanged||wasAtBottom){
-                        list.setSelection(messages.size()-1);
-                    }else{
-                        int anchorIndex=-1;
-                        if(anchorId!=0L) for(int i=0;i<messages.size();i++) {
-                            if(messages.get(i).getId()==anchorId){anchorIndex=i;break;}
-                        }
-                        if(anchorIndex<0)anchorIndex=Math.min(oldFirst,messages.size()-1);
-                        list.setSelectionFromTop(anchorIndex,oldTop);
+            list.post(()->{
+                if(messages.isEmpty())return;
+                if(searchMode&&searchIndex>=0&&searchIndex<messages.size()){
+                    list.setSelection(searchIndex);
+                }else if(chatChanged||wasAtBottom){
+                    list.setSelection(messages.size()-1);
+                }else{
+                    int anchorIndex=-1;
+                    if(anchorId!=0L) for(int i=0;i<messages.size();i++) {
+                        if(messages.get(i).getId()==anchorId){anchorIndex=i;break;}
                     }
-                });
+                    if(anchorIndex<0)anchorIndex=Math.min(oldFirst,messages.size()-1);
+                    list.setSelectionFromTop(anchorIndex,oldTop);
+                }
+            });
+        }else if(listChanged){
+            if(changedContentIndex>=0){
+                int firstVisible=list.getFirstVisiblePosition();
+                View visibleRow=list.getChildAt(changedContentIndex-firstVisible);
+                if(visibleRow instanceof MessageRow){
+                    MessageRow row=(MessageRow)visibleRow;
+                    row.update(changedContentIndex);
+                    row.requestLayout();
+                    row.invalidate();
+                }
+            }else{
+                adapter.notifyDataSetChanged();
             }
         }else if(searching&&index>=0&&index<messages.size()&&index!=list.getSelectedItemPosition()){
             list.setSelection(index);
