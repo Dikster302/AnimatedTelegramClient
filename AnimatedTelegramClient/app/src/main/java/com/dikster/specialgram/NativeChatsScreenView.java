@@ -119,6 +119,8 @@ public final class NativeChatsScreenView extends FrameLayout {
     private boolean archivePeekVisible;
     private String previousFolder="Все чаты";
     private boolean archiveScreen,navSwipeActive,folderSwipeCandidate,folderSwipeActive;
+    private boolean archivePullCandidate,archivePullActive;
+    private float archivePullStartY;
     private float folderSwipeStartX,folderSwipeStartY;
     private final int folderSwipeTouchSlop;
     private int bottomSystemInset;
@@ -226,6 +228,31 @@ public final class NativeChatsScreenView extends FrameLayout {
 
     @Override public boolean dispatchTouchEvent(android.view.MotionEvent event){
         int action=event.getActionMasked();
+        if(action==android.view.MotionEvent.ACTION_DOWN){
+            boolean hasArchived=false;
+            if(state!=null&&state.chats!=null)for(TgChat chat:state.chats)
+                if(chat!=null&&chat.getArchived()){hasArchived=true;break;}
+            archivePullCandidate=selectedTab==0&&!archiveScreen&&hasArchived&&chatList!=null
+                    &&!chatList.canScrollVertically(-1)
+                    &&event.getY()>=contentHost.getTop()&&event.getY()<=contentHost.getBottom();
+            archivePullActive=false;
+            archivePullStartY=event.getY();
+        }else if(action==android.view.MotionEvent.ACTION_MOVE&&archivePullCandidate){
+            float dy=event.getY()-archivePullStartY;
+            float dx=event.getX()-folderSwipeStartX;
+            if(dy>folderSwipeTouchSlop*1.5f&&dy>Math.abs(dx)*1.25f){
+                archivePullActive=true;archivePullCandidate=false;
+                performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
+                return true;
+            }
+        }else if(action==android.view.MotionEvent.ACTION_UP&&archivePullActive){
+            archivePullActive=false;archivePullCandidate=false;
+            openArchiveScreen();
+            return true;
+        }else if(action==android.view.MotionEvent.ACTION_CANCEL){
+            archivePullCandidate=false;archivePullActive=false;
+        }
+        if(archivePullActive)return true;
         if(action==android.view.MotionEvent.ACTION_DOWN
                 &&event.getY()>=bottomNavigation.getTop()
                 &&event.getY()<=bottomNavigation.getBottom()){
