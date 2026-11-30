@@ -653,6 +653,11 @@ public final class MainActivity extends Activity implements LifecycleOwner {
                 runWithPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO},
                         ()->td.startCall(userId,false),"Для звонка разрешите доступ к микрофону");
             }
+            @Override public void onStartVideoCall(long userId){
+                runWithPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO,
+                                android.Manifest.permission.CAMERA},
+                        ()->td.startCall(userId,true),"Для видеозвонка разрешите доступ к микрофону и камере");
+            }
             @Override public void onBack(){closeConversation();}
             @Override public void onDraftChanged(String value){td.sendTypingAction(chatId(),value!=null&&!value.trim().isEmpty());}
             @Override public void onSend(String value,boolean animated,Long replyId){
@@ -858,9 +863,14 @@ public final class MainActivity extends Activity implements LifecycleOwner {
                     screenMuted(),accentColor(),new NativeCallDialog.Listener(){
                 @Override public void onAccept(){
                     TgCallState current=callDialogState;
-                    if(current!=null&&current.callId>0)
-                        runWithPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO},
-                                ()->td.acceptCall(current.callId),"Для ответа на звонок разрешите доступ к микрофону");
+                    if(current!=null&&current.callId>0){
+                        String[] permissions=current.video
+                                ?new String[]{android.Manifest.permission.RECORD_AUDIO,android.Manifest.permission.CAMERA}
+                                :new String[]{android.Manifest.permission.RECORD_AUDIO};
+                        runWithPermissions(permissions,()->td.acceptCall(current.callId),
+                                current.video?"Для видеозвонка разрешите доступ к микрофону и камере":
+                                        "Для ответа на звонок разрешите доступ к микрофону");
+                    }
                 }
                 @Override public void onDecline(){td.declineCall();}
                 @Override public void onHangUp(){td.hangUpCall();}
