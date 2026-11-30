@@ -153,7 +153,25 @@ public final class TdStoryActionsController {
                         new int[0], duration, 0.0, false);
         String value = caption == null ? "" : caption.trim();
         TdApi.FormattedText text = value.isEmpty() ? null : new TdApi.FormattedText(value, null);
-        post(userId, content, text, path, privacyMode, activePeriod);
+        post(userId, content, text, path, privacyMode, activePeriod, new long[0], new long[0]);
+    }
+
+    public void postVideo(long userId, String path, double duration, String caption,
+                          int privacyMode, int activePeriod, long[] selectedUserIds, long[] excludedUserIds) {
+        if (userId <= 0 || path == null || path.trim().isEmpty()
+                || !new java.io.File(path).isFile()) {
+            listener.onValidationError("Видео для истории не найдено");
+            return;
+        }
+        if (duration < 1.0 || duration > 60.0) {
+            listener.onValidationError("Длительность видеоистории должна быть от 1 до 60 секунд");
+            return;
+        }
+        TdApi.InputStoryContent content = new TdApi.InputStoryContentVideo(
+                new TdApi.InputFileLocal(path), new int[0], duration, 0.0, false);
+        String value = caption == null ? "" : caption.trim();
+        TdApi.FormattedText text = value.isEmpty() ? null : new TdApi.FormattedText(value, null);
+        post(userId, content, text, path, privacyMode, activePeriod, selectedUserIds, excludedUserIds);
     }
 
     private void postPhoto(long userId, TdApi.InputStoryContent content,
@@ -162,17 +180,44 @@ public final class TdStoryActionsController {
     }
 
     private void post(long userId, TdApi.InputStoryContent content, TdApi.FormattedText caption,
-                      String temporaryPath, int privacyMode, int activePeriod) {
+                      String temporaryPath, int privacyMode, int activePeriod,
+                      long[] selectedUserIds, long[] excludedUserIds) {
         if (activePeriod != 21600 && activePeriod != 43200
                 && activePeriod != 86400 && activePeriod != 172800) {
             listener.onValidationError("Недопустимый срок хранения истории");
             deleteTemporaryFile(temporaryPath);
             return;
         }
+        long[] selected = validUserIds(selectedUserIds);
+        long[] excluded = validUserIds(excludedUserIds);
         TdApi.StoryPrivacySettings privacy;
         switch (privacyMode) {
             case 0: privacy = new TdApi.StoryPrivacySettingsEveryone(new long[0]); break;
             case 2: privacy = new TdApi.StoryPrivacySettingsCloseFriends(); break;
+            case 3:
+                if (selected.length == 0) {
+                    listener.onValidationError("Для выбранной аудитории укажи хотя бы одного пользователя");
+                    deleteTemporaryFile(temporaryPath);
+                    return;
+                }
+                privacy = new TdApi.StoryPrivacySettingsSelectedUsers(selected);
+                break;
+            case 4:
+                if (excluded.length == 0) {
+                    listener.onValidationError("Для исключений укажи хотя бы одного пользователя");
+                    deleteTemporaryFile(temporaryPath);
+                    return;
+                }
+                privacy = new TdApi.StoryPrivacySettingsEveryone(excluded);
+                break;
+            case 5:
+                if (excluded.length == 0) {
+                    listener.onValidationError("Для исключений укажи хотя бы одного пользователя");
+                    deleteTemporaryFile(temporaryPath);
+                    return;
+                }
+                privacy = new TdApi.StoryPrivacySettingsContacts(excluded);
+                break;
             default: privacy = new TdApi.StoryPrivacySettingsContacts(new long[0]); break;
         }
         safeSend(new TdApi.PostStory(userId, content, null, caption, null,
@@ -188,6 +233,16 @@ public final class TdStoryActionsController {
                         ? "Не удалось опубликовать историю" : error.message);
             }
         });
+    }
+
+    private static long[] validUserIds(long[] source) {
+        if (source == null || source.length == 0) return new long[0];
+        java.util.LinkedHashSet<Long> ids = new java.util.LinkedHashSet<>();
+        for (long id : source) if (id > 0) ids.add(id);
+        long[] result = new long[ids.size()];
+        int index = 0;
+        for (Long id : ids) result[index++] = id;
+        return result;
     }
 
     /** Converts synchronous dispatcher failures into the same callback path as TDLib errors. */
