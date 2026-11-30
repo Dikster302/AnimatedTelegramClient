@@ -18,6 +18,7 @@ import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 
 import android.widget.TextView;
 
@@ -391,7 +392,13 @@ public final class NativeMessageComposerView extends LinearLayout {
         hp.gravity=Gravity.CENTER_HORIZONTAL;hp.bottomMargin=dp(12);sheet.addView(handle,hp);
         TextView title=text(getContext(),"Прикрепить",textColor,18,true);
         sheet.addView(title,new LayoutParams(LayoutParams.MATCH_PARENT,dp(42)));
-        addAttachmentOption(sheet,"▧","Фото","Галерея Specialgram",
+        ScrollView optionScroll=new ScrollView(getContext());
+        optionScroll.setFillViewport(false);
+        LinearLayout optionList=new LinearLayout(getContext());optionList.setOrientation(VERTICAL);
+        optionScroll.addView(optionList,new ScrollView.LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
+        int scrollHeight=Math.min(dp(520),Math.max(dp(150),(int)(getResources().getDisplayMetrics().heightPixels*.62f)));
+        sheet.addView(optionScroll,new LayoutParams(LayoutParams.MATCH_PARENT,scrollHeight));
+        addAttachmentOption(optionList,"▧","Фото","Галерея Specialgram",
                 ()->{if(listener!=null)listener.onSendPhoto();},dialog);
         addAttachmentOption(sheet,"▶","Видео","Выбрать видео из памяти устройства",
                 ()->{if(listener!=null)listener.onSendVideo();},dialog);
