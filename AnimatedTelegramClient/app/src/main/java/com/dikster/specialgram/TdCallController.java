@@ -193,6 +193,11 @@ public final class TdCallController {
         TdApi.Call previous=activeCall;
         if(previous==null){
             if(!(call.state instanceof TdApi.CallStatePending))return;
+            TgCallState pending=state;
+            if(pending!=null&&pending.userId!=call.userId){
+                requester.send(new TdApi.DiscardCall(call.id,false,"",0,call.isVideo,0L),null,null);
+                return;
+            }
             activeCall=call;
             callIdByUser.put(call.userId,call.id);
             userByCallId.put(call.id,call.userId);
@@ -314,9 +319,15 @@ public final class TdCallController {
         boolean video=current!=null&&current.video;
         requester.send(new TdApi.DiscardCall(callId,false,"",duration,video,0L),result->{},error->{});
         mediaExecutor.execute(()->stopMedia(userId));
+        main.postDelayed(()->{
+            TgCallState latest=state;
+            if(latest!=null&&latest.callId==callId&&latest.userId==userId
+                    &&latest.status.startsWith("Завершение"))finish(userId);
+        },5000L);
     }
 
     private void fail(long userId,String reason){
+        if(closed.get())return;
         mediaExecutor.execute(()->stopMedia(userId));
         main.post(()->{
             TgCallState current=state;
@@ -332,6 +343,7 @@ public final class TdCallController {
     }
 
     private void finish(long userId){
+        if(closed.get())return;
         mediaExecutor.execute(()->stopMedia(userId));
         Integer callId=callIdByUser.remove(userId);
         if(callId!=null)userByCallId.remove(callId);
