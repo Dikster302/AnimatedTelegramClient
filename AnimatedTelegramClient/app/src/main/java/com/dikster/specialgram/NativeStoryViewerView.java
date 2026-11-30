@@ -631,14 +631,16 @@ public final class NativeStoryViewerView extends LinearLayout {
     }
 
     public void onHostPause() {
-        hostPausedPlayback = !storyPaused;
-        if (hostPausedPlayback) pausePlayback();
+        // Host lifecycle pause is independent from a finger-held story pause.
+        hostPausedPlayback = true;
+        pausePlayback();
     }
 
     public void onHostResume() {
         if (!hostPausedPlayback) return;
         hostPausedPlayback = false;
-        resumePlayback();
+        // Do not resume a story while the user is still holding the screen.
+        if (!longPressTriggered) resumePlayback();
     }
 
     private void pausePlayback() {
