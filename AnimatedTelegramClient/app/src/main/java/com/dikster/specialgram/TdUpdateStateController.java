@@ -15,6 +15,7 @@ public final class TdUpdateStateController {
 
     private final State state;
     private final TdUpdateRouter router;
+    private final TdCallController calls;
 
     public TdUpdateStateController(State state,
                                    TdAuthorizationStateRouter authorization,
@@ -22,8 +23,10 @@ public final class TdUpdateStateController {
                                    TdStoryStateController stories,
                                    TdChatSessionController chatSession,
                                    TdUserUpdateRouter users,
-                                   TdChatFolderStateController folders) {
+                                   TdChatFolderStateController folders,
+                                   TdCallController calls) {
         this.state = state;
+        this.calls = calls;
         this.router = new TdUpdateRouter(new TdUpdateRouter.Listener() {
             @Override public void onAuthorizationState(TdApi.AuthorizationState value) {
                 authorization.onState(value);
@@ -79,7 +82,7 @@ public final class TdUpdateStateController {
                         TdChatActionFormatter.format(action)));
             }
             @Override public void onOtherUpdate(TdApi.Object update) {
-                users.route(update);
+                if(!calls.handle(update))users.route(update);
             }
         });
     }
