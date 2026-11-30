@@ -50,7 +50,7 @@ import java.util.concurrent.Executors;
 
 /** Full-screen native profile and dedicated Telegram-style QR page. */
 public final class NativeProfileDialogHost extends FrameLayout {
-    public interface SectionCallback { void onResult(List<TgMessage> messages); }
+    public interface SectionCallback { void onResult(List<TgMessage> messages,long nextFromMessageId); }
     public interface Listener {
         void onClose();
         void onToggleMute(TgChat chat, boolean muted);
@@ -923,13 +923,13 @@ public final class NativeProfileDialogHost extends FrameLayout {
         sectionRequestTokens.put(tab,requestToken);
         loadingTabs.add(tab);render();
         try {
-            listener.onLoadProfileSection(currentChat,tab,0L,values->MAIN_HANDLER.post(()->{
+            listener.onLoadProfileSection(currentChat,tab,0L,(values,nextFromMessageId)->MAIN_HANDLER.post(()->{
                 if(!dialog.isShowing()||currentChat==null
                         ||currentChat.getId()!=requestedChatId
                         ||!java.util.Objects.equals(sectionRequestTokens.get(tab),requestToken))return;
                 List<TgMessage> page=values==null?Collections.emptyList():new ArrayList<>(values);
                 sectionCache.put(tab,page);
-                updateSectionCursor(tab,page,0L);
+                updateSectionCursor(tab,page,0L,nextFromMessageId);
                 loadingTabs.remove(tab);
                 if(tab.equals(activeTab))render();
             }));
@@ -955,7 +955,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
         sectionRequestTokens.put(tab,requestToken);
         loadingMoreTabs.add(tab);render();
         try{
-            listener.onLoadProfileSection(currentChat,tab,fromMessageId,values->MAIN_HANDLER.post(()->{
+            listener.onLoadProfileSection(currentChat,tab,fromMessageId,(values,nextFromMessageId)->MAIN_HANDLER.post(()->{
                 if(!dialog.isShowing()||currentChat==null
                         ||currentChat.getId()!=requestedChatId
                         ||!java.util.Objects.equals(sectionRequestTokens.get(tab),requestToken))return;
@@ -966,7 +966,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
                 for(TgMessage item:page)if(item!=null&&knownIds.add(item.getId()))merged.add(item);
                 merged.sort((first,second)->Integer.compare(second.getDate(),first.getDate()));
                 sectionCache.put(tab,merged);
-                updateSectionCursor(tab,page,previousCursor);
+                updateSectionCursor(tab,page,previousCursor,nextFromMessageId);
                 loadingMoreTabs.remove(tab);
                 if(tab.equals(activeTab))render();
             }));
@@ -981,14 +981,11 @@ public final class NativeProfileDialogHost extends FrameLayout {
         }
     }
 
-    private void updateSectionCursor(String tab,List<TgMessage> page,long previousCursor){
-        long oldest=0L;
-        if(page!=null)for(TgMessage message:page){
-            if(message!=null&&message.getId()>0L&&(oldest==0L||message.getId()<oldest))
-                oldest=message.getId();
-        }
-        sectionCursors.put(tab,oldest);
-        sectionHasMore.put(tab,page!=null&&page.size()>=50&&oldest>0L&&oldest!=previousCursor);
+    private void updateSectionCursor(String tab,List<TgMessage> page,long previousCursor,
+                                     long nextFromMessageId){
+        long next=nextFromMessageId>0L&&nextFromMessageId!=previousCursor?nextFromMessageId:0L;
+        sectionCursors.put(tab,next);
+        sectionHasMore.put(tab,next>0L);
     }
     private List<TgMessage> messagesForTab(String tab){
         if(sectionCache.containsKey(tab))return sectionCache.get(tab);
