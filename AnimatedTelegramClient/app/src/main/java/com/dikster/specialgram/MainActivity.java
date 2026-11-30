@@ -831,6 +831,50 @@ public final class MainActivity extends Activity implements LifecycleOwner {
     }
 
 
+
+    private void updateCallDialog(TgCallState value){
+        callDialogState=value;
+        if(value==null){
+            if(callDialog!=null){
+                try{if(callDialog.isShowing())callDialog.dismiss();}catch(RuntimeException ignored){ }
+                callDialog=null;
+            }
+            return;
+        }
+        if(callDialog==null||!callDialog.isShowing()){
+            callDialog=new NativeCallDialog(this,screenBackground(),screenPanel(),screenText(),
+                    screenMuted(),accentColor(),new NativeCallDialog.Listener(){
+                @Override public void onAccept(){
+                    TgCallState current=callDialogState;
+                    if(current!=null&&current.callId>0)
+                        runWithPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO},
+                                ()->td.acceptCall(current.callId),"Для ответа на звонок разрешите доступ к микрофону");
+                }
+                @Override public void onDecline(){td.declineCall();}
+                @Override public void onHangUp(){td.hangUpCall();}
+                @Override public void onToggleMute(){td.toggleCallMute();}
+                @Override public void onToggleSpeaker(){
+                    TgCallState current=callDialogState;
+                    if(current!=null)td.setCallSpeaker(!current.speaker);
+                }
+            });
+            callDialog.show();
+        }
+        callDialog.update(value,resolveCallDisplayName(value.userId));
+    }
+
+    private String resolveCallDisplayName(long userId){
+        TgProfile profile=td.getProfile().getValue();
+        if(profile!=null&&profile.getUserId()==userId&&!profile.getName().trim().isEmpty())
+            return profile.getName();
+        List<TgContact> contacts=td.getContacts().getValue();
+        if(contacts!=null)for(TgContact contact:contacts)
+            if(contact!=null&&contact.getId()==userId&&!contact.getName().trim().isEmpty())
+                return contact.getName();
+        return "Звонок";
+    }
+
+
     private void closeConversation(){
         if(selectedChat!=null)td.sendTypingAction(selectedChat.getId(),false);
         td.closeProfile();td.closeChat();selectedChat=null;conversationView=null;lastSnapshot=null;refreshNow();
