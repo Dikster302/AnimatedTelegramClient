@@ -79,6 +79,7 @@ public final class NativeStoryViewerView extends LinearLayout {
     private final Handler storyTouchHandler = new Handler(Looper.getMainLooper());
     private boolean storyPaused;
     private boolean hostPausedPlayback;
+    private android.view.VelocityTracker storyVelocityTracker;
     private boolean longPressTriggered;
     private final Runnable pauseStoryRunnable = () -> {
         longPressTriggered = true;
@@ -221,11 +222,10 @@ public final class NativeStoryViewerView extends LinearLayout {
         final float[] storyTouchStart = new float[2];
         final boolean[] storyGestureMoved = new boolean[1];
         final boolean[] storyMultiTouch = new boolean[1];
-        final android.view.VelocityTracker[] storyVelocity = new android.view.VelocityTracker[1];
         android.view.View.OnTouchListener storyTouchListener = (view, event) -> {
             int action = event.getActionMasked();
             if (action == android.view.MotionEvent.ACTION_DOWN) {
-                if(storyVelocity[0]!=null)storyVelocity[0].recycle();
+                if(storyVelocityTracker!=null)storyVelocity[0].recycle();
                 storyVelocity[0]=android.view.VelocityTracker.obtain();
                 storyVelocity[0].addMovement(event);
                 storyTouchStart[0] = event.getX();
@@ -743,6 +743,7 @@ public final class NativeStoryViewerView extends LinearLayout {
 
     @Override protected void onDetachedFromWindow() {
         stopVideo();
+        if(storyVelocityTracker!=null){storyVelocityTracker.recycle();storyVelocityTracker=null;}
         image.setImageDrawable(null);
         if (bitmap != null && !bitmap.isRecycled()) bitmap.recycle();
         bitmap = null;
