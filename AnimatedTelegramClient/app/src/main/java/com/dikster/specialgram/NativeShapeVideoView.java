@@ -306,6 +306,10 @@ public final class NativeShapeVideoView extends FrameLayout {
     }
 
     private void release(){
+        if(texture!=null){
+            texture.animate().cancel();
+            texture.setAlpha(0f);
+        }
         if(player!=null){try{player.stop();}catch(RuntimeException ignored){}try{player.release();}catch(RuntimeException ignored){}player=null;paused=false;}
         if(surface!=null){try{surface.release();}catch(RuntimeException ignored){}surface=null;}
     }
