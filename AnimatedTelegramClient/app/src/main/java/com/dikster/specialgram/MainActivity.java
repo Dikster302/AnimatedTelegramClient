@@ -397,7 +397,7 @@ public final class MainActivity extends Activity {
         return new NativeChatsScreenView.Listener(){
             @Override public void onOpenStory(TgStory story){td.openStory(story.getChatId(),story.getStoryId());}
             @Override public void onCloseStory(TgStory story){td.closeStory(story.getChatId(),story.getStoryId());}
-            @Override public void onReactToStory(TgStory story){td.reactToStory(story.getChatId(),story.getStoryId(),"❤️");}
+            @Override public void onReactToStory(TgStory story,String emoji){td.reactToStory(story.getChatId(),story.getStoryId(),emoji);}
             @Override public void onDeleteStory(TgStory story){
                 if(story==null)return;
                 new android.app.AlertDialog.Builder(MainActivity.this)
