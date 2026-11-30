@@ -102,6 +102,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
             // late image-loader callbacks into a dead dialog hierarchy.
             photoLoadToken++;
             if(photoViewerVelocity!=null){photoViewerVelocity.recycle();photoViewerVelocity=null;}
+            if(photoViewerImage!=null)photoViewerImage.setImageDrawable(null);
             if(photoViewerBitmap!=null&&!photoViewerBitmap.isRecycled())photoViewerBitmap.recycle();
             photoViewerBitmap=null;
             photoViewer=null;photoViewerImage=null;photoViewerCounter=null;
