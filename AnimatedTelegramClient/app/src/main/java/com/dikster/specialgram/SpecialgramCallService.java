@@ -48,7 +48,7 @@ public final class SpecialgramCallService extends Service {
         boolean video=intent.getBooleanExtra(EXTRA_VIDEO,false);
         Intent openApp=new Intent(this,MainActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP|Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        PendingIntent contentIntent=PendingIntent.getActivity(this,7314,openApp,
+        PendingIntent contentIntent=PendingIntent.getActivity(this,NOTIFICATION_ID,openApp,
                 PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);
         Notification notification=new NotificationCompat.Builder(this,CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.sym_call_outgoing)
