@@ -42,6 +42,7 @@ public final class NativeStoryViewerView extends LinearLayout {
         void onDelete();
         void onSetPrivacy(int privacyMode);
         void onTogglePostedToProfile(boolean posted);
+        void onEditCaption();
         void onReply(String text);
     }
 
@@ -137,7 +138,8 @@ public final class NativeStoryViewerView extends LinearLayout {
         more.setOnClickListener(view -> {
             android.widget.PopupMenu menu = new android.widget.PopupMenu(getContext(), more);
             menu.getMenu().add(0, 1, 0, "Изменить аудиторию");
-            menu.getMenu().add(0, 2, 2, "Удалить историю");
+            menu.getMenu().add(0, 2, 3, "Удалить историю");
+            if (this.story != null && this.story.canEdit()) menu.getMenu().add(0, 4, 0, "Изменить подпись");
             if (this.story != null && this.story.canTogglePostedToProfile()) {
                 menu.getMenu().add(0, 3, 1, this.story.isPostedToProfile()
                         ? "Убрать из профиля" : "Сохранить в профиле");
@@ -154,7 +156,7 @@ public final class NativeStoryViewerView extends LinearLayout {
                             })
                             .setNegativeButton("Отмена", null)
                             .show();
-                } else if (item.getItemId() == 3 && listener != null && story != null) {
+                } else if (item.getItemId() == 4 && listener != null) {\n                    listener.onEditCaption();\n                } else if (item.getItemId() == 3 && listener != null && story != null) {
                     listener.onTogglePostedToProfile(!story.isPostedToProfile());
                 } else if (item.getItemId() == 2 && listener != null) {
                     listener.onDelete();
