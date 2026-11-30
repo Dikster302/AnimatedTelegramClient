@@ -50,7 +50,7 @@ public final class LiveTypingRelayClient {
 
     /** Opens an authenticated WSS connection. Only HTTPS/WSS endpoints are accepted. */
     public synchronized boolean connect(String endpoint, String shortLivedToken, Listener callback) {
-        closeInternal(false);
+        closeInternal(true);
         listener = callback;
         if (endpoint == null || !endpoint.startsWith("wss://")
                 || shortLivedToken == null || shortLivedToken.trim().isEmpty()) {
@@ -130,6 +130,7 @@ public final class LiveTypingRelayClient {
             return;
         }
         if (text.getBytes(StandardCharsets.UTF_8).length > MAX_TEXT_BYTES) {
+            clear();
             postError(listener, "Текст для Live Typing слишком большой");
             return;
         }
