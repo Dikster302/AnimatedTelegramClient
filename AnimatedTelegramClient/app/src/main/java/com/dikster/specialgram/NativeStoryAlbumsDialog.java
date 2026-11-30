@@ -5,16 +5,16 @@ import android.app.AlertDialog;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
+import android.graphics.drawable.ColorDrawable;
 import android.text.InputFilter;
-import android.view.Gravity;
 import android.widget.EditText;
-import android.widget.LinearLayout;
-import android.widget.TextView;
 import android.widget.Toast;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.Locale;
 
 /** Telegram-cloud story album manager. All mutations are sent to TDLib. */
@@ -26,6 +26,8 @@ public final class NativeStoryAlbumsDialog {
     private final Runnable onChanged;
     private final Handler main = new Handler(Looper.getMainLooper());
     private List<TgStoryAlbum> albums = new ArrayList<>();
+    private final Set<Integer> locallyAdded = new HashSet<>();
+    private final Set<Integer> locallyRemoved = new HashSet<>();
 
     private NativeStoryAlbumsDialog(Context context, TdLibClient td, TgStory story,
                                     int panelColor, int textColor, int mutedColor,
@@ -85,7 +87,7 @@ public final class NativeStoryAlbumsDialog {
     }
 
     private void showAlbumActions(TgStoryAlbum album) {
-        boolean containsCurrent = currentStory != null && currentStory.isInAlbum(album.getId());
+        boolean containsCurrent = isCurrentInAlbum(album.getId());
         boolean canAddCurrent = currentStory != null && currentStory.canBeAddedToAlbum() && !containsCurrent;
         List<String> options = new ArrayList<>();
         List<Integer> actions = new ArrayList<>();
@@ -123,7 +125,20 @@ public final class NativeStoryAlbumsDialog {
                     String name = input.getText().toString().trim();
                     int[] ids = currentStory != null && currentStory.canBeAddedToAlbum()
                             ? new int[]{currentStory.getStoryId()} : new int[0];
-                    td.createStoryAlbum(name, ids, actionCallback("Альбом создан"));
+                    TdLibClient.StoryAlbumActionCallback callback = actionCallback("Альбом создан");
+                    td.createStoryAlbum(name, ids, new TdLibClient.StoryAlbumActionCallback() {
+                        @Override public void onComplete() {
+                            if (currentStory != null && ids.length > 0) {
+                                main.post(() -> {
+                                    if (!alive()) return;
+                                    toast("Альбом создан");
+                                    if (onChanged != null) onChanged.run();
+                                    loadAlbums(true);
+                                });
+                            } else callback.onComplete();
+                        }
+                        @Override public void onError(String message) { callback.onError(message); }
+                    });
                 }).create();
         dialog.show();
         style(dialog);
@@ -157,8 +172,14 @@ public final class NativeStoryAlbumsDialog {
     private void changeStory(TgStoryAlbum album, boolean add) {
         if (currentStory == null) return;
         int[] ids = {currentStory.getStoryId()};
-        TdLibClient.StoryAlbumActionCallback callback = actionCallback(
-                add ? "История добавлена в альбом" : "История убрана из альбома");
+        TdLibClient.StoryAlbumActionCallback callback = new TdLibClient.StoryAlbumActionCallback() {
+            @Override public void onComplete() {
+                if (add) { locallyAdded.add(album.getId()); locallyRemoved.remove(album.getId()); }
+                else { locallyRemoved.add(album.getId()); locallyAdded.remove(album.getId()); }
+                actionCallback(add ? "История добавлена в альбом" : "История убрана из альбома").onComplete();
+            }
+            @Override public void onError(String message) { actionCallback("").onError(message); }
+        };
         if (add) td.addStoriesToAlbum(album.getId(), ids, callback);
         else td.removeStoriesFromAlbum(album.getId(), ids, callback);
     }
@@ -205,8 +226,17 @@ public final class NativeStoryAlbumsDialog {
                         ? "История" : selected.getCaption())
                 .setItems(actions, (d, which) -> {
                     if (which == 0) {
-                        td.removeStoriesFromAlbum(album.getId(),
-                                new int[]{selected.getStoryId()}, actionCallback("История убрана"));
+                        TdLibClient.StoryAlbumActionCallback callback = new TdLibClient.StoryAlbumActionCallback() {
+                            @Override public void onComplete() {
+                                if (currentStory != null && currentStory.getStoryId() == selected.getStoryId()) {
+                                    locallyRemoved.add(album.getId());
+                                    locallyAdded.remove(album.getId());
+                                }
+                                actionCallback("История убрана").onComplete();
+                            }
+                            @Override public void onError(String message) { actionCallback("").onError(message); }
+                        };
+                        td.removeStoriesFromAlbum(album.getId(), new int[]{selected.getStoryId()}, callback);
                     } else if (which == 1) {
                         int[] order = new int[stories.size()];
                         order[0] = selected.getStoryId();
@@ -266,18 +296,24 @@ public final class NativeStoryAlbumsDialog {
     }
 
     private void style(AlertDialog dialog) {
-        if (dialog.getWindow() != null) dialog.getWindow().setBackgroundDrawableResource(
-                android.R.drawable.dialog_holo_dark_frame);
-        dialog.setOnShowListener(v -> {
-            int color = textColor;
-            if (dialog.getButton(AlertDialog.BUTTON_POSITIVE) != null)
-                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(accentColor);
-            if (dialog.getButton(AlertDialog.BUTTON_NEGATIVE) != null)
-                dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(mutedColor);
-            if (dialog.getButton(AlertDialog.BUTTON_NEUTRAL) != null)
-                dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setTextColor(accentColor);
-            if (dialog.getListView() != null) dialog.getListView().setDividerHeight(dp(1));
-        });
+        if (dialog.getWindow() != null)
+            dialog.getWindow().setBackgroundDrawable(new ColorDrawable(panelColor));
+        if (dialog.getButton(AlertDialog.BUTTON_POSITIVE) != null)
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(accentColor);
+        if (dialog.getButton(AlertDialog.BUTTON_NEGATIVE) != null)
+            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(mutedColor);
+        if (dialog.getButton(AlertDialog.BUTTON_NEUTRAL) != null)
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setTextColor(accentColor);
+        if (dialog.getListView() != null) {
+            dialog.getListView().setDividerHeight(dp(1));
+            dialog.getListView().setBackgroundColor(panelColor);
+        }
+    }
+
+    private boolean isCurrentInAlbum(int albumId) {
+        if (locallyAdded.contains(albumId)) return true;
+        if (locallyRemoved.contains(albumId)) return false;
+        return currentStory != null && currentStory.isInAlbum(albumId);
     }
 
     private boolean alive() {
