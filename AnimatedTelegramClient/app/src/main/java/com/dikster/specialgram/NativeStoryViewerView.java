@@ -225,9 +225,9 @@ public final class NativeStoryViewerView extends LinearLayout {
         android.view.View.OnTouchListener storyTouchListener = (view, event) -> {
             int action = event.getActionMasked();
             if (action == android.view.MotionEvent.ACTION_DOWN) {
-                if(storyVelocityTracker!=null)storyVelocity[0].recycle();
-                storyVelocity[0]=android.view.VelocityTracker.obtain();
-                storyVelocity[0].addMovement(event);
+                if(storyVelocityTracker!=null)storyVelocityTracker.recycle();
+                storyVelocityTracker=android.view.VelocityTracker.obtain();
+                storyVelocityTracker.addMovement(event);
                 storyTouchStart[0] = event.getX();
                 storyTouchStart[1] = event.getY();
                 storyGestureMoved[0] = false;
@@ -238,8 +238,8 @@ public final class NativeStoryViewerView extends LinearLayout {
                 storyTouchHandler.postDelayed(pauseStoryRunnable, 500L);
                 return true;
             }
-            if(storyVelocity[0]!=null&&action!=android.view.MotionEvent.ACTION_DOWN)
-                storyVelocity[0].addMovement(event);
+            if(storyVelocityTracker!=null&&action!=android.view.MotionEvent.ACTION_DOWN)
+                storyVelocityTracker.addMovement(event);
             if (action == android.view.MotionEvent.ACTION_POINTER_DOWN) {
                 storyMultiTouch[0] = true;
                 storyTouchHandler.removeCallbacks(pauseStoryRunnable);
@@ -266,7 +266,7 @@ public final class NativeStoryViewerView extends LinearLayout {
             if (action == android.view.MotionEvent.ACTION_CANCEL) {
                 storyTouchHandler.removeCallbacks(pauseStoryRunnable);
                 if (longPressTriggered) resumePlayback();
-                if(storyVelocity[0]!=null){storyVelocity[0].recycle();storyVelocity[0]=null;}
+                if(storyVelocityTracker!=null){storyVelocityTracker.recycle();storyVelocityTracker=null;}
                 mediaFrame.animate().translationX(0f).translationY(0f).alpha(1f).setDuration(160L).withLayer().start();
                 longPressTriggered = false;
                 storyGestureMoved[0] = false;
@@ -278,14 +278,14 @@ public final class NativeStoryViewerView extends LinearLayout {
                 if (longPressTriggered) {
                     resumePlayback();
                     longPressTriggered = false;
-                    if(storyVelocity[0]!=null){storyVelocity[0].recycle();storyVelocity[0]=null;}
+                    if(storyVelocityTracker!=null){storyVelocityTracker.recycle();storyVelocityTracker=null;}
                     return true;
                 }
                 float velocityX=0f,velocityY=0f;
-                if(storyVelocity[0]!=null){
-                    storyVelocity[0].computeCurrentVelocity(1000);
-                    velocityX=storyVelocity[0].getXVelocity();velocityY=storyVelocity[0].getYVelocity();
-                    storyVelocity[0].recycle();storyVelocity[0]=null;
+                if(storyVelocityTracker!=null){
+                    storyVelocityTracker.computeCurrentVelocity(1000);
+                    velocityX=storyVelocityTracker.getXVelocity();velocityY=storyVelocityTracker.getYVelocity();
+                    storyVelocityTracker.recycle();storyVelocityTracker=null;
                 }
                 if (this.listener != null && !storyMultiTouch[0]) {
                     float dx = event.getX() - storyTouchStart[0];
