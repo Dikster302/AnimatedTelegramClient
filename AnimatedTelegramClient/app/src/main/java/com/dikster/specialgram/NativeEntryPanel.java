@@ -239,6 +239,7 @@ public final class NativeEntryPanel extends LinearLayout {
     public void update(String title, String subtitle, String value, String buttonText,
                        boolean secret, int backgroundColor, int textColor, int mutedColor,
                        int accentColor, Consumer<String> onValue, Runnable onSubmit, String error) {
+        boolean authorizationStepChanged=!currentTitle.equals(title==null?"":title);
         valueListener = onValue;
         submitListener = onSubmit;
         buttonLabel = buttonText;
@@ -294,6 +295,19 @@ public final class NativeEntryPanel extends LinearLayout {
         else clearAuthorizationQr();
         submitting = false;
         updateSubmitState();
+        if(authorizationStepChanged&&isAttachedToWindow())animateAuthorizationStep();
+    }
+
+    private void animateAuthorizationStep(){
+        View[] views={titleView,subtitleView,qrView,input,errorView,submit,footer};
+        for(View view:views){
+            if(view==null||view.getVisibility()!=VISIBLE)continue;
+            view.animate().cancel();
+            view.setAlpha(0f);
+            view.setTranslationY(dp(7));
+            view.animate().alpha(1f).translationY(0f).setDuration(185L)
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator(1.4f)).start();
+        }
     }
 
     private void clearAuthorizationQr() {
