@@ -385,13 +385,13 @@ public final class TdCallController {
                 }
             }
             if(camera==null)throw new IllegalStateException("Камера недоступна");
-            cameraSource=new VideoDescription(MediaSource.DEVICE,camera.metadata,false,480,480,15);
+            cameraSource=new VideoDescription(MediaSource.DEVICE,camera.metadata,false,640,480,15);
         }
         media.setStreamSources(userId,StreamMode.CAPTURE,
                 new MediaDescription(new AudioDescription(MediaSource.DEVICE,
                         microphone.metadata,false,48000,2),null,cameraSource,null));
         if(video){
-            VideoDescription remoteCamera=new VideoDescription(MediaSource.EXTERNAL,"",false,480,480,15);
+            VideoDescription remoteCamera=new VideoDescription(MediaSource.EXTERNAL,"",false,640,480,15);
             media.setStreamSources(userId,StreamMode.PLAYBACK,
                     new MediaDescription(null,null,remoteCamera,null));
         }
