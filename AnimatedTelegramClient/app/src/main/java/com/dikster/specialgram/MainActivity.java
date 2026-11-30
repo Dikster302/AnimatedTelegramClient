@@ -449,6 +449,14 @@ public final class MainActivity extends Activity {
                                 story.getChatId(),story.getStoryId(),input.getText().toString()))
                         .show();
             }
+            @Override public void onManageStoryAlbums(TgStory story){
+                if(story==null||td==null)return;
+                NativeStoryAlbumsDialog.show(MainActivity.this,td,story,screenPanel(),
+                        screenText(),screenMuted(),accentColor(),()->{
+                            lastSnapshot=null;
+                            refreshNow();
+                        });
+            }
             @Override public void onPostStory(){NativeStoryComposerDialog.show(MainActivity.this,screenPanel(),screenPanelLight(),screenText(),screenMuted(),accentColor(),()->pick(PICK_STORY_PHOTO,"image/*"),()->pick(PICK_STORY_VIDEO,"video/*"),MainActivity.this::captureStoryPhoto,MainActivity.this::captureStoryVideo,MainActivity.this::createTextStory);}
             @Override public void onPostVideoStory(){pick(PICK_STORY_VIDEO,"video/*");}
             @Override public void onReplyToStory(TgStory story,String text){td.replyToStory(story.getChatId(),story.getStoryId(),text);}
