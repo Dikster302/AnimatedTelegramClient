@@ -71,9 +71,7 @@ export default {
     const stub = env.LIVE_TYPING_ROOM.get(id);
     const headers = new Headers(request.headers);
     headers.set("x-specialgram-verified-claims", JSON.stringify(claims));
-    return stub.fetch(new Request("https://live-typing-room.internal/live-typing", {
-      method: "GET", headers
-    }));
+    return stub.fetch(new Request(request, { headers }));
   }
 };
 
@@ -146,7 +144,7 @@ export class LiveTypingRoom {
       return;
     }
     if (packet.type !== "draft" || typeof packet.text !== "string"
-        || packet.text.length === 0 || packet.text.length > MAX_TEXT) {
+        || packet.text.length === 0 || encoder.encode(packet.text).byteLength > MAX_TEXT) {
       socket.close(1008, "invalid draft");
       return;
     }
