@@ -198,6 +198,10 @@ public final class NativeChatListView extends LinearLayout {
                     // Leave a clear, tappable "В архив" action exposed, like Telegram's
                     // swipe-action affordance; a short swipe no longer silently snaps away.
                     archiveRevealed=true;
+                    // closeSwipeAction() disables the exposed action. Re-enable it every
+                    // time a later swipe reveals the control, including recycled rows.
+                    swipeHint.setEnabled(true);
+                    swipeHint.setClickable(true);
                     swipeHint.setText(current.getArchived()?"▣  Из архива":"▣  В архив");
                     swipeHint.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
                     swipeHint.setPadding(0,0,dp(16),0);
