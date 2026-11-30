@@ -438,6 +438,9 @@ public final class NativeConversationScreenView extends FrameLayout {
                 @Override public void onOpenMedia(TgMessage message){
                     if(listener!=null)listener.onOpenProfileMedia(message);
                 }
+                @Override public void onDownloadMedia(TgMessage message){
+                    if(listener!=null)listener.onDownloadMessageMedia(message);
+                }
                 @Override public void onOpenLink(String url){
                     if(listener!=null)listener.onOpenProfileLink(url);
                 }
