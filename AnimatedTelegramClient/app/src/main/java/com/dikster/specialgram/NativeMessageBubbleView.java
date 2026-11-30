@@ -160,6 +160,10 @@ public final class NativeMessageBubbleView extends LinearLayout {
                     message.getMediaPath(), empty(message.getMediaName()) ? message.getText() : message.getMediaName(),
                     message.getMediaDuration(), textColor, mutedColor, accentColor,
                     message.getMediaWaveform(), voiceNote);
+            player.setOnMessageLongClickListener(v -> {
+                if (listener != null) listener.onLongPress();
+                return true;
+            });
             bubble.addView(player, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
         } else if ("animation".equals(kind) && !empty(message.getMediaPath())) {
             String animationPath=message.getMediaPath();
@@ -424,7 +428,12 @@ public final class NativeMessageBubbleView extends LinearLayout {
                     ?"Видеокружок загружается"
                     :"Видеокружок. Нажмите, чтобы приостановить или продолжить");
             shapeVideo.setOnClickListener(v->shapeVideo.togglePlayback());
-            shapeVideo.setOnLongClickListener(v->{shapeVideo.toggleMute();return true;});
+            // Long press on a video note opens the same message action sheet as text/media.
+            // Playback sound remains controlled by the player's on-screen controls.
+            shapeVideo.setOnLongClickListener(v->{
+                if(listener!=null)listener.onLongPress();
+                return true;
+            });
             parent.addView(shapeVideo, new LayoutParams(dp(224), dp(224)));
         } else {
             video = new VideoView(getContext());
