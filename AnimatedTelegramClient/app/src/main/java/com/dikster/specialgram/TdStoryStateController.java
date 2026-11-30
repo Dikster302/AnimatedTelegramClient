@@ -26,11 +26,41 @@ public final class TdStoryStateController {
         if (update == null) return;
         TdApi.StoryInfo[] active = update.stories == null
                 ? new TdApi.StoryInfo[0] : update.stories;
-        boolean hasStory = active.length > 0;
-        boolean hasUnviewed = false;
+        java.util.Map<Integer, Boolean> activeStories = new java.util.HashMap<>();
         for (TdApi.StoryInfo story : active) {
-            if (story != null && story.storyId > update.maxReadStoryId) hasUnviewed = true;
+            if (story == null || story.storyId <= 0) continue;
+            activeStories.put(story.storyId, story.storyId <= update.maxReadStoryId);
         }
+        boolean hasStory = !activeStories.isEmpty();
+        boolean hasUnviewed = false;
+        for (Boolean viewed : activeStories.values()) if (!viewed) {
+            hasUnviewed = true;
+            break;
+        }
+
+        // ChatActiveStories is the authoritative list of all currently active story
+        // IDs. Reconcile cached entries so expired/deleted stories disappear, and
+        // sync read markers that may have changed on another Telegram client.
+        List<TgStory> currentStories = listener.stories();
+        List<TgStory> reconciledStories = new ArrayList<>();
+        boolean storiesChanged = false;
+        for (TgStory story : currentStories) {
+            if (story.getChatId() != update.chatId) {
+                reconciledStories.add(story);
+                continue;
+            }
+            Boolean viewed = activeStories.get(story.getStoryId());
+            if (viewed == null) {
+                storiesChanged = true;
+                continue;
+            }
+            TgStory reconciled = story.isViewed() == viewed
+                    ? story : story.withViewed(viewed);
+            if (reconciled != story) storiesChanged = true;
+            reconciledStories.add(reconciled);
+        }
+        if (storiesChanged) listener.setStories(reconciledStories);
+
         List<TgChat> chats = new ArrayList<>();
         for (TgChat chat : listener.chats()) {
             chats.add(chat.getId() == update.chatId
@@ -38,18 +68,8 @@ public final class TdStoryStateController {
         }
         listener.setChats(chats);
 
-        if (!hasStory) {
-            List<TgStory> stories = new ArrayList<>();
-            for (TgStory story : listener.stories()) {
-                if (story.getChatId() != update.chatId) stories.add(story);
-            }
-            listener.setStories(stories);
-        } else {
-            for (TdApi.StoryInfo story : active) {
-                if (story == null || story.storyId <= 0) continue;
-                listener.enqueueStoryContent(update.chatId, story.storyId,
-                        story.storyId <= update.maxReadStoryId);
-            }
+        for (Integer storyId : activeStories.keySet()) {
+            listener.enqueueStoryContent(update.chatId, storyId, activeStories.get(storyId));
         }
     }
 
