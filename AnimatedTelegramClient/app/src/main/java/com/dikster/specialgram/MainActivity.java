@@ -721,7 +721,7 @@ public final class MainActivity extends Activity implements LifecycleOwner {
             @Override public void onDownloadMessageMedia(TgMessage message){
                 long targetChatId=selectedChat==null?0L:selectedChat.getId();
                 if(message==null||targetChatId<=0L)return;
-                if(!td.downloadMessageVideo(targetChatId,message.getId()))
+                if(!td.downloadMessageMedia(targetChatId,message.getId()))
                     Toast.makeText(MainActivity.this,"Файл уже загружается или недоступен",Toast.LENGTH_SHORT).show();
             }
             @Override public void onSendPhoto(){openChatAttachmentPicker("photo");}
