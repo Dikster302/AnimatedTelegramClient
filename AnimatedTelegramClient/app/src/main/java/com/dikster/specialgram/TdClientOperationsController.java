@@ -33,7 +33,7 @@ public final class TdClientOperationsController {
     private final TdAnimatedMessageSendController animatedMessages;
     private final TdOperationErrorController operationErrors;
     private final java.util.ArrayDeque<String> pendingPushPayloads = new java.util.ArrayDeque<>();
-    private final AtomicBoolean authorizationRequestInFlight = new AtomicBoolean(false);
+    private final java.util.concurrent.atomic.AtomicBoolean authorizationRequestInFlight = new java.util.concurrent.atomic.AtomicBoolean(false);
 
     public TdClientOperationsController(Listener listener,
             TdPushRegistrationController push, TdChatListLoader chatList,
