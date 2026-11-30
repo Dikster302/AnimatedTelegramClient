@@ -26,7 +26,7 @@ public final class TdStoryStateController {
         if (update == null) return;
         TdApi.StoryInfo[] active = update.stories == null
                 ? new TdApi.StoryInfo[0] : update.stories;
-        java.util.Map<Integer, Boolean> activeStories = new java.util.HashMap<>();
+        java.util.Map<Integer, Boolean> activeStories = new java.util.LinkedHashMap<>();
         for (TdApi.StoryInfo story : active) {
             if (story == null || story.storyId <= 0) continue;
             activeStories.put(story.storyId, story.storyId <= update.maxReadStoryId);
