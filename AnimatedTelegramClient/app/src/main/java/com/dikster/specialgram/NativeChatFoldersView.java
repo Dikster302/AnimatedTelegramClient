@@ -110,7 +110,6 @@ public final class NativeChatFoldersView extends HorizontalScrollView {
                     LayoutParams.WRAP_CONTENT,LayoutParams.MATCH_PARENT));
 
             item.setOnClickListener(v->{
-                com.dikster.specialgram.anim.SpecialgramAnimations.animateTabSelection(item);
                 if(listener!=null)listener.onSelect(folder);
             });
             LinearLayout.LayoutParams itemParams=new LinearLayout.LayoutParams(
