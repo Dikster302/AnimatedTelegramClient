@@ -288,7 +288,20 @@ public final class NativeStoryViewerView extends LinearLayout {
         caption.setText(value.getCaption());
         caption.setVisibility(value.getCaption().isEmpty() ? GONE : VISIBLE);
         if (progressChanged) updateProgressBars();
+        String nextMediaKey=value.getChatId()+":"+value.getStoryId()+":"+value.getPath()+":"+value.isVideo();
+        boolean sameMedia=nextMediaKey.equals(mediaKey);
         updateMedia(value);
+        if (sameMedia && progressChanged && !value.getPath().isEmpty()
+                && !"unsupported".equals(value.getPath())) {
+            if (value.isVideo()) {
+                long remaining=5000L;
+                try { remaining=Math.max(250L,videoHolder.view.getDuration()-videoHolder.view.getCurrentPosition()); }
+                catch (RuntimeException ignored) { }
+                startProgress(remaining,false);
+            } else {
+                startProgress(5000L,true);
+            }
+        }
         boolean hasReplyText=!reply.getText().toString().trim().isEmpty();
         send.setEnabled(hasReplyText);
         send.setVisibility(hasReplyText?VISIBLE:GONE);
