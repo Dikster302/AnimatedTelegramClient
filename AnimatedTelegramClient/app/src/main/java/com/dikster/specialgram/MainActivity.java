@@ -398,6 +398,26 @@ public final class MainActivity extends Activity {
             @Override public void onOpenStory(TgStory story){td.openStory(story.getChatId(),story.getStoryId());}
             @Override public void onCloseStory(TgStory story){td.closeStory(story.getChatId(),story.getStoryId());}
             @Override public void onReactToStory(TgStory story,String emoji){td.reactToStory(story.getChatId(),story.getStoryId(),emoji);}
+            @Override public void onOpenStoryViewers(TgStory story){
+                if(story==null)return;
+                td.loadStoryViewers(story.getStoryId(),new TdLibClient.StoryViewersCallback(){
+                    @Override public void onResult(java.util.List<String> viewers){
+                        runOnUiThread(()->{
+                            if(isFinishing()||isDestroyed())return;
+                            NativeStoryViewersDialog.show(MainActivity.this,screenPanel(),
+                                    screenText(),screenMuted(),accentColor(),story.getViewCount(),viewers,null);
+                        });
+                    }
+                    @Override public void onError(String message){
+                        runOnUiThread(()->{
+                            if(isFinishing()||isDestroyed())return;
+                            NativeStoryViewersDialog.show(MainActivity.this,screenPanel(),
+                                    screenText(),screenMuted(),accentColor(),story.getViewCount(),
+                                    java.util.Collections.emptyList(),message);
+                        });
+                    }
+                });
+            }
             @Override public void onDeleteStory(TgStory story){
                 if(story==null)return;
                 new android.app.AlertDialog.Builder(MainActivity.this)
