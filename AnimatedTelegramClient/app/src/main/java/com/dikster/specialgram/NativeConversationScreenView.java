@@ -21,7 +21,7 @@ public final class NativeConversationScreenView extends FrameLayout {
         void onToggleMute(TgChat chat, boolean muted);
         void onSetUserBlocked(TgProfile profile, boolean blocked);
         void onOpenGiftCatalog(TgProfile profile);
-        void onLoadProfileSection(TgChat chat,String tab,NativeProfileDialogHost.SectionCallback callback);
+        void onLoadProfileSection(TgChat chat,String tab,long fromMessageId,NativeProfileDialogHost.SectionCallback callback);
         default void onOpenProfileMedia(TgMessage message) { }
         default void onOpenProfileLink(String url) { }
         default void onStartCall(long userId) { }
@@ -430,9 +430,10 @@ public final class NativeConversationScreenView extends FrameLayout {
                 @Override public void onOpenGiftCatalog(TgProfile value){
                     if(listener!=null)listener.onOpenGiftCatalog(value);
                 }
-                @Override public void onLoadProfileSection(TgChat value,String tab,NativeProfileDialogHost.SectionCallback callback){
-                    if(listener!=null)listener.onLoadProfileSection(value,tab,callback);
-                    else if(callback!=null)callback.onResult(Collections.emptyList());
+                @Override public void onLoadProfileSection(TgChat value,String tab,long fromMessageId,
+                        NativeProfileDialogHost.SectionCallback callback){
+                    if(listener!=null)listener.onLoadProfileSection(value,tab,fromMessageId,callback);
+                    else if(callback!=null)callback.onResult(Collections.emptyList(),0L);
                 }
                 @Override public void onOpenMedia(TgMessage message){
                     if(listener!=null)listener.onOpenProfileMedia(message);
