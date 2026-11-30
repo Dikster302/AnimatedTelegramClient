@@ -150,7 +150,7 @@ public final class NativeStoryViewerView extends LinearLayout {
                     new android.app.AlertDialog.Builder(getContext(),
                             android.R.style.Theme_Material_Dialog_Alert)
                             .setTitle("Кто может видеть историю")
-                            .setSingleChoiceItems(options, this.story.getPrivacyMode(), (dialog, which) -> {
+                            .setSingleChoiceItems(options, Math.max(0, Math.min(options.length - 1, this.story.getPrivacyMode())), (dialog, which) -> {
                                 dialog.dismiss();
                                 if (listener != null) listener.onSetPrivacy(which);
                             })
