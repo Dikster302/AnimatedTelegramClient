@@ -232,6 +232,18 @@ public final class NativeStoryCaptionDialog {
                         dp(context, 420)), WindowManager.LayoutParams.WRAP_CONTENT);
     }
 
+    private static GradientDrawable round(int fill, int stroke, int radius) {
+        GradientDrawable drawable = new GradientDrawable();
+        drawable.setColor(fill);
+        drawable.setCornerRadius(radius);
+        drawable.setStroke(dpStatic(radius), stroke);
+        return drawable;
+    }
+
+    private static int dpStatic(int value) {
+        return Math.max(1, value / 12);
+    }
+
     private static TextView action(Context context, String value, int color) {
         TextView view = new TextView(context);
         view.setText(value);
