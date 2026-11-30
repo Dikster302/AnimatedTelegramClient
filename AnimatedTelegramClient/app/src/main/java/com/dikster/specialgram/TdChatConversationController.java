@@ -196,7 +196,13 @@ public final class TdChatConversationController {
     public interface ProfileSectionCallback { void onResult(List<TgMessage> messages); }
 
     public void searchProfileSection(long chatId,String tab,ProfileSectionCallback callback) {
-        if(!isActive(chatId)||callback==null)return;
+        if(callback==null)return;
+        if(!isActive(chatId)){
+            // Always finish the UI request; otherwise the profile tab can stay
+            // in its loading state forever when opened outside the active chat.
+            callback.onResult(new ArrayList<>());
+            return;
+        }
         final int generation=session.getSessionGeneration();
         history.searchProfileSection(chatId,tab,new TdChatHistoryController.Callback(){
             @Override public void onResult(TdApi.Object result){
