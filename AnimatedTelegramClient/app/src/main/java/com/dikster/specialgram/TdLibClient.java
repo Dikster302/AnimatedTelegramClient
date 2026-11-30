@@ -1046,6 +1046,20 @@ public final class TdLibClient implements AutoCloseable {
     public void setPhonePrivacy(String value) { operationsController.setPhonePrivacy(value); }
     public void setPhotoPrivacy(String value) { operationsController.setPhotoPrivacy(value); }
     public void closeProfile() { operationsController.closeProfile(); }
+    public void deleteStory(long chatId, int storyId) {
+        if (chatId <= 0L || storyId <= 0) {
+            reportOperationError("Не удалось определить историю для удаления");
+            return;
+        }
+        send(new TdApi.DeleteStory(chatId, storyId), result -> {
+            if (result instanceof TdApi.Ok) {
+                storyStateController.deleteStory(chatId, storyId);
+            } else {
+                reportOperationError("Telegram не подтвердил удаление истории");
+            }
+        }, error -> reportOperationError(error == null || error.message == null
+                ? "Не удалось удалить историю" : error.message), false);
+    }
     public void openStory(long chatId, int storyId) { operationsController.openStory(chatId, storyId); }
     public void closeStory(long chatId, int storyId) { operationsController.closeStory(chatId, storyId); }
     public void reactToStory(long chatId, int storyId, String emoji) { operationsController.reactToStory(chatId, storyId, emoji); }
