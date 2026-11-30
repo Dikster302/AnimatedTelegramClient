@@ -627,9 +627,10 @@ public final class MainActivity extends Activity implements LifecycleOwner {
                     }
                 });
             }
-            @Override public void onLoadProfileSection(TgChat chat,String tab,NativeProfileDialogHost.SectionCallback callback){
+            @Override public void onLoadProfileSection(TgChat chat,String tab,long fromMessageId,
+                    NativeProfileDialogHost.SectionCallback callback){
                 if(chat==null){if(callback!=null)callback.onResult(java.util.Collections.emptyList());return;}
-                td.searchProfileSection(chat.getId(),tab,callback::onResult);
+                td.searchProfileSection(chat.getId(),tab,fromMessageId,callback::onResult);
             }
             @Override public void onOpenProfileMedia(TgMessage message){
                 openProfileMedia(message);
