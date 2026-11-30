@@ -59,10 +59,12 @@ public final class NativePhotoGalleryDialog {
             window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,WindowManager.LayoutParams.MATCH_PARENT);
         }
         final int[] index={Math.max(0,Math.min(initialIndex,paths.size()-1))};
+        final int[] renderedIndex={-1};
         final int[] requestToken={0};
         final Bitmap[] displayedBitmap={null};
         Runnable[] render=new Runnable[1];
         render[0]=()->{
+            renderedIndex[0]=index[0];
             String path=paths.get(index[0]);
             int token=++requestToken[0];
             counter.setText((index[0]+1)+"/"+paths.size());
@@ -102,6 +104,7 @@ public final class NativePhotoGalleryDialog {
             if(action==MotionEvent.ACTION_DOWN){
                 start[0]=event.getX();start[1]=event.getY();
                 image.animate().cancel();
+                if(renderedIndex[0]!=index[0])render[0].run();
                 image.setTranslationX(0f);image.setTranslationY(0f);image.setAlpha(1f);
                 return true;
             }
