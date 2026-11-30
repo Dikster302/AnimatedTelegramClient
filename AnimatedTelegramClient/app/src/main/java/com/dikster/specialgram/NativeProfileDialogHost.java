@@ -64,6 +64,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
     private TgProfile currentProfile;
     private List<TgMessage> currentMessages=Collections.emptyList();
     private final Map<String,List<TgMessage>> sectionCache=new HashMap<>();
+    private final Map<String,Integer> sectionRequestTokens=new HashMap<>();
     private final Set<String> loadingTabs=new HashSet<>();
     private ScrollView profileScroll;
     private int textColor,mutedColor,accentColor,panelColor;
@@ -116,7 +117,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
     public void update(TgChat chat,TgProfile profile,List<TgMessage> messages,int text,int muted,int accent,int panel){
         List<TgMessage> nextMessages=messages==null?Collections.emptyList():new ArrayList<>(messages);
         boolean chatChanged=currentChat==null||currentChat.getId()!=chat.getId();
-        if(chatChanged){sectionCache.clear();loadingTabs.clear();}
+        if(chatChanged){sectionCache.clear();sectionRequestTokens.clear();loadingTabs.clear();}
         boolean changed=currentChat==null||!currentChat.equals(chat)
                 ||!sameProfileContent(currentProfile,profile)
                 ||!currentMessages.equals(nextMessages)
@@ -694,13 +695,16 @@ public final class NativeProfileDialogHost extends FrameLayout {
     private void requestSection(String tab){
         if("Подарки".equals(tab)||listener==null||currentChat==null)return;
         final long requestedChatId=currentChat.getId();
+        final int requestToken=sectionRequestTokens.containsKey(tab)
+                ?sectionRequestTokens.get(tab)+1:1;
+        sectionRequestTokens.put(tab,requestToken);
         loadingTabs.add(tab);render();
         listener.onLoadProfileSection(currentChat,tab,values->{
-            // A profile host can be refreshed for another chat while a section
-            // request is still in flight. Never let the old response contaminate
-            // the new profile's cache or clear its loading indicator.
+            // Ignore responses from a previous profile or an older request for
+            // this tab. This prevents stale content replacing a newer result.
             if(!dialog.isShowing()||currentChat==null
-                    ||currentChat.getId()!=requestedChatId)return;
+                    ||currentChat.getId()!=requestedChatId
+                    ||!java.util.Objects.equals(sectionRequestTokens.get(tab),requestToken))return;
             sectionCache.put(tab,values==null?Collections.emptyList():new ArrayList<>(values));
             loadingTabs.remove(tab);
             if(tab.equals(activeTab))render();
