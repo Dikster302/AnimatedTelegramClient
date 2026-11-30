@@ -10,6 +10,8 @@ import android.os.Handler;
 import android.os.Looper;
 import android.media.MediaPlayer;
 import android.view.Gravity;
+import android.view.GestureDetector;
+import android.view.MotionEvent;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -20,6 +22,7 @@ public final class NativeAudioMessagePlayerView extends LinearLayout {
     private final TextView titleView;
     private final TextView detailView;
     private final WaveformView waveformView;
+    private GestureDetector waveformGestureDetector;
     private final Handler progressHandler=new Handler(Looper.getMainLooper());
     private String path = "";
     private String title = "";
@@ -92,11 +95,15 @@ public final class NativeAudioMessagePlayerView extends LinearLayout {
         LayoutParams detailParams = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
         detailParams.topMargin = dp(voiceNote?1:2);
         labels.addView(detailView, detailParams);
+        waveformGestureDetector=new GestureDetector(context,new GestureDetector.SimpleOnGestureListener(){
+            @Override public void onLongPress(MotionEvent event){waveformView.performLongClick();}
+        });
         waveformView.setOnTouchListener((view,event)->{
+            if(waveformGestureDetector!=null&&waveformGestureDetector.onTouchEvent(event))return true;
             if(!prepared||player==null||view.getWidth()<=0)return false;
-            if(event.getActionMasked()==android.view.MotionEvent.ACTION_DOWN
-                    ||event.getActionMasked()==android.view.MotionEvent.ACTION_MOVE
-                    ||event.getActionMasked()==android.view.MotionEvent.ACTION_UP){
+            if(event.getActionMasked()==MotionEvent.ACTION_DOWN
+                    ||event.getActionMasked()==MotionEvent.ACTION_MOVE
+                    ||event.getActionMasked()==MotionEvent.ACTION_UP){
                 float fraction=Math.max(0f,Math.min(1f,event.getX()/view.getWidth()));
                 try{
                     int target=(int)(player.getDuration()*fraction);
@@ -130,6 +137,17 @@ public final class NativeAudioMessagePlayerView extends LinearLayout {
         if (pathChanged) { releasePlayer(); failed = false; }
         if (isAttachedToWindow() && !path.isEmpty() && player == null && !failed) preparePlayer();
         renderState();
+    }
+
+    public void setOnMessageLongClickListener(OnLongClickListener listener){
+        setLongClickable(true);
+        setOnLongClickListener(listener);
+        playButton.setLongClickable(true);
+        playButton.setOnLongClickListener(listener);
+        waveformView.setLongClickable(true);
+        waveformView.setOnLongClickListener(listener);
+        detailView.setLongClickable(true);
+        detailView.setOnLongClickListener(listener);
     }
 
     private void togglePlayback() {
