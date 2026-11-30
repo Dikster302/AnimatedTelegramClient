@@ -279,11 +279,23 @@ public final class NativeStoryCaptionDialog {
         publish.setOnClickListener(v -> {
             String value = caption.getText() == null ? "" : caption.getText().toString().trim();
             int privacyMode = privacy.getSelectedItemPosition();
+            if (privacyMode == 3 && selectedIds.isEmpty()) {
+                android.widget.Toast.makeText(context, "Выбери хотя бы одного пользователя",
+                        android.widget.Toast.LENGTH_SHORT).show();
+                return;
+            }
+            if ((privacyMode == 4 || privacyMode == 5) && excludedIds.isEmpty()) {
+                android.widget.Toast.makeText(context, "Выбери хотя бы одного пользователя для исключения",
+                        android.widget.Toast.LENGTH_SHORT).show();
+                return;
+            }
             dialog.dismiss();
             int[] periods = {21600, 43200, 86400, 172800};
             int activePeriod = durationSpinner == null ? 86400
                     : periods[Math.max(0, Math.min(periods.length - 1, durationSpinner.getSelectedItemPosition()))];
-            if (onPublish != null) onPublish.accept(new Result(value, privacyMode, activePeriod));
+            long[] selected = selectedIds.stream().mapToLong(Long::longValue).toArray();
+            long[] excluded = excludedIds.stream().mapToLong(Long::longValue).toArray();
+            if (onPublish != null) onPublish.accept(new Result(value, privacyMode, activePeriod, selected, excluded));
         });
 
         dialog.setContentView(sheet);
