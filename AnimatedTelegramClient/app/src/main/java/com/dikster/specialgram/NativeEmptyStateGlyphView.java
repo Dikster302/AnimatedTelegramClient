@@ -1,6 +1,7 @@
 package com.dikster.specialgram;
 
 import android.content.Context;
+import android.animation.ValueAnimator;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -15,6 +16,9 @@ public final class NativeEmptyStateGlyphView extends View {
     private final RectF bounds=new RectF();
     private int state;
     private int color;
+    private float loadingAngle;
+    private boolean attached;
+    private ValueAnimator loadingAnimator;
 
     public NativeEmptyStateGlyphView(Context context,int state,int color){
         super(context);
@@ -23,7 +27,42 @@ public final class NativeEmptyStateGlyphView extends View {
     }
 
     public void update(int nextState,int nextColor){
-        state=nextState;color=nextColor;invalidate();
+        boolean stateChanged=state!=nextState;
+        state=nextState;color=nextColor;
+        if(stateChanged)syncLoadingAnimation();
+        invalidate();
+    }
+
+    private void syncLoadingAnimation(){
+        if(attached&&state==LOADING){
+            if(loadingAnimator==null){
+                loadingAnimator=ValueAnimator.ofFloat(0f,360f);
+                loadingAnimator.setDuration(900L);
+                loadingAnimator.setRepeatCount(ValueAnimator.INFINITE);
+                loadingAnimator.setInterpolator(new android.view.animation.LinearInterpolator());
+                loadingAnimator.addUpdateListener(value->{
+                    loadingAngle=(Float)value.getAnimatedValue();
+                    invalidate();
+                });
+            }
+            if(!loadingAnimator.isStarted())loadingAnimator.start();
+        }else if(loadingAnimator!=null){
+            loadingAnimator.cancel();
+            loadingAnimator=null;
+            loadingAngle=0f;
+        }
+    }
+
+    @Override protected void onAttachedToWindow(){
+        super.onAttachedToWindow();
+        attached=true;
+        syncLoadingAnimation();
+    }
+
+    @Override protected void onDetachedFromWindow(){
+        attached=false;
+        syncLoadingAnimation();
+        super.onDetachedFromWindow();
     }
 
     @Override protected void onDraw(Canvas canvas){
@@ -36,9 +75,7 @@ public final class NativeEmptyStateGlyphView extends View {
         switch(state){
             case LOADING:
                 bounds.set(cx-13*d,cy-13*d,cx+13*d,cy+13*d);
-                canvas.drawArc(bounds,35,285,false,paint);
-                canvas.drawLine(cx,cy-7*d,cx,cy,paint);
-                canvas.drawLine(cx,cy,cx+5*d,cy+3*d,paint);
+                canvas.drawArc(bounds,loadingAngle,275,false,paint);
                 break;
             case SEARCH:
                 canvas.drawCircle(cx-2*d,cy-2*d,8*d,paint);
