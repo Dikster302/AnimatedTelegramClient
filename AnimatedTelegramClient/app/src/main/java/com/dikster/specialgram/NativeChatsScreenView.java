@@ -607,9 +607,9 @@ public final class NativeChatsScreenView extends FrameLayout {
             if(!"Архив".equals(folder)){
                 if(storyStrip==null){
                     storyStrip=new NativeStoryStripView(getContext(),state.stories,state.chats,state.text,state.accent,
-                            state.panelLight,state.account,true,storyStripListener());
+                            state.panelLight,state.account,true,state.myUserId,storyStripListener());
                 }else storyStrip.update(state.stories,state.chats,state.text,state.accent,
-                        state.panelLight,state.account,true,storyStripListener());
+                        state.panelLight,state.account,true,state.myUserId,storyStripListener());
                 if(storyStrip.getParent()!=headerColumn){
                     if(storyStrip.getParent() instanceof android.view.ViewGroup)
                         ((android.view.ViewGroup)storyStrip.getParent()).removeView(storyStrip);
@@ -1763,7 +1763,9 @@ public final class NativeChatsScreenView extends FrameLayout {
         if(previous!=null&&listener!=null)listener.onCloseStory(previous);
     }
     private boolean isOwnStory(TgStory story){
-        if(story==null||state.account==null)return false;
+        if(story==null)return false;
+        if(state.myUserId>0L)return story.getChatId()==state.myUserId;
+        if(state.account==null)return false;
         String own=safe(state.account.getName()).trim();
         return !own.isEmpty()&&own.equalsIgnoreCase(safe(story.getOwnerName()).trim());
     }
