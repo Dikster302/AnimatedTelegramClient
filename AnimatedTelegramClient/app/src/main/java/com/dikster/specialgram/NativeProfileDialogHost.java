@@ -665,6 +665,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
     }
 
     private void showQr(){
+        if(qrDialog!=null&&qrDialog.isShowing())return;
         String username=currentProfile==null?"":currentProfile.getUsername();
         String address=!empty(username)?"https://t.me/"+username:
                 currentProfile!=null&&currentProfile.getUserId()>0
@@ -672,7 +673,6 @@ public final class NativeProfileDialogHost extends FrameLayout {
                         :"tg://openmessage?chat_id="+currentChat.getId();
         Bitmap bitmap=makeQr(address);
         if(bitmap==null){Toast.makeText(getContext(),"Не удалось создать QR-код",Toast.LENGTH_SHORT).show();return;}
-        if(qrDialog!=null&&qrDialog.isShowing())return;
         Dialog activeQrDialog=new Dialog(getContext());
         qrDialog=activeQrDialog;
         activeQrDialog.setOnDismissListener(d->{
@@ -732,7 +732,8 @@ public final class NativeProfileDialogHost extends FrameLayout {
             for(int y=0;y<640;y++)for(int x=0;x<640;x++)
                 bitmap.setPixel(x,y,matrix.get(x,y)?Color.BLACK:Color.WHITE);
             return bitmap;
-        }catch(Exception e){return null;}
+        }catch(OutOfMemoryError memoryError){return null;}
+        catch(Exception e){return null;}
     }
 
     private void shareQr(Bitmap bitmap,String profileAddress){
