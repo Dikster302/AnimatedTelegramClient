@@ -557,8 +557,13 @@ public final class NativeProfileDialogHost extends FrameLayout {
 
     private void closePhotoViewer(){
         if(photoViewer==null)return;
-        FrameLayout closing=photoViewer;photoViewer=null;photoViewerImage=null;photoViewerCounter=null;
+        FrameLayout closing=photoViewer;
+        ImageView closingImage=photoViewerImage;
+        photoViewer=null;photoViewerImage=null;photoViewerCounter=null;
         photoLoadToken++;
+        // Detach the bitmap from ImageView before recycling it; the closing
+        // overlay remains on screen for its fade-out animation.
+        if(closingImage!=null)closingImage.setImageDrawable(null);
         if(photoViewerBitmap!=null&&!photoViewerBitmap.isRecycled())photoViewerBitmap.recycle();
         photoViewerBitmap=null;
         closing.animate().alpha(0f).setDuration(150L).withEndAction(()->{
