@@ -8,16 +8,30 @@ import android.view.Gravity;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.EditText;
+import android.widget.ArrayAdapter;
+import android.widget.Spinner;
+import android.view.View;
+import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /** Caption step shown after media preparation and before publishing a story. */
 public final class NativeStoryCaptionDialog {
+    public static final class Result {
+        public final String caption;
+        /** 0 = everyone, 1 = contacts, 2 = close friends. */
+        public final int privacyMode;
+        Result(String caption, int privacyMode) {
+            this.caption = caption == null ? "" : caption;
+            this.privacyMode = privacyMode;
+        }
+    }
+
     private NativeStoryCaptionDialog() { }
 
     public static void show(Context context, String title, int panelColor, int textColor,
                             int mutedColor, int accentColor, Runnable onCancel,
-                            java.util.function.Consumer<String> onPublish) {
+                            java.util.function.Consumer<Result> onPublish) {
         Dialog dialog = new Dialog(context);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout sheet = new LinearLayout(context);
@@ -43,6 +57,48 @@ public final class NativeStoryCaptionDialog {
         hint.setTextSize(13);
         hint.setPadding(0, dp(context, 6), 0, dp(context, 12));
         sheet.addView(hint, new LinearLayout.LayoutParams(-1, -2));
+
+        TextView privacyLabel = new TextView(context);
+        privacyLabel.setText("Кто увидит историю");
+        privacyLabel.setTextColor(textColor);
+        privacyLabel.setTextSize(14);
+        privacyLabel.setTypeface(android.graphics.Typeface.create("sans-serif-medium",
+                android.graphics.Typeface.NORMAL));
+        privacyLabel.setPadding(0, dp(context, 14), 0, dp(context, 6));
+        sheet.addView(privacyLabel, new LinearLayout.LayoutParams(-1, -2));
+
+        Spinner privacy = new Spinner(context);
+        String[] privacyOptions = {"Все", "Мои контакты", "Близкие друзья"};
+        ArrayAdapter<String> privacyAdapter = new ArrayAdapter<String>(context,
+                android.R.layout.simple_spinner_item, privacyOptions) {
+            private TextView styled(String value, boolean dropdown) {
+                TextView text = new TextView(context);
+                text.setText(value);
+                text.setTextColor(textColor);
+                text.setTextSize(14);
+                text.setGravity(Gravity.CENTER_VERTICAL);
+                text.setPadding(dp(context, 12), dp(context, dropdown ? 10 : 8),
+                        dp(context, 12), dp(context, dropdown ? 10 : 8));
+                return text;
+            }
+            @Override public View getView(int position, View convertView, ViewGroup parent) {
+                return styled(getItem(position), false);
+            }
+            @Override public View getDropDownView(int position, View convertView, ViewGroup parent) {
+                TextView item = styled(getItem(position), true);
+                item.setBackgroundColor(panelColor);
+                return item;
+            }
+        };
+        privacyAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        privacy.setAdapter(privacyAdapter);
+        privacy.setSelection(1);
+        GradientDrawable privacyBackground = new GradientDrawable();
+        privacyBackground.setColor(0x1FFFFFFF);
+        privacyBackground.setCornerRadius(dp(context, 10));
+        privacyBackground.setStroke(dp(context, 1), 0x557F8B99);
+        privacy.setBackground(privacyBackground);
+        sheet.addView(privacy, new LinearLayout.LayoutParams(-1, dp(context, 44)));
 
         EditText caption = new EditText(context);
         caption.setTextColor(textColor);
@@ -79,8 +135,9 @@ public final class NativeStoryCaptionDialog {
         });
         publish.setOnClickListener(v -> {
             String value = caption.getText() == null ? "" : caption.getText().toString().trim();
+            int privacyMode = privacy.getSelectedItemPosition();
             dialog.dismiss();
-            if (onPublish != null) onPublish.accept(value);
+            if (onPublish != null) onPublish.accept(new Result(value, privacyMode));
         });
 
         dialog.setContentView(sheet);
