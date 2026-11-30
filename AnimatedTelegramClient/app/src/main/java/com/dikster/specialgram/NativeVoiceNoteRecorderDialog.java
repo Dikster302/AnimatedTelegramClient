@@ -44,7 +44,7 @@ public final class NativeVoiceNoteRecorderDialog {
         Dialog dialog; TextView action,hint,timer,previewButton,sendButton,cancelButton;
         MediaRecorder recorder; MediaPlayer player; File output;
         Application.ActivityLifecycleCallbacks lifecycleCallbacks;
-        long startedAt; boolean recording,locked,lockedTap,previewing,finished,muted,legacyAudioFile;
+        long startedAt; boolean recording,locked,lockedTap,previewing,finished,muted,legacyAudioFile,cancelArmed;
         int durationSeconds;
         final Runnable ticker=new Runnable(){@Override public void run(){
             if(!recording||recorder==null)return;
@@ -85,22 +85,30 @@ public final class NativeVoiceNoteRecorderDialog {
             action.setOnTouchListener((v,e)->{
                 switch(e.getActionMasked()){
                     case MotionEvent.ACTION_DOWN:
-                        downX=e.getRawX();downY=e.getRawY();lockedTap=locked;
+                        downX=e.getRawX();downY=e.getRawY();lockedTap=locked;cancelArmed=false;
                         if(!recording&&!finished){startRecording();return true;}return true;
                     case MotionEvent.ACTION_MOVE:
                         if(recording&&!locked){
                             float dx=e.getRawX()-downX,dy=e.getRawY()-downY;
-                            if(dx < -dp(90)){hint.setText("Отпустите, чтобы отменить");action.setText("×");}
-                            else if(dy < -dp(90)){locked=true;hint.setText("Запись закреплена");action.setText("■");}
+                            if(dx < -dp(90)){
+                                if(!cancelArmed)action.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
+                                cancelArmed=true;hint.setText("Отпустите, чтобы отменить");action.setText("×");
+                            }else if(dy < -dp(90)){
+                                if(!locked)action.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+                                locked=true;cancelArmed=false;hint.setText("Запись закреплена");action.setText("■");
+                            }else if(cancelArmed){
+                                cancelArmed=false;hint.setText("Идёт запись · ← отмена · ↑ закрепить");action.setText("■");
+                            }
                         }return true;
                     case MotionEvent.ACTION_UP:
+                        cancelArmed=false;
                         if(recording&&locked){if(lockedTap)stopRecording();lockedTap=false;return true;}
                         if(recording){
                             if(e.getRawX()-downX < -dp(90))cancelRecording();
                             else stopRecording();
                         }return true;
                     case MotionEvent.ACTION_CANCEL:
-                        if(recording&&!locked)cancelRecording();return true;
+                        cancelArmed=false;if(recording&&!locked)cancelRecording();return true;
                 }return true;
             });
             action.setOnClickListener(v->{if(recording&&locked)stopRecording();});
@@ -158,7 +166,8 @@ public final class NativeVoiceNoteRecorderDialog {
                     recorder.setAudioEncodingBitRate(32000);
                 }
                 recorder.setOutputFile(output.getAbsolutePath());recorder.prepare();recorder.start();
-                startedAt=SystemClock.elapsedRealtime();recording=true;locked=false;samples.clear();
+                startedAt=SystemClock.elapsedRealtime();recording=true;locked=false;cancelArmed=false;samples.clear();
+                action.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
                 action.setText("■");action.setBackground(round(0xFFE53935,dp(42)));
                 hint.setText("Идёт запись · ← отмена · ↑ закрепить");
                 previewButton.setEnabled(false);sendButton.setEnabled(false);
@@ -213,8 +222,15 @@ public final class NativeVoiceNoteRecorderDialog {
                     case MotionEvent.ACTION_MOVE:
                         if(recording&&!locked){
                             float dx=e.getRawX()-downX,dy=e.getRawY()-downY;
-                            if(dx < -dp(90)){hint.setText("Отпустите, чтобы отменить");action.setText("×");}
-                            else if(dy < -dp(90)){locked=true;hint.setText("Запись закреплена");action.setText("■");}
+                            if(dx < -dp(90)){
+                                if(!cancelArmed)action.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
+                                cancelArmed=true;hint.setText("Отпустите, чтобы отменить");action.setText("×");
+                            }else if(dy < -dp(90)){
+                                if(!locked)action.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+                                locked=true;cancelArmed=false;hint.setText("Запись закреплена");action.setText("■");
+                            }else if(cancelArmed){
+                                cancelArmed=false;hint.setText("Идёт запись · ← отмена · ↑ закрепить");action.setText("■");
+                            }
                         }
                         return true;
                     case MotionEvent.ACTION_UP:
