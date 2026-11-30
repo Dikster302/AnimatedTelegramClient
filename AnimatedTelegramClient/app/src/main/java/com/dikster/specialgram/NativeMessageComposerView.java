@@ -41,7 +41,7 @@ public final class NativeMessageComposerView extends LinearLayout {
     private final LinearLayout replyBox, replyLabels;
     private final TextView replyTitle, replyText, clearReply;
     private boolean replyVisible,sendActionVisible;
-    private final TextView emojiButton, send;
+    private final TextView emojiButton, stickerButton, send;
     private final RecordGlyph record;
     private final AttachmentGlyph attachment;
     private final EditText input;
@@ -87,6 +87,14 @@ public final class NativeMessageComposerView extends LinearLayout {
         emojiButton.setContentDescription("Открыть панель эмодзи");
         row.addView(emojiButton,new LayoutParams(dp(44),dp(48)));
         emojiButton.setOnClickListener(this::showEmojiPicker);
+
+        stickerButton=text(context,"✦",muted,22,true);
+        stickerButton.setGravity(Gravity.CENTER);
+        SpecialgramUi.ensureTouchTarget(stickerButton,44);
+        stickerButton.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,24f));
+        stickerButton.setContentDescription("Открыть стикеры");
+        row.addView(stickerButton,new LayoutParams(dp(40),dp(48)));
+        stickerButton.setOnClickListener(v->{if(this.listener!=null)this.listener.onSendSticker();});
 
         input=new EditText(context);input.setTextSize(16);input.setTextColor(text);
         input.setHintTextColor(muted);input.setHint("Сообщение");
@@ -163,6 +171,7 @@ public final class NativeMessageComposerView extends LinearLayout {
         input.setBackground(inputBg);
         record.setColor(accentColor);attachment.setColor(mutedColor);
         emojiButton.setTextColor(mutedColor);
+        stickerButton.setTextColor(mutedColor);
         record.setBackground(SpecialgramUi.ripple(getContext(),Color.luminance(textColor)>.5f?0x33FFFFFF:0x22000000,panelLightColor,24f));
         GradientDrawable replyBg=new GradientDrawable();replyBg.setColor(panelLightColor);replyBg.setCornerRadius(dp(10));
         replyBox.setBackground(replyBg);replyTitle.setTextColor(accentColor);
