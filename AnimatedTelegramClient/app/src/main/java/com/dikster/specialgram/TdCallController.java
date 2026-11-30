@@ -556,7 +556,9 @@ public final class TdCallController {
                             (TdApi.CallServerTypeTelegramReflector)server.type;
                     tcp=reflector.isTcp;peerTag=reflector.peerTag;
                 }else continue;
-                servers.add(new RTCServer(server.id,server.ipAddress,server.ipv6Address,
+                servers.add(new RTCServer(server.id,
+                        server.ipAddress==null?"":server.ipAddress,
+                        server.ipv6Address==null?"":server.ipv6Address,
                         server.port,username,password,turn,stun,tcp,peerTag));
             }
             if(servers.isEmpty())throw new IllegalStateException("Telegram не предоставил серверы звонка");
