@@ -41,29 +41,35 @@ public final class NativeAudioMessagePlayerView extends LinearLayout {
 
     public NativeAudioMessagePlayerView(Context context, String path, String title, int duration,
                                          int textColor, int mutedColor, int accentColor, byte[] waveform) {
+        this(context,path,title,duration,textColor,mutedColor,accentColor,waveform,false);
+    }
+
+    public NativeAudioMessagePlayerView(Context context, String path, String title, int duration,
+                                         int textColor, int mutedColor, int accentColor,
+                                         byte[] waveform, boolean voiceNote) {
         super(context);
         waveformData=waveform==null?new byte[0]:waveform.clone();
         setOrientation(HORIZONTAL);
         setGravity(Gravity.CENTER_VERTICAL);
-        setMinimumWidth(dp(210));
-        setPadding(0, dp(3), 0, dp(3));
+        setMinimumWidth(dp(voiceNote?176:210));
+        setPadding(0, dp(voiceNote?1:3), 0, dp(voiceNote?1:3));
 
         playButton = new TextView(context);
-        playButton.setTextSize(22);
+        playButton.setTextSize(voiceNote?20:22);
         playButton.setGravity(Gravity.CENTER);
         playButton.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
         playButton.setIncludeFontPadding(false);
-        playButton.setMinWidth(dp(48));
-        playButton.setMinHeight(dp(48));
+        playButton.setMinWidth(dp(voiceNote?42:48));
+        playButton.setMinHeight(dp(voiceNote?42:48));
         playButton.setContentDescription("Воспроизвести аудио");
         playButton.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,24f));
         playButton.setFocusable(true);
-        addView(playButton, new LayoutParams(dp(48), dp(48)));
+        addView(playButton, new LayoutParams(dp(voiceNote?42:48), dp(voiceNote?42:48)));
 
         LinearLayout labels = new LinearLayout(context);
         labels.setOrientation(VERTICAL);
         LayoutParams labelsParams = new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f);
-        labelsParams.leftMargin = dp(6);
+        labelsParams.leftMargin = dp(voiceNote?5:6);
         addView(labels, labelsParams);
 
         titleView = new TextView(context);
@@ -71,10 +77,11 @@ public final class NativeAudioMessagePlayerView extends LinearLayout {
         titleView.setIncludeFontPadding(false);
         titleView.setSingleLine(true);
         titleView.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        labels.addView(titleView, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
+        if (voiceNote) titleView.setVisibility(GONE);
+        else labels.addView(titleView, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT));
 
         waveformView=new WaveformView(context);
-        LayoutParams waveformParams=new LayoutParams(LayoutParams.MATCH_PARENT,dp(25));
+        LayoutParams waveformParams=new LayoutParams(LayoutParams.MATCH_PARENT,dp(voiceNote?22:25));
         waveformParams.topMargin=dp(3);
         labels.addView(waveformView,waveformParams);
         waveformView.setContentDescription("Шкала воспроизведения аудио");
@@ -83,7 +90,7 @@ public final class NativeAudioMessagePlayerView extends LinearLayout {
         detailView.setTextSize(11);
         detailView.setIncludeFontPadding(false);
         LayoutParams detailParams = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
-        detailParams.topMargin = dp(2);
+        detailParams.topMargin = dp(voiceNote?1:2);
         labels.addView(detailView, detailParams);
         waveformView.setOnTouchListener((view,event)->{
             if(!prepared||player==null||view.getWidth()<=0)return false;
