@@ -245,6 +245,10 @@ public final class NativeChatListView extends LinearLayout {
         }
         @Override protected void onDetachedFromWindow(){
             recycleSwipeVelocity();
+            swipeActive=false;archivePullCandidate=false;archivePullActive=false;archiveRevealed=false;
+            row.animate().cancel();row.setTranslationX(0f);row.setAlpha(1f);
+            swipeHint.animate().cancel();swipeHint.setTranslationX(0f);swipeHint.setAlpha(1f);
+            swipeHint.setVisibility(GONE);swipeHint.setClickable(false);
             super.onDetachedFromWindow();
         }
         private void closeSwipeAction(){
@@ -258,7 +262,12 @@ public final class NativeChatListView extends LinearLayout {
         }
         void update(TgChat chat){
             setTag(chat);
-            if(archiveRevealed){archiveRevealed=false;row.setTranslationX(0f);swipeHint.setVisibility(GONE);swipeHint.setClickable(false);}
+            if(archiveRevealed||swipeActive){
+                archiveRevealed=false;swipeActive=false;archivePullCandidate=false;archivePullActive=false;
+                row.animate().cancel();row.setTranslationX(0f);row.setAlpha(1f);
+                swipeHint.animate().cancel();swipeHint.setAlpha(1f);swipeHint.setVisibility(GONE);
+                swipeHint.setClickable(false);recycleSwipeVelocity();
+            }
             row.update(chat,compact,textColor,mutedColor,accentColor,panelColor,
                     ()->{if(listener!=null)listener.onOpen(chat);},
                     ()->{if(listener!=null)listener.onArchive(chat);},
