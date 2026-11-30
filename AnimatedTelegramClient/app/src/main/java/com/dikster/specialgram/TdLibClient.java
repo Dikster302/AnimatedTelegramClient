@@ -12,6 +12,25 @@ import com.dikster.specialgram.data.ChatCacheRepository;
 
 /** Native Java TDLib client: owns state, update routing, request dispatch and all controllers. */
 public final class TdLibClient implements AutoCloseable {
+    private static final class StoryAlbumLoad {
+        final TgStory[] stories;
+        final StoryAlbumStoriesCallback callback;
+        final Set<Integer> fileIds = ConcurrentHashMap.newKeySet();
+        final AtomicInteger pending = new AtomicInteger();
+        final AtomicBoolean finished = new AtomicBoolean();
+        StoryAlbumLoad(int count, StoryAlbumStoriesCallback callback) {
+            stories = new TgStory[count];
+            this.callback = callback;
+        }
+    }
+    private static final class StoryAlbumFileWaiter {
+        final StoryAlbumLoad load;
+        final int index;
+        StoryAlbumFileWaiter(StoryAlbumLoad load, int index) {
+            this.load = load;
+            this.index = index;
+        }
+    }
     private final Context app;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final ChatCacheRepository chatCacheRepository;
@@ -41,6 +60,7 @@ public final class TdLibClient implements AutoCloseable {
     private final Map<Integer, TdPair<Long, Long>> videoFileToMessage = new ConcurrentHashMap<>();
     private final Map<Integer, TdPair<Long, Long>> mediaFileToMessage = new ConcurrentHashMap<>();
     private final Map<Integer, TdPair<Long, Integer>> storyFileToKey = new ConcurrentHashMap<>();
+    private final Map<Integer, List<StoryAlbumFileWaiter>> storyAlbumFileWaiters = new ConcurrentHashMap<>();
     private final Map<Integer,TdPair<Long,Integer>> profilePhotoFileToIndex = new ConcurrentHashMap<>();
     private final Map<Integer,Long> contactPhotoFileToUser = new ConcurrentHashMap<>();
     private final Map<Long,java.util.Set<Long>> profilePhotoIds = new ConcurrentHashMap<>();
@@ -488,6 +508,10 @@ public final class TdLibClient implements AutoCloseable {
                             contact.getPhone(),contact.getStatus(),contact.isOnline(),
                             contact.isPremium(),path):contact);
                 contacts.setValue(updated);
+            }
+            @Override public void onStoryFileDownloaded(TdApi.File file,long chatId,int storyId){
+                if(file!=null&&file.local!=null&&file.local.path!=null)
+                    completeStoryAlbumFile(file.id,file.local.path);
             }
         }, fileToChat, videoFileToMessage, mediaFileToMessage, storyFileToKey,
                 profilePhotoFileToIndex,contactPhotoFileToUser);
@@ -1142,18 +1166,75 @@ public final class TdLibClient implements AutoCloseable {
                 if (callback != null) callback.onError("Telegram не вернул истории альбома");
                 return;
             }
-            List<TgStory> values = new ArrayList<>();
-            TdApi.Story[] stories = ((TdApi.Stories) result).stories;
-            if (stories != null) for (TdApi.Story story : stories) {
-                if (story == null) continue;
-                TdStoryMapper.Result mapped = TdStoryMapper.map(story, "Моя история", false);
-                if (mapped != null && mapped.story != null) values.add(mapped.story);
+            TdApi.Story[] source = ((TdApi.Stories) result).stories;
+            int count = source == null ? 0 : source.length;
+            if (callback == null) return;
+            StoryAlbumLoad load = new StoryAlbumLoad(count, callback);
+            if (source != null) for (int i = 0; i < source.length; i++) {
+                TdApi.Story story = source[i];
+                if (story == null) {
+                    load.stories[i] = null;
+                    continue;
+                }
+                TdStoryMapper.Result mapped = TdStoryMapper.map(story,
+                        account.getValue() == null ? "Моя история" : account.getValue().getName(), false);
+                if (mapped == null || mapped.story == null) continue;
+                load.stories[i] = mapped.story;
+                TdApi.File media = mapped.mediaFile;
+                if (media != null && mapped.story.getPath().isEmpty()) {
+                    load.pending.incrementAndGet();
+                    load.fileIds.add(media.id);
+                    List<StoryAlbumFileWaiter> waiters = storyAlbumFileWaiters.computeIfAbsent(
+                            media.id, ignored -> Collections.synchronizedList(new ArrayList<>()));
+                    waiters.add(new StoryAlbumFileWaiter(load, i));
+                    storyFileToKey.put(media.id, new TdPair<>(mapped.story.getChatId(), mapped.story.getStoryId()));
+                    fileDownloadQueue.enqueue(media.id);
+                }
             }
-            if (callback != null) callback.onResult(values);
+            if (load.pending.get() == 0) {
+                finishStoryAlbumLoad(load, false);
+            } else {
+                mainHandler.postDelayed(() -> finishStoryAlbumLoad(load, true), 30_000L);
+            }
         }, error -> {
             if (callback != null) callback.onError(error == null || error.message == null
                     ? "Не удалось открыть альбом историй" : error.message);
         }, false);
+    }
+
+    private void completeStoryAlbumFile(int fileId, String path) {
+        List<StoryAlbumFileWaiter> waiters = storyAlbumFileWaiters.remove(fileId);
+        if (waiters == null || path == null || path.trim().isEmpty()
+                || !new java.io.File(path).isFile()) return;
+        synchronized (waiters) {
+            for (StoryAlbumFileWaiter waiter : waiters) {
+                StoryAlbumLoad load = waiter.load;
+                if (load.finished.get()) continue;
+                TgStory story = load.stories[waiter.index];
+                if (story != null) load.stories[waiter.index] = story.withPath(path);
+                load.fileIds.remove(fileId);
+                if (load.pending.decrementAndGet() <= 0) finishStoryAlbumLoad(load, false);
+            }
+        }
+    }
+
+    private void finishStoryAlbumLoad(StoryAlbumLoad load, boolean timedOut) {
+        if (load == null || !load.finished.compareAndSet(false, true)) return;
+        for (Integer fileId : new ArrayList<>(load.fileIds)) {
+            List<StoryAlbumFileWaiter> waiters = storyAlbumFileWaiters.get(fileId);
+            if (waiters != null) {
+                synchronized (waiters) {
+                    waiters.removeIf(waiter -> waiter.load == load);
+                    if (waiters.isEmpty()) storyAlbumFileWaiters.remove(fileId, waiters);
+                }
+            }
+        }
+        List<TgStory> values = new ArrayList<>(load.stories.length);
+        for (TgStory story : load.stories) {
+            if (story != null) values.add(timedOut && story.getPath().isEmpty()
+                    ? story.withPath("unsupported") : story);
+        }
+        mainHandler.post(() -> load.callback.onResult(values));
     }
 
     public void createStoryAlbum(String name, int[] storyIds, StoryAlbumActionCallback callback) {
