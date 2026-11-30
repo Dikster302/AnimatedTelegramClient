@@ -108,7 +108,6 @@ public final class TdCallController {
 
     public void start(long userId,boolean video){
         if(userId<=0L||closed.get())return;
-        if(video){notifyError("Видеозвонки пока не поддерживаются");return;}
         if(state!=null){
             notifyError("Завершите текущий звонок перед началом нового");
             return;
