@@ -31,6 +31,8 @@ import android.widget.VideoView;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
+import java.util.List;
+import java.util.ArrayList;
 
 /** Native Java rendering for a single chat message bubble. */
 public final class NativeMessageBubbleView extends LinearLayout {
@@ -54,6 +56,8 @@ public final class NativeMessageBubbleView extends LinearLayout {
     private String mediaImagePath="";
     private TextView plainTextBody;
     private LinearLayout bubbleContainer;
+    private List<String> photoGalleryPaths=java.util.Collections.emptyList();
+    private int photoGalleryIndex;
     private static final ExecutorService MESSAGE_IMAGE_LOADER=Executors.newFixedThreadPool(2);
     private static final Handler MAIN_HANDLER=new Handler(Looper.getMainLooper());
 
@@ -91,6 +95,16 @@ public final class NativeMessageBubbleView extends LinearLayout {
                 render();
             }
         }
+    }
+
+    public void setPhotoGallery(List<String> paths,int currentIndex) {
+        if(paths==null||paths.isEmpty()){
+            photoGalleryPaths=java.util.Collections.emptyList();
+            photoGalleryIndex=0;
+            return;
+        }
+        photoGalleryPaths=new ArrayList<>(paths);
+        photoGalleryIndex=Math.max(0,Math.min(currentIndex,photoGalleryPaths.size()-1));
     }
 
     private boolean previousGrouped, nextGrouped;
@@ -453,7 +467,8 @@ public final class NativeMessageBubbleView extends LinearLayout {
             image.setFocusable(true);
             image.setClickable(true);
             image.setOnClickListener(v -> MediaPreparation.openDownloadedMedia(getContext(),
-                empty(message.getMediaPath()) ? path : message.getMediaPath(), "image/*"));
+                empty(message.getMediaPath()) ? path : message.getMediaPath(), "image/*",
+                photoGalleryPaths, photoGalleryIndex));
         }
         parent.addView(image, new LayoutParams(dp(width), LayoutParams.WRAP_CONTENT));
         final int targetWidth=dp(width)*2,targetHeight=dp(maxHeight)*2;
