@@ -614,6 +614,9 @@ public final class MainActivity extends Activity implements LifecycleOwner {
             @Override public void onOpenProfileMedia(TgMessage message){
                 openProfileMedia(message);
             }
+            @Override public void onOpenProfileLink(String url){
+                openProfileLink(url);
+            }
             @Override public void onBack(){closeConversation();}
             @Override public void onDraftChanged(String value){td.sendTypingAction(chatId(),value!=null&&!value.trim().isEmpty());}
             @Override public void onSend(String value,boolean animated,Long replyId){
@@ -788,6 +791,29 @@ public final class MainActivity extends Activity implements LifecycleOwner {
             startActivity(Intent.createChooser(view,"Открыть файл"));
         }catch(android.content.ActivityNotFoundException|IllegalArgumentException error){
             Toast.makeText(this,"Не удалось открыть файл",Toast.LENGTH_LONG).show();
+        }
+    }
+
+
+
+    private void openProfileLink(String value){
+        if(value==null||value.trim().isEmpty())return;
+        try{
+            Uri uri=Uri.parse(value.trim());
+            String scheme=uri.getScheme();
+            if(!("http".equalsIgnoreCase(scheme)||"https".equalsIgnoreCase(scheme))
+                    ||uri.getHost()==null||uri.getHost().trim().isEmpty()){
+                Toast.makeText(this,"Некорректная ссылка",Toast.LENGTH_SHORT).show();
+                return;
+            }
+            Intent view=new Intent(Intent.ACTION_VIEW,uri);
+            if(view.resolveActivity(getPackageManager())==null){
+                Toast.makeText(this,"Не найдено приложение для открытия ссылки",Toast.LENGTH_SHORT).show();
+                return;
+            }
+            startActivity(view);
+        }catch(android.content.ActivityNotFoundException|IllegalArgumentException error){
+            Toast.makeText(this,"Не удалось открыть ссылку",Toast.LENGTH_SHORT).show();
         }
     }
 
