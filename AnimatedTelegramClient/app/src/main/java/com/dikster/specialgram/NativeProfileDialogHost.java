@@ -56,7 +56,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
         void onToggleMute(TgChat chat, boolean muted);
         void onSetUserBlocked(TgProfile profile, boolean blocked);
         void onOpenGiftCatalog(TgProfile profile);
-        void onLoadProfileSection(TgChat chat,String tab,SectionCallback callback);
+        void onLoadProfileSection(TgChat chat,String tab,long fromMessageId,SectionCallback callback);
         void onOpenMedia(TgMessage message);
         void onOpenLink(String url);
         void onCall(long userId);
@@ -70,11 +70,14 @@ public final class NativeProfileDialogHost extends FrameLayout {
     private TgProfile currentProfile;
     private List<TgMessage> currentMessages=Collections.emptyList();
     private final Map<String,List<TgMessage>> sectionCache=new HashMap<>();
+    private final Map<String,Long> sectionCursors=new HashMap<>();
+    private final Map<String,Boolean> sectionHasMore=new HashMap<>();
     private final Map<String,Long> sectionRequestTokens=new HashMap<>();
     // Monotonic across profile switches so an old response cannot collide
     // with a new request after the per-profile map has been cleared.
     private long nextSectionRequestToken=0L;
     private final Set<String> loadingTabs=new HashSet<>();
+    private final Set<String> loadingMoreTabs=new HashSet<>();
     private ScrollView profileScroll;
     private int textColor,mutedColor,accentColor,panelColor;
     private String activeTab="Медиа";
@@ -139,7 +142,8 @@ public final class NativeProfileDialogHost extends FrameLayout {
                 qrDialog=null;
                 if(previousQr.isShowing())previousQr.dismiss();
             }
-            sectionCache.clear();sectionRequestTokens.clear();loadingTabs.clear();
+            sectionCache.clear();sectionCursors.clear();sectionHasMore.clear();
+            sectionRequestTokens.clear();loadingTabs.clear();loadingMoreTabs.clear();
         }
         boolean changed=currentChat==null||!currentChat.equals(chat)
                 ||!sameProfileContent(currentProfile,profile)
@@ -463,6 +467,18 @@ public final class NativeProfileDialogHost extends FrameLayout {
                 if(i<count-1){View divider=new View(getContext());divider.setBackgroundColor(profileDividerColor());
                     contentCard.addView(divider,new LinearLayout.LayoutParams(-1,dp(1)));}
             }
+        }
+        if(sectionHasMore.getOrDefault(activeTab,false)){
+            TextView more=label(loadingMoreTabs.contains(activeTab)?"Загружаем…":"Загрузить ещё",
+                    accentColor,13,true);
+            more.setGravity(Gravity.CENTER);
+            more.setPadding(dp(14),dp(12),dp(14),dp(12));
+            if(!loadingMoreTabs.contains(activeTab)){
+                more.setFocusable(true);more.setClickable(true);
+                more.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,Color.TRANSPARENT,12f));
+                more.setOnClickListener(v->loadMoreSection(activeTab));
+            }
+            contentCard.addView(more,wrap());
         }
         LinearLayout.LayoutParams emptyParams=wrap();emptyParams.topMargin=dp(10);
         body.addView(contentCard,emptyParams);
@@ -901,35 +917,74 @@ public final class NativeProfileDialogHost extends FrameLayout {
 
     private void requestSection(String tab){
         if("Подарки".equals(tab)||listener==null||currentChat==null)return;
-        // Sections are immutable snapshots for the currently opened profile.
-        // Reuse loaded data and avoid duplicate TDLib searches when the user
-        // switches back and forth between profile tabs.
         if(sectionCache.containsKey(tab)||loadingTabs.contains(tab))return;
         final long requestedChatId=currentChat.getId();
         final long requestToken=++nextSectionRequestToken;
         sectionRequestTokens.put(tab,requestToken);
         loadingTabs.add(tab);render();
         try {
-            listener.onLoadProfileSection(currentChat,tab,values->{
-                // Ignore responses from a previous profile or an older request for
-                // this tab. This prevents stale content replacing a newer result.
+            listener.onLoadProfileSection(currentChat,tab,0L,values->MAIN_HANDLER.post(()->{
                 if(!dialog.isShowing()||currentChat==null
                         ||currentChat.getId()!=requestedChatId
                         ||!java.util.Objects.equals(sectionRequestTokens.get(tab),requestToken))return;
-                sectionCache.put(tab,values==null?Collections.emptyList():new ArrayList<>(values));
+                List<TgMessage> page=values==null?Collections.emptyList():new ArrayList<>(values);
+                sectionCache.put(tab,page);
+                updateSectionCursor(tab,page,0L);
                 loadingTabs.remove(tab);
                 if(tab.equals(activeTab))render();
-            });
+            }));
         } catch (RuntimeException requestFailure) {
-            // A synchronous TDLib/controller failure must not leave the profile
-            // tab permanently stuck in its loading state.
             if(dialog.isShowing()&&currentChat!=null
                     &&currentChat.getId()==requestedChatId
                     &&java.util.Objects.equals(sectionRequestTokens.get(tab),requestToken)){
                 loadingTabs.remove(tab);
+                sectionHasMore.put(tab,false);
                 if(tab.equals(activeTab))render();
             }
         }
+    }
+
+    private void loadMoreSection(String tab){
+        if(listener==null||currentChat==null||loadingMoreTabs.contains(tab)
+                ||!sectionHasMore.getOrDefault(tab,false))return;
+        long fromMessageId=sectionCursors.getOrDefault(tab,0L);
+        if(fromMessageId<=0L){sectionHasMore.put(tab,false);render();return;}
+        final long requestedChatId=currentChat.getId();
+        final long previousCursor=fromMessageId;
+        final long requestToken=++nextSectionRequestToken;
+        sectionRequestTokens.put(tab,requestToken);
+        loadingMoreTabs.add(tab);render();
+        try{
+            listener.onLoadProfileSection(currentChat,tab,fromMessageId,values->MAIN_HANDLER.post(()->{
+                if(!dialog.isShowing()||currentChat==null
+                        ||currentChat.getId()!=requestedChatId
+                        ||!java.util.Objects.equals(sectionRequestTokens.get(tab),requestToken))return;
+                List<TgMessage> page=values==null?Collections.emptyList():new ArrayList<>(values);
+                List<TgMessage> merged=new ArrayList<>(sectionCache.getOrDefault(tab,Collections.emptyList()));
+                Set<Long> knownIds=new HashSet<>();
+                for(TgMessage item:merged)if(item!=null)knownIds.add(item.getId());
+                for(TgMessage item:page)if(item!=null&&knownIds.add(item.getId()))merged.add(item);
+                merged.sort((first,second)->Integer.compare(second.getDate(),first.getDate()));
+                sectionCache.put(tab,merged);
+                updateSectionCursor(tab,page,previousCursor);
+                loadingMoreTabs.remove(tab);
+                if(tab.equals(activeTab))render();
+            }));
+        }catch(RuntimeException requestFailure){
+            loadingMoreTabs.remove(tab);
+            sectionHasMore.put(tab,false);
+            if(tab.equals(activeTab))render();
+        }
+    }
+
+    private void updateSectionCursor(String tab,List<TgMessage> page,long previousCursor){
+        long oldest=0L;
+        if(page!=null)for(TgMessage message:page){
+            if(message!=null&&message.getId()>0L&&(oldest==0L||message.getId()<oldest))
+                oldest=message.getId();
+        }
+        sectionCursors.put(tab,oldest);
+        sectionHasMore.put(tab,page!=null&&page.size()>=50&&oldest>0L&&oldest!=previousCursor);
     }
     private List<TgMessage> messagesForTab(String tab){
         if(sectionCache.containsKey(tab))return sectionCache.get(tab);
