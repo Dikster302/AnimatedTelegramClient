@@ -27,6 +27,8 @@ public final class NativeMessageComposerView extends LinearLayout {
         void onDraftChanged(String value);
         void onSend(String value);
         void onSendPhoto();
+        void onSendVideo();
+        void onSendMusic();
         void onSendGif();
         void onSendSticker();
         void onSendDocument();
@@ -389,8 +391,12 @@ public final class NativeMessageComposerView extends LinearLayout {
         hp.gravity=Gravity.CENTER_HORIZONTAL;hp.bottomMargin=dp(12);sheet.addView(handle,hp);
         TextView title=text(getContext(),"Прикрепить",textColor,18,true);
         sheet.addView(title,new LayoutParams(LayoutParams.MATCH_PARENT,dp(42)));
-        addAttachmentOption(sheet,"▧","Фото или изображение","Выбрать из галереи",
+        addAttachmentOption(sheet,"▧","Фото","Галерея Specialgram",
                 ()->{if(listener!=null)listener.onSendPhoto();},dialog);
+        addAttachmentOption(sheet,"▶","Видео","Выбрать видео из памяти устройства",
+                ()->{if(listener!=null)listener.onSendVideo();},dialog);
+        addAttachmentOption(sheet,"♫","Музыка","Выбрать аудиофайл или музыкальную запись",
+                ()->{if(listener!=null)listener.onSendMusic();},dialog);
         addAttachmentOption(sheet,"GIF","GIF-анимация","Отправить анимированное GIF-изображение",
                 ()->{if(listener!=null)listener.onSendGif();},dialog);
         addAttachmentOption(sheet,"✦","Стикеры","Наборы, поиск, избранное и недавние стикеры",
