@@ -37,7 +37,7 @@ public final class TdPrivacyController {
     }
 
     private void load(int type) {
-        requester.request(new TdApi.GetUserPrivacySettingRules(setting(type)), new Callback() {
+        safeRequest(new TdApi.GetUserPrivacySettingRules(setting(type)), new Callback() {
             @Override public void onResult(TdApi.Object result) {
                 if (result instanceof TdApi.UserPrivacySettingRules) {
                     listener.onValue(type, label((TdApi.UserPrivacySettingRules) result));
@@ -66,7 +66,7 @@ public final class TdPrivacyController {
         }
         // Read the current rules first so changing the general audience does not
         // silently erase Telegram's per-user and per-chat exceptions.
-        requester.request(new TdApi.GetUserPrivacySettingRules(privacySetting), new Callback() {
+        safeRequest(new TdApi.GetUserPrivacySettingRules(privacySetting), new Callback() {
             @Override public void onResult(TdApi.Object result) {
                 if (!(result instanceof TdApi.UserPrivacySettingRules)) {
                     listener.onError(type, "Не удалось загрузить текущие исключения конфиденциальности");
@@ -84,7 +84,7 @@ public final class TdPrivacyController {
                 TdApi.UserPrivacySettingRule[] updated =
                         preserved.toArray(new TdApi.UserPrivacySettingRule[0]);
                 TdApi.UserPrivacySettingRules updatedRules = new TdApi.UserPrivacySettingRules(updated);
-                requester.request(new TdApi.SetUserPrivacySettingRules(
+                safeRequest(new TdApi.SetUserPrivacySettingRules(
                         privacySetting, updatedRules), new Callback() {
                     @Override public void onResult(TdApi.Object updateResult) {
                         if (updateResult instanceof TdApi.Ok) listener.onValue(type, label(updatedRules));
@@ -99,6 +99,17 @@ public final class TdPrivacyController {
                 listener.onError(type, errorMessage(error));
             }
         });
+    }
+
+    /** Routes synchronous TDLib dispatcher failures through the normal error callback. */
+    private void safeRequest(TdApi.Function<?> function, Callback callback, int type) {
+        try {
+            requester.request(function, callback);
+        } catch (RuntimeException failure) {
+            String message = failure.getMessage();
+            listener.onError(type, message == null || message.trim().isEmpty()
+                    ? "Не удалось отправить запрос конфиденциальности" : message);
+        }
     }
 
     private static boolean isGeneralRule(TdApi.UserPrivacySettingRule rule) {
