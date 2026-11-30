@@ -69,9 +69,7 @@ export default {
     }
     const id = env.LIVE_TYPING_ROOM.idFromName(roomKey(claims));
     const stub = env.LIVE_TYPING_ROOM.get(id);
-    const headers = new Headers(request.headers);
-    headers.set("x-specialgram-verified-claims", JSON.stringify(claims));
-    return stub.fetch(new Request(request, { headers }));
+    return stub.fetch(request);
   }
 };
 
@@ -85,10 +83,11 @@ export class LiveTypingRoom {
     if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
       return new Response("WebSocket upgrade required", { status: 426 });
     }
+    const authorization = request.headers.get("Authorization") || "";
+    const token = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
     let claims;
     try {
-      claims = JSON.parse(request.headers.get("x-specialgram-verified-claims") || "null");
-      if (!claims || claims.liveTyping !== true) throw new Error("invalid claims");
+      claims = await verifyToken(token, this.env.LIVE_TYPING_JWT_SECRET);
     } catch {
       return new Response("Unauthorized", { status: 401 });
     }
