@@ -71,6 +71,7 @@ public final class TdCallController {
     private final AtomicBoolean closed=new AtomicBoolean(false);
     private final AtomicLong lastRemoteFrameAt=new AtomicLong();
     private final AtomicLong lastLocalFrameAt=new AtomicLong();
+    private final AtomicLong callSessionToken=new AtomicLong();
     private volatile NTgCalls engine;
     private volatile TdApi.Call activeCall;
     private volatile TgCallState state;
@@ -121,6 +122,7 @@ public final class TdCallController {
         }
         hangupRequested=false;
         connectedAt=0L;
+        callSessionToken.incrementAndGet();
         publish(new TgCallState(-1,userId,true,video,false,false,false,
                 "Подготовка звонка…",""));
         executeMedia(()->{
@@ -296,6 +298,7 @@ public final class TdCallController {
                 return;
             }
             if(pending==null&&!(call.state instanceof TdApi.CallStatePending))return;
+            if(pending==null)callSessionToken.incrementAndGet();
             activeCall=call;
             callIdByUser.put(call.userId,call.id);
             userByCallId.put(call.id,call.userId);
@@ -356,10 +359,11 @@ public final class TdCallController {
             media.setRemoteSourceChangeCallback((chatId,source)->{
                 if(closed.get()||source==null||source.device!=StreamDevice.CAMERA
                         ||source.state==StreamStatus.ACTIVE)return;
+                long session=callSessionToken.get();
                 main.post(()->{
                     TgCallState latest=state;
-                    if(latest!=null&&latest.userId==chatId&&latest.video
-                            &&latest.remoteVideoFrame!=null)
+                    if(session==callSessionToken.get()&&latest!=null
+                            &&latest.userId==chatId&&latest.video&&latest.remoteVideoFrame!=null)
                         publish(latest.withVideoFrame(null,0));
                 });
             });
@@ -393,10 +397,11 @@ public final class TdCallController {
                 final Bitmap frameBitmap=output;
                 final int frameRotation=rotation;
                 final boolean localFrame=mode==StreamMode.CAPTURE;
+                final long frameSession=callSessionToken.get();
                 main.post(()->{
                     TgCallState latest=state;
-                    if(closed.get()||hangupRequested||latest==null
-                            ||latest.userId!=chatId||!latest.video){
+                    if(closed.get()||hangupRequested||frameSession!=callSessionToken.get()
+                            ||latest==null||latest.userId!=chatId||!latest.video){
                         if(!frameBitmap.isRecycled())frameBitmap.recycle();
                         return;
                     }
@@ -587,6 +592,7 @@ public final class TdCallController {
         cameraIndexByUser.remove(userId);
         failingUsers.remove(userId);
         activeCall=null;
+        callSessionToken.incrementAndGet();
         connectedAt=0L;
         lastRemoteFrameAt.set(0L);
         lastLocalFrameAt.set(0L);
