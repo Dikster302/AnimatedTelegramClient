@@ -581,6 +581,7 @@ public final class MainActivity extends Activity implements LifecycleOwner {
             @Override public void onSaveMyProfile(String first,String last,String username,String bio){td.updateMyProfile(first,last,username,bio);}
             @Override public void onPickProfilePhoto(){pick(PICK_PROFILE,"image/*");}
             @Override public void onLoadMyProfilePhotos(){td.loadMyProfilePhotos();}
+            @Override public void onSetMainProfilePhoto(String path){td.setMyProfilePhoto(path);}
             @Override public void onDismissOperationError(){td.clearOperationError();}
             @Override public void onPrivacyLastSeen(String value){td.setLastSeenPrivacy(value);}
             @Override public void onPrivacyPhone(String value){td.setPhonePrivacy(value);}
