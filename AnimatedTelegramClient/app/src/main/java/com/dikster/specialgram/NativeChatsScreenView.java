@@ -728,8 +728,8 @@ public final class NativeChatsScreenView extends FrameLayout {
                 if(profileEditorPanel!=null)contentHost.removeView(profileEditorPanel);
                 profileEditorPanel=null;
             });
-            profileEditorPanel.openAccountEditPage();
         }
+        profileEditorPanel.openAccountEditPage();
         if(profileEditorPanel.getParent()!=contentHost)addContentWithTransition(profileEditorPanel);
         profileEditorPanel.bringToFront();
     }
