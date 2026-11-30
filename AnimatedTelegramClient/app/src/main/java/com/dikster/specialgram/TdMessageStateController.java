@@ -21,7 +21,7 @@ public final class TdMessageStateController {
         void replaceCachedMessage(long chatId, long oldMessageId, TgMessage confirmedMessage);
         TgMessage mapMessage(TdApi.Message message, long readMarker);
         void enqueueViewedMessages(long chatId, long[] messageIds);
-        boolean shouldAutoDeleteIncoming(long chatId);
+        boolean shouldAutoDeleteIncoming(long chatId, int messageDate);
         void deleteIncomingForEveryone(long chatId, TdApi.Message message);
     }
 
@@ -59,7 +59,7 @@ public final class TdMessageStateController {
             // ./mute applies to private chats only. Start the revoke request before mapping,
             // caching or exposing the incoming message to the UI.
             if (!message.isOutgoing && message.chatId > 0L
-                    && listener.shouldAutoDeleteIncoming(message.chatId)) {
+                    && listener.shouldAutoDeleteIncoming(message.chatId, message.date)) {
                 listener.deleteIncomingForEveryone(message.chatId, message);
                 return true;
             }
