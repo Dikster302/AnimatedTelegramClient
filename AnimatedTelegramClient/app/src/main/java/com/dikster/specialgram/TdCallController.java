@@ -1,5 +1,6 @@
 package com.dikster.specialgram;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Matrix;
@@ -317,6 +318,7 @@ public final class TdCallController {
         prepareMedia(userId,false);
     }
 
+    @SuppressLint("MissingPermission")
     private void prepareMedia(long userId,boolean video) throws Exception{
         NTgCalls media=engine;
         if(media==null){
