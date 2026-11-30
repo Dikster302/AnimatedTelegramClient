@@ -1,10 +1,15 @@
 {
   "name": "specialgram-live-typing-relay",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
-  "description": "Ephemeral WebSocket relay for Specialgram Live Typing. Drafts are never persisted.",
+  "description": "Cloudflare WebSocket relay for Specialgram Live Typing. Draft payloads are never persisted.",
   "type": "module",
-  "scripts": { "start": "node server.mjs" },
-  "engines": { "node": ">=20" },
-  "dependencies": { "ws": "^8.18.3" }
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "typecheck": "node --check worker.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
 }
