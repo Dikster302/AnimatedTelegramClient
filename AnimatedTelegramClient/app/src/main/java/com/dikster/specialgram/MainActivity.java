@@ -1484,7 +1484,7 @@ public final class MainActivity extends Activity implements LifecycleOwner {
         td.getPrivacyPhoto().setChangeListener(changed);
         td.getOperationError().setChangeListener(changed);
         td.getCallState().setChangeListener(()->handler.post(()->{
-            if(!isFinishing()&&td!=null&&root!=null)
+            if(!isFinishing()&&!isDestroyed()&&td!=null&&root!=null)
                 updateCallDialog(td.getCallState().getValue());
         }));
     }
