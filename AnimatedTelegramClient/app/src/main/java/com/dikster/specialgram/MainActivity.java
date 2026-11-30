@@ -857,8 +857,10 @@ public final class MainActivity extends Activity implements LifecycleOwner {
                     if(android.Manifest.permission.CAMERA.equals(permission))needsCamera=true;
                     if(android.Manifest.permission.RECORD_AUDIO.equals(permission))needsAudio=true;
                 }
+                boolean needsContacts=permissions!=null&&java.util.Arrays.asList(permissions).contains(android.Manifest.permission.READ_CONTACTS);
                 String message=needsCamera&&needsAudio?"Для записи видеокружка нужны доступ к камере и микрофону"
                         :needsAudio?"Для голосового сообщения нужен доступ к микрофону"
+                        :needsContacts?"Для отправки контакта разрешите доступ к контактам"
                         :permissions!=null&&(java.util.Arrays.asList(permissions).contains(android.Manifest.permission.ACCESS_FINE_LOCATION)
                         ||java.util.Arrays.asList(permissions).contains(android.Manifest.permission.ACCESS_COARSE_LOCATION))
                         ?"Для отправки геопозиции разрешите доступ к местоположению"
