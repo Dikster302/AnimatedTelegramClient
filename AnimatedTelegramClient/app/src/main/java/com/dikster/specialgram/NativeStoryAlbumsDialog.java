@@ -175,9 +175,14 @@ public final class NativeStoryAlbumsDialog {
         int[] ids = {currentStory.getStoryId()};
         TdLibClient.StoryAlbumActionCallback callback = new TdLibClient.StoryAlbumActionCallback() {
             @Override public void onComplete() {
-                if (add) { locallyAdded.add(album.getId()); locallyRemoved.remove(album.getId()); }
-                else { locallyRemoved.add(album.getId()); locallyAdded.remove(album.getId()); }
-                actionCallback(add ? "История добавлена в альбом" : "История убрана из альбома").onComplete();
+                main.post(() -> {
+                    if (!alive()) return;
+                    if (add) { locallyAdded.add(album.getId()); locallyRemoved.remove(album.getId()); }
+                    else { locallyRemoved.add(album.getId()); locallyAdded.remove(album.getId()); }
+                    toast(add ? "История добавлена в альбом" : "История убрана из альбома");
+                    if (onChanged != null) onChanged.run();
+                    loadAlbums(true);
+                });
             }
             @Override public void onError(String message) { actionCallback("").onError(message); }
         };
@@ -229,11 +234,16 @@ public final class NativeStoryAlbumsDialog {
                     if (which == 0) {
                         TdLibClient.StoryAlbumActionCallback callback = new TdLibClient.StoryAlbumActionCallback() {
                             @Override public void onComplete() {
-                                if (currentStory != null && currentStory.getStoryId() == selected.getStoryId()) {
-                                    locallyRemoved.add(album.getId());
-                                    locallyAdded.remove(album.getId());
-                                }
-                                actionCallback("История убрана").onComplete();
+                                main.post(() -> {
+                                    if (!alive()) return;
+                                    if (currentStory != null && currentStory.getStoryId() == selected.getStoryId()) {
+                                        locallyRemoved.add(album.getId());
+                                        locallyAdded.remove(album.getId());
+                                    }
+                                    toast("История убрана");
+                                    if (onChanged != null) onChanged.run();
+                                    loadAlbums(true);
+                                });
                             }
                             @Override public void onError(String message) { actionCallback("").onError(message); }
                         };
