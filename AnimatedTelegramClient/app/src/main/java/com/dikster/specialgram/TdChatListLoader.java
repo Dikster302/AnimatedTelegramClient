@@ -136,7 +136,7 @@ public final class TdChatListLoader implements AutoCloseable {
 
                 @Override public void onError(TdApi.Error error) {
                     if (closed.get()) return;
-                    if (error != null && error.code == 429) {
+                    if (error != null && (error.code == 429 || error.code == 420)) {
                         tasks.offer(task);
                         finish(parseBackoff(error.message));
                     } else if (error != null && error.code == 404) {
