@@ -95,8 +95,12 @@ public final class TdCallController {
                         callIdByUser.put(userId,callId);
                         userByCallId.put(callId,userId);
                         if(hangupRequested)discard(callId,userId);
-                        else publish(new TgCallState(callId,userId,true,video,false,false,false,
-                                "Вызов…",""));
+                        else{
+                            TdApi.Call latest=activeCall;
+                            if(latest==null||latest.id!=callId)
+                                publish(new TgCallState(callId,userId,true,video,false,false,false,
+                                        "Вызов…",""));
+                        }
                     }else fail(userId,"Telegram не вернул идентификатор звонка");
                 },error->fail(userId,errorText(error)));
             }catch(Exception error){
