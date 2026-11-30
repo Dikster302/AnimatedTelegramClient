@@ -804,8 +804,11 @@ public final class MainActivity extends Activity {
                     return;
                 }
                 case PICK_STORY_VIDEO:
+                    final android.app.Dialog processingDialog = NativeStoryProcessingDialog.show(
+                            this, screenPanel(), screenText(), screenMuted());
                     StoryVideoPreparation.prepare(this, uri, new StoryVideoPreparation.Callback() {
                         @Override public void onPrepared(File file, double durationSeconds) {
+                            if (processingDialog.isShowing()) processingDialog.dismiss();
                             if (td != null && !isFinishing()) {
                                 NativeStoryCaptionDialog.show(MainActivity.this, "Подпись к истории",
                                         screenPanel(), screenText(), screenMuted(), accentColor(),
@@ -827,6 +830,7 @@ public final class MainActivity extends Activity {
                             }
                         }
                         @Override public void onError(String message) {
+                            if (processingDialog.isShowing()) processingDialog.dismiss();
                             if (td != null && !isFinishing()) {
                                 td.reportOperationError("Не удалось подготовить видеоисторию: " + message);
                                 refreshNow();
