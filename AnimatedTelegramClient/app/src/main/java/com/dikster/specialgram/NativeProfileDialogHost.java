@@ -391,6 +391,16 @@ public final class NativeProfileDialogHost extends FrameLayout {
             TextView hint=label("Материалы из переписки · "+sectionMessages.size(),mutedColor,11,false);
             LinearLayout.LayoutParams hintParams=wrap();hintParams.leftMargin=dp(14);hintParams.topMargin=dp(10);
             contentCard.addView(hint,hintParams);
+            List<String> sectionPhotoPaths=new ArrayList<>();
+            Map<Long,Integer> sectionPhotoIndices=new HashMap<>();
+            for(TgMessage candidate:sectionMessages){
+                if(candidate==null||!candidate.getMediaKind().toLowerCase(java.util.Locale.ROOT).contains("photo"))continue;
+                String candidatePath=!empty(candidate.getPhotoPath())?candidate.getPhotoPath():candidate.getMediaPath();
+                if(!empty(candidatePath)&&new File(candidatePath).isFile()){
+                    sectionPhotoIndices.put(candidate.getId(),sectionPhotoPaths.size());
+                    sectionPhotoPaths.add(candidatePath);
+                }
+            }
             int count=Math.min(sectionMessages.size(),30);
             for(int i=0;i<count;i++){
                 TgMessage message=sectionMessages.get(i);
@@ -410,8 +420,8 @@ public final class NativeProfileDialogHost extends FrameLayout {
                     itemRow.setFocusable(true);itemRow.setClickable(true);
                     itemRow.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,Color.TRANSPARENT,10f));
                     itemRow.setContentDescription("Открыть фотографию из переписки");
-                    itemRow.setOnClickListener(v->showPhotoViewer(
-                            Collections.singletonList(photoPath),0));
+                    int photoIndex=sectionPhotoIndices.getOrDefault(message.getId(),0);
+                    itemRow.setOnClickListener(v->showPhotoViewer(sectionPhotoPaths,photoIndex));
                 }else{
                     TextView icon=label(mediaLabel(message.getMediaKind()),accentColor,12,true);
                     icon.setGravity(Gravity.CENTER);
