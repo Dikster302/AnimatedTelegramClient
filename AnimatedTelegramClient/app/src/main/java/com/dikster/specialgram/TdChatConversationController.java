@@ -56,7 +56,7 @@ public final class TdChatConversationController {
             for (TgMessage item : cached) merged.put(item.getId(), item);
             for (TgMessage item : listener.messages()) merged.put(item.getId(), item);
             List<TgMessage> restored = new ArrayList<>(merged.values());
-            restored.sort((a,b)->Integer.compare(a.getDate(),b.getDate()));
+            restored.sort(TgMessageOrder.CHRONOLOGICAL);
             if (isCurrent(chatId, generation)) listener.setMessages(restored);
         });
 
@@ -134,7 +134,7 @@ public final class TdChatConversationController {
                             :textFor(allById,item.getReplyToMessageId(),item.getReplyToText());
                     resolved.add(copyMessage(item,item.isRead(),reply));
                 }
-                resolved.sort((a,b)->Integer.compare(a.getDate(),b.getDate()));
+                resolved.sort(TgMessageOrder.CHRONOLOGICAL);
                 listener.setMessages(resolved);
                 List<Long> incoming=new ArrayList<>();
                 for(TdApi.Message message:loaded)if(!message.isOutgoing)incoming.add(message.id);
@@ -183,7 +183,7 @@ public final class TdChatConversationController {
                 long readMarker = readMarker(chatId);
                 List<TgMessage> mapped = new ArrayList<>(found.length);
                 for (TdApi.Message message : found) mapped.add(listener.mapMessage(message, readMarker));
-                mapped.sort((a, b) -> Integer.compare(a.getDate(), b.getDate()));
+                mapped.sort(TgMessageOrder.CHRONOLOGICAL);
                 listener.setSearchResults(mapped);
             }
             @Override public void onError(TdApi.Error error) {
@@ -267,7 +267,7 @@ public final class TdChatConversationController {
                 Map<Long, TgMessage> unique = new LinkedHashMap<>();
                 for (TgMessage item : combined) unique.putIfAbsent(item.getId(), item);
                 combined = new ArrayList<>(unique.values());
-                combined.sort((a, b) -> Integer.compare(a.getDate(), b.getDate()));
+                combined.sort(TgMessageOrder.CHRONOLOGICAL);
                 Map<Long, TgMessage> byId = indexById(combined);
                 List<TgMessage> resolved = new ArrayList<>(combined.size());
                 for (TgMessage item : combined) {
