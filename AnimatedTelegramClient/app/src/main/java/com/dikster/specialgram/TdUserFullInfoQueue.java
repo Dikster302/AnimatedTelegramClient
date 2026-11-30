@@ -99,7 +99,7 @@ public final class TdUserFullInfoQueue implements AutoCloseable {
                     long delay=GAP_MS;
                     synchronized(TdUserFullInfoQueue.this){
                         if(closed){inFlight=false;return;}
-                        if(error!=null&&error.code==429){
+                        if(error!=null&&(error.code==429||error.code==420||error.code==408||error.code>=500)){
                             int attempt=retries.getOrDefault(userId,0)+1;
                             if(attempt<=MAX_RETRIES){
                                 retries.put(userId,attempt);pending.addFirst(userId);
