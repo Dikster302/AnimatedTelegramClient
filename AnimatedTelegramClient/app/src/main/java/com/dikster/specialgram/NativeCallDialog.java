@@ -9,6 +9,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.View;
+import android.view.WindowManager;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.ImageView;
@@ -174,6 +175,7 @@ public final class NativeCallDialog extends Dialog {
             window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,WindowManager.LayoutParams.MATCH_PARENT);
             window.setStatusBarColor(backgroundColor);
             window.setNavigationBarColor(backgroundColor);
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         }
     }
 
