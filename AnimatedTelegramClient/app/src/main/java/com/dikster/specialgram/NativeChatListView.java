@@ -6,8 +6,11 @@ import android.view.View;
 import android.view.MotionEvent;
 import android.view.ViewConfiguration;
 import android.view.HapticFeedbackConstants;
+import android.view.Gravity;
 import android.widget.BaseAdapter;
 import android.widget.LinearLayout;
+import android.widget.FrameLayout;
+import android.widget.TextView;
 import android.widget.ListView;
 import java.util.ArrayList;
 import java.util.List;
@@ -99,6 +102,8 @@ public final class NativeChatListView extends LinearLayout {
 
     private final class ChatItemView extends LinearLayout {
         private final NativeChatRowView row;
+        private final FrameLayout swipeFrame;
+        private final TextView swipeHint;
         private final View divider;
         private float swipeStartX,swipeStartY;
         private boolean swipeActive,archivePullCandidate,archivePullActive;
@@ -106,9 +111,21 @@ public final class NativeChatListView extends LinearLayout {
         ChatItemView(Context context,TgChat initial){
             super(context);setOrientation(VERTICAL);
             touchSlop=ViewConfiguration.get(context).getScaledTouchSlop();
+            swipeFrame=new FrameLayout(context);
+            swipeHint=new TextView(context);
+            swipeHint.setTextColor(Color.WHITE);
+            swipeHint.setTextSize(13);
+            swipeHint.setTypeface(android.graphics.Typeface.create("sans-serif-medium",
+                    android.graphics.Typeface.NORMAL));
+            swipeHint.setGravity(Gravity.CENTER_VERTICAL);
+            swipeHint.setVisibility(GONE);
+            swipeFrame.addView(swipeHint,new FrameLayout.LayoutParams(
+                    LayoutParams.MATCH_PARENT,LayoutParams.MATCH_PARENT));
             row=new NativeChatRowView(context,initial,compact,textColor,mutedColor,accentColor,panelColor,
                     null,null,null,null,null,null);
-            addView(row,new LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
+            swipeFrame.addView(row,new FrameLayout.LayoutParams(
+                    LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
+            addView(swipeFrame,new LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
             divider=new View(context);
             LayoutParams dividerParams=new LayoutParams(LayoutParams.MATCH_PARENT,dp(1));
             dividerParams.leftMargin=dp(82);
@@ -145,14 +162,25 @@ public final class NativeChatListView extends LinearLayout {
                 float dx=event.getX()-swipeStartX;
                 float limit=dp(92);
                 float resisted=Math.signum(dx)*Math.min(limit,Math.abs(dx)*0.82f);
-                setTranslationX(resisted);
-                setAlpha(1f-Math.min(0.10f,Math.abs(resisted)/limit*0.10f));
+                row.setTranslationX(resisted);
+                if(Math.abs(resisted)>dp(8)){
+                    swipeHint.setVisibility(VISIBLE);
+                    swipeHint.setText(dx<0?"В архив":"Прочитано");
+                    swipeHint.setGravity((dx<0?Gravity.RIGHT:Gravity.LEFT)|Gravity.CENTER_VERTICAL);
+                    swipeHint.setPadding(dx<0?0:dp(24),0,dx<0?dp(24):0,0);
+                    swipeHint.setBackgroundColor(dx<0?0xFF3390EC:0xFF2E9D72);
+                    swipeHint.setAlpha(Math.min(1f,Math.abs(resisted)/dp(48)));
+                }
+                row.setAlpha(1f-Math.min(0.08f,Math.abs(resisted)/limit*0.08f));
                 return true;
             }
             if(event.getActionMasked()==MotionEvent.ACTION_UP&&swipeActive){
                 float dx=event.getX()-swipeStartX;
-                animate().translationX(0f).alpha(1f).setDuration(190L)
+                row.animate().translationX(0f).alpha(1f).setDuration(190L)
                         .setInterpolator(new android.view.animation.OvershootInterpolator(0.65f)).start();
+                swipeHint.animate().alpha(0f).setDuration(150L).withEndAction(()->{
+                    swipeHint.setVisibility(GONE);swipeHint.setAlpha(1f);
+                }).start();
                 if(Math.abs(dx)>=dp(72)&&listener!=null){
                     performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
                     TgChat current=(TgChat)getTag();
@@ -164,8 +192,11 @@ public final class NativeChatListView extends LinearLayout {
                 swipeActive=false;archivePullCandidate=false;return true;
             }
             if(event.getActionMasked()==MotionEvent.ACTION_CANCEL){
-                animate().translationX(0f).alpha(1f).setDuration(190L)
+                row.animate().translationX(0f).alpha(1f).setDuration(190L)
                         .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+                swipeHint.animate().alpha(0f).setDuration(140L).withEndAction(()->{
+                    swipeHint.setVisibility(GONE);swipeHint.setAlpha(1f);
+                }).start();
                 swipeActive=false;archivePullCandidate=false;return true;
             }
             return swipeActive||super.onTouchEvent(event);
