@@ -193,6 +193,7 @@ public final class NativeSettingsPanelView extends LinearLayout {
             case "notifications":renderNotifications();break;
             case "storage":renderStorage();break;
             case "diagnostics":renderDiagnostics();break;
+            case "features":renderFeatures();break;
             default:renderAbout();break;
         }
         backCallback.setEnabled(!"main".equals(page));
@@ -241,9 +242,8 @@ public final class NativeSettingsPanelView extends LinearLayout {
         navigation("Конфиденциальность","Последний визит и безопасность","privacy");
         navigation("Данные и память","Сеть и хранилище","storage");
         navigation("Диагностика","Журнал технических ошибок TDLib","diagnostics");
+        navigation("Уникальные функции Specialgram","Возможности приложения и инструкции","features");
         navigation("О приложении","Specialgram · "+BuildConfig.VERSION_NAME,"about");
-        section("Авторская функция");
-        paragraph("Постепенную отправку текста можно включить отдельно в меню каждого чата.");
     }
 
     private void renderAppearance(){
@@ -922,6 +922,46 @@ public final class NativeSettingsPanelView extends LinearLayout {
         com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(sheet);
     }
 
+    private void renderFeatures(){
+        section("УНИКАЛЬНЫЕ ВОЗМОЖНОСТИ");
+        paragraph("Здесь собраны авторские функции Specialgram и краткие инструкции. Обычные возможности Telegram работают через TDLib.");
+        featureInfo("Постепенная отправка текста",
+                "40 мс на символ · включается отдельно в чате",
+                "При отправке сообщение появляется у собеседника постепенно, как будто текст набирают. Включи или выключи функцию в меню нужного чата. Если отключить её, она останется выключенной, пока ты сам не включишь её снова.");
+        featureInfo("Команда /mute",
+                "Автоматическое удаление входящих сообщений в личном чате",
+                "Отправь команду /mute в личной переписке, чтобы включить автоматическое удаление новых входящих сообщений для обеих сторон. Удаление выполняется средствами Telegram и зависит от доступности операции на сервере; это не блокировка пользователя и не запрет ему писать.");
+        featureInfo("Форма видеосообщений",
+                "Дополнительные формы внутри Specialgram",
+                "Specialgram поддерживает собственную обработку формы видеосообщений. Нестандартная форма отображается в Specialgram; при отправке стандартного круглого видеосообщения другим клиентам сохраняется совместимость с Telegram.");
+        featureInfo("Видеокружки и запись",
+                "Запись, блокировка записи, отмена и предпросмотр",
+                "Записывай видеосообщение, удерживая кнопку записи. Жест блокировки позволяет продолжить запись без удержания, а жест отмены — отказаться от неё. Перед отправкой доступен предпросмотр.");
+        featureInfo("Видеоистории",
+                "Подготовка видео и просмотр историй",
+                "Можно подготовить видео для публикации в истории и просматривать видеоистории с индикатором прогресса. Просмотр поддерживает паузу и продолжение, а переходы между историями выполняются жестами.");
+        featureInfo("QR-код профиля",
+                "Открытие, отправка и сохранение",
+                "В профиле доступна отдельная QR-страница. Она предназначена для быстрого обмена ссылкой на профиль и поддерживает доступные в приложении действия с QR-кодом.");
+        featureInfo("Обложка Specialgram",
+                "Своя фотография или готовый вариант",
+                "В разделе «Внешний вид» открой «Обложка Specialgram», чтобы выбрать готовую обложку или установить собственное изображение для верхней части списка чатов.");
+    }
+
+    private void featureInfo(String title,String subtitle,String description){
+        LinearLayout card=vertical();
+        card.setPadding(dp(14),dp(13),dp(14),dp(13));
+        card.setBackground(round(panelColor,16));
+        card.addView(text(title,textColor,15,true));
+        TextView meta=text(subtitle,accentColor,12,true);
+        LinearLayout.LayoutParams mp=match();mp.topMargin=dp(5);card.addView(meta,mp);
+        TextView details=text(description,mutedColor,13,false);
+        details.setLineSpacing(dp(3),1f);
+        LinearLayout.LayoutParams detailsParams=match();detailsParams.topMargin=dp(8);card.addView(details,detailsParams);
+        LinearLayout.LayoutParams cp=match();cp.topMargin=dp(7);cp.bottomMargin=dp(4);
+        body.addView(card,cp);
+    }
+
     private void renderAbout(){
         heading("О приложении");
         paragraph("Specialgram — клиент Telegram на базе TDLib.\n\nЗащищённая диагностика: приложение отправляет технические отчёты о сбоях и ошибках TDLib. Тексты сообщений, переписки, контакты и номер телефона в отчёты не включаются.");
@@ -1124,7 +1164,7 @@ public final class NativeSettingsPanelView extends LinearLayout {
             case "cover":return "Обложка Specialgram";case "appearance":return "Внешний вид";
             case "account":return "Мой профиль";case "account-edit":return "Редактировать профиль";case "notifications":return "Уведомления";
             case "privacy":return "Конфиденциальность";case "storage":return "Данные и память";
-            case "diagnostics":return "Диагностика";default:return "О приложении";
+            case "diagnostics":return "Диагностика";case "features":return "Уникальные функции";default:return "О приложении";
         }
     }
     /** Handles Android system back for settings subpages when hosted by a plain Activity. */
