@@ -37,6 +37,10 @@ public final class TdAuthorizationController {
                 lastName == null ? "" : lastName.trim(), false);
     }
 
+    public static TdApi.ResendAuthenticationCode resendAuthenticationCode() {
+        return new TdApi.ResendAuthenticationCode(null);
+    }
+
     public static TdApi.ProcessPushNotification processPushNotification(String payload) {
         return new TdApi.ProcessPushNotification(payload == null ? "" : payload);
     }
