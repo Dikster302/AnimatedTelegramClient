@@ -543,6 +543,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
         Bitmap bitmap=makeQr(address);
         if(bitmap==null){Toast.makeText(getContext(),"Не удалось создать QR-код",Toast.LENGTH_SHORT).show();return;}
         Dialog qrDialog=new Dialog(getContext());
+        qrDialog.setOnDismissListener(d->{if(!bitmap.isRecycled())bitmap.recycle();});
         LinearLayout page=new LinearLayout(getContext());page.setOrientation(LinearLayout.VERTICAL);
         page.setPadding(dp(18),dp(14)+statusBarHeight(),dp(18),dp(18));
         page.setBackground(round(panelLayer(isLightColor(panelColor)?0xFFF4F6F8:0xFF171C22,0xE8),dp(0)));
