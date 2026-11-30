@@ -87,7 +87,7 @@ public final class NativeMessageActionsDialog {
                 ()->{if(listener!=null)listener.onReply(message);dialog.dismiss();});
         addActionChip(context,actions,"⇢","Переслать",textColor,textColor,
                 ()->{afterDismiss[0]=()->showForward(context,message,chats,currentChatId,textColor,mutedColor,accentColor,listener);dialog.dismiss();});
-        boolean voiceMessage="voice".equals(mediaKind)||"audio".equals(mediaKind);
+        boolean voiceMessage="voice".equals(mediaKind);
         boolean videoNote="videoNote".equals(mediaKind);
         if(message.getOutgoing()&&!voiceMessage&&!videoNote){
             addActionChip(context,actions,"✎","Изменить",textColor,textColor,
