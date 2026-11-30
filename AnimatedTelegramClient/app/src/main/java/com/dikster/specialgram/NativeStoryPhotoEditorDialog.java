@@ -87,19 +87,26 @@ public final class NativeStoryPhotoEditorDialog {
         LinearLayout footer=new LinearLayout(context);footer.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
         TextView save=tool(context,"Сохранить и продолжить",accent);footer.addView(save);root.addView(footer);
         boolean[] finished={false};
-        Runnable cancelAction=()->{if(!finished[0]){finished[0]=true;if(!preview.isRecycled())preview.recycle();callback.onCancel();}};
+        Runnable cancelAction=()->{if(!finished[0]){finished[0]=true;image.setImageDrawable(null);if(!preview.isRecycled())preview.recycle();callback.onCancel();}};
         cancel.setOnClickListener(v->{dialog.dismiss();cancelAction.run();});
         save.setOnClickListener(v->{
-            if(finished[0])return;save.setEnabled(false);save.setText("Сохраняю…");
+            if(finished[0])return;
+            save.setEnabled(false);save.setText("Сохраняю…");
+            cancel.setEnabled(false);dialog.setCancelable(false);
             int r=rotation[0],f=filter[0];float z=zoom[0];String t=caption[0];
             WORKER.execute(()->{
                 File result=null;String error=null;
                 try{result=render(source,r,f,z,t,context);}catch(Exception e){error=e.getMessage()==null?"Не удалось обработать фото":e.getMessage();}
                 File done=result;String failure=error;
                 MAIN.post(()->{
+                    image.setImageDrawable(null);
                     if(!preview.isRecycled())preview.recycle();
                     if(failure==null&&done!=null){finished[0]=true;dialog.dismiss();callback.onSaved(done);}
-                    else{save.setEnabled(true);save.setText("Повторить сохранение");callback.onError(failure==null?"Не удалось сохранить фото":failure);}
+                    else{
+                        save.setEnabled(true);save.setText("Повторить сохранение");
+                        cancel.setEnabled(true);dialog.setCancelable(true);
+                        callback.onError(failure==null?"Не удалось сохранить фото":failure);
+                    }
                 });
             });
         });
@@ -131,11 +138,18 @@ public final class NativeStoryPhotoEditorDialog {
                 canvas.save();canvas.translate(90,(1920-layout.getHeight())/2f);layout.draw(canvas);canvas.restore();
             }
             File target=new File(context.getCacheDir(),"specialgram_story_edited_"+System.currentTimeMillis()+".jpg");
-            try(FileOutputStream stream=new FileOutputStream(target)){
-                if(!out.compress(Bitmap.CompressFormat.JPEG,90,stream))throw new IllegalStateException("Не удалось сохранить фотографию");
+            try{
+                try(FileOutputStream stream=new FileOutputStream(target)){
+                    if(!out.compress(Bitmap.CompressFormat.JPEG,90,stream))throw new IllegalStateException("Не удалось сохранить фотографию");
+                }
+                if(target.length()==0||target.length()>10L*1024L*1024L)
+                    throw new IllegalStateException("Готовое фото превышает лимит 10 МБ");
+                return target;
+            }catch(Exception failure){
+                //noinspection ResultOfMethodCallIgnored
+                target.delete();
+                throw failure;
             }
-            if(target.length()==0||target.length()>10L*1024L*1024L){target.delete();throw new IllegalStateException("Готовое фото превышает лимит 10 МБ");}
-            return target;
         }finally{
             if(out!=null&&!out.isRecycled())out.recycle();
             if(rotated!=null&&rotated!=decoded&&!rotated.isRecycled())rotated.recycle();
