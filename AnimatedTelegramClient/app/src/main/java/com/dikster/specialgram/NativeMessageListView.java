@@ -47,17 +47,24 @@ public final class NativeMessageListView extends LinearLayout {
         // horizontal-dominant drags with the message row; vertical drags still scroll.
         list=new ListView(context){
             private float downX,downY;
+            private boolean horizontalGesture;
             private final int gestureSlop=ViewConfiguration.get(context).getScaledTouchSlop();
             @Override public boolean onInterceptTouchEvent(MotionEvent event){
                 int action=event.getActionMasked();
                 if(action==MotionEvent.ACTION_DOWN){
-                    downX=event.getX();downY=event.getY();
+                    downX=event.getX();downY=event.getY();horizontalGesture=false;
                     return super.onInterceptTouchEvent(event);
                 }
                 if(action==MotionEvent.ACTION_MOVE){
                     float dx=event.getX()-downX,dy=event.getY()-downY;
                     if(Math.abs(dx)>gestureSlop&&Math.abs(dx)>Math.abs(dy)*1.15f)
-                        return false;
+                        horizontalGesture=true;
+                }
+                if(horizontalGesture){
+                    if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL){
+                        horizontalGesture=false;downX=downY=0f;
+                    }
+                    return false;
                 }
                 boolean intercepted=super.onInterceptTouchEvent(event);
                 if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL){
