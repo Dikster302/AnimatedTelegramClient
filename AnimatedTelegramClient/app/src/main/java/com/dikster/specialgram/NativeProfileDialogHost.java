@@ -244,10 +244,44 @@ public final class NativeProfileDialogHost extends FrameLayout {
                 ?currentProfile.getAvatarPath():currentChat.getAvatarPath();
         NativeAvatarView avatar=new NativeAvatarView(getContext(),avatarPath,first(name),
                 currentChat.getId(),112,currentProfile!=null&&currentProfile.isOnline(),false,false,panelColor);
-        avatar.setContentDescription("Открыть фотографии профиля");
+        avatar.setContentDescription("Открыть фотографии профиля. Нажмите или потяните вниз, чтобы открыть первое фото");
         avatar.setFocusable(true);
         avatar.setClickable(true);
         avatar.setOnClickListener(v->showPhotoViewer());
+        avatar.setOnTouchListener(new View.OnTouchListener(){
+            float downX,downY;
+            boolean pulling;
+            @Override public boolean onTouch(View view,android.view.MotionEvent event){
+                switch(event.getActionMasked()){
+                    case android.view.MotionEvent.ACTION_DOWN:
+                        downX=event.getX();downY=event.getY();pulling=false;
+                        return true;
+                    case android.view.MotionEvent.ACTION_MOVE:{
+                        float dx=event.getX()-downX,dy=event.getY()-downY;
+                        if(dy>dp(8)&&dy>Math.abs(dx)*1.15f)pulling=true;
+                        if(pulling){
+                            view.setTranslationY(Math.min(dp(30),Math.max(0f,dy*.28f)));
+                            return true;
+                        }
+                        return true;
+                    }
+                    case android.view.MotionEvent.ACTION_UP:{
+                        float dx=event.getX()-downX,dy=event.getY()-downY;
+                        boolean open=pulling&&dy>=dp(28)&&dy>Math.abs(dx);
+                        view.animate().translationY(0f).setDuration(150L).start();
+                        pulling=false;
+                        if(open)showPhotoViewer();
+                        else if(Math.abs(dx)<dp(12)&&Math.abs(dy)<dp(12))view.performClick();
+                        return true;
+                    }
+                    case android.view.MotionEvent.ACTION_CANCEL:
+                        pulling=false;
+                        view.animate().translationY(0f).setDuration(150L).start();
+                        return true;
+                    default:return true;
+                }
+            }
+        });
         body.addView(avatar,new LinearLayout.LayoutParams(dp(112),dp(112)));
         TextView nameView=label(name,textColor,23,true);
         nameView.setGravity(Gravity.CENTER);
