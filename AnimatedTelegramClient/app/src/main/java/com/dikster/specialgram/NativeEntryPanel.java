@@ -204,7 +204,6 @@ public final class NativeEntryPanel extends LinearLayout {
         footer.setVisibility(deviceConfirmation ? GONE : VISIBLE);
         submit.setVisibility(deviceConfirmation || buttonText == null || buttonText.trim().isEmpty()
                 ? GONE : VISIBLE);
-        if (deviceConfirmation) renderAuthorizationQr(value);
         subtitleView.setTextColor(mutedColor);
         input.setTextColor(textColor);
         input.setHintTextColor(mutedColor);
@@ -236,6 +235,7 @@ public final class NativeEntryPanel extends LinearLayout {
             errorView.setText("");
             errorView.setVisibility(GONE);
         }
+        if (deviceConfirmation) renderAuthorizationQr(value);
         submitting = false;
         updateSubmitState();
     }
