@@ -41,6 +41,7 @@ public final class NativeStoryViewerView extends LinearLayout {
         void onViewers();
         void onDelete();
         void onSetPrivacy(int privacyMode);
+        void onTogglePostedToProfile(boolean posted);
         void onReply(String text);
     }
 
@@ -136,7 +137,11 @@ public final class NativeStoryViewerView extends LinearLayout {
         more.setOnClickListener(view -> {
             android.widget.PopupMenu menu = new android.widget.PopupMenu(getContext(), more);
             menu.getMenu().add(0, 1, 0, "Изменить аудиторию");
-            menu.getMenu().add(0, 2, 1, "Удалить историю");
+            menu.getMenu().add(0, 2, 2, "Удалить историю");
+            if (this.story != null && this.story.canTogglePostedToProfile()) {
+                menu.getMenu().add(0, 3, 1, this.story.isPostedToProfile()
+                        ? "Убрать из профиля" : "Сохранить в профиле");
+            }
             menu.setOnMenuItemClickListener(item -> {
                 if (item.getItemId() == 1) {
                     String[] options = {"Все", "Мои контакты", "Близкие друзья"};
