@@ -4,6 +4,7 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Path;
+import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.SurfaceTexture;
@@ -42,6 +43,9 @@ public final class NativeShapeVideoView extends FrameLayout {
     private boolean loading,failed;
     private MediaPlayer player;
     private Surface surface;
+    private volatile int sourceWidth;
+    private volatile int sourceHeight;
+    private volatile float sourceAspect=16f/9f;
     private boolean muted;
     private boolean paused;
     private float pauseOverlayAlpha;
@@ -57,8 +61,8 @@ public final class NativeShapeVideoView extends FrameLayout {
         loadPoster();
         texture=new TextureView(context);texture.setOpaque(false);texture.setAlpha(0f);
         texture.setSurfaceTextureListener(new TextureView.SurfaceTextureListener(){
-            @Override public void onSurfaceTextureAvailable(SurfaceTexture value,int width,int height){availableTexture=value;}
-            @Override public void onSurfaceTextureSizeChanged(SurfaceTexture value,int width,int height){}
+            @Override public void onSurfaceTextureAvailable(SurfaceTexture value,int width,int height){availableTexture=value;updateVideoTransform();}
+            @Override public void onSurfaceTextureSizeChanged(SurfaceTexture value,int width,int height){updateVideoTransform();}
             @Override public boolean onSurfaceTextureDestroyed(SurfaceTexture value){release();return true;}
             @Override public void onSurfaceTextureUpdated(SurfaceTexture value){}
         });
@@ -106,6 +110,11 @@ public final class NativeShapeVideoView extends FrameLayout {
             try{
                 retriever.setDataSource(path);
                 frame=retriever.getFrameAtTime(0L,MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
+                int width=parseMetadata(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH));
+                int height=parseMetadata(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT));
+                int rotation=parseMetadata(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION));
+                if(rotation==90||rotation==270){int swap=width;width=height;height=swap;}
+                if(width>0&&height>0){sourceWidth=width;sourceHeight=height;sourceAspect=(float)width/(float)height;MAIN.post(()->{requestLayout();updateVideoTransform();});}
             }catch(RuntimeException ignored){
             }finally{
                 try{retriever.release();}catch(RuntimeException ignored){}
@@ -113,6 +122,29 @@ public final class NativeShapeVideoView extends FrameLayout {
             final Bitmap result=frame;
             if(result!=null)MAIN.post(()->poster.setImageBitmap(result));
         });
+    }
+
+    private static int parseMetadata(String value){try{return value==null?0:Integer.parseInt(value);}catch(NumberFormatException ignored){return 0;}}
+
+    private void updateVideoTransform(){
+        if(!"rect".equals(shape)||sourceWidth<=0||sourceHeight<=0||getWidth()<=0||getHeight()<=0)return;
+        Matrix matrix=new Matrix();
+        RectF source=new RectF(0,0,sourceWidth,sourceHeight);
+        RectF destination=new RectF(0,0,getWidth(),getHeight());
+        matrix.setRectToRect(source,destination,Matrix.ScaleToFit.CENTER);
+        texture.setTransform(matrix);
+    }
+
+    @Override protected void onMeasure(int widthMeasureSpec,int heightMeasureSpec){
+        if("rect".equals(shape)&&sourceWidth>0&&sourceHeight>0&&MeasureSpec.getMode(widthMeasureSpec)==MeasureSpec.EXACTLY){
+            int width=MeasureSpec.getSize(widthMeasureSpec);
+            int height=Math.max(1,Math.round(width/sourceAspect));
+            if(MeasureSpec.getMode(heightMeasureSpec)==MeasureSpec.AT_MOST)height=Math.min(height,MeasureSpec.getSize(heightMeasureSpec));
+            else if(MeasureSpec.getMode(heightMeasureSpec)==MeasureSpec.EXACTLY)height=MeasureSpec.getSize(heightMeasureSpec);
+            setMeasuredDimension(width,height);
+            return;
+        }
+        super.onMeasure(widthMeasureSpec,heightMeasureSpec);
     }
 
     public boolean isDownloaded(){return !path.isEmpty()&&new java.io.File(path).isFile();}
