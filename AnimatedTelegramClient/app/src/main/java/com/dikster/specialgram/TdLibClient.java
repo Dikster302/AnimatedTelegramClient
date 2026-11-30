@@ -1,8 +1,11 @@
 package com.dikster.specialgram;
 
 import android.content.Context;
+import android.content.Intent;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.Build;
+import android.util.Log;
 import org.drinkless.tdlib.Client;
 import org.drinkless.tdlib.TdApi;
 import java.util.*;
@@ -34,6 +37,9 @@ public final class TdLibClient implements AutoCloseable {
         }
     }
     private final Context app;
+    private boolean callServiceRunning;
+    private boolean callServiceVideo;
+    private long callServiceUserId;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final ChatCacheRepository chatCacheRepository;
     private final AtomicBoolean chatStateInitialized = new AtomicBoolean(false);
@@ -660,7 +666,10 @@ public final class TdLibClient implements AutoCloseable {
                 (function,result,error)->send(function,result==null?null:result::accept,
                         error==null?null:error::accept,false),
                 new TdCallController.Listener(){
-                    @Override public void onState(TgCallState value){callState.setValue(value);}
+                    @Override public void onState(TgCallState value){
+                        callState.setValue(value);
+                        updateCallForegroundService(value);
+                    }
                     @Override public void onError(String message){operationError.setValue(message);}
                 });
 
@@ -1052,6 +1061,34 @@ public final class TdLibClient implements AutoCloseable {
     public TdLibClientState<String> getPrivacyPhone() { return privacyPhone; }
     public TdLibClientState<String> getPrivacyPhoto() { return privacyPhoto; }
     public TdLibClientState<Map<Integer,String>> getPrivacyExtra(){return privacyExtra;}
+    private synchronized void updateCallForegroundService(TgCallState value){
+        boolean shouldRun=value!=null&&value.error.isEmpty()
+                &&!value.status.startsWith("Завершение")
+                &&(value.connected||value.outgoing||value.status.startsWith("Подготовка")
+                ||value.status.startsWith("Соединение"));
+        if(shouldRun){
+            if(callServiceRunning&&callServiceVideo==value.video&&callServiceUserId==value.userId)return;
+            Intent start=new Intent(app,SpecialgramCallService.class)
+                    .setAction(SpecialgramCallService.ACTION_START)
+                    .putExtra(SpecialgramCallService.EXTRA_VIDEO,value.video);
+            try{
+                if(Build.VERSION.SDK_INT>=26)app.startForegroundService(start);
+                else app.startService(start);
+                callServiceRunning=true;
+                callServiceVideo=value.video;
+                callServiceUserId=value.userId;
+            }catch(RuntimeException failure){
+                callServiceRunning=false;
+                Log.w("SpecialgramCall","Unable to start foreground call service",failure);
+            }
+        }else if(callServiceRunning){
+            app.stopService(new Intent(app,SpecialgramCallService.class));
+            callServiceRunning=false;
+            callServiceVideo=false;
+            callServiceUserId=0L;
+        }
+    }
+
     public TdLibClientState<TgCallState> getCallState(){return callState;}
     public void startCall(long userId,boolean video){callController.start(userId,video);}
     public void acceptCall(int callId){callController.accept(callId);}
