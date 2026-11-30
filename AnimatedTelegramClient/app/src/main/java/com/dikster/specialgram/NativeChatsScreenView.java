@@ -100,6 +100,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         void onSaveMyProfile(String firstName,String lastName,String username,String bio);
         void onPickProfilePhoto();
         void onLoadMyProfilePhotos();
+        default void onSetMainProfilePhoto(String path) { }
         void onDismissOperationError();
         void onPrivacyLastSeen(String value);
         void onPrivacyPhone(String value);
@@ -1083,7 +1084,9 @@ public final class NativeChatsScreenView extends FrameLayout {
             List<String> photos=new ArrayList<>(current.getPhotoPaths());
             if(!current.getAvatarPath().isEmpty()&&!photos.contains(current.getAvatarPath()))
                 photos.add(0,current.getAvatarPath());
-            NativePhotoGalleryDialog.show(getContext(),photos,0);
+            NativePhotoGalleryDialog.show(getContext(),photos,0,path->{
+                if(listener!=null)listener.onSetMainProfilePhoto(path);
+            });
         };
         bindPullDownPhotoGesture(avatar,openMyPhotos);
         LinearLayout.LayoutParams avatarParams=new LinearLayout.LayoutParams(dp(104),dp(104));
