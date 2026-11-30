@@ -170,7 +170,25 @@ public final class NativeStoryCaptionDialog {
         field.setCornerRadius(dp(context, 12));
         field.setStroke(dp(context, 1), 0x557F8B99);
         caption.setBackground(field);
+        caption.setFilters(new android.text.InputFilter[]{
+                new android.text.InputFilter.LengthFilter(2048)
+        });
         sheet.addView(caption, new LinearLayout.LayoutParams(-1, dp(context, 112)));
+
+        TextView captionCounter = new TextView(context);
+        captionCounter.setText("0 / 2048");
+        captionCounter.setTextColor(mutedColor);
+        captionCounter.setTextSize(11);
+        captionCounter.setGravity(Gravity.END);
+        captionCounter.setPadding(0, dp(context, 4), 0, 0);
+        sheet.addView(captionCounter, new LinearLayout.LayoutParams(-1, -2));
+        caption.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                captionCounter.setText(s.length() + " / 2048");
+            }
+            @Override public void afterTextChanged(android.text.Editable editable) { }
+        });
 
         LinearLayout actions = new LinearLayout(context);
         actions.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
