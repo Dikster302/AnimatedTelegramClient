@@ -53,6 +53,9 @@ public final class NativeShapeVideoView extends FrameLayout {
     private boolean paused;
     private float pauseOverlayAlpha;
     private ValueAnimator pauseAnimator;
+    private volatile int posterLoadGeneration;
+    private boolean posterLoading;
+    private Bitmap posterBitmap;
 
     public NativeShapeVideoView(Context context,String path,String shape){
         super(context);this.path=path==null?"":path;this.shape=shape==null?"circle":shape;
@@ -121,7 +124,9 @@ public final class NativeShapeVideoView extends FrameLayout {
     }
 
     private void loadPoster(){
-        if(path.isEmpty())return;
+        if(path.isEmpty()||posterLoading||posterBitmap!=null)return;
+        posterLoading=true;
+        final int generation=++posterLoadGeneration;
         POSTER_LOADER.execute(()->{
             Bitmap frame=null;
             MediaMetadataRetriever retriever=new MediaMetadataRetriever();
@@ -132,13 +137,33 @@ public final class NativeShapeVideoView extends FrameLayout {
                 int height=parseMetadata(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT));
                 int rotation=parseMetadata(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION));
                 if(rotation==90||rotation==270){int swap=width;width=height;height=swap;}
-                if(width>0&&height>0){sourceWidth=width;sourceHeight=height;sourceAspect=(float)width/(float)height;MAIN.post(()->{requestLayout();updateVideoTransform();});}
-            }catch(RuntimeException ignored){
+                if(width>0&&height>0){
+                    sourceWidth=width;sourceHeight=height;sourceAspect=(float)width/(float)height;
+                    MAIN.post(()->{
+                        if(generation==posterLoadGeneration){
+                            requestLayout();
+                            updateVideoTransform();
+                        }
+                    });
+                }
+            }catch(RuntimeException|OutOfMemoryError ignored){
+                if(frame!=null&&!frame.isRecycled())frame.recycle();
+                frame=null;
             }finally{
                 try{retriever.release();}catch(Exception ignored){}
             }
             final Bitmap result=frame;
-            if(result!=null)MAIN.post(()->poster.setImageBitmap(result));
+            MAIN.post(()->{
+                if(generation!=posterLoadGeneration){
+                    if(result!=null&&!result.isRecycled())result.recycle();
+                    return;
+                }
+                posterLoading=false;
+                if(result!=null&&!result.isRecycled()){
+                    posterBitmap=result;
+                    poster.setImageBitmap(result);
+                }
+            });
         });
     }
 
@@ -387,9 +412,19 @@ public final class NativeShapeVideoView extends FrameLayout {
 
     private float dp(float value){return value*getResources().getDisplayMetrics().density;}
 
+    @Override protected void onAttachedToWindow(){
+        super.onAttachedToWindow();
+        loadPoster();
+    }
+
     @Override protected void onDetachedFromWindow(){
+        posterLoadGeneration++;
+        posterLoading=false;
         if(pauseAnimator!=null){pauseAnimator.cancel();pauseAnimator=null;}
         release();
+        poster.setImageDrawable(null);
+        if(posterBitmap!=null&&!posterBitmap.isRecycled())posterBitmap.recycle();
+        posterBitmap=null;
         super.onDetachedFromWindow();
     }
 }
