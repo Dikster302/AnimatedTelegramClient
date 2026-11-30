@@ -352,6 +352,9 @@ public final class TdLibClient implements AutoCloseable {
                         reportOperationError(error == null || error.message == null
                                 ? "Не удалось загрузить историю" : error.message);
                     }
+                    @Override public void onUnavailable(long chatId, int storyId) {
+                        storyStateRef[0].removeUnavailableStory(chatId, storyId);
+                    }
                 });
 
         storyStateController = new TdStoryStateController(new TdStoryStateController.Listener() {
