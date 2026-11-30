@@ -64,42 +64,46 @@ public final class VideoNoteProcessor {
         }
         releaseMetadata(metadata);
 
-        float halfX=1f,halfY=1f;
-        if(width>height)halfX=(float)height/(float)width;
-        else if(height>width)halfY=(float)width/(float)height;
-        Crop crop=new Crop(-halfX,halfX,-halfY,halfY);
-        Effects effects=new Effects(Collections.emptyList(),Arrays.asList(
-                crop,Presentation.createForWidthAndHeight(512,512,Presentation.LAYOUT_SCALE_TO_FIT)));
-        MediaItem clipped= new MediaItem.Builder().setUri(Uri.fromFile(input))
-                .setClippingConfiguration(new MediaItem.ClippingConfiguration.Builder()
-                        .setStartPositionMs(0L).setEndPositionMs(clipDurationMs).build()).build();
-        EditedMediaItem edited=new EditedMediaItem.Builder(clipped).setEffects(effects).build();
-        File output=new File(context.getCacheDir(),"specialgram_note_square_"+java.util.UUID.randomUUID()+".mp4");
+        File output=null;
         try {
-        Transformer transformer=new Transformer.Builder(context)
-                .addListener(new Transformer.Listener(){
-                    @Override public void onCompleted(Composition composition,ExportResult result) {
-                        if(output.isFile()&&output.length()>0L){
-                            if(!appendShapeMetadata(output,shape)){
-                                //noinspection ResultOfMethodCallIgnored
-                                output.delete();
-                                if(callback!=null)callback.onError("Не удалось сохранить форму видеокружка");
-                                return;
-                            }
-                            if(callback!=null)callback.onReady(output,Math.min(60,duration));
-                        }else if(callback!=null)callback.onError("Не удалось подготовить видеокружок");
-                    }
-                    @Override public void onError(Composition composition,ExportResult result,ExportException exception) {
-                        //noinspection ResultOfMethodCallIgnored
-                        output.delete();
-                        if(callback!=null)callback.onError("Не удалось обрезать видео до круглого формата: "+
-                                (exception.getMessage()==null?"ошибка обработки":exception.getMessage()));
-                    }
-                }).build();
-        transformer.start(edited,output.getAbsolutePath());
-        } catch(RuntimeException error) {
-            //noinspection ResultOfMethodCallIgnored
-            output.delete();
+            float halfX=1f,halfY=1f;
+            if(width>height)halfX=(float)height/(float)width;
+            else if(height>width)halfY=(float)width/(float)height;
+            Crop crop=new Crop(-halfX,halfX,-halfY,halfY);
+            Effects effects=new Effects(Collections.emptyList(),Arrays.asList(
+                    crop,Presentation.createForWidthAndHeight(512,512,Presentation.LAYOUT_SCALE_TO_FIT)));
+            MediaItem clipped=new MediaItem.Builder().setUri(Uri.fromFile(input))
+                    .setClippingConfiguration(new MediaItem.ClippingConfiguration.Builder()
+                            .setStartPositionMs(0L).setEndPositionMs(clipDurationMs).build()).build();
+            EditedMediaItem edited=new EditedMediaItem.Builder(clipped).setEffects(effects).build();
+            output=new File(context.getCacheDir(),"specialgram_note_square_"+java.util.UUID.randomUUID()+".mp4");
+            final File target=output;
+            Transformer transformer=new Transformer.Builder(context)
+                    .addListener(new Transformer.Listener(){
+                        @Override public void onCompleted(Composition composition,ExportResult result) {
+                            if(target.isFile()&&target.length()>0L){
+                                if(!appendShapeMetadata(target,shape)){
+                                    //noinspection ResultOfMethodCallIgnored
+                                    target.delete();
+                                    if(callback!=null)callback.onError("Не удалось сохранить форму видеокружка");
+                                    return;
+                                }
+                                if(callback!=null)callback.onReady(target,Math.min(60,duration));
+                            }else if(callback!=null)callback.onError("Не удалось подготовить видеокружок");
+                        }
+                        @Override public void onError(Composition composition,ExportResult result,ExportException exception) {
+                            //noinspection ResultOfMethodCallIgnored
+                            target.delete();
+                            if(callback!=null)callback.onError("Не удалось обрезать видео до круглого формата: "+
+                                    (exception.getMessage()==null?"ошибка обработки":exception.getMessage()));
+                        }
+                    }).build();
+            transformer.start(edited,target.getAbsolutePath());
+        } catch(Exception error) {
+            if(output!=null){
+                //noinspection ResultOfMethodCallIgnored
+                output.delete();
+            }
             if(callback!=null)callback.onError("Не удалось обработать видеокружок");
         }
     }
