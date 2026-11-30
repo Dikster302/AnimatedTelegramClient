@@ -779,7 +779,8 @@ public final class MainActivity extends Activity {
     }
 
     private void createTextStory(){
-        NativeStoryTextDialog.show(this,screenPanel(),screenText(),screenMuted(),accentColor(),\n                td.getAccount().getValue() != null && td.getAccount().getValue().isPremium(),result->{
+        NativeStoryTextDialog.show(this,screenPanel(),screenText(),screenMuted(),accentColor(),
+                td.getAccount().getValue() != null && td.getAccount().getValue().isPremium(),result->{
             File imageFile=null;
             try{
                 imageFile=StoryTextImageFactory.create(this,result.text,result.background,result.font);
@@ -932,7 +933,6 @@ public final class MainActivity extends Activity {
                             if (td != null && !isFinishing()) {
                                 NativeStoryCaptionDialog.show(MainActivity.this, "Подпись к истории",
                                         screenPanel(), screenText(), screenMuted(), accentColor(),
-                                        td.getAccount().getValue() != null && td.getAccount().getValue().isPremium(),
                                         td.getAccount().getValue() != null && td.getAccount().getValue().isPremium(),
                                         () -> { //noinspection ResultOfMethodCallIgnored
                                             file.delete();
