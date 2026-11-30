@@ -261,13 +261,21 @@ public final class NativeChatListView extends LinearLayout {
             }).start();
         }
         void update(TgChat chat){
-            setTag(chat);
-            if(archiveRevealed||swipeActive){
+            Object previous=getTag();
+            boolean recycledForAnotherChat=previous instanceof TgChat
+                    &&((TgChat)previous).getId()!=chat.getId();
+            // A ListView may rebind a row while its close animation is still running.
+            // Reset the complete swipe presentation when the row changes identity so
+            // an archived/revealed offset can never leak onto a different conversation.
+            if(recycledForAnotherChat||archiveRevealed||swipeActive||archivePullActive
+                    ||row.getTranslationX()!=0f||swipeHint.getVisibility()!=GONE){
                 archiveRevealed=false;swipeActive=false;archivePullCandidate=false;archivePullActive=false;
                 row.animate().cancel();row.setTranslationX(0f);row.setAlpha(1f);
-                swipeHint.animate().cancel();swipeHint.setAlpha(1f);swipeHint.setVisibility(GONE);
-                swipeHint.setClickable(false);recycleSwipeVelocity();
+                swipeHint.animate().cancel();swipeHint.setTranslationX(0f);
+                swipeHint.setAlpha(1f);swipeHint.setVisibility(GONE);
+                swipeHint.setClickable(false);swipeHint.setEnabled(false);recycleSwipeVelocity();
             }
+            setTag(chat);
             row.update(chat,compact,textColor,mutedColor,accentColor,panelColor,
                     ()->{if(listener!=null)listener.onOpen(chat);},
                     ()->{if(listener!=null)listener.onArchive(chat);},
