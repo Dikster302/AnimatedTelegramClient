@@ -916,23 +916,43 @@ public final class MainActivity extends Activity {
                     if(storyCaptureSource!=null){ //noinspection ResultOfMethodCallIgnored
                         storyCaptureSource.delete();
                     }
-                    NativeStoryCaptionDialog.show(this, "Подпись к истории", screenPanel(),
+                    NativeStoryPhotoEditorDialog.show(this, storyPhoto, screenPanel(),
                             screenText(), screenMuted(), accentColor(),
-                            td.getAccount().getValue() != null && td.getAccount().getValue().isPremium(),
-                            storyPhoto.getAbsolutePath(), false,
-                            () -> { //noinspection ResultOfMethodCallIgnored
-                                storyPhoto.delete();
-                            },
-                            caption -> {
-                                if (td != null && !isFinishing()) {
-                                    td.postPhotoStory(storyPhoto.getAbsolutePath(),
-                                            caption.caption, caption.privacyMode, caption.activePeriod);
-                                    lastSnapshot = null;
-                                    refreshNow();
-                                } else { //noinspection ResultOfMethodCallIgnored
-                                    storyPhoto.delete();
-                                }
-                            });
+                            new NativeStoryPhotoEditorDialog.Callback() {
+                        @Override public void onSaved(File editedPhoto) {
+                            //noinspection ResultOfMethodCallIgnored
+                            storyPhoto.delete();
+                            if (td == null || isFinishing()) {
+                                //noinspection ResultOfMethodCallIgnored
+                                editedPhoto.delete();
+                                return;
+                            }
+                            NativeStoryCaptionDialog.show(MainActivity.this, "Подпись к истории",
+                                    screenPanel(), screenText(), screenMuted(), accentColor(),
+                                    td.getAccount().getValue() != null && td.getAccount().getValue().isPremium(),
+                                    editedPhoto.getAbsolutePath(), false,
+                                    () -> { //noinspection ResultOfMethodCallIgnored
+                                        editedPhoto.delete();
+                                    },
+                                    caption -> {
+                                        if (td != null && !isFinishing()) {
+                                            td.postPhotoStory(editedPhoto.getAbsolutePath(),
+                                                    caption.caption, caption.privacyMode, caption.activePeriod);
+                                            lastSnapshot = null;
+                                            refreshNow();
+                                        } else { //noinspection ResultOfMethodCallIgnored
+                                            editedPhoto.delete();
+                                        }
+                                    });
+                        }
+                        @Override public void onCancel() {
+                            //noinspection ResultOfMethodCallIgnored
+                            storyPhoto.delete();
+                        }
+                        @Override public void onError(String message) {
+                            Toast.makeText(MainActivity.this, message, Toast.LENGTH_LONG).show();
+                        }
+                    });
                     return;
                 }
                 case PICK_STORY_VIDEO:
