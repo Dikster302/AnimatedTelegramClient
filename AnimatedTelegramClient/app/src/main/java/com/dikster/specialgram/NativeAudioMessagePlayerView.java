@@ -34,6 +34,7 @@ public final class NativeAudioMessagePlayerView extends LinearLayout {
     private boolean failed;
     private byte[] waveformData=new byte[0];
     private int lastProgressSecond=-1;
+    private final boolean voiceNote;
 
     public NativeAudioMessagePlayerView(Context context, String path, String title, int duration,
                                          int textColor, int mutedColor, int accentColor) {
@@ -49,6 +50,7 @@ public final class NativeAudioMessagePlayerView extends LinearLayout {
                                          int textColor, int mutedColor, int accentColor,
                                          byte[] waveform, boolean voiceNote) {
         super(context);
+        this.voiceNote=voiceNote;
         waveformData=waveform==null?new byte[0]:waveform.clone();
         setOrientation(HORIZONTAL);
         setGravity(Gravity.CENTER_VERTICAL);
@@ -120,13 +122,31 @@ public final class NativeAudioMessagePlayerView extends LinearLayout {
         update(path, title, duration, textColor, mutedColor, accentColor);
     }
 
+
+    /**
+     * Voice bubbles grow with recording duration, while staying inside the
+     * normal message column. Short notes keep a compact minimum width.
+     */
+    private void updateVoiceBubbleWidth() {
+        if (!voiceNote) return;
+        float density = getResources().getDisplayMetrics().density;
+        int screenWidthDp = Math.round(getResources().getDisplayMetrics().widthPixels / density);
+        int maxWidthDp = Math.max(176, Math.min(360, Math.round(screenWidthDp * .78f)));
+        int durationWidthDp = 176 + (int) Math.ceil(Math.min(240, duration) * .60f);
+        int widthDp = Math.max(176, Math.min(maxWidthDp, durationWidthDp));
+        setMinimumWidth(dp(widthDp));
+        setLayoutParams(new LayoutParams(dp(widthDp), LayoutParams.WRAP_CONTENT));
+        requestLayout();
+    }
+
     public void update(String newPath, String newTitle, int newDuration,
                        int newTextColor, int newMutedColor, int newAccentColor) {
         String safePath = newPath == null ? "" : newPath;
         boolean pathChanged = !safePath.equals(path);
         path = safePath;
         title = newTitle == null ? "" : newTitle;
-        duration = newDuration;
+        duration = Math.max(0,newDuration);
+        updateVoiceBubbleWidth();
         textColor = newTextColor;
         mutedColor = newMutedColor;
         accentColor = newAccentColor;
