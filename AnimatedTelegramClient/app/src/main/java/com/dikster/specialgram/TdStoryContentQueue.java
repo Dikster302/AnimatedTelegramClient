@@ -194,7 +194,8 @@ public final class TdStoryContentQueue implements AutoCloseable {
                 try {
                     long seconds = Long.parseLong(matcher.group(1));
                     // A server-provided retry_after is authoritative; never retry earlier
-                    // merely because it exceeds the local exponential-backoff ceiling.
+                    // merely because it exceeds the local exponential-backoff ceiling. The
+                    // shared rate-limit gate also coordinates other story request queues.
                     long serverDelay = seconds > Long.MAX_VALUE / 1_000L
                             ? Long.MAX_VALUE : seconds * 1_000L;
                     return Math.max(1_000L, serverDelay);
