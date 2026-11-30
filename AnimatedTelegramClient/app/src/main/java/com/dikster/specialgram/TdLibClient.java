@@ -1087,8 +1087,8 @@ public final class TdLibClient implements AutoCloseable {
                 callServiceUserId=value.userId;
                 Log.w("SpecialgramCall","Unable to start foreground call service",failure);
             }
-        }else if(callServiceRunning){
-            app.stopService(new Intent(app,SpecialgramCallService.class));
+        }else{
+            if(callServiceRunning)app.stopService(new Intent(app,SpecialgramCallService.class));
             callServiceRunning=false;
             callServiceStartFailed=false;
             callServiceVideo=false;
