@@ -25,9 +25,14 @@ public final class TdAnimatedMessageSendController {
         animatedMessages.sendAnimated(chatId, text, replyToMessageId,
                 (message, characters) -> {
                     if (characters.size() <= 1) return;
-                    Long serverId = confirmedIds.get(message.id);
+                    Long serverId;
+                    synchronized (confirmedIds) {
+                        // Pair the send acknowledgement with UpdateMessageSendSucceeded
+                        // atomically; otherwise a fast update can arrive between get() and put().
+                        serverId = confirmedIds.remove(message.id);
+                        if (serverId == null) pendingEdits.put(message.id, characters);
+                    }
                     if (serverId != null) animatedMessages.schedule(chatId, serverId, characters);
-                    else pendingEdits.put(message.id, characters);
                 });
     }
 }
