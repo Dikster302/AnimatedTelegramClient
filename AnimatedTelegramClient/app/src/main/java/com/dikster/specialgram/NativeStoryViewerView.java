@@ -250,7 +250,10 @@ public final class NativeStoryViewerView extends LinearLayout {
                     mediaFrame.setTranslationY(Math.min(dp(150),dy*.48f));
                     mediaFrame.setAlpha(Math.max(.62f,1f-dy/Math.max(1f,mediaFrame.getHeight()*1.8f)));
                 } else if (Math.abs(dx) > dp(18) && Math.abs(dx) > Math.abs(dy)) {
-                    mediaFrame.setTranslationX(Math.max(-dp(42),Math.min(dp(42),dx*.22f)));
+                    // Follow the finger instead of merely applying a small visual nudge.
+                    float width=Math.max(1f,mediaFrame.getWidth());
+                    mediaFrame.setTranslationX(Math.max(-width*.88f,Math.min(width*.88f,dx)));
+                    mediaFrame.setAlpha(Math.max(.68f,1f-Math.abs(dx)/width*.32f));
                 }
                 return true;
             }
@@ -276,8 +279,17 @@ public final class NativeStoryViewerView extends LinearLayout {
                     if (dy > dp(90) && Math.abs(dy) > Math.abs(dx) * 1.25f) {
                         this.listener.onDismiss();
                     } else if (Math.abs(dx) > dp(55) && Math.abs(dx) > Math.abs(dy)) {
-                        mediaFrame.setTranslationX(0f);mediaFrame.setTranslationY(0f);mediaFrame.setAlpha(1f);
-                        if (dx < 0) this.listener.onNext(); else this.listener.onPrevious();
+                        float width=Math.max(1f,mediaFrame.getWidth());
+                        if(Math.abs(dx)>=width*.22f){
+                            mediaFrame.animate().translationX(dx<0?-width:width).alpha(.55f)
+                                    .setDuration(125L).withLayer().withEndAction(()->{
+                                        mediaFrame.setTranslationX(0f);mediaFrame.setTranslationY(0f);mediaFrame.setAlpha(1f);
+                                        if(dx<0)this.listener.onNext();else this.listener.onPrevious();
+                                    }).start();
+                        }else{
+                            mediaFrame.animate().translationX(0f).translationY(0f).alpha(1f)
+                                    .setDuration(180L).setInterpolator(new android.view.animation.PathInterpolator(.22f,.72f,.18f,1f)).withLayer().start();
+                        }
                     } else if (!storyGestureMoved[0]
                             && Math.abs(dx) < dp(24) && Math.abs(dy) < dp(24)) {
                         if (event.getX() < view.getWidth() / 2f) this.listener.onPrevious();
