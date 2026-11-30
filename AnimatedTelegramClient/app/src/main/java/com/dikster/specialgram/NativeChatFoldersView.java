@@ -119,7 +119,7 @@ public final class NativeChatFoldersView extends HorizontalScrollView {
             if(active&&selectionChanged){
                 item.setAlpha(0f);item.setScaleX(.94f);item.setScaleY(.94f);
                 item.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(175L)
-                        .setInterpolator(new android.view.animation.DecelerateInterpolator(1.4f)).start();
+                        .setInterpolator(new android.view.animation.DecelerateInterpolator(1.4f)).withLayer().start();
             }
         }
         revealSelected();
