@@ -17,6 +17,8 @@ public final class TdUserActionsController {
         void onFullInfo(long userId, TdApi.UserFullInfo info);
         void onPhotos(long userId,TdApi.ChatPhotos photos);
         default void onError(TdApi.Error error) { }
+        /** Optional profile metadata must not be reported as a chat-connection failure. */
+        default void onOptionalError(TdApi.Error error) { }
     }
     public interface GiftsListener {
         void onGifts(TdApi.ReceivedGifts gifts);
@@ -72,18 +74,18 @@ public final class TdUserActionsController {
                                     }
                                 }
                                 @Override public void onError(TdApi.Error error){
-                                    listener.onError(error);
+                                    listener.onOptionalError(error);
                                 }
                             });
                     }
-                    @Override public void onError(TdApi.Error error) { listener.onError(error); }
+                    @Override public void onError(TdApi.Error error) { listener.onOptionalError(error); }
                 });
                 requester.send(new TdApi.GetUserFullInfo(userId), new Callback() {
                     @Override public void onResult(TdApi.Object info) {
                         if (info instanceof TdApi.UserFullInfo) {
                             listener.onFullInfo(userId, (TdApi.UserFullInfo) info);
                         } else {
-                            listener.onError(new TdApi.Error(500,
+                            listener.onOptionalError(new TdApi.Error(500,
                                     "Telegram вернул некорректные дополнительные данные профиля"));
                         }
                     }
