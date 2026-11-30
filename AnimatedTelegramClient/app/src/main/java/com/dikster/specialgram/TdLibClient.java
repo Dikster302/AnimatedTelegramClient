@@ -1269,11 +1269,7 @@ public final class TdLibClient implements AutoCloseable {
         Long userId=myUserId;
         if(userId==null||userId==0L)return;
         profilePhotoIds.computeIfAbsent(userId,key->java.util.concurrent.ConcurrentHashMap.newKeySet());
-        send(new TdApi.GetUserProfilePhotos(userId,0,100),result->{
-            if(!(result instanceof TdApi.ChatPhotos))return;
-            TdApi.ChatPhotos photos=(TdApi.ChatPhotos)result;
-            if(photos.photos!=null)for(TdApi.ChatPhoto photo:photos.photos)appendProfilePhoto(userId,photo);
-        },null,false);
+        loadMyProfilePhotoPage(userId,0);
         send(new TdApi.GetUserFullInfo(userId),result->{
             if(result instanceof TdApi.UserFullInfo){
                 TdApi.UserFullInfo info=(TdApi.UserFullInfo)result;
@@ -1282,6 +1278,22 @@ public final class TdLibClient implements AutoCloseable {
                 appendProfilePhoto(userId,info.publicPhoto);
             }
         },null,false);
+    }
+
+    private void loadMyProfilePhotoPage(long userId,int offset){
+        if(myUserId==null||myUserId.longValue()!=userId||offset<0)return;
+        send(new TdApi.GetUserProfilePhotos(userId,offset,100),result->{
+            if(myUserId==null||myUserId.longValue()!=userId||!(result instanceof TdApi.ChatPhotos))return;
+            TdApi.ChatPhotos photos=(TdApi.ChatPhotos)result;
+            if(photos.photos!=null)for(TdApi.ChatPhoto photo:photos.photos)appendProfilePhoto(userId,photo);
+            int count=photos.photos==null?0:photos.photos.length;
+            int nextOffset=offset+count;
+            if(count>0&&nextOffset>offset&&nextOffset<photos.totalCount)
+                loadMyProfilePhotoPage(userId,nextOffset);
+        },error->{
+            if(myUserId!=null&&myUserId.longValue()==userId)
+                reportOperationError(error==null?"Не удалось загрузить фотографии профиля":error.message);
+        },false);
     }
 
     public void openProfile(long id) { operationsController.openProfile(id); }
