@@ -71,7 +71,11 @@ public final class NativeCallDialog extends Dialog {
                 FrameLayout.LayoutParams.MATCH_PARENT,FrameLayout.LayoutParams.MATCH_PARENT));
         localVideo=new ImageView(activity);
         localVideo.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        localVideo.setBackgroundColor(panelColor);
+        GradientDrawable localVideoBackground=new GradientDrawable();
+        localVideoBackground.setColor(panelColor);
+        localVideoBackground.setCornerRadius(dp(12));
+        localVideo.setBackground(localVideoBackground);
+        localVideo.setClipToOutline(true);
         FrameLayout.LayoutParams localVideoParams=new FrameLayout.LayoutParams(dp(104),dp(156),
                 Gravity.TOP|Gravity.END);
         localVideoParams.setMargins(0,dp(14),dp(14),0);
@@ -207,7 +211,6 @@ public final class NativeCallDialog extends Dialog {
             localVideo.setImageDrawable(null);
             lastLocalVideoFrame=null;
         }
-        if(!hasRemote&&hasLocal)lastLocalVideoFrame=value.localVideoFrame;
     }
 
     private String formatDuration(long startedAt){
