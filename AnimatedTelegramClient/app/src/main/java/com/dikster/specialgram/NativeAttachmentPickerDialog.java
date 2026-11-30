@@ -38,6 +38,7 @@ public final class NativeAttachmentPickerDialog {
 
     private static final int TAB_PHOTOS=0, TAB_VIDEOS=1, TAB_MUSIC=2, TAB_FILES=3;
     private static final ExecutorService THUMBNAILS=Executors.newFixedThreadPool(2);
+    private static final ExecutorService QUERIES=Executors.newSingleThreadExecutor();
     private final Activity activity;
     private final int accent, text, muted, panel, panelLight;
     private final Callback callback;
@@ -116,34 +117,54 @@ public final class NativeAttachmentPickerDialog {
     private void load(){
         if(dialog==null||!dialog.isShowing())return;
         items.clear();empty.setVisibility(View.VISIBLE);empty.setText("Загружаем файлы…");
-        grid.setAdapter(null);updateTabs();
-        try{
-            if(selectedTab==TAB_PHOTOS)queryCollection(MediaStore.Images.Media.EXTERNAL_CONTENT_URI,"image",null);
-            else if(selectedTab==TAB_VIDEOS)queryCollection(MediaStore.Video.Media.EXTERNAL_CONTENT_URI,"video",null);
-            else if(selectedTab==TAB_MUSIC)queryCollection(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,"audio",null);
-            else queryDocuments();
-        }catch(SecurityException denied){
-            empty.setText("Нет доступа к файлам. Разрешите доступ к фото, видео и музыке в настройках Specialgram.");
-            return;
-        }catch(Exception error){empty.setText("Не удалось прочитать файлы");return;}
-        if(!filterKind.isEmpty()){
-            ArrayList<Item> filtered=new ArrayList<>();
-            for(Item item:items){String lower=item.mime.toLowerCase(Locale.US);
-                boolean match="sticker".equals(filterKind)?lower.contains("webp"):
-                        "gif".equals(filterKind)?lower.equals("image/gif"):\n                        filterKind.equals(item.kind);if(match)filtered.add(item);}
-            items.clear();items.addAll(filtered);
-        }
-        if(items.isEmpty()){
-            empty.setText(selectedTab==TAB_PHOTOS?"Фотографий пока нет":
-                    selectedTab==TAB_VIDEOS?"Видео пока нет":
-                    selectedTab==TAB_MUSIC?"Музыкальных файлов пока нет":"Документы не найдены");
-            empty.setVisibility(View.VISIBLE);
-        }else{
-            empty.setVisibility(View.GONE);grid.setAdapter(new ItemsAdapter());
-        }
+        grid.setAdapter(null);
+        grid.setNumColumns(selectedTab==TAB_PHOTOS||selectedTab==TAB_VIDEOS?3:1);
+        updateTabs();
+        final int requestedTab=selectedTab;
+        final String requestedFilter=filterKind;
+        QUERIES.execute(()->{
+            ArrayList<Item> loaded=new ArrayList<>();
+            String failure=null;
+            try{
+                if(requestedTab==TAB_PHOTOS)queryCollection(loaded,MediaStore.Images.Media.EXTERNAL_CONTENT_URI,"image",null);
+                else if(requestedTab==TAB_VIDEOS)queryCollection(loaded,MediaStore.Video.Media.EXTERNAL_CONTENT_URI,"video",null);
+                else if(requestedTab==TAB_MUSIC)queryCollection(loaded,MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,"audio",null);
+                else{
+                    if("sticker".equals(requestedFilter))
+                        queryCollection(loaded,MediaStore.Images.Media.EXTERNAL_CONTENT_URI,"image",null);
+                    queryDocuments(loaded);
+                }
+                if(!requestedFilter.isEmpty()){
+                    ArrayList<Item> filtered=new ArrayList<>();
+                    for(Item item:loaded){
+                        String lower=item.mime.toLowerCase(Locale.US);
+                        boolean match="sticker".equals(requestedFilter)?lower.contains("webp"):
+                                "gif".equals(requestedFilter)?lower.equals("image/gif"):
+                                "photo".equals(requestedFilter)?"image".equals(item.kind):
+                                requestedFilter.equals(item.kind);
+                        if(match)filtered.add(item);
+                    }
+                    loaded=filtered;
+                }
+            }catch(SecurityException denied){failure="Нет доступа к этой категории. Разрешите доступ к медиатеке Specialgram.";}
+            catch(Exception error){failure="Не удалось прочитать файлы";}
+            final String errorMessage=failure;
+            final ArrayList<Item> result=loaded;
+            activity.runOnUiThread(()->{
+                if(dialog==null||!dialog.isShowing()||selectedTab!=requestedTab||!filterKind.equals(requestedFilter))return;
+                items.clear();items.addAll(result);
+                if(errorMessage!=null){empty.setText(errorMessage);empty.setVisibility(View.VISIBLE);return;}
+                if(items.isEmpty()){
+                    empty.setText(requestedTab==TAB_PHOTOS?"Фотографий пока нет":
+                            requestedTab==TAB_VIDEOS?"Видео пока нет":
+                            requestedTab==TAB_MUSIC?"Музыкальных файлов пока нет":"Документы не найдены");
+                    empty.setVisibility(View.VISIBLE);
+                }else{empty.setVisibility(View.GONE);grid.setAdapter(new ItemsAdapter());}
+            });
+        });
     }
 
-    private void queryCollection(Uri collection,String kind,String selection) {
+    private void queryCollection(ArrayList<Item> destination,Uri collection,String kind,String selection) {
         String[] projection={MediaStore.MediaColumns._ID,MediaStore.MediaColumns.DISPLAY_NAME,
                 MediaStore.MediaColumns.MIME_TYPE,MediaStore.MediaColumns.SIZE,MediaStore.MediaColumns.DATE_ADDED};
         try(Cursor cursor=activity.getContentResolver().query(collection,projection,selection,null,
@@ -156,20 +177,20 @@ public final class NativeAttachmentPickerDialog {
                 long fileId=cursor.getLong(id);String filename=cursor.getString(name);
                 String type=mime>=0?cursor.getString(mime):null;if(type==null)type="application/octet-stream";
                 Uri uri=ContentUris.withAppendedId(collection,fileId);
-                items.add(new Item(uri,filename==null?"Файл":filename,type,kind,
+                destination.add(new Item(uri,filename==null?"Файл":filename,type,kind,
                         size>=0?cursor.getLong(size):0L,date>=0?cursor.getLong(date):0L));
             }
         }
     }
 
-    private void queryDocuments(){
+    private void queryDocuments(ArrayList<Item> destination){
         Uri files=MediaStore.Files.getContentUri("external");
         String selection=MediaStore.Files.FileColumns.MEDIA_TYPE+"=0 AND "+
                 MediaStore.MediaColumns.MIME_TYPE+" IS NOT NULL";
-        queryCollection(files,"document",selection);
+        queryCollection(destination,files,"document",selection);
         if(Build.VERSION.SDK_INT>=QCompat.API_29){
             Uri downloads=MediaStore.Downloads.EXTERNAL_CONTENT_URI;
-            try{queryCollection(downloads,"document",null);}catch(Exception ignored){}
+            try{queryCollection(destination,downloads,"document",null);}catch(Exception ignored){}
         }
     }
 
@@ -216,7 +237,7 @@ public final class NativeAttachmentPickerDialog {
             LinearLayout details=new LinearLayout(activity);details.setOrientation(LinearLayout.VERTICAL);
             TextView name=label(item.name,14,true);name.setMaxLines(1);name.setEllipsize(android.text.TextUtils.TruncateAt.END);
             details.addView(name);details.addView(label(formatSize(item.size)+" · "+item.mime,11,false));
-            LinearLayout.LayoutParams dp=new LinearLayout.LayoutParams(0,-2,1);dp.leftMargin=dp(8);row.addView(details,dp);
+            LinearLayout.LayoutParams detailParams=new LinearLayout.LayoutParams(0,-2,1);detailParams.leftMargin=dp(8);row.addView(details,detailParams);
             TextView choose=label("›",24,true);choose.setGravity(Gravity.CENTER);row.addView(choose,new LinearLayout.LayoutParams(dp(30),dp(42)));
             row.setOnClickListener(v->select(item));return row;
         }
