@@ -181,13 +181,13 @@ public final class MainActivity extends Activity implements LifecycleOwner {
         syncSystemBars();
         Auth auth=(Auth)s[0];
         if(auth==Auth.Loading){showLoading("Подключаемся к Telegram…","Пожалуйста, подождите");return;}
-        if(auth==Auth.Phone){showAuth("Ваш номер телефона","Введите номер в международном формате",phone,"Продолжить",false,()->{td.clearOperationError();td.phone(phone);},v->phone=v,(String)s[11]);return;}
-        if(auth==Auth.Code){showAuth("Код подтверждения","Мы отправили код в Telegram или SMS",code,"Подтвердить",false,()->{td.clearOperationError();td.code(code);},v->code=v,(String)s[11]);return;}
-        if(auth==Auth.Password){showAuth("Облачный пароль","Введите пароль двухэтапной проверки",password,"Войти",true,()->{td.clearOperationError();td.password(password);},v->password=v,(String)s[11]);return;}
-        if(auth==Auth.Email){showAuth("Электронная почта","Введите адрес почты для получения кода входа",email,"Продолжить",false,()->{td.clearOperationError();td.email(email);},v->email=v,(String)s[11]);return;}
-        if(auth==Auth.EmailCode){showAuth("Код из почты","Введите код, отправленный на вашу электронную почту",emailCode,"Подтвердить",false,()->{td.clearOperationError();td.emailCode(emailCode);},v->emailCode=v,(String)s[11]);return;}
-        if(auth==Auth.Registration){showAuth("Создание аккаунта","Введите имя и фамилию (фамилию можно не указывать)",registrationName,"Создать аккаунт",false,()->{String value=registrationName==null?"":registrationName.trim();int split=value.indexOf(' ');String first=split<0?value:value.substring(0,split).trim();String last=split<0?"":value.substring(split+1).trim();td.clearOperationError();td.register(first,last);},v->registrationName=v,(String)s[11]);return;}
-        if(auth instanceof Auth.DeviceConfirmation){String link=((Auth.DeviceConfirmation)auth).getLink();deviceLink=link;showAuth("Подтверждение на другом устройстве","Откройте ссылку Telegram, затем подтвердите вход на уже авторизованном устройстве",deviceLink,"Открыть Telegram",false,()->openAuthorizationLink(deviceLink),v->deviceLink=v,(String)s[11]);return;}
+        if(auth==Auth.Phone){showAuth("Ваш номер телефона","Введите номер в международном формате",phone,"Продолжить",false,()->{td.clearOperationError();td.phone(phone);},v->phone=v,authErrorMessage((String)s[11]));return;}
+        if(auth==Auth.Code){showAuth("Код подтверждения","Мы отправили код в Telegram или SMS",code,"Подтвердить",false,()->{td.clearOperationError();td.code(code);},v->code=v,authErrorMessage((String)s[11]));return;}
+        if(auth==Auth.Password){showAuth("Облачный пароль","Введите пароль двухэтапной проверки",password,"Войти",true,()->{td.clearOperationError();td.password(password);},v->password=v,authErrorMessage((String)s[11]));return;}
+        if(auth==Auth.Email){showAuth("Электронная почта","Введите адрес почты для получения кода входа",email,"Продолжить",false,()->{td.clearOperationError();td.email(email);},v->email=v,authErrorMessage((String)s[11]));return;}
+        if(auth==Auth.EmailCode){showAuth("Код из почты","Введите код, отправленный на вашу электронную почту",emailCode,"Подтвердить",false,()->{td.clearOperationError();td.emailCode(emailCode);},v->emailCode=v,authErrorMessage((String)s[11]));return;}
+        if(auth==Auth.Registration){showAuth("Создание аккаунта","Введите имя и фамилию (фамилию можно не указывать)",registrationName,"Создать аккаунт",false,()->{String value=registrationName==null?"":registrationName.trim();int split=value.indexOf(' ');String first=split<0?value:value.substring(0,split).trim();String last=split<0?"":value.substring(split+1).trim();td.clearOperationError();td.register(first,last);},v->registrationName=v,authErrorMessage((String)s[11]));return;}
+        if(auth instanceof Auth.DeviceConfirmation){String link=((Auth.DeviceConfirmation)auth).getLink();deviceLink=link;showAuth("Подтверждение на другом устройстве","Откройте ссылку Telegram, затем подтвердите вход на уже авторизованном устройстве",deviceLink,"Открыть Telegram",false,()->openAuthorizationLink(deviceLink),v->deviceLink=v,authErrorMessage((String)s[11]));return;}
         if(auth instanceof Auth.Error){showLoading("Не удалось подключиться",((Auth.Error)auth).getText());return;}
         if(auth!=Auth.Ready)return;
 
@@ -406,6 +406,22 @@ public final class MainActivity extends Activity implements LifecycleOwner {
         chatsView=null;conversationView=null;
         setScreenWithTransition(NativeEntryPanel.loading(this,title,subtitle,BG,TEXT,MUTED,ACCENT), false);
     }
+    private String authErrorMessage(String raw){
+        if(raw==null||raw.trim().isEmpty())return null;
+        String value=raw.trim();
+        String normalized=value.toUpperCase(java.util.Locale.ROOT);
+        if(normalized.contains("PHONE_NUMBER_INVALID"))return "Проверьте номер телефона. Нужен международный формат с кодом страны.";
+        if(normalized.contains("PHONE_CODE_INVALID")||normalized.contains("CODE_INVALID"))return "Неверный код подтверждения. Проверьте код и попробуйте ещё раз.";
+        if(normalized.contains("PHONE_CODE_EXPIRED")||normalized.contains("CODE_EXPIRED"))return "Срок действия кода истёк. Запросите новый код.";
+        if(normalized.contains("PASSWORD_HASH_INVALID"))return "Неверный пароль двухэтапной проверки.";
+        if(normalized.contains("EMAIL_INVALID"))return "Проверьте правильность адреса электронной почты.";
+        if(normalized.contains("FLOOD_WAIT")||normalized.contains("TOO MANY"))
+            return "Слишком много попыток. Telegram временно ограничил вход — попробуйте позже.";
+        if(normalized.contains("NETWORK")||normalized.contains("CONNECTION"))
+            return "Не удалось связаться с Telegram. Проверьте подключение к интернету.";
+        return value;
+    }
+
     private void openAuthorizationLink(String value){
         if(value==null||value.trim().isEmpty())return;
         try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(value.trim())));}
