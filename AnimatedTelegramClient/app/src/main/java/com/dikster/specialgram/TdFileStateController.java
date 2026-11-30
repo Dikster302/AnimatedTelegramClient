@@ -28,6 +28,7 @@ public final class TdFileStateController {
         String persistAvatar(int fileId, String sourcePath);
         void onProfilePhotoDownloaded(long userId,int photoIndex,String path);
         void onContactPhotoDownloaded(long userId,String path);
+        default void onStoryFileDownloaded(TdApi.File file,long chatId,int storyId) { }
     }
 
     private final Listener listener;
@@ -119,6 +120,7 @@ public final class TdFileStateController {
                     story.getChatId() == storyKey.getFirst() && story.getStoryId() == storyKey.getSecond()
                             ? copyPath(story, file.local.path) : story);
             listener.setArchivedStories(archived);
+            listener.onStoryFileDownloaded(file,storyKey.getFirst(),storyKey.getSecond());
         }
 
         if (myPhoto) {
@@ -178,7 +180,6 @@ public final class TdFileStateController {
     }
 
     private static TgStory copyPath(TgStory story, String path) {
-        return new TgStory(story.getChatId(), story.getStoryId(), story.getOwnerName(), story.getDate(),
-                story.getCaption(), story.isVideo(), path, story.isViewed(), story.getViewCount());
+        return story.withPath(path);
     }
 }
