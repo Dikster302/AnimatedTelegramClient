@@ -25,6 +25,9 @@ import org.drinkless.tdlib.TdApi;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.ViewCompat;
+import androidx.lifecycle.Lifecycle;
+import androidx.lifecycle.LifecycleOwner;
+import androidx.lifecycle.LifecycleRegistry;
 import java.io.File;
 import java.util.List;
 import java.util.ArrayList;
@@ -34,7 +37,9 @@ import java.util.LinkedHashSet;
  * Native Android application shell. Chat list, folders, stories, settings and
  * conversation controls are rendered by the Java Android Views coordinators.
  */
-public final class MainActivity extends Activity {
+public final class MainActivity extends Activity implements LifecycleOwner {
+    private final LifecycleRegistry lifecycleRegistry = new LifecycleRegistry(this);
+    @Override public Lifecycle getLifecycle(){return lifecycleRegistry;}
     private static final int PICK_PROFILE=11, PICK_HEADER=12, PICK_CHAT_PHOTO=13,
             PICK_DOCUMENT=14, PICK_STORY_PHOTO=15, PICK_STORY_VIDEO=16, PICK_CONTACT=17, PICK_CHAT_GIF=18, PICK_CHAT_STICKER=19,
             CAPTURE_STORY_PHOTO=20, CAPTURE_STORY_VIDEO=21;
@@ -74,6 +79,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle state){
         super.onCreate(state);
+        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_CREATE);
         app=(SpecialgramApp)getApplication();
         td=app.getTd();
         observeTdLibStateChanges();
@@ -1132,16 +1138,33 @@ public final class MainActivity extends Activity {
         if(chatsView!=null&&chatsView.handleBackPressed())return;
         super.onBackPressed();
     }
+    @Override protected void onStart(){
+        super.onStart();
+        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_START);
+    }
+
+    @Override protected void onResume(){
+        super.onResume();
+        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME);
+    }
+
+    @Override protected void onPause(){
+        super.onPause();
+        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE);
+    }
+
     @Override protected void onStop(){
         LocationManager locationManager=(LocationManager)getSystemService(LOCATION_SERVICE);
         if(locationManager!=null)finishLocationRequest(locationManager);
         super.onStop();
+        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_STOP);
     }
 
     @Override protected void onDestroy(){
         LocationManager locationManager=(LocationManager)getSystemService(LOCATION_SERVICE);
         if(locationManager!=null)finishLocationRequest(locationManager);
         handler.removeCallbacks(refreshTask);
+        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_DESTROY);
         super.onDestroy();
     }
 }
