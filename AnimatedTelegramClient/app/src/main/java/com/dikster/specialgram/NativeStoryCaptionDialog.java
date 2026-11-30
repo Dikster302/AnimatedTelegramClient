@@ -83,23 +83,7 @@ public final class NativeStoryCaptionDialog {
             preview.setScaleType(ImageView.ScaleType.CENTER_CROP);
             preview.setBackground(round(0xFF17191D, 0x557F8B99, dp(context, 12)));
             preview.setClipToOutline(true);
-            Bitmap frame = null;
-            if (videoPreview) {
-                MediaMetadataRetriever retriever = new MediaMetadataRetriever();
-                try {
-                    retriever.setDataSource(previewPath);
-                    frame = retriever.getFrameAtTime(0L,
-                            MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
-                } catch (RuntimeException ignored) {
-                    frame = null;
-                } finally {
-                    try { retriever.release(); } catch (RuntimeException ignored) { }
-                }
-            } else {
-                BitmapFactory.Options options = new BitmapFactory.Options();
-                options.inSampleSize = 2;
-                frame = BitmapFactory.decodeFile(previewPath, options);
-            }
+            Bitmap frame = decodePreview(previewPath, videoPreview);
             if (frame != null && !frame.isRecycled()) {
                 preview.setImageBitmap(frame);
                 LinearLayout.LayoutParams previewParams =
@@ -230,6 +214,42 @@ public final class NativeStoryCaptionDialog {
         if (window != null) window.setLayout(
                 Math.min(context.getResources().getDisplayMetrics().widthPixels - dp(context, 32),
                         dp(context, 420)), WindowManager.LayoutParams.WRAP_CONTENT);
+    }
+
+    private static Bitmap decodePreview(String path, boolean video) {
+        if (video) {
+            MediaMetadataRetriever retriever = new MediaMetadataRetriever();
+            Bitmap frame = null;
+            try {
+                retriever.setDataSource(path);
+                frame = retriever.getFrameAtTime(0L,
+                        MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
+            } catch (RuntimeException ignored) {
+                frame = null;
+            } finally {
+                try { retriever.release(); } catch (RuntimeException ignored) { }
+            }
+            if (frame == null || frame.isRecycled()) return null;
+            int width = frame.getWidth(), height = frame.getHeight();
+            float scale = Math.min(1f, Math.min(720f / Math.max(1, width),
+                    480f / Math.max(1, height)));
+            if (scale >= 1f) return frame;
+            Bitmap scaled = Bitmap.createScaledBitmap(frame,
+                    Math.max(1, Math.round(width * scale)),
+                    Math.max(1, Math.round(height * scale)), true);
+            if (scaled != frame) frame.recycle();
+            return scaled;
+        }
+        BitmapFactory.Options bounds = new BitmapFactory.Options();
+        bounds.inJustDecodeBounds = true;
+        BitmapFactory.decodeFile(path, bounds);
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null;
+        int sample = 1;
+        while (bounds.outWidth / (sample * 2) >= 720
+                && bounds.outHeight / (sample * 2) >= 480) sample *= 2;
+        BitmapFactory.Options options = new BitmapFactory.Options();
+        options.inSampleSize = sample;
+        return BitmapFactory.decodeFile(path, options);
     }
 
     private static GradientDrawable round(int fill, int stroke, int radius) {
