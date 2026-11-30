@@ -70,7 +70,6 @@ public final class NativeMessageListView extends LinearLayout {
                 boolean intercepted=super.onInterceptTouchEvent(event);
                 if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL){
                     downX=downY=0f;
-                    recycleSwipeVelocity();
                 }
                 return intercepted;
             }
@@ -275,6 +274,8 @@ public final class NativeMessageListView extends LinearLayout {
                     return true;
                 }
             }
+            if((action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL)&&!swipeActive)
+                recycleSwipeVelocity();
             return swipeActive;
         }
         @Override public boolean onTouchEvent(MotionEvent event){
