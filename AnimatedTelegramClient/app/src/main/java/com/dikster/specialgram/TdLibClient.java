@@ -615,6 +615,9 @@ public final class TdLibClient implements AutoCloseable {
                         null, null, false);
                 send(new TdApi.SetOption("notification_group_size_max", new TdApi.OptionValueInteger(8)),
                         null, null, false);
+                int keepMediaSeconds = app.getSharedPreferences("specialgram_storage", Context.MODE_PRIVATE)
+                        .getInt("keep_media_seconds", 7 * 24 * 60 * 60);
+                setStorageRetention(keepMediaSeconds);
                 loadChats(); loadContacts(); loadPrivacySettings();
                 // Cached chat snapshots can be restored before TDLib finishes authorization.
                 // Do not issue background history requests until the account is ready.
@@ -846,6 +849,17 @@ public final class TdLibClient implements AutoCloseable {
     private void send(TdApi.Function<?> function, TdRequestGateway.ResultHandler result,
                       TdRequestGateway.ErrorHandler error, boolean reportError) {
         requestGateway.send(function, result, error, reportError);
+    }
+
+    /** Configures TDLib's background cache optimizer; zero disables automatic removal. */
+    public void setStorageRetention(int seconds) {
+        boolean enabled = seconds > 0;
+        send(new TdApi.SetOption("use_storage_optimizer", new TdApi.OptionValueBoolean(enabled)),
+                null, null, false);
+        if (enabled) {
+            send(new TdApi.SetOption("storage_max_time_from_last_access",
+                    new TdApi.OptionValueInteger(seconds)), null, null, false);
+        }
     }
 
     public interface StorageStatisticsCallback {
