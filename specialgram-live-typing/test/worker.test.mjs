@@ -1,6 +1,22 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createHmac, webcrypto } from "node:crypto";
 import worker from "../worker.mjs";
+
+globalThis.crypto ??= webcrypto;
+
+function makeToken(secret, overrides = {}) {
+  const encode = value => Buffer.from(JSON.stringify(value)).toString("base64url");
+  const header = encode({ alg: "HS256", typ: "JWT" });
+  const now = Math.floor(Date.now() / 1000);
+  const claims = encode({
+    iss: "specialgram-live-typing", aud: "specialgram-live-typing",
+    sub: 200, peer: 100, chat: 123, exp: now + 300, liveTyping: true,
+    ...overrides
+  });
+  const input = header + "." + claims;
+  return input + "." + createHmac("sha256", secret).update(input).digest("base64url");
+}
 
 test("health endpoint declares ephemeral mode and no persisted drafts", async () => {
   const response = await worker.fetch(new Request("https://unit.test/health"), {});
@@ -31,5 +47,48 @@ test("live endpoint rejects missing bearer token before opening a room", async (
     LIVE_TYPING_JWT_SECRET: "a".repeat(48),
     LIVE_TYPING_ROOM: { idFromName() { throw new Error("room must not be accessed"); } }
   });
+  assert.equal(response.status, 401);
+});
+
+
+test("valid opted-in JWT is checked before routing to the deterministic chat room", async () => {
+  const secret = "s".repeat(48);
+  let roomName = "";
+  let forwarded = false;
+  const env = {
+    LIVE_TYPING_JWT_SECRET: secret,
+    LIVE_TYPING_ROOM: {
+      idFromName(value) { roomName = value; return "room-id"; },
+      get(id) {
+        assert.equal(id, "room-id");
+        return { async fetch(request) {
+          forwarded = true;
+          assert.equal(request.headers.get("authorization"), "Bearer " + token);
+          return new Response("room accepted", { status: 200 });
+        } };
+      }
+    }
+  };
+  const token = makeToken(secret);
+  const request = new Request("https://unit.test/live-typing", {
+    headers: { Upgrade: "websocket", Authorization: "Bearer " + token }
+  });
+  const response = await worker.fetch(request, env);
+  assert.equal(response.status, 200);
+  assert.equal(roomName, "123:100:200");
+  assert.equal(forwarded, true);
+});
+
+test("JWT without explicit Live Typing consent is rejected", async () => {
+  const secret = "s".repeat(48);
+  const token = makeToken(secret, { liveTyping: false });
+  const request = new Request("https://unit.test/live-typing", {
+    headers: { Upgrade: "websocket", Authorization: "Bearer " + token }
+  });
+  const env = {
+    LIVE_TYPING_JWT_SECRET: secret,
+    LIVE_TYPING_ROOM: { idFromName() { throw new Error("invalid token reached room"); } }
+  };
+  const response = await worker.fetch(request, env);
   assert.equal(response.status, 401);
 });
