@@ -62,6 +62,7 @@ public final class SpecialgramAnimations {
                 .scaleY(1f)
                 .setDuration(ITEM_DURATION_MS)
                 .setInterpolator(EASE_OUT)
+                .withLayer()
                 .start();
     }
 
