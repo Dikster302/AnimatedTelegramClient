@@ -47,6 +47,7 @@ public final class NativePhotoGalleryDialog {
         ImageView image=new ImageView(context);
         image.setScaleType(ImageView.ScaleType.FIT_CENTER);
         root.addView(image,new FrameLayout.LayoutParams(-1,-1));
+        final int[] index={Math.max(0,Math.min(initialIndex,paths.size()-1))};
         LinearLayout top=new LinearLayout(context);
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.setPadding(dp(context,12),dp(context,28),dp(context,12),dp(context,8));
@@ -63,7 +64,7 @@ public final class NativePhotoGalleryDialog {
         makeMain.setVisibility(makeMainListener==null?View.GONE:View.VISIBLE);
         makeMain.setPadding(dp(context,8),0,dp(context,8),0);
         makeMain.setBackground(SpecialgramUi.ripple(context,0x33FFFFFF,0x2233B5E5,18f));
-        top.addView(makeMain,new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT,dp(context,48)));
+        top.addView(makeMain,new LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT,dp(context,48)));
         makeMain.setOnClickListener(v->{
             if(makeMainListener!=null&&index[0]>=0&&index[0]<paths.size()){
                 makeMainListener.onMakeMain(paths.get(index[0]));
@@ -79,7 +80,6 @@ public final class NativePhotoGalleryDialog {
             window.setStatusBarColor(Color.BLACK);window.setNavigationBarColor(Color.BLACK);
             window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,WindowManager.LayoutParams.MATCH_PARENT);
         }
-        final int[] index={Math.max(0,Math.min(initialIndex,paths.size()-1))};
         final int[] renderedIndex={-1};
         final int[] requestToken={0};
         final Bitmap[] displayedBitmap={null};
