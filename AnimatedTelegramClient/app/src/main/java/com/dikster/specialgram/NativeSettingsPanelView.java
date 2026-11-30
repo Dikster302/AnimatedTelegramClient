@@ -808,8 +808,12 @@ public final class NativeSettingsPanelView extends LinearLayout {
     private String storageRetentionLabel(int seconds){
         if(seconds<=0)return "всегда";
         if(seconds==3*24*60*60)return "3 дня";
+        if(seconds==7*24*60*60)return "1 неделю";
         if(seconds==30*24*60*60)return "1 месяц";
-        return "1 неделю";
+        long days=Math.max(1L,Math.round(seconds/86400f));
+        if(days==1L)return "1 день";
+        if(days%10L>=2L&&days%10L<=4L&&(days%100L<12L||days%100L>14L))return days+" дня";
+        return days+" дней";
     }
 
     private void showStorageRetentionDialog(TdLibClient client,android.content.SharedPreferences prefs){
