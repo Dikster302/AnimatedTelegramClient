@@ -108,7 +108,7 @@ public final class TdStoryStateController {
                 stories.add(new TgStory(story.getChatId(), story.getStoryId(), story.getOwnerName(),
                         story.getDate(), story.getCaption(), story.isVideo(), story.getPath(), true,
                         story.getViewCount(), story.getPrivacyMode(), story.isPostedToProfile(),
-                        story.canTogglePostedToProfile()));
+                        story.canTogglePostedToProfile(), story.canEdit()));
             } else {
                 stories.add(story);
             }
