@@ -245,6 +245,10 @@ public final class TdCallController {
                 int previous=cameraIndexByUser.getOrDefault(current.userId,0);
                 int next=(previous+1)%cameras.size();
                 DeviceInfo camera=cameras.get(next);
+                if(camera==null||camera.metadata==null||camera.metadata.isEmpty()){
+                    notifyError("Выбранная камера недоступна");
+                    return;
+                }
                 media.setStreamSources(current.userId,StreamMode.CAPTURE,
                         new MediaDescription(new AudioDescription(MediaSource.DEVICE,
                                 microphone,false,48000,2),null,
