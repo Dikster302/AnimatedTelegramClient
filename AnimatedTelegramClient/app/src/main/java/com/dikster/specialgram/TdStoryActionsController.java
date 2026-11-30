@@ -115,6 +115,10 @@ public final class TdStoryActionsController {
     }
 
     public void postPhoto(long userId, String path, String caption) {
+        postPhoto(userId, path, caption, 1);
+    }
+
+    public void postPhoto(long userId, String path, String caption, int privacyMode) {
         if (userId <= 0 || path == null || path.trim().isEmpty()
                 || !new java.io.File(path).isFile()) {
             listener.onValidationError("Фотография для истории не найдена");
@@ -124,14 +128,18 @@ public final class TdStoryActionsController {
                 new TdApi.InputStoryContentPhoto(new TdApi.InputFileLocal(path), new int[0]);
         String value = caption == null ? "" : caption.trim();
         TdApi.FormattedText text = value.isEmpty() ? null : new TdApi.FormattedText(value, null);
-        post(userId, content, text, path);
+        post(userId, content, text, path, privacyMode);
     }
 
     public void postVideo(long userId, String path, double duration) {
-        postVideo(userId, path, duration, "");
+        postVideo(userId, path, duration, "", 1);
     }
 
     public void postVideo(long userId, String path, double duration, String caption) {
+        postVideo(userId, path, duration, caption, 1);
+    }
+
+    public void postVideo(long userId, String path, double duration, String caption, int privacyMode) {
         if (userId <= 0 || path == null || path.trim().isEmpty()
                 || !new java.io.File(path).isFile()) {
             listener.onValidationError("Видео для истории не найдено");
@@ -146,12 +154,22 @@ public final class TdStoryActionsController {
                         new int[0], duration, 0.0, false);
         String value = caption == null ? "" : caption.trim();
         TdApi.FormattedText text = value.isEmpty() ? null : new TdApi.FormattedText(value, null);
-        post(userId, content, text, path);
+        post(userId, content, text, path, privacyMode);
+    }
+
+    private void postPhoto(long userId, TdApi.InputStoryContent content,
+                           TdApi.FormattedText caption, String temporaryPath, int privacyMode) {
+        post(userId, content, caption, temporaryPath, privacyMode);
     }
 
     private void post(long userId, TdApi.InputStoryContent content, TdApi.FormattedText caption,
-                      String temporaryPath) {
-        TdApi.StoryPrivacySettings privacy = new TdApi.StoryPrivacySettingsContacts(new long[0]);
+                      String temporaryPath, int privacyMode) {
+        TdApi.StoryPrivacySettings privacy;
+        switch (privacyMode) {
+            case 0: privacy = new TdApi.StoryPrivacySettingsEveryone(new long[0]); break;
+            case 2: privacy = new TdApi.StoryPrivacySettingsCloseFriends(); break;
+            default: privacy = new TdApi.StoryPrivacySettingsContacts(new long[0]); break;
+        }
         safeSend(new TdApi.PostStory(userId, content, null, caption, null,
                 privacy, new int[0], 86400, null, false, false), new Callback() {
             @Override public void onResult(TdApi.Object result) {
