@@ -61,7 +61,7 @@ public final class StoryVideoPreparation {
                             .setiFrameIntervalSeconds(1f)
                             .build())
                     .build();
-            transformer = new Transformer.Builder(context.getApplicationContext())
+            final Transformer transformer = new Transformer.Builder(context.getApplicationContext())
                     .setEncoderFactory(encoderFactory)
                     // Telegram validates the encoded frame size, not a rotation hint.
                     .setPortraitEncodingEnabled(true)
