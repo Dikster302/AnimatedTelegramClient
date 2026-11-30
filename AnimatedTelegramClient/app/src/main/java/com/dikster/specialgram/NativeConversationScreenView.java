@@ -381,7 +381,7 @@ public final class NativeConversationScreenView extends FrameLayout {
 
     private List<TgMessage> computeVisibleMessages(){
         List<TgMessage> ordered=new ArrayList<>(messages);
-        ordered.sort((a,b)->Integer.compare(a.getDate(),b.getDate()));
+        ordered.sort(TgMessageOrder.CHRONOLOGICAL);
         if(!searchOpen||searchQuery.trim().isEmpty())return ordered;
         if(chat!=null&&"Секретный чат".equals(chat.getKind())){
             List<TgMessage> matches=new ArrayList<>();String query=searchQuery.trim().toLowerCase(java.util.Locale.ROOT);
@@ -389,7 +389,7 @@ public final class NativeConversationScreenView extends FrameLayout {
             return matches;
         }
         List<TgMessage> result=new ArrayList<>(searchResults);
-        result.sort((a,b)->Integer.compare(a.getDate(),b.getDate()));
+        result.sort(TgMessageOrder.CHRONOLOGICAL);
         return result;
     }
 
