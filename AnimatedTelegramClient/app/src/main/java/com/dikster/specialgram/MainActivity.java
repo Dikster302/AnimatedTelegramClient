@@ -411,7 +411,7 @@ public final class MainActivity extends Activity {
             @Override public void onSetStoryPrivacy(TgStory story,int privacyMode){
                 if(story!=null)td.setStoryPrivacy(story.getStoryId(),privacyMode);
             }
-            @Override public void onPostStory(){NativeStoryComposerDialog.show(MainActivity.this,screenPanel(),screenPanelLight(),screenText(),screenMuted(),accentColor(),()->pick(PICK_STORY_PHOTO,"image/*"),()->pick(PICK_STORY_VIDEO,"video/*"),MainActivity.this::captureStoryPhoto,MainActivity.this::captureStoryVideo);}
+            @Override public void onPostStory(){NativeStoryComposerDialog.show(MainActivity.this,screenPanel(),screenPanelLight(),screenText(),screenMuted(),accentColor(),()->pick(PICK_STORY_PHOTO,"image/*"),()->pick(PICK_STORY_VIDEO,"video/*"),MainActivity.this::captureStoryPhoto,MainActivity.this::captureStoryVideo,MainActivity.this::createTextStory);}
             @Override public void onPostVideoStory(){pick(PICK_STORY_VIDEO,"video/*");}
             @Override public void onReplyToStory(TgStory story,String text){td.replyToStory(story.getChatId(),story.getStoryId(),text);}
             @Override public void onQuery(String value){query=value;refreshNow();}
@@ -753,6 +753,27 @@ public final class MainActivity extends Activity {
         Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT);intent.addCategory(Intent.CATEGORY_OPENABLE);
         intent.setType(mime);intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
         try{startActivityForResult(intent,request);}catch(Exception e){td.reportOperationError("Не удалось открыть выбор файла: "+safeMessage(e));}
+    }
+
+    private void createTextStory(){
+        NativeStoryTextDialog.show(this,screenPanel(),screenText(),screenMuted(),accentColor(),result->{
+            File imageFile=null;
+            try{
+                imageFile=StoryTextImageFactory.create(this,result.text,result.background,result.font);
+                if(td!=null&&!isFinishing()){
+                    td.postPhotoStory(imageFile.getAbsolutePath(),"",result.privacyMode);
+                    lastSnapshot=null;refreshNow();
+                }else if(imageFile!=null){ //noinspection ResultOfMethodCallIgnored
+                    imageFile.delete();
+                }
+            }catch(Exception error){
+                if(imageFile!=null){ //noinspection ResultOfMethodCallIgnored
+                    imageFile.delete();
+                }
+                if(td!=null)td.reportOperationError("Не удалось создать текстовую историю: "+safeMessage(error));
+                refreshNow();
+            }
+        });
     }
 
     private void captureStoryPhoto(){ launchStoryCapture(CAPTURE_STORY_PHOTO); }
