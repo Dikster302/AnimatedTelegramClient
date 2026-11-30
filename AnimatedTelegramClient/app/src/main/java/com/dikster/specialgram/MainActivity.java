@@ -773,8 +773,25 @@ public final class MainActivity extends Activity {
                     if(mediaChatId>0L)td.sendDocument(mediaChatId,MediaPreparation.prepareOutgoingMedia(this,uri,"specialgram_document",50L*1024L*1024L).getAbsolutePath(),"");break;
                 case PICK_STORY_PHOTO:td.postPhotoStory(MediaPreparation.prepareStoryPhoto(this,uri).getAbsolutePath(),"");break;
                 case PICK_STORY_VIDEO:
-                    TdPair<File,Double> story=MediaPreparation.prepareStoryVideo(this,uri);
-                    td.postVideoStory(story.getFirst().getAbsolutePath(),story.getSecond());break;
+                    StoryVideoPreparation.prepare(this, uri, new StoryVideoPreparation.Callback() {
+                        @Override public void onPrepared(File file, double durationSeconds) {
+                            if (td != null && !isFinishing()) {
+                                td.postVideoStory(file.getAbsolutePath(), durationSeconds);
+                                lastSnapshot = null;
+                                refreshNow();
+                            } else if (file != null) {
+                                //noinspection ResultOfMethodCallIgnored
+                                file.delete();
+                            }
+                        }
+                        @Override public void onError(String message) {
+                            if (td != null && !isFinishing()) {
+                                td.reportOperationError("Не удалось подготовить видеоисторию: " + message);
+                                refreshNow();
+                            }
+                        }
+                    });
+                    return;
             }
         }catch(Exception e){td.reportOperationError("Не удалось обработать файл: "+safeMessage(e));}
         lastSnapshot=null;refreshNow();
