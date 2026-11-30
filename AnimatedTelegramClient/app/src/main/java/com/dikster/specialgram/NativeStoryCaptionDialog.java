@@ -3,6 +3,10 @@ package com.dikster.specialgram;
 import android.app.Dialog;
 import android.content.Context;
 import android.graphics.Color;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.media.MediaMetadataRetriever;
+import android.widget.ImageView;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.Window;
@@ -40,6 +44,14 @@ public final class NativeStoryCaptionDialog {
     public static void show(Context context, String title, int panelColor, int textColor,
                             int mutedColor, int accentColor, boolean premium, Runnable onCancel,
                             java.util.function.Consumer<Result> onPublish) {
+        show(context, title, panelColor, textColor, mutedColor, accentColor, premium,
+                null, false, onCancel, onPublish);
+    }
+
+    public static void show(Context context, String title, int panelColor, int textColor,
+                            int mutedColor, int accentColor, boolean premium,
+                            String previewPath, boolean videoPreview, Runnable onCancel,
+                            java.util.function.Consumer<Result> onPublish) {
         Dialog dialog = new Dialog(context);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout sheet = new LinearLayout(context);
@@ -65,6 +77,37 @@ public final class NativeStoryCaptionDialog {
         hint.setTextSize(13);
         hint.setPadding(0, dp(context, 6), 0, dp(context, 12));
         sheet.addView(hint, new LinearLayout.LayoutParams(-1, -2));
+
+        if (previewPath != null && !previewPath.trim().isEmpty()) {
+            ImageView preview = new ImageView(context);
+            preview.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            preview.setBackground(round(0xFF17191D, 0x557F8B99, dp(context, 12)));
+            preview.setClipToOutline(true);
+            Bitmap frame = null;
+            if (videoPreview) {
+                MediaMetadataRetriever retriever = new MediaMetadataRetriever();
+                try {
+                    retriever.setDataSource(previewPath);
+                    frame = retriever.getFrameAtTime(0L,
+                            MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
+                } catch (RuntimeException ignored) {
+                    frame = null;
+                } finally {
+                    try { retriever.release(); } catch (RuntimeException ignored) { }
+                }
+            } else {
+                BitmapFactory.Options options = new BitmapFactory.Options();
+                options.inSampleSize = 2;
+                frame = BitmapFactory.decodeFile(previewPath, options);
+            }
+            if (frame != null && !frame.isRecycled()) {
+                preview.setImageBitmap(frame);
+                LinearLayout.LayoutParams previewParams =
+                        new LinearLayout.LayoutParams(-1, dp(context, 176));
+                previewParams.bottomMargin = dp(context, 8);
+                sheet.addView(preview, previewParams);
+            }
+        }
 
         TextView privacyLabel = new TextView(context);
         privacyLabel.setText("Кто увидит историю");
