@@ -28,6 +28,7 @@ public final class NativeMessageListView extends LinearLayout {
     private final ListView list;
     private final MessageAdapter adapter;
     private List<TgMessage> messages=new ArrayList<>();
+    private List<String> photoGalleryPaths=java.util.Collections.emptyList();
     private Listener listener;
     private long chatId;
     private boolean searchMode,topTriggered;
@@ -143,6 +144,7 @@ public final class NativeMessageListView extends LinearLayout {
         textColor=text;mutedColor=muted;accentColor=accent;incomingColor=incoming;
         outgoingColor=outgoing;panelColor=panel;bubbleRadius=radius;
         if(values!=null)messages=new ArrayList<>(values);else messages.clear();
+        refreshPhotoGallery();
         if(chatChanged){
             topTriggered=false;previousFirstVisible=0;
             pendingAnimatedMessageId=0L;
@@ -329,11 +331,33 @@ public final class NativeMessageListView extends LinearLayout {
                     if(listener!=null)listener.onDownloadMedia(message);
                 }
             };
+            String currentPhotoPath=photoPathOf(message);
+            bubble.setPhotoGallery(photoGalleryPaths,photoGalleryPaths.indexOf(currentPhotoPath));
             // Incoming bubbles stay dark in every app theme, so their text must remain light
             // even when the surrounding interface follows Android's light appearance.
             bubble.update(message,Color.WHITE,0xFFD0D5DB,accentColor,incomingColor,outgoingColor,
                     panelColor,bubbleRadius,groupedPrevious,groupedNext,rowListener);
         }
+    }
+
+    private void refreshPhotoGallery(){
+        java.util.LinkedHashSet<String> paths=new java.util.LinkedHashSet<>();
+        for(TgMessage item:messages){
+            String path=photoPathOf(item);
+            if(!path.isEmpty()&&new java.io.File(path).isFile())paths.add(path);
+        }
+        List<String> next=new ArrayList<>(paths);
+        if(!next.equals(photoGalleryPaths))
+            photoGalleryPaths=java.util.Collections.unmodifiableList(next);
+    }
+
+    private static String photoPathOf(TgMessage item){
+        if(item==null)return "";
+        String path=item.getPhotoPath();
+        if(path==null||path.trim().isEmpty()){
+            if("photo".equals(item.getMediaKind()))path=item.getMediaPath();
+        }
+        return path==null?"":path.trim();
     }
 
     private int dp(int value){return Math.round(value*getResources().getDisplayMetrics().density);}
