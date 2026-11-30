@@ -671,7 +671,10 @@ public final class NativeSettingsPanelView extends LinearLayout {
                                         MediaPreparation.formatFileSize(entry.getValue()[0]),textColor,mutedColor));
                             }
                         }
-                        section("По чатам");
+                        TextView chatsHeading=text("По чатам",accentColor,14,true);
+                        LinearLayout.LayoutParams chatsHeadingParams=match();
+                        chatsHeadingParams.topMargin=dp(12);chatsHeadingParams.bottomMargin=dp(4);
+                        categories.addView(chatsHeading,chatsHeadingParams);
                         if(statistics!=null&&statistics.byChat!=null){
                             for(TdApi.StorageStatisticsByChat chatStats:statistics.byChat){
                                 if(chatStats==null||chatStats.chatId==0L||chatStats.size<=0L)continue;
