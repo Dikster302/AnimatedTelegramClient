@@ -214,7 +214,7 @@ public final class TdChatConversationController {
                 if(!isCurrent(chatId,generation))return;
                 if(!(result instanceof TdApi.FoundChatMessages)){
                     listener.onOperationError("Не удалось загрузить раздел профиля");
-                    callback.onResult(new ArrayList<>());
+                    callback.onResult(new ArrayList<>(),0L);
                     return;
                 }
                 TdApi.FoundChatMessages page=(TdApi.FoundChatMessages)result;
@@ -229,7 +229,7 @@ public final class TdChatConversationController {
                 if(isCurrent(chatId,generation)){
                     listener.onOperationError(error == null ? "Не удалось загрузить раздел профиля"
                             : "Не удалось загрузить раздел профиля: " + error.message);
-                    callback.onResult(new ArrayList<>());
+                    callback.onResult(new ArrayList<>(),0L);
                 }
             }
         });
