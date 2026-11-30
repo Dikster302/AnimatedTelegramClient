@@ -124,6 +124,22 @@ public final class TdPrivacyController {
                 || rule instanceof TdApi.UserPrivacySettingRuleRestrictAll;
     }
 
+    public static int typeOf(TdApi.UserPrivacySetting setting){
+        if(setting instanceof TdApi.UserPrivacySettingShowStatus)return STATUS;
+        if(setting instanceof TdApi.UserPrivacySettingShowPhoneNumber)return PHONE;
+        if(setting instanceof TdApi.UserPrivacySettingShowProfilePhoto)return PHOTO;
+        if(setting instanceof TdApi.UserPrivacySettingShowBio)return BIO;
+        if(setting instanceof TdApi.UserPrivacySettingShowBirthdate)return BIRTHDATE;
+        if(setting instanceof TdApi.UserPrivacySettingShowLinkInForwardedMessages)return FORWARDED_LINK;
+        if(setting instanceof TdApi.UserPrivacySettingAllowChatInvites)return CHAT_INVITES;
+        if(setting instanceof TdApi.UserPrivacySettingAllowCalls)return CALLS;
+        if(setting instanceof TdApi.UserPrivacySettingAllowPeerToPeerCalls)return PEER_TO_PEER_CALLS;
+        if(setting instanceof TdApi.UserPrivacySettingAllowFindingByPhoneNumber)return FIND_BY_PHONE;
+        if(setting instanceof TdApi.UserPrivacySettingAllowPrivateVoiceAndVideoNoteMessages)return PRIVATE_VOICE_VIDEO_NOTES;
+        if(setting instanceof TdApi.UserPrivacySettingShowProfileAudio)return PROFILE_AUDIO;
+        return -1;
+    }
+
     private static TdApi.UserPrivacySetting setting(int type) {
         switch (type) {
             case STATUS: return new TdApi.UserPrivacySettingShowStatus();
