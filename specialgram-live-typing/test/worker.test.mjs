@@ -138,7 +138,9 @@ test("JWTs cannot choose another issuer, audience, or invalid participant pair",
 
 test("tampered JWT signatures are rejected", async () => {
   const secret = "t".repeat(48);
-  const token = makeToken(secret).slice(0, -2) + "aa";
+  const parts = makeToken(secret).split(".");
+  parts[2] = (parts[2][0] === "A" ? "B" : "A") + parts[2].slice(1);
+  const token = parts.join(".");
   const request = new Request("https://unit.test/live-typing", {
     headers: { Upgrade: "websocket", Authorization: "Bearer " + token }
   });
