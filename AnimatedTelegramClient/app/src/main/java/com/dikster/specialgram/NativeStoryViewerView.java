@@ -653,7 +653,8 @@ public final class NativeStoryViewerView extends LinearLayout {
     }
 
     private void resumePlayback() {
-        if (!storyPaused) return;
+        // A touch release/cancel must not resume media while the host is backgrounded.
+        if (hostPausedPlayback || !storyPaused) return;
         storyPaused = false;
         try {
             if (story != null && story.isVideo() && exoPlayer != null)
