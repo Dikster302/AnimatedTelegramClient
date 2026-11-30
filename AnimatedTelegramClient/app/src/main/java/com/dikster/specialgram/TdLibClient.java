@@ -53,6 +53,7 @@ public final class TdLibClient implements AutoCloseable {
     private final TdLibClientState<String> privacyLastSeen = new TdLibClientState<>("Загружаем…");
     private final TdLibClientState<String> privacyPhone = new TdLibClientState<>("Загружаем…");
     private final TdLibClientState<String> privacyPhoto = new TdLibClientState<>("Загружаем…");
+    private final TdLibClientState<Map<Integer,String>> privacyExtra = new TdLibClientState<>(Collections.emptyMap());
     private final TdLibClientState<String> operationError = new TdLibClientState<>(null);
 
     private final TdChatSessionController chatSession = new TdChatSessionController();
@@ -535,14 +536,31 @@ public final class TdLibClient implements AutoCloseable {
                 send(function, callback::onResult, callback::onError, true),
                 new TdPrivacyController.Listener() {
                     @Override public void onValue(int type, String value) {
-                        if (type == TdPrivacyController.STATUS) privacyLastSeen.setValue(value);
-                        else if (type == TdPrivacyController.PHONE) privacyPhone.setValue(value);
-                        else if (type == TdPrivacyController.PHOTO) privacyPhoto.setValue(value);
+                        if(type==TdPrivacyController.STATUS)privacyLastSeen.setValue(value);
+                        else if(type==TdPrivacyController.PHONE)privacyPhone.setValue(value);
+                        else if(type==TdPrivacyController.PHOTO)privacyPhoto.setValue(value);
+                        else{
+                            Map<Integer,String> updated=new java.util.HashMap<>(privacyExtra.getValue());
+                            updated.put(type,value);
+                            privacyExtra.setValue(Collections.unmodifiableMap(updated));
+                        }
                     }
                     @Override public void onError(int type, String message) {
-                        String setting = type == TdPrivacyController.STATUS ? "последнего посещения"
-                                : type == TdPrivacyController.PHONE ? "номера телефона"
-                                : type == TdPrivacyController.PHOTO ? "фотографии профиля" : "конфиденциальности";
+                        String setting;
+                        switch(type){
+                            case TdPrivacyController.STATUS:setting="последнего посещения";break;
+                            case TdPrivacyController.PHONE:setting="номера телефона";break;
+                            case TdPrivacyController.PHOTO:setting="фотографии профиля";break;
+                            case TdPrivacyController.BIO:setting="описания";break;
+                            case TdPrivacyController.BIRTHDATE:setting="даты рождения";break;
+                            case TdPrivacyController.FORWARDED_LINK:setting="ссылки в пересылках";break;
+                            case TdPrivacyController.CHAT_INVITES:setting="приглашений в группы";break;
+                            case TdPrivacyController.CALLS:setting="звонков";break;
+                            case TdPrivacyController.PEER_TO_PEER_CALLS:setting="P2P-звонков";break;
+                            case TdPrivacyController.FIND_BY_PHONE:setting="поиска по номеру";break;
+                            case TdPrivacyController.PRIVATE_VOICE_VIDEO_NOTES:setting="голосовых и видеосообщений";break;
+                            default:setting="конфиденциальности";
+                        }
                         operationError.setValue("Не удалось обновить настройки " + setting + ": " + message);
                     }
                 });
@@ -1020,6 +1038,7 @@ public final class TdLibClient implements AutoCloseable {
     public TdLibClientState<String> getPrivacyLastSeen() { return privacyLastSeen; }
     public TdLibClientState<String> getPrivacyPhone() { return privacyPhone; }
     public TdLibClientState<String> getPrivacyPhoto() { return privacyPhoto; }
+    public TdLibClientState<Map<Integer,String>> getPrivacyExtra(){return privacyExtra;}
     public TdLibClientState<String> getOperationError() { return operationError; }
 
     public void removeNotification(int groupId, int notificationId) {
@@ -1273,6 +1292,7 @@ public final class TdLibClient implements AutoCloseable {
     public void setLastSeenPrivacy(String value) { operationsController.setLastSeenPrivacy(value); }
     public void setPhonePrivacy(String value) { operationsController.setPhonePrivacy(value); }
     public void setPhotoPrivacy(String value) { operationsController.setPhotoPrivacy(value); }
+    public void setPrivacyExtra(int type,String value){privacyController.set(type,value);}
     public void closeProfile() { operationsController.closeProfile(); }
     public void setStoryPrivacy(int storyId, int privacyMode) {
         if (storyId <= 0) {
