@@ -79,6 +79,24 @@ public final class TdMessageMapper {
                     "circle","",replyId,replyText,reactions,"","location",coordinates,
                     "", "application/geo+json",0,0L,message.isPinned);
         }
+        if(content instanceof TdApi.MessageCall){
+            TdApi.MessageCall call=(TdApi.MessageCall)content;
+            String callType=call.isVideo?"видеозвонок":"звонок";
+            String summary;
+            if(call.discardReason instanceof TdApi.CallDiscardReasonMissed)
+                summary=message.isOutgoing?"Нет ответа":"Пропущенный "+callType;
+            else if(call.discardReason instanceof TdApi.CallDiscardReasonDeclined)
+                summary=message.isOutgoing?"Звонок отклонён":"Вы отклонили звонок";
+            else if(call.discardReason instanceof TdApi.CallDiscardReasonDisconnected)
+                summary="Соединение прервано";
+            else if(call.discardReason instanceof TdApi.CallDiscardReasonHungUp)
+                summary=message.isOutgoing?"Вы завершили звонок":"Звонок завершён";
+            else summary=(message.isOutgoing?"Исходящий ":"Входящий ")+callType;
+            if(call.duration>0)summary+=" · "+formatCallDuration(call.duration);
+            return new TgMessage(message.id,(call.isVideo?"📹 ":"📞 ")+summary,
+                    message.isOutgoing,message.date,read,"circle","",replyId,replyText,
+                    reactions,"","","","","",0,0L,message.isPinned);
+        }
         if(content instanceof TdApi.MessageContact){
             TdApi.Contact contact=((TdApi.MessageContact)content).contact;
             String name=(safe(contact.firstName)+" "+safe(contact.lastName)).trim();
@@ -206,6 +224,12 @@ public final class TdMessageMapper {
 
     private static long fileSize(TdApi.File file) {
         return file == null ? 0L : file.size;
+    }
+
+    private static String formatCallDuration(int seconds){
+        int safeSeconds=Math.max(0,seconds);
+        return String.format(java.util.Locale.ROOT,"%02d:%02d",
+                safeSeconds/60,safeSeconds%60);
     }
 
     private static String safe(String value) { return value == null ? "" : value; }
