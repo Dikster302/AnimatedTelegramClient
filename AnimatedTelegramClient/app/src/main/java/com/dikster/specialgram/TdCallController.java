@@ -198,18 +198,21 @@ public final class TdCallController {
         if(call==null)return;
         TdApi.Call previous=activeCall;
         if(previous==null){
-            if(!(call.state instanceof TdApi.CallStatePending))return;
             TgCallState pending=state;
             if(pending!=null&&pending.userId!=call.userId){
-                requester.send(new TdApi.DiscardCall(call.id,false,"",0,call.isVideo,0L),null,null);
+                if(call.state instanceof TdApi.CallStatePending)
+                    requester.send(new TdApi.DiscardCall(call.id,false,"",0,call.isVideo,0L),null,null);
                 return;
             }
+            if(pending==null&&!(call.state instanceof TdApi.CallStatePending))return;
             activeCall=call;
             callIdByUser.put(call.userId,call.id);
             userByCallId.put(call.id,call.userId);
-            publish(new TgCallState(call.id,call.userId,call.isOutgoing,call.isVideo,false,
+            if(pending==null)publish(new TgCallState(call.id,call.userId,call.isOutgoing,call.isVideo,false,
                     false,false,call.isOutgoing?"Вызов…":"Входящий звонок",""));
         }else if(previous.id!=call.id){
+            if(call.state instanceof TdApi.CallStatePending)
+                requester.send(new TdApi.DiscardCall(call.id,false,"",0,call.isVideo,0L),null,null);
             return;
         }
         activeCall=call;
