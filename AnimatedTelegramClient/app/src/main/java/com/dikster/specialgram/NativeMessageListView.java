@@ -20,7 +20,7 @@ public final class NativeMessageListView extends LinearLayout {
     public interface Listener {
         void onLongPress(TgMessage message);
         void onReaction(TgMessage message,String emoji);
-        void onSwipeReply(TgMessage message);
+        default void onSwipeReply(TgMessage message) { }
         void onLoadOlder();
     }
 
