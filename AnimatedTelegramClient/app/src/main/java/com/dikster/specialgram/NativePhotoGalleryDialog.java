@@ -28,6 +28,7 @@ import java.util.concurrent.Executors;
 public final class NativePhotoGalleryDialog {
     private static final ExecutorService IMAGE_LOADER=Executors.newFixedThreadPool(2);
     private static final Handler MAIN_HANDLER=new Handler(Looper.getMainLooper());
+    // Optional callback is supplied only by the owner's profile gallery.
     public interface OnMakeMainListener { void onMakeMain(String path); }
     private NativePhotoGalleryDialog(){ }
 
