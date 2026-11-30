@@ -166,8 +166,8 @@ public final class NativeChatListView extends LinearLayout {
                 if(Math.abs(resisted)>dp(8)){
                     swipeHint.setVisibility(VISIBLE);
                     TgChat hintChat=(TgChat)getTag();
-                    swipeHint.setText(dx<0?"В архив":hintChat!=null&&hintChat.isMarkedAsUnread()
-                            ?"Прочитано":"Непрочитано");
+                    swipeHint.setText(dx<0?hintChat!=null&&hintChat.getArchived()?"Из архива":"В архив"
+                            :hintChat!=null&&hintChat.isMarkedAsUnread()?"Прочитано":"Непрочитано");
                     swipeHint.setGravity((dx<0?Gravity.RIGHT:Gravity.LEFT)|Gravity.CENTER_VERTICAL);
                     swipeHint.setPadding(dx<0?0:dp(24),0,dx<0?dp(24):0,0);
                     swipeHint.setBackgroundColor(dx<0?0xFF3390EC:0xFF2E9D72);
