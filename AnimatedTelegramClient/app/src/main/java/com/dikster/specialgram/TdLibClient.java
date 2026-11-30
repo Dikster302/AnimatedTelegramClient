@@ -337,12 +337,6 @@ public final class TdLibClient implements AutoCloseable {
                     @Override public void enqueueViewedMessages(long chatId, long[] ids) {
                         messageViewQueue.enqueue(chatId, ids);
                     }
-                    @Override public boolean shouldAutoDeleteIncoming(long chatId, int messageDate) {
-                        return shouldAutoDeleteIncomingMessage(chatId, messageDate);
-                    }
-                    @Override public void deleteIncomingHistoryForEveryone(long chatId, long[] ids) {
-                        TdLibClient.this.deleteIncomingHistoryForEveryone(chatId, ids);
-                    }
                     @Override public void onOperationError(String message) {
                         operationError.setValue(message == null ? "Не удалось выполнить действие с перепиской" : message);
                     }
@@ -1132,15 +1126,6 @@ public final class TdLibClient implements AutoCloseable {
         // A zero timestamp preserves compatibility with installations that already
         // had the feature enabled before activation timestamps were introduced.
         return activatedAt <= 0L || messageDate >= activatedAt;
-    }
-
-    private void deleteIncomingHistoryForEveryone(long chatId, long[] messageIds) {
-        if (chatId <= 0L || messageIds == null || messageIds.length == 0) return;
-        send(new TdApi.DeleteMessages(chatId, messageIds, true), result -> {
-            if (!(result instanceof TdApi.Ok))
-                reportOperationError("Telegram не подтвердил удаление входящих сообщений у обоих участников");
-        }, error -> reportOperationError(error == null || error.message == null
-                ? "Не удалось удалить входящие сообщения у обоих участников" : error.message), false);
     }
 
     public void setUserBlocked(long userId, boolean blocked, TdUserActionsController.Callback callback) {
