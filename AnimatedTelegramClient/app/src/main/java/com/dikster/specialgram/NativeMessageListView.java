@@ -150,6 +150,8 @@ public final class NativeMessageListView extends LinearLayout {
         private final FrameLayout dateHolder;
         private final View gap;
         private final NativeMessageBubbleView bubble;
+        private final FrameLayout bubbleHolder;
+        private final android.widget.TextView replyHint;
         private final int swipeTouchSlop;
         private float swipeStartX,swipeStartY;
         private boolean swipeActive;
@@ -161,10 +163,22 @@ public final class NativeMessageListView extends LinearLayout {
             dateHolder=new FrameLayout(context);
             addView(dateHolder,new LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
             gap=new View(context);addView(gap,new LayoutParams(1,dp(6)));
+            bubbleHolder=new FrameLayout(context);
+            replyHint=new android.widget.TextView(context);
+            replyHint.setText("↩");
+            replyHint.setTextSize(21);
+            replyHint.setTextColor(accentColor);
+            replyHint.setGravity(Gravity.CENTER);
+            replyHint.setAlpha(0f);
+            FrameLayout.LayoutParams replyHintParams=new FrameLayout.LayoutParams(
+                    dp(42),dp(42),Gravity.LEFT|Gravity.CENTER_VERTICAL);
+            bubbleHolder.addView(replyHint,replyHintParams);
             bubble=new NativeMessageBubbleView(context,messages.get(0),
                     Color.WHITE,0xFFD0D5DB,accentColor,incomingColor,outgoingColor,panelColor,
                     bubbleRadius,false,false,null);
-            addView(bubble,new LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
+            bubbleHolder.addView(bubble,new FrameLayout.LayoutParams(
+                    LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
+            addView(bubbleHolder,new LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
         }
         @Override public boolean onInterceptTouchEvent(MotionEvent event){
             int action=event.getActionMasked();
@@ -182,13 +196,16 @@ public final class NativeMessageListView extends LinearLayout {
             int action=event.getActionMasked();
             if(action==MotionEvent.ACTION_MOVE&&swipeActive){
                 float dx=Math.max(0f,event.getX()-swipeStartX);
-                bubble.setTranslationX(Math.min(dp(76),dx*.82f));
+                float resisted=Math.min(dp(76),dx*.82f);
+                bubble.setTranslationX(resisted);
+                replyHint.setAlpha(Math.min(1f,resisted/dp(64)));
                 return true;
             }
             if(action==MotionEvent.ACTION_UP&&swipeActive){
                 float dx=event.getX()-swipeStartX;
                 bubble.animate().translationX(0f).alpha(1f).setDuration(190L)
                         .setInterpolator(new android.view.animation.OvershootInterpolator(.55f)).start();
+                replyHint.animate().alpha(0f).setDuration(150L).start();
                 if(dx>=dp(64)&&boundMessage!=null&&listener!=null){
                     performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
                     listener.onSwipeReply(boundMessage);
@@ -197,6 +214,7 @@ public final class NativeMessageListView extends LinearLayout {
             }
             if(action==MotionEvent.ACTION_CANCEL&&swipeActive){
                 bubble.animate().translationX(0f).alpha(1f).setDuration(160L).start();
+                replyHint.animate().alpha(0f).setDuration(140L).start();
                 swipeActive=false;return true;
             }
             return swipeActive||super.onTouchEvent(event);
@@ -204,7 +222,8 @@ public final class NativeMessageListView extends LinearLayout {
         void update(int position){
             TgMessage message=messages.get(position);
             boundMessage=message;
-            bubble.setTranslationX(0f);bubble.setAlpha(1f);
+            bubble.setTranslationX(0f);bubble.setAlpha(1f);replyHint.setAlpha(0f);
+            replyHint.setTextColor(accentColor);
             TgMessage previous=position>0?messages.get(position-1):null;
             TgMessage next=position+1<messages.size()?messages.get(position+1):null;
             boolean startsDay=!searchMode&&(previous==null||!NativeTextRows.isSameMessageDay(previous.getDate(),message.getDate()));
