@@ -17,6 +17,7 @@ public final class TdUserUpdateStateController implements TdUserUpdateRouter.Lis
         void setLastSeenPrivacy(String value);
         void setPhonePrivacy(String value);
         void setPhotoPrivacy(String value);
+        void setPrivacyExtra(int type,String value);
     }
 
     private final State state;
@@ -44,9 +45,13 @@ public final class TdUserUpdateStateController implements TdUserUpdateRouter.Lis
     @Override public void onPrivacyRules(TdApi.UserPrivacySetting setting,
                                          TdApi.UserPrivacySettingRules rules) {
         String value = TdPrivacyController.label(rules);
-        if (setting instanceof TdApi.UserPrivacySettingShowStatus) state.setLastSeenPrivacy(value);
-        else if (setting instanceof TdApi.UserPrivacySettingShowPhoneNumber) state.setPhonePrivacy(value);
-        else if (setting instanceof TdApi.UserPrivacySettingShowProfilePhoto) state.setPhotoPrivacy(value);
+        if(setting instanceof TdApi.UserPrivacySettingShowStatus)state.setLastSeenPrivacy(value);
+        else if(setting instanceof TdApi.UserPrivacySettingShowPhoneNumber)state.setPhonePrivacy(value);
+        else if(setting instanceof TdApi.UserPrivacySettingShowProfilePhoto)state.setPhotoPrivacy(value);
+        else{
+            int type=TdPrivacyController.typeOf(setting);
+            if(type>=TdPrivacyController.BIO)state.setPrivacyExtra(type,value);
+        }
     }
 
     @Override public void onUser(TdApi.User user) {
