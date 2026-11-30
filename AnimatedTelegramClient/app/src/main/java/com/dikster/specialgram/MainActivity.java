@@ -865,12 +865,15 @@ public final class MainActivity extends Activity implements LifecycleOwner {
 
     private String resolveCallDisplayName(long userId){
         TgProfile profile=td.getProfile().getValue();
-        if(profile!=null&&profile.getUserId()==userId&&!profile.getName().trim().isEmpty())
-            return profile.getName();
+        String profileName=profile==null?null:profile.getName();
+        if(profile!=null&&profile.getUserId()==userId&&profileName!=null&&!profileName.trim().isEmpty())
+            return profileName;
         List<TgContact> contacts=td.getContacts().getValue();
-        if(contacts!=null)for(TgContact contact:contacts)
-            if(contact!=null&&contact.getId()==userId&&!contact.getName().trim().isEmpty())
-                return contact.getName();
+        if(contacts!=null)for(TgContact contact:contacts){
+            String contactName=contact==null?null:contact.getName();
+            if(contact!=null&&contact.getId()==userId&&contactName!=null&&!contactName.trim().isEmpty())
+                return contactName;
+        }
         return "Звонок";
     }
 
