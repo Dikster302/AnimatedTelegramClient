@@ -290,6 +290,9 @@ public final class NativeMessageComposerView extends LinearLayout {
         View appearing=hasText?send:record;
         View disappearing=hasText?record:send;
         appearing.animate().cancel();disappearing.animate().cancel();
+        // Normalize the outgoing control before starting a new transition. This also
+        // prevents a stale animation end-action from hiding the control after rapid typing.
+        disappearing.setScaleX(1f);disappearing.setScaleY(1f);
         appearing.setVisibility(VISIBLE);
         appearing.setScaleX(.78f);appearing.setScaleY(.78f);
         disappearing.animate().scaleX(.78f).scaleY(.78f).setDuration(105L)
