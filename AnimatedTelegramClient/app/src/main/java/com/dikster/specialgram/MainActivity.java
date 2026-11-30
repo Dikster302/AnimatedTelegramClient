@@ -803,7 +803,7 @@ public final class MainActivity extends Activity {
                             });
                     return;
                 }
-                case PICK_STORY_VIDEO:
+                case PICK_STORY_VIDEO: {
                     final android.app.Dialog processingDialog = NativeStoryProcessingDialog.show(
                             this, screenPanel(), screenText(), screenMuted());
                     StoryVideoPreparation.prepare(this, uri, new StoryVideoPreparation.Callback() {
@@ -838,6 +838,7 @@ public final class MainActivity extends Activity {
                         }
                     });
                     return;
+                }
             }
         }catch(Exception e){td.reportOperationError("Не удалось обработать файл: "+safeMessage(e));}
         lastSnapshot=null;refreshNow();
