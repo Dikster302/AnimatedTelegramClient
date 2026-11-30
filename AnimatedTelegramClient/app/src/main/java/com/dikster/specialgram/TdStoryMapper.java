@@ -35,9 +35,11 @@ public final class TdStoryMapper {
                         && file.local.path != null && new java.io.File(file.local.path).isFile()
                         ? file.local.path : "";
         String caption = source.caption == null ? "" : safe(source.caption.text);
+        int viewCount = source.interactionInfo == null ? 0
+                : Math.max(0, source.interactionInfo.viewCount);
         TgStory story = new TgStory(source.posterChatId, source.id,
                 ownerName == null || ownerName.isEmpty() ? "История" : ownerName,
-                source.date, caption, video, path, viewed);
+                source.date, caption, video, path, viewed, viewCount);
         return new Result(story, file);
     }
     private static String safe(String value) { return value == null ? "" : value; }
