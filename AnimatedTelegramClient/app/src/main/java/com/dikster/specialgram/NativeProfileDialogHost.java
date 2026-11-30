@@ -971,9 +971,13 @@ public final class NativeProfileDialogHost extends FrameLayout {
                 if(tab.equals(activeTab))render();
             }));
         }catch(RuntimeException requestFailure){
-            loadingMoreTabs.remove(tab);
-            sectionHasMore.put(tab,false);
-            if(tab.equals(activeTab))render();
+            if(dialog.isShowing()&&currentChat!=null
+                    &&currentChat.getId()==requestedChatId
+                    &&java.util.Objects.equals(sectionRequestTokens.get(tab),requestToken)){
+                loadingMoreTabs.remove(tab);
+                sectionHasMore.put(tab,false);
+                if(tab.equals(activeTab))render();
+            }
         }
     }
 
