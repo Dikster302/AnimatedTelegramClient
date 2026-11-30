@@ -1296,7 +1296,7 @@ public final class TdLibClient implements AutoCloseable {
                 loadMyProfilePhotoPage(userId,nextOffset);
         },error->{
             if(myUserId!=null&&myUserId.longValue()==userId)
-                reportOperationError(error==null?"Не удалось загрузить фотографии профиля":error.message);
+                reportOperationError(error==null||error.message==null||error.message.trim().isEmpty()?"Не удалось загрузить фотографии профиля":error.message);
         },false);
     }
 
