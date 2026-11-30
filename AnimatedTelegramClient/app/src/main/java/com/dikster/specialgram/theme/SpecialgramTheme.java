@@ -17,7 +17,7 @@ public final class SpecialgramTheme {
     public static final int OUTGOING_BUBBLE = Color.rgb(43, 82, 120); // #2B5278
     public static final int INCOMING_BUBBLE = Color.rgb(44, 44, 53);  // #2C2C35
     public static final int TEXT_PRIMARY = Color.WHITE;
-    public static final int TEXT_SECONDARY = Color.rgb(165, 165, 179); // #A5A5B3
+    public static final int TEXT_SECONDARY = Color.rgb(139, 141, 147); // #8B8D93
     public static final int STORY_RING_START = Color.rgb(124, 77, 255); // #7C4DFF
     public static final int STORY_RING_END = ACCENT;
 
