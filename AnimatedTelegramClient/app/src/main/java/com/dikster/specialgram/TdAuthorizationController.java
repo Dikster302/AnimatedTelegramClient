@@ -23,6 +23,20 @@ public final class TdAuthorizationController {
         return new TdApi.CheckAuthenticationPassword(password == null ? "" : password);
     }
 
+    public static TdApi.SetAuthenticationEmailAddress setEmailAddress(String email) {
+        return new TdApi.SetAuthenticationEmailAddress(email == null ? "" : email.trim());
+    }
+
+    public static TdApi.CheckAuthenticationEmailCode checkEmailCode(String code) {
+        return new TdApi.CheckAuthenticationEmailCode(
+                new TdApi.EmailAddressAuthenticationCode(code == null ? "" : code.trim()));
+    }
+
+    public static TdApi.RegisterUser registerUser(String firstName, String lastName) {
+        return new TdApi.RegisterUser(firstName == null ? "" : firstName.trim(),
+                lastName == null ? "" : lastName.trim(), false);
+    }
+
     public static TdApi.ProcessPushNotification processPushNotification(String payload) {
         return new TdApi.ProcessPushNotification(payload == null ? "" : payload);
     }
