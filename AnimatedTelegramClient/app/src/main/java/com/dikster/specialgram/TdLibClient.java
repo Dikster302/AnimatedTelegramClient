@@ -54,6 +54,7 @@ public final class TdLibClient implements AutoCloseable {
     private final TdLibClientState<String> privacyPhone = new TdLibClientState<>("Загружаем…");
     private final TdLibClientState<String> privacyPhoto = new TdLibClientState<>("Загружаем…");
     private final TdLibClientState<Map<Integer,String>> privacyExtra = new TdLibClientState<>(Collections.emptyMap());
+    private final TdLibClientState<TgCallState> callState = new TdLibClientState<>(null);
     private final TdLibClientState<String> operationError = new TdLibClientState<>(null);
 
     private final TdChatSessionController chatSession = new TdChatSessionController();
@@ -103,6 +104,7 @@ public final class TdLibClient implements AutoCloseable {
     private final TdFileStateController fileStateController;
     private final TdPushRegistrationController pushRegistrationController;
     private final TdPrivacyController privacyController;
+    private final TdCallController callController;
     private final TdChatActions chatActions;
     private final TdContactsController contactsController;
     private final TdChatRegistrationController chatRegistrationController;
@@ -654,6 +656,14 @@ public final class TdLibClient implements AutoCloseable {
             }
         });
 
+        callController=new TdCallController(app,
+                (function,result,error)->send(function,result==null?null:result::accept,
+                        error==null?null:error::accept,false),
+                new TdCallController.Listener(){
+                    @Override public void onState(TgCallState value){callState.setValue(value);}
+                    @Override public void onError(String message){operationError.setValue(message);}
+                });
+
         updateStateController = new TdUpdateStateController(new TdUpdateStateController.State() {
             @Override public List<TgChat> chats() { return chats.getValue(); }
             @Override public void setChats(List<TgChat> value) { TdLibClient.this.setChats(value); }
@@ -663,9 +673,10 @@ public final class TdLibClient implements AutoCloseable {
                 chatCacheRepository.markOutgoingMessagesRead(chatId, lastReadMessageId);
             }
         }, authorizationStateRouter, chatRegistrationController, storyStateController,
-                chatSession, userUpdateRouter, chatFolderStateController);
+                chatSession, userUpdateRouter, chatFolderStateController,callController);
         lifecycleController = new TdClientLifecycleController(client,
-                animatedMessageController::close, messageViewQueue::close, userFullInfoQueue::close,
+                callController::close, animatedMessageController::close,
+                messageViewQueue::close, userFullInfoQueue::close,
                 pushRegistrationController::close, fileDownloadQueue::close, contactsController::close,
                 chatListLoader::close, storyContentQueue::close, storyQueue::close);
 
@@ -1037,6 +1048,13 @@ public final class TdLibClient implements AutoCloseable {
     public TdLibClientState<String> getPrivacyPhone() { return privacyPhone; }
     public TdLibClientState<String> getPrivacyPhoto() { return privacyPhoto; }
     public TdLibClientState<Map<Integer,String>> getPrivacyExtra(){return privacyExtra;}
+    public TdLibClientState<TgCallState> getCallState(){return callState;}
+    public void startCall(long userId,boolean video){callController.start(userId,video);}
+    public void acceptCall(int callId){callController.accept(callId);}
+    public void declineCall(){callController.decline();}
+    public void hangUpCall(){callController.hangUp();}
+    public void toggleCallMute(){callController.toggleMute();}
+    public void setCallSpeaker(boolean enabled){callController.setSpeaker(enabled);}
     public TdLibClientState<String> getOperationError() { return operationError; }
 
     public void removeNotification(int groupId, int notificationId) {
