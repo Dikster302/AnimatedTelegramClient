@@ -2,6 +2,7 @@ package com.dikster.specialgram;
 
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.Matrix;
 import android.media.AudioManager;
 import android.os.Handler;
 import android.os.Looper;
@@ -343,6 +344,11 @@ public final class TdCallController {
                 Bitmap bitmap=decodeI420(frame);
                 if(bitmap==null)return;
                 int rotation=frame.frameData==null?0:frame.frameData.rotation;
+                if(rotation!=0){
+                    Bitmap rotated=rotateBitmap(bitmap,rotation);
+                    if(rotated!=bitmap)rotation=0;
+                    bitmap=rotated;
+                }
                 main.post(()->{
                     TgCallState latest=state;
                     if(closed.get()||hangupRequested||latest==null
@@ -568,6 +574,17 @@ public final class TdCallController {
             }
             return Bitmap.createBitmap(pixels,width,height,Bitmap.Config.ARGB_8888);
         }catch(OutOfMemoryError ignored){return null;}
+    }
+
+    private Bitmap rotateBitmap(Bitmap source,int degrees){
+        try{
+            Matrix matrix=new Matrix();
+            matrix.postRotate(degrees);
+            Bitmap rotated=Bitmap.createBitmap(source,0,0,source.getWidth(),source.getHeight(),
+                    matrix,true);
+            if(rotated!=source&&!source.isRecycled())source.recycle();
+            return rotated;
+        }catch(OutOfMemoryError ignored){return source;}
     }
 
     private static int clampColor(int value){return Math.max(0,Math.min(255,value));}
