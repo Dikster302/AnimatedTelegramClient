@@ -145,6 +145,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
                 ||textColor!=text||mutedColor!=muted||accentColor!=accent||panelColor!=panel;
         currentChat=chat;currentProfile=profile;currentMessages=nextMessages;textColor=text;mutedColor=muted;
         accentColor=accent;panelColor=panel;
+        mergeCurrentMessagesIntoSectionCache(nextMessages);
         if(changed){
             if(chatChanged){
                 // Never leave the previous person's profile or photo viewer
@@ -162,6 +163,27 @@ public final class NativeProfileDialogHost extends FrameLayout {
                     showPhotoAt(photoViewerIndex,1);
                 }
             }
+        }
+    }
+
+
+    private void mergeCurrentMessagesIntoSectionCache(List<TgMessage> latestMessages){
+        if(sectionCache.isEmpty()||latestMessages==null||latestMessages.isEmpty())return;
+        Map<Long,TgMessage> latestById=new HashMap<>();
+        for(TgMessage message:latestMessages)if(message!=null)latestById.put(message.getId(),message);
+        for(Map.Entry<String,List<TgMessage>> entry:sectionCache.entrySet()){
+            List<TgMessage> cached=entry.getValue();
+            if(cached==null||cached.isEmpty())continue;
+            List<TgMessage> merged=null;
+            for(int i=0;i<cached.size();i++){
+                TgMessage previous=cached.get(i);
+                TgMessage latest=previous==null?null:latestById.get(previous.getId());
+                if(latest!=null&&!latest.equals(previous)){
+                    if(merged==null)merged=new ArrayList<>(cached);
+                    merged.set(i,latest);
+                }
+            }
+            if(merged!=null)entry.setValue(merged);
         }
     }
 
