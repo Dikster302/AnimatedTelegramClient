@@ -243,6 +243,10 @@ public final class NativeChatListView extends LinearLayout {
         private void recycleSwipeVelocity(){
             if(swipeVelocity!=null){swipeVelocity.recycle();swipeVelocity=null;}
         }
+        @Override protected void onDetachedFromWindow(){
+            recycleSwipeVelocity();
+            super.onDetachedFromWindow();
+        }
         private void closeSwipeAction(){
             archiveRevealed=false;
             swipeHint.setClickable(false);
