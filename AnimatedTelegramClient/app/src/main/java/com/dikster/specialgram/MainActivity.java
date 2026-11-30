@@ -924,14 +924,19 @@ public final class MainActivity extends Activity implements LifecycleOwner {
                 td.sendVideo(targetChatId,prepared.getAbsolutePath(),"rect");
             }else if("audio".equals(kind)||lower.startsWith("audio/")){
                 prepared=MediaPreparation.prepareOutgoingMedia(this,uri,"specialgram_audio",50L*1024L*1024L);
+                String audioName=prepared.getName().toLowerCase(java.util.Locale.US);
                 int duration=0;
                 android.media.MediaMetadataRetriever retriever=new android.media.MediaMetadataRetriever();
                 try{
                     retriever.setDataSource(prepared.getAbsolutePath());
                     String value=retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION);
                     if(value!=null)duration=Math.max(0,Math.round(Long.parseLong(value)/1000f));
+                }catch(Exception ignored){
+                    duration=0;
                 }finally{try{retriever.release();}catch(Exception ignored){}}
-                td.sendAudioFile(targetChatId,prepared.getAbsolutePath(),duration);
+                if((audioName.endsWith(".mp3")||audioName.endsWith(".m4a"))&&duration>0&&duration<=86400)
+                    td.sendAudioFile(targetChatId,prepared.getAbsolutePath(),duration);
+                else td.sendDocument(targetChatId,prepared.getAbsolutePath(),"");
             }else{
                 prepared=MediaPreparation.prepareOutgoingMedia(this,uri,"specialgram_document",50L*1024L*1024L);
                 td.sendDocument(targetChatId,prepared.getAbsolutePath(),"");
