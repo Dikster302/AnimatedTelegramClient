@@ -260,6 +260,7 @@ public final class MainActivity extends Activity implements LifecycleOwner {
                 conversationView=new NativeConversationScreenView(this,selectedChat,chats,messages,search,
                         profile,videoNoteShape,error,screenBackground(),chatBackground(),panel,panelLight,screenText(),screenMuted(),
                         accentColor(),INCOMING,outgoingBubbleColor(),bubbleRadius,conversationListener());
+                bindConversationInsets(conversationView);
                 setScreenWithTransition(conversationView, true);
             }else conversationView.update(selectedChat,chats,messages,search,profile,videoNoteShape,error,
                     screenBackground(),chatBackground(),panel,panelLight,screenText(),screenMuted(),accentColor(),INCOMING,outgoingBubbleColor(),
@@ -273,6 +274,19 @@ public final class MainActivity extends Activity implements LifecycleOwner {
      * translated a few dp; animations are hardware-friendly and short enough not
      * to delay navigation or interfere with chat scrolling.
      */
+
+    private void bindConversationInsets(NativeConversationScreenView target){
+        if(target==null)return;
+        ViewCompat.setOnApplyWindowInsetsListener(target,(view,insets)->{
+            int navigationBottom=insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom;
+            int imeBottom=insets.getInsets(WindowInsetsCompat.Type.ime()).bottom;
+            target.setBottomInset(Math.max(navigationBottom,imeBottom));
+            return insets;
+        });
+        ViewCompat.requestApplyInsets(target);
+    }
+
+
     private void applyRootInsets(){
         // Draw the chat list all the way behind the transparent system navigation area.
         if(root!=null)root.setPadding(0,statusBarInset,0,0);
