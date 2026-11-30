@@ -934,9 +934,13 @@ public final class TdLibClient implements AutoCloseable {
         void onError(TdApi.Error error);
     }
 
-    /** Returns TDLib's authoritative cache statistics, grouped by media type. */
+    /** Requests deferred video or video-note media through the shared download queue. */
+    public boolean downloadMessageMedia(long chatId,long messageId){
+        return mapping!=null&&mapping.downloadMedia(chatId,messageId);
+    }
+
     public boolean downloadMessageVideo(long chatId,long messageId){
-        return mapping!=null&&mapping.downloadVideo(chatId,messageId);
+        return downloadMessageMedia(chatId,messageId);
     }
 
     public void getStorageStatistics(StorageStatisticsCallback callback) {
