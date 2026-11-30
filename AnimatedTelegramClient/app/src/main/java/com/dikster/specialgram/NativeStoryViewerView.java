@@ -549,30 +549,37 @@ public final class NativeStoryViewerView extends LinearLayout {
         } else if (value.isVideo()) {
             mute.setVisibility(VISIBLE);
             releaseVideo();
-            exoPlayer = new ExoPlayer.Builder(getContext()).build();
-            exoPlayer.setVolume(muted ? 0f : 1f);
-            videoView.setPlayer(exoPlayer);
-            exoPlayer.addListener(new Player.Listener() {
+            final String requestedKey=key;
+            final ExoPlayer player=new ExoPlayer.Builder(getContext()).build();
+            exoPlayer=player;
+            player.setVolume(muted ? 0f : 1f);
+            videoView.setPlayer(player);
+            player.addListener(new Player.Listener() {
+                private boolean isCurrentPlayer(){
+                    return exoPlayer==player&&requestedKey.equals(mediaKey);
+                }
                 @Override public void onPlaybackStateChanged(int playbackState) {
+                    if(!isCurrentPlayer())return;
                     if (playbackState == Player.STATE_READY) {
                         loading.setVisibility(GONE);
-                        startProgress(Math.max(1000L, exoPlayer.getDuration()), false);
-                        if (!storyPaused) exoPlayer.play();
+                        startProgress(Math.max(1000L, player.getDuration()), false);
+                        if (!storyPaused) player.play();
                     } else if (playbackState == Player.STATE_ENDED) {
                         if (listener != null) listener.onNext();
                     }
                 }
                 @Override public void onPlayerError(PlaybackException error) {
+                    if(!isCurrentPlayer())return;
                     loading.setVisibility(GONE);
                     View fallback = mediaFrame.findViewWithTag("unsupported");
                     if (fallback != null) fallback.setVisibility(VISIBLE);
                     startProgress(5000L, true);
                 }
             });
-            exoPlayer.setMediaItem(MediaItem.fromUri(android.net.Uri.fromFile(
+            player.setMediaItem(MediaItem.fromUri(android.net.Uri.fromFile(
                     new java.io.File(value.getPath()))));
-            exoPlayer.prepare();
-            exoPlayer.setPlayWhenReady(!storyPaused);
+            player.prepare();
+            player.setPlayWhenReady(!storyPaused);
             loading.setVisibility(VISIBLE);
             videoView.setVisibility(VISIBLE);
             mediaFrame.addView(videoView, 0, new FrameLayout.LayoutParams(
