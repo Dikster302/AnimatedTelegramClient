@@ -532,7 +532,7 @@ public final class NativeStoryViewerView extends LinearLayout {
                     if(bounds.outWidth>0&&bounds.outHeight>0){
                         int sample=1;
                         while(bounds.outWidth/(sample*2)>=targetWidth
-                                &&bounds.outHeight/(sample*2)>=targetHeight)sample*=2;
+                                ||bounds.outHeight/(sample*2)>=targetHeight)sample*=2;
                         BitmapFactory.Options options=new BitmapFactory.Options();
                         options.inSampleSize=sample;
                         decoded=BitmapFactory.decodeFile(path,options);
