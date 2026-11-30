@@ -106,6 +106,7 @@ public final class TdStoryContentQueue implements AutoCloseable {
                         if (result instanceof TdApi.Story) listener.onStory((TdApi.Story) result, item.viewed);
                         else listener.onError(new TdApi.Error(500,
                                 "Telegram вернул некорректные данные истории"));
+                    } catch (RuntimeException ignored) {
                     } finally {
                         finish(REQUEST_GAP_MS);
                     }
@@ -137,6 +138,7 @@ public final class TdStoryContentQueue implements AutoCloseable {
                         if (!unavailable && (!retryable || exhausted))
                             listener.onError(error == null
                                     ? new TdApi.Error(500, "Не удалось загрузить историю") : error);
+                    } catch (RuntimeException ignored) {
                     } finally {
                         finish(delay);
                     }
@@ -147,6 +149,7 @@ public final class TdStoryContentQueue implements AutoCloseable {
             try {
                 listener.onError(new TdApi.Error(500, failure.getMessage() == null
                         ? "Не удалось отправить запрос истории" : failure.getMessage()));
+            } catch (RuntimeException ignored) {
             } finally {
                 finish(REQUEST_GAP_MS);
             }
