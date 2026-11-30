@@ -466,6 +466,7 @@ public final class NativeStoryViewerView extends LinearLayout {
             loading.setVisibility(VISIBLE);
         } else if ("unsupported".equals(value.getPath())) {
             if (unsupported != null) unsupported.setVisibility(VISIBLE);
+            startProgress(5000L, true);
         } else if (value.isVideo()) {
             mute.setVisibility(VISIBLE);
             releaseVideo();
@@ -486,6 +487,7 @@ public final class NativeStoryViewerView extends LinearLayout {
                     loading.setVisibility(GONE);
                     View fallback = mediaFrame.findViewWithTag("unsupported");
                     if (fallback != null) fallback.setVisibility(VISIBLE);
+                    startProgress(5000L, true);
                 }
             });
             exoPlayer.setMediaItem(MediaItem.fromUri(android.net.Uri.fromFile(
@@ -530,6 +532,7 @@ public final class NativeStoryViewerView extends LinearLayout {
                         }else{
                             View fallback=mediaFrame.findViewWithTag("unsupported");
                             if(fallback!=null)fallback.setVisibility(VISIBLE);
+                            startProgress(5000L,true);
                         }
                     }else if(result!=null&&!result.isRecycled())result.recycle();
                 });
