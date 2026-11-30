@@ -28,6 +28,10 @@ public final class NativeStoryAlbumsDialog {
     private List<TgStoryAlbum> albums = new ArrayList<>();
     private final Set<Integer> locallyAdded = new HashSet<>();
     private final Set<Integer> locallyRemoved = new HashSet<>();
+    private NativeStoryViewerDialogHost albumViewer;
+    private List<TgStory> albumPlaybackStories = new ArrayList<>();
+    private TgStoryAlbum playingAlbum;
+    private int albumPlaybackIndex;
 
     private NativeStoryAlbumsDialog(Context context, TdLibClient td, TgStory story,
                                     int panelColor, int textColor, int mutedColor,
@@ -91,7 +95,8 @@ public final class NativeStoryAlbumsDialog {
         boolean canAddCurrent = currentStory != null && currentStory.canBeAddedToAlbum() && !containsCurrent;
         List<String> options = new ArrayList<>();
         List<Integer> actions = new ArrayList<>();
-        options.add("Открыть истории"); actions.add(0);
+        options.add("Смотреть альбом"); actions.add(7);
+        options.add("Управлять историями"); actions.add(0);
         if (canAddCurrent) { options.add("Добавить текущую историю"); actions.add(1); }
         if (containsCurrent) { options.add("Убрать текущую историю"); actions.add(2); }
         options.add("Переименовать"); actions.add(3);
@@ -110,6 +115,7 @@ public final class NativeStoryAlbumsDialog {
                         case 4: confirmDeleteAlbum(album); break;
                         case 5: moveAlbum(album, -1); break;
                         case 6: moveAlbum(album, 1); break;
+                        case 7: openAlbumForPlayback(album); break;
                     }
                 }).setNegativeButton("Назад", (d, w) -> showAlbums()).create();
         dialog.show();
@@ -204,6 +210,95 @@ public final class NativeStoryAlbumsDialog {
         });
     }
 
+    private void openAlbumForPlayback(TgStoryAlbum album) {
+        td.loadStoryAlbumStories(album.getId(), new TdLibClient.StoryAlbumStoriesCallback() {
+            @Override public void onResult(List<TgStory> stories) {
+                main.post(() -> {
+                    if (!alive()) return;
+                    List<TgStory> values = stories == null ? new ArrayList<>() : new ArrayList<>(stories);
+                    if (values.isEmpty()) {
+                        toast("В этом альбоме пока нет историй");
+                        return;
+                    }
+                    playAlbum(album, values, 0);
+                });
+            }
+            @Override public void onError(String message) {
+                main.post(() -> { if (alive()) toast(message); });
+            }
+        });
+    }
+
+    private void playAlbum(TgStoryAlbum album, List<TgStory> stories, int startIndex) {
+        if (!alive() || stories == null || stories.isEmpty()) return;
+        if (albumViewer != null) {
+            albumViewer.dismiss();
+            albumViewer = null;
+        }
+        playingAlbum = album;
+        albumPlaybackStories = new ArrayList<>(stories);
+        albumPlaybackIndex = Math.max(0, Math.min(startIndex, albumPlaybackStories.size() - 1));
+        showAlbumPlaybackStory();
+    }
+
+    private void showAlbumPlaybackStory() {
+        if (!alive() || albumPlaybackStories.isEmpty()) return;
+        TgStory story = albumPlaybackStories.get(albumPlaybackIndex);
+        int position = albumPlaybackIndex + 1;
+        if (albumViewer == null) {
+            albumViewer = new NativeStoryViewerDialogHost(context, story, "",
+                    position, albumPlaybackStories.size(), false, albumPlaybackListener());
+        } else {
+            albumViewer.update(story, "", position, albumPlaybackStories.size(),
+                    false, albumPlaybackListener());
+        }
+    }
+
+    private NativeStoryViewerDialogHost.Listener albumPlaybackListener() {
+        return new NativeStoryViewerDialogHost.Listener() {
+            @Override public void onDismiss() {
+                albumViewer = null;
+                if (alive() && playingAlbum != null)
+                    showAlbumStories(playingAlbum, new ArrayList<>(albumPlaybackStories));
+                playingAlbum = null;
+                albumPlaybackStories.clear();
+            }
+            @Override public void onPrevious() {
+                if (albumPlaybackIndex > 0) {
+                    albumPlaybackIndex--;
+                    showAlbumPlaybackStory();
+                }
+            }
+            @Override public void onNext() {
+                if (albumPlaybackIndex + 1 < albumPlaybackStories.size()) {
+                    albumPlaybackIndex++;
+                    showAlbumPlaybackStory();
+                } else if (albumViewer != null) {
+                    albumViewer.dismiss();
+                }
+            }
+            @Override public void onReact(String emoji) {
+                TgStory story = currentPlaybackStory();
+                if (story != null) td.reactToStory(story.getChatId(), story.getStoryId(), emoji);
+            }
+            @Override public void onReply(String text) {
+                TgStory story = currentPlaybackStory();
+                if (story != null) td.replyToStory(story.getChatId(), story.getStoryId(), text);
+            }
+            @Override public void onViewers() { }
+            @Override public void onDelete() { }
+            @Override public void onSetPrivacy(int privacyMode) { }
+            @Override public void onTogglePostedToProfile(boolean posted) { }
+            @Override public void onEditCaption() { }
+            @Override public void onManageAlbums() { }
+        };
+    }
+
+    private TgStory currentPlaybackStory() {
+        return albumPlaybackIndex >= 0 && albumPlaybackIndex < albumPlaybackStories.size()
+                ? albumPlaybackStories.get(albumPlaybackIndex) : null;
+    }
+
     private void showAlbumStories(TgStoryAlbum album, List<TgStory> stories) {
         String[] labels = new String[stories.size()];
         for (int i = 0; i < stories.size(); i++) {
@@ -230,8 +325,10 @@ public final class NativeStoryAlbumsDialog {
         String[] actions = {"Убрать из альбома", "Переместить в начало"};
         AlertDialog dialog = builder().setTitle(selected.getCaption().isEmpty()
                         ? "История" : selected.getCaption())
-                .setItems(actions, (d, which) -> {
+                .setItems(new String[]{"Открыть просмотр отсюда", "Убрать из альбома", "Переместить в начало"}, (d, which) -> {
                     if (which == 0) {
+                        playAlbum(album, stories, selectedIndex);
+                    } else if (which == 1) {
                         TdLibClient.StoryAlbumActionCallback callback = new TdLibClient.StoryAlbumActionCallback() {
                             @Override public void onComplete() {
                                 main.post(() -> {
@@ -248,7 +345,7 @@ public final class NativeStoryAlbumsDialog {
                             @Override public void onError(String message) { actionCallback("").onError(message); }
                         };
                         td.removeStoriesFromAlbum(album.getId(), new int[]{selected.getStoryId()}, callback);
-                    } else if (which == 1) {
+                    } else if (which == 2) {
                         int[] order = new int[stories.size()];
                         order[0] = selected.getStoryId();
                         int out = 1;
