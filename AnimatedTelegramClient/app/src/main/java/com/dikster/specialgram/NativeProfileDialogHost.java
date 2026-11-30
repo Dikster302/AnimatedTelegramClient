@@ -683,8 +683,10 @@ public final class NativeProfileDialogHost extends FrameLayout {
         if(bitmap==null){Toast.makeText(getContext(),"Не удалось создать QR-код",Toast.LENGTH_SHORT).show();return;}
         Dialog activeQrDialog=new Dialog(getContext());
         qrDialog=activeQrDialog;
+        ImageView qrImage=new ImageView(getContext());
         activeQrDialog.setOnDismissListener(d->{
             if(qrDialog==activeQrDialog)qrDialog=null;
+            qrImage.setImageDrawable(null);
             if(!bitmap.isRecycled())bitmap.recycle();
         });
         LinearLayout page=new LinearLayout(getContext());page.setOrientation(LinearLayout.VERTICAL);
@@ -702,7 +704,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
         close.setOnClickListener(v->activeQrDialog.dismiss());page.addView(top);
 
         page.addView(new View(getContext()),new LinearLayout.LayoutParams(-1,0,1f));
-        ImageView image=new ImageView(getContext());image.setImageBitmap(bitmap);
+        ImageView image=qrImage;image.setImageBitmap(bitmap);
         image.setScaleType(ImageView.ScaleType.FIT_CENTER);
         image.setPadding(dp(20),dp(20),dp(20),dp(20));image.setBackground(round(Color.WHITE,dp(22)));
         LinearLayout.LayoutParams ip=new LinearLayout.LayoutParams(-1,dp(280));
