@@ -59,8 +59,21 @@ public final class NativeVideoNoteRecorderDialog {
 
     /** Starts capture as soon as the camera is ready after a composer long press. */
     public static void show(Activity activity,int accent,Listener listener,boolean startImmediately) {
-        if(activity==null||activity.isFinishing())return;
-        new Session(activity,accent,listener,startImmediately).show();
+        if(activity==null||activity.isFinishing()||activity.isDestroyed()){
+            if(listener!=null)listener.onError("Не удалось открыть камеру");
+            return;
+        }
+        Session session=null;
+        try{
+            session=new Session(activity,accent,listener,startImmediately);
+            session.show();
+        }catch(Exception error){
+            String detail=error.getMessage();
+            String message="Не удалось открыть видеокружок"
+                    +(detail==null||detail.trim().isEmpty()?"":": "+detail);
+            if(session!=null)session.fail(message);
+            else if(listener!=null)listener.onError(message);
+        }
     }
 
     private static final class Session implements LifecycleOwner {
