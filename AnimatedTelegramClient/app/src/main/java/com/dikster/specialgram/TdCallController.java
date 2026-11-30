@@ -323,6 +323,8 @@ public final class TdCallController {
                 }else if(info.state==NetworkInfo.State.FAILED
                         ||info.state==NetworkInfo.State.TIMEOUT){
                     fail(chatId,"Не удалось установить соединение");
+                }else if(info.state==NetworkInfo.State.CLOSED&&!hangupRequested){
+                    fail(chatId,"Соединение было закрыто");
                 }
             });
         }
