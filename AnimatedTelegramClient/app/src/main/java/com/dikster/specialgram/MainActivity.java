@@ -42,7 +42,7 @@ public final class MainActivity extends Activity implements LifecycleOwner {
     private final LifecycleRegistry lifecycleRegistry = new LifecycleRegistry(this);
     @Override public Lifecycle getLifecycle(){return lifecycleRegistry;}
     private static final int PICK_PROFILE=11, PICK_HEADER=12, PICK_CHAT_PHOTO=13,
-            PICK_DOCUMENT=14, PICK_STORY_PHOTO=15, PICK_STORY_VIDEO=16, PICK_CONTACT=17, PICK_CHAT_GIF=18, PICK_CHAT_STICKER=19,
+            PICK_DOCUMENT=14, PICK_STORY_PHOTO=15, PICK_STORY_VIDEO=16, PICK_CHAT_GIF=18, PICK_CHAT_STICKER=19,
             CAPTURE_STORY_PHOTO=20, CAPTURE_STORY_VIDEO=21, REQUEST_ATTACHMENT_ACCESS=2003;
     private static final int BG=0xFF191A17, PANEL=0xFF22231F, PANEL_LIGHT=0xFF2B2C27,
             TEXT=0xFFF2F1EB, MUTED=0xFFA3A49A, ACCENT=0xFFB7B9A8,
@@ -1057,13 +1057,6 @@ public final class MainActivity extends Activity implements LifecycleOwner {
 
     @Override protected void onActivityResult(int request,int resultCode,Intent data){
         super.onActivityResult(request,resultCode,data);
-        if(request==PICK_CONTACT){
-            long targetChatId=pendingContactChatId;
-            pendingContactChatId=0L;
-            if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null&&targetChatId>0L)
-                sendPickedContact(targetChatId,data.getData());
-            return;
-        }
         long mediaChatId=0L;
         if(request==PICK_CHAT_PHOTO||request==PICK_CHAT_GIF
                 ||request==PICK_CHAT_STICKER||request==PICK_DOCUMENT){
