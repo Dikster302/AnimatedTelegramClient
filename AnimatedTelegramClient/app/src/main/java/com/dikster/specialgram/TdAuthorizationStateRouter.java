@@ -43,7 +43,11 @@ public final class TdAuthorizationStateRouter {
         } else if (state instanceof TdApi.AuthorizationStateWaitEmailCode) {
             listener.onAuthChanged(Auth.EmailCode);
         } else if (state instanceof TdApi.AuthorizationStateWaitRegistration) {
-            listener.onAuthChanged(Auth.Registration);
+            TdApi.TermsOfService terms =
+                    ((TdApi.AuthorizationStateWaitRegistration) state).termsOfService;
+            String termsText = terms == null || terms.text == null ? "" : terms.text.text;
+            int minimumAge = terms == null ? 0 : terms.minUserAge;
+            listener.onAuthChanged(new Auth.Registration(termsText, minimumAge));
         } else if (state instanceof TdApi.AuthorizationStateWaitOtherDeviceConfirmation) {
             listener.onAuthChanged(new Auth.DeviceConfirmation(
                     ((TdApi.AuthorizationStateWaitOtherDeviceConfirmation) state).link));
