@@ -42,6 +42,11 @@ public final class NativeChatListView extends LinearLayout {
         update(chats,compact,text,muted,accent,panel,listener);
     }
 
+    /** True when the chat list is scrolled away from its top edge. */
+    @Override public boolean canScrollVertically(int direction){
+        return list.canScrollVertically(direction);
+    }
+
     /** Adds scrollable space below the final row so it rests above the overlaid navigation. */
     public void setBottomSafeInset(int insetPx){
         int bottom=dp(8)+Math.max(0,insetPx);
