@@ -114,16 +114,21 @@ public final class TdStoryActionsController {
     }
 
     public void postPhoto(long userId, String path, String caption, int privacyMode, int activePeriod) {
+        postPhoto(userId, path, caption, privacyMode, activePeriod, new long[0], new long[0]);
+    }
+
+    public void postPhoto(long userId, String path, String caption, int privacyMode,
+                          int activePeriod, long[] selectedUserIds, long[] excludedUserIds) {
         if (userId <= 0 || path == null || path.trim().isEmpty()
                 || !new java.io.File(path).isFile()) {
             listener.onValidationError("Фотография для истории не найдена");
             return;
         }
-        TdApi.InputStoryContentPhoto content =
+        TdApi.InputStoryContent content =
                 new TdApi.InputStoryContentPhoto(new TdApi.InputFileLocal(path), new int[0]);
         String value = caption == null ? "" : caption.trim();
         TdApi.FormattedText text = value.isEmpty() ? null : new TdApi.FormattedText(value, null);
-        post(userId, content, text, path, privacyMode, activePeriod);
+        post(userId, content, text, path, privacyMode, activePeriod, selectedUserIds, excludedUserIds);
     }
 
     public void postVideo(long userId, String path, double duration) {
