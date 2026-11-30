@@ -227,7 +227,7 @@ public final class TdCallController {
             TdApi.UpdateNewCallSignalingData signaling=(TdApi.UpdateNewCallSignalingData)update;
             Long userId=userByCallId.get(signaling.callId);
             if(userId!=null){
-                byte[] data=signaling.data;
+                byte[] data=signaling.data==null?new byte[0]:signaling.data.clone();
                 mediaExecutor.execute(()->{
                     try{
                         NTgCalls media=engine;
@@ -304,6 +304,7 @@ public final class TdCallController {
             media=new NTgCalls();
             engine=media;
             media.setSignalingDataCallback((chatId,data)->{
+                if(closed.get())return;
                 Integer callId=callIdByUser.get(chatId);
                 if(callId!=null){
                     byte[] copy=data==null?new byte[0]:data.clone();
@@ -311,7 +312,7 @@ public final class TdCallController {
                 }
             });
             media.setConnectionChangeCallback((chatId,info)->{
-                if(info==null)return;
+                if(closed.get()||info==null)return;
                 if(info.state==NetworkInfo.State.CONNECTED){
                     main.post(()->markConnected(chatId));
                 }else if(info.state==NetworkInfo.State.FAILED
@@ -499,6 +500,9 @@ public final class TdCallController {
                 engine=null;
             }
             connectionStartedUsers.clear();
+            callIdByUser.clear();
+            userByCallId.clear();
+            activeCall=null;
             if(audioManager!=null){
                 try{audioManager.setSpeakerphoneOn(false);audioManager.setMode(AudioManager.MODE_NORMAL);
                     audioManager.abandonAudioFocus(audioFocusListener);}catch(RuntimeException ignored){ }
