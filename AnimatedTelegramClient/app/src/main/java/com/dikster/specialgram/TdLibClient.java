@@ -1102,6 +1102,10 @@ public final class TdLibClient implements AutoCloseable {
         void onComplete();
         void onError(String message);
     }
+    public interface StoryAlbumCreatedCallback {
+        void onCreated(TgStoryAlbum album);
+        void onError(String message);
+    }
 
     public void loadMyStoryAlbums(StoryAlbumsCallback callback) {
         Long userId = myUserId;
@@ -1164,6 +1168,25 @@ public final class TdLibClient implements AutoCloseable {
                 if (callback != null) callback.onComplete();
             } else if (callback != null) callback.onError("Telegram не подтвердил создание альбома");
         }, error -> albumActionError(callback, error, "Не удалось создать альбом"), false);
+    }
+
+    public void createStoryAlbumWithResult(String name, int[] storyIds,
+                                             StoryAlbumCreatedCallback callback) {
+        Long userId = myUserId;
+        String value = name == null ? "" : name.trim();
+        if (userId == null || userId <= 0L || value.length() < 1 || value.length() > 12) {
+            if (callback != null) callback.onError("Название альбома должно содержать от 1 до 12 символов");
+            return;
+        }
+        send(new TdApi.CreateStoryAlbum(userId, value, validStoryIds(storyIds)), result -> {
+            if (result instanceof TdApi.StoryAlbum) {
+                TdApi.StoryAlbum album = (TdApi.StoryAlbum) result;
+                if (callback != null) callback.onCreated(new TgStoryAlbum(album.id, album.name));
+            } else if (callback != null) callback.onError("Telegram не подтвердил создание альбома");
+        }, error -> {
+            if (callback != null) callback.onError(error == null || error.message == null
+                    ? "Не удалось создать альбом" : error.message);
+        }, false);
     }
 
     public void renameStoryAlbum(int albumId, String name, StoryAlbumActionCallback callback) {
