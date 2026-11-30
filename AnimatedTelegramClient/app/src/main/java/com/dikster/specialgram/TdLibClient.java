@@ -1279,9 +1279,31 @@ public final class TdLibClient implements AutoCloseable {
             if (storyId <= 0) continue;
             send(new TdApi.GetStory(userId, storyId, false), result -> {
                 if (result instanceof TdApi.Story)
-                    storyStateController.updateStory((TdApi.Story) result, null);
+                    updateStoryAlbumMetadata((TdApi.Story) result);
             }, error -> { }, false);
         }
+    }
+
+    private void updateStoryAlbumMetadata(TdApi.Story source) {
+        if (source == null) return;
+        updateAlbumMetadataInState(stories, source);
+        updateAlbumMetadataInState(archivedStories, source);
+    }
+
+    private void updateAlbumMetadataInState(TdLibClientState<List<TgStory>> state,
+                                            TdApi.Story source) {
+        List<TgStory> current = state.getValue();
+        if (current == null || current.isEmpty()) return;
+        List<TgStory> updated = null;
+        for (int i = 0; i < current.size(); i++) {
+            TgStory item = current.get(i);
+            if (item != null && item.getChatId() == source.posterChatId
+                    && item.getStoryId() == source.id) {
+                if (updated == null) updated = new ArrayList<>(current);
+                updated.set(i, item.withAlbumMetadata(source.canBeAddedToAlbum, source.albumIds));
+            }
+        }
+        if (updated != null) state.setValue(updated);
     }
 
     private static int[] validStoryIds(int[] source) {
