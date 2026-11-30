@@ -10,7 +10,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Schedules incremental edits used by the animated-text message effect. */
+/** Schedules incremental edits at the requested 40 ms per grapheme for animated text sending. */
 public final class TdAnimatedMessageController implements AutoCloseable {
     public interface ResultCallback {
         void onResult(TdApi.Object result);
