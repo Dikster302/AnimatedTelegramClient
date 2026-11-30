@@ -749,7 +749,7 @@ public final class NativeSettingsPanelView extends LinearLayout {
         String[] labels={"Фотографии","Видео","Файлы и документы","Музыка и аудио",
                 "Голосовые сообщения","Видеосообщения","GIF и анимации","Истории","Стикеры"};
         boolean[] checked={true,true,true,true,true,true,true,true,false};
-        android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(getContext())
+        android.app.AlertDialog alertDialog=new android.app.AlertDialog.Builder(getContext())
                 .setTitle("Очистить кэш")
                 .setMultiChoiceItems(labels,checked,(dialog,which,isChecked)->checked[which]=isChecked)
                 .setNegativeButton("Отмена",null)
@@ -776,13 +776,13 @@ public final class NativeSettingsPanelView extends LinearLayout {
                         }
                     });
                 }).show();
-        if(dialog.getWindow()!=null)
-            com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(dialog.getWindow().getDecorView());
+        if(alertDialog.getWindow()!=null)
+            com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(alertDialog.getWindow().getDecorView());
     }
 
     private void confirmClearChatCache(TdLibClient client,long chatId,String chatTitle,Runnable refresh){
         if(client==null||chatId==0L){toast("Хранилище чата недоступно");return;}
-        android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(getContext())
+        android.app.AlertDialog alertDialog=new android.app.AlertDialog.Builder(getContext())
                 .setTitle("Очистить кэш · "+(empty(chatTitle)?"чат":chatTitle))
                 .setMessage("Удалить загруженные фотографии, видео, документы и другие медиа этого чата? Переписка и сами сообщения останутся.")
                 .setNegativeButton("Отмена",null)
@@ -804,8 +804,8 @@ public final class NativeSettingsPanelView extends LinearLayout {
                         }
                     });
                 }).show();
-        if(dialog.getWindow()!=null)
-            com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(dialog.getWindow().getDecorView());
+        if(alertDialog.getWindow()!=null)
+            com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(alertDialog.getWindow().getDecorView());
     }
 
     private String storageRetentionLabel(int seconds){
@@ -826,7 +826,7 @@ public final class NativeSettingsPanelView extends LinearLayout {
         int current=prefs.getInt("keep_media_seconds",7*24*60*60);
         int selected=1;
         for(int i=0;i<values.length;i++)if(values[i]==current){selected=i;break;}
-        android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(getContext())
+        android.app.AlertDialog alertDialog=new android.app.AlertDialog.Builder(getContext())
                 .setTitle("Хранить медиа")
                 .setSingleChoiceItems(labels,selected,(dialog,which)->{
                     if(which<0||which>=values.length)return;
@@ -839,8 +839,8 @@ public final class NativeSettingsPanelView extends LinearLayout {
                 })
                 .setNegativeButton("Закрыть",null)
                 .show();
-        if(dialog.getWindow()!=null)
-            com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(dialog.getWindow().getDecorView());
+        if(alertDialog.getWindow()!=null)
+            com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(alertDialog.getWindow().getDecorView());
     }
 
     private void renderDiagnostics(){
