@@ -166,7 +166,11 @@ public final class TdFileDownloadQueue {
             if (matcher.find()) {
                 try {
                     long seconds = Long.parseLong(matcher.group(1));
-                    return Math.min(MAX_BACKOFF_MS, Math.max(1_000L, seconds * 1_000L));
+                    // Honor Telegram's explicit flood wait even when it exceeds
+                    // the local retry ceiling; saturate instead of overflowing.
+                    long serverDelay = seconds > Long.MAX_VALUE / 1_000L
+                            ? Long.MAX_VALUE : seconds * 1_000L;
+                    return Math.max(1_000L, serverDelay);
                 } catch (NumberFormatException ignored) { }
             }
         }
