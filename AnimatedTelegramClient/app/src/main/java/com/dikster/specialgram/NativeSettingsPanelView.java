@@ -33,6 +33,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 import androidx.activity.ComponentActivity;
 import androidx.activity.OnBackPressedCallback;
+import org.drinkless.tdlib.TdApi;
 
 /** Native Java settings pages; Compose only supplies live account/preferences state. */
 public final class NativeSettingsPanelView extends LinearLayout {
