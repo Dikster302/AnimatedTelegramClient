@@ -129,6 +129,7 @@ public final class NativeChatsScreenView extends FrameLayout {
     private float archivePullStartY,archivePullStartX;
     private int pendingFolderTransitionDirection;
     private float folderSwipeStartX,folderSwipeStartY;
+    private android.view.VelocityTracker folderSwipeVelocity;
     private FrameLayout folderPagerOverlay;
     private View folderPagerNeighbor;
     private int folderPagerDirection;
@@ -246,6 +247,8 @@ public final class NativeChatsScreenView extends FrameLayout {
 
     @Override public boolean dispatchTouchEvent(android.view.MotionEvent event){
         int action=event.getActionMasked();
+        if(action!=android.view.MotionEvent.ACTION_DOWN&&folderSwipeVelocity!=null)
+            folderSwipeVelocity.addMovement(event);
         if(action==android.view.MotionEvent.ACTION_DOWN){
             boolean hasArchived=false;
             if(state!=null&&state.chats!=null)for(TgChat chat:state.chats)
@@ -298,6 +301,11 @@ public final class NativeChatsScreenView extends FrameLayout {
         if(action==android.view.MotionEvent.ACTION_DOWN){
             folderSwipeCandidate=selectedTab==0&&!archiveScreen
                     &&(isWithinFolderTabs(event)||isWithinChatList(event));
+            if(folderSwipeVelocity!=null){folderSwipeVelocity.recycle();folderSwipeVelocity=null;}
+            if(folderSwipeCandidate){
+                folderSwipeVelocity=android.view.VelocityTracker.obtain();
+                folderSwipeVelocity.addMovement(event);
+            }
             folderSwipeActive=false;
             folderSwipeStartX=event.getX();folderSwipeStartY=event.getY();
         }else if(action==android.view.MotionEvent.ACTION_MOVE&&folderSwipeCandidate){
@@ -313,17 +321,26 @@ public final class NativeChatsScreenView extends FrameLayout {
             updateFolderPager(event.getX()-folderSwipeStartX);
             return true;
         }else if(action==android.view.MotionEvent.ACTION_UP&&folderSwipeActive){
-            finishFolderPager(false);
+            float velocityX=0f;
+            if(folderSwipeVelocity!=null){
+                folderSwipeVelocity.computeCurrentVelocity(1000);
+                velocityX=folderSwipeVelocity.getXVelocity();
+            }
+            finishFolderPager(false,velocityX);
+            recycleFolderSwipeVelocity();
             folderSwipeActive=false;
             return true;
         }else if(action==android.view.MotionEvent.ACTION_CANCEL&&folderSwipeActive){
-            finishFolderPager(true);
+            finishFolderPager(true,0f);
+            recycleFolderSwipeVelocity();
             folderSwipeActive=false;
             return true;
         }
         if(folderSwipeActive)return true;
-        if(action==android.view.MotionEvent.ACTION_UP||action==android.view.MotionEvent.ACTION_CANCEL)
+        if(action==android.view.MotionEvent.ACTION_UP||action==android.view.MotionEvent.ACTION_CANCEL){
             folderSwipeCandidate=false;
+            recycleFolderSwipeVelocity();
+        }
         return super.dispatchTouchEvent(event);
     }
 
@@ -422,15 +439,20 @@ public final class NativeChatsScreenView extends FrameLayout {
         if(composeButton!=null&&composeButton.getParent()==contentHost)composeButton.bringToFront();
     }
 
-    private void finishFolderPager(boolean cancelled){
+    private void recycleFolderSwipeVelocity(){
+        if(folderSwipeVelocity!=null){folderSwipeVelocity.recycle();folderSwipeVelocity=null;}
+    }
+
+    private void finishFolderPager(boolean cancelled,float velocityX){
         if(folderPagerOverlay==null||chatList==null){
             clearFolderPager();
             return;
         }
         float width=Math.max(1f,folderPagerWidth);
         float current=chatList.getTranslationX();
+        boolean fling=folderPagerDirection>0?velocityX<=-850f:velocityX>=850f;
         boolean commit=!cancelled&&folderPagerTarget!=null
-                &&Math.abs(current)>=width*.32f;
+                &&(Math.abs(current)>=width*.32f||(Math.abs(current)>=width*.14f&&fling));
         float destination=commit?(folderPagerDirection>0?-width:width):0f;
         long duration=Math.max(90L,Math.min(230L,
                 (long)(190L*(Math.abs(destination-current)/width))));
