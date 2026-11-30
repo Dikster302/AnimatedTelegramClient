@@ -103,7 +103,9 @@ public final class NativeMessageBubbleView extends LinearLayout {
             photoGalleryIndex=0;
             return;
         }
-        photoGalleryPaths=new ArrayList<>(paths);
+        // The list is an immutable snapshot owned by NativeMessageListView;
+        // share it instead of copying the same gallery for every recycled row.
+        photoGalleryPaths=paths;
         photoGalleryIndex=Math.max(0,Math.min(currentIndex,photoGalleryPaths.size()-1));
     }
 
