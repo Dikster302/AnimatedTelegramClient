@@ -187,7 +187,7 @@ public final class MainActivity extends Activity implements LifecycleOwner {
         if(auth==Auth.Email){showAuth("Электронная почта","Введите адрес почты для получения кода входа",email,"Продолжить",false,()->{td.clearOperationError();td.email(email);},v->email=v,authErrorMessage((String)s[11]));return;}
         if(auth==Auth.EmailCode){showAuth("Код из почты","Введите код, отправленный на вашу электронную почту",emailCode,"Подтвердить",false,()->{td.clearOperationError();td.emailCode(emailCode);},v->emailCode=v,authErrorMessage((String)s[11]));return;}
         if(auth==Auth.Registration){showAuth("Создание аккаунта","Введите имя и фамилию (фамилию можно не указывать)",registrationName,"Создать аккаунт",false,()->{String value=registrationName==null?"":registrationName.trim();int split=value.indexOf(' ');String first=split<0?value:value.substring(0,split).trim();String last=split<0?"":value.substring(split+1).trim();td.clearOperationError();td.register(first,last);},v->registrationName=v,authErrorMessage((String)s[11]));return;}
-        if(auth instanceof Auth.DeviceConfirmation){String link=((Auth.DeviceConfirmation)auth).getLink();deviceLink=link;showAuth("Подтверждение на другом устройстве","Откройте ссылку Telegram, затем подтвердите вход на уже авторизованном устройстве",deviceLink,"Открыть Telegram",false,()->openAuthorizationLink(deviceLink),v->deviceLink=v,authErrorMessage((String)s[11]));return;}
+        if(auth instanceof Auth.DeviceConfirmation){deviceLink=((Auth.DeviceConfirmation)auth).getLink();showAuth("Подтверждение на другом устройстве","Отсканируйте этот QR-код камерой Telegram на устройстве, где вы уже вошли в аккаунт",deviceLink,"",false,()->{},v->deviceLink=v,authErrorMessage((String)s[11]));return;}
         if(auth instanceof Auth.Error){showLoading("Не удалось подключиться",((Auth.Error)auth).getText());return;}
         if(auth!=Auth.Ready)return;
 
@@ -420,16 +420,6 @@ public final class MainActivity extends Activity implements LifecycleOwner {
         if(normalized.contains("NETWORK")||normalized.contains("CONNECTION"))
             return "Не удалось связаться с Telegram. Проверьте подключение к интернету.";
         return value;
-    }
-
-    private void openAuthorizationLink(String value){
-        if(value==null||value.trim().isEmpty())return;
-        try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(value.trim())));}
-        catch(android.content.ActivityNotFoundException error){Toast.makeText(this,"Не найдено приложение для подтверждения входа. Откройте Telegram на другом устройстве и подтвердите запрос.",Toast.LENGTH_LONG).show();}
-        finally{
-            if(root!=null&&root.getChildCount()>0&&root.getChildAt(0) instanceof NativeEntryPanel)
-                ((NativeEntryPanel)root.getChildAt(0)).resetSubmitState();
-        }
     }
 
     private void showAuth(String title,String subtitle,String value,String button,boolean secret,
