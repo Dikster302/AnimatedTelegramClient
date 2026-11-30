@@ -412,6 +412,8 @@ public final class NativeProfileDialogHost extends FrameLayout {
     }
 
     private void loadProfileThumbnail(ImageView target,String path){
+        // A row may be rebound while decoding is in progress; only the matching path may win.
+        target.setTag(path);
         PROFILE_PHOTO_LOADER.execute(()->{
             Bitmap bitmap=null;
             try{
@@ -436,7 +438,8 @@ public final class NativeProfileDialogHost extends FrameLayout {
             }
             final Bitmap result=bitmap;
             MAIN_HANDLER.post(()->{
-                if(target.isAttachedToWindow()&&result!=null&&!result.isRecycled())target.setImageBitmap(result);
+                if(target.isAttachedToWindow()&&path.equals(target.getTag())
+                        &&result!=null&&!result.isRecycled())target.setImageBitmap(result);
                 else if(result!=null&&!result.isRecycled())result.recycle();
             });
         });
