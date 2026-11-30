@@ -217,3 +217,4 @@ public final class ChatCacheRepository implements AutoCloseable {
             }
         }
     }
+}
