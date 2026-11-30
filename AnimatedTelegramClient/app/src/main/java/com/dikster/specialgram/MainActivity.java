@@ -68,6 +68,7 @@ public final class MainActivity extends Activity implements LifecycleOwner {
     private boolean edgeBackCandidate,edgeBackActive;
     private float edgeBackStartX,edgeBackStartY;
     private int edgeBackTouchSlop;
+    private android.view.VelocityTracker edgeBackVelocity;
     private File pendingStoryCaptureFile;
 
     private final Runnable refreshTask=new Runnable(){
@@ -1329,12 +1330,18 @@ public final class MainActivity extends Activity implements LifecycleOwner {
     @Override public boolean dispatchTouchEvent(android.view.MotionEvent event){
         int action=event.getActionMasked();
         if(action==android.view.MotionEvent.ACTION_DOWN){
+            if(edgeBackVelocity!=null)edgeBackVelocity.recycle();
+            edgeBackVelocity=android.view.VelocityTracker.obtain();
+            edgeBackVelocity.addMovement(event);
             edgeBackCandidate=selectedChat!=null&&conversationView!=null&&chatsView!=null
                     &&!keyboardVisible&&conversationView.canSwipeBackToChatList()
                     &&event.getX()<=dp(26);
             edgeBackActive=false;
             edgeBackStartX=event.getX();edgeBackStartY=event.getY();
-        }else if(action==android.view.MotionEvent.ACTION_MOVE&&edgeBackCandidate&&!edgeBackActive){
+        }else if((edgeBackCandidate||edgeBackActive)&&edgeBackVelocity!=null){
+            edgeBackVelocity.addMovement(event);
+        }
+        if(action==android.view.MotionEvent.ACTION_MOVE&&edgeBackCandidate&&!edgeBackActive){
             float dx=event.getX()-edgeBackStartX,dy=event.getY()-edgeBackStartY;
             if(dx>edgeBackTouchSlop&&dx>Math.abs(dy)*1.25f){
                 edgeBackActive=true;edgeBackCandidate=false;
@@ -1351,14 +1358,23 @@ public final class MainActivity extends Activity implements LifecycleOwner {
             updateEdgeBackProgress(event.getX()-edgeBackStartX);
             return true;
         }else if(action==android.view.MotionEvent.ACTION_UP&&edgeBackActive){
-            finishEdgeBack(false);
+            float velocityX=0f;
+            if(edgeBackVelocity!=null){
+                edgeBackVelocity.computeCurrentVelocity(1000);
+                velocityX=edgeBackVelocity.getXVelocity();
+            }
+            finishEdgeBack(false,velocityX);
+            recycleEdgeBackVelocity();
             return true;
         }else if(action==android.view.MotionEvent.ACTION_CANCEL&&edgeBackActive){
-            finishEdgeBack(true);
+            finishEdgeBack(true,0f);
+            recycleEdgeBackVelocity();
             return true;
         }
-        if(action==android.view.MotionEvent.ACTION_UP||action==android.view.MotionEvent.ACTION_CANCEL)
+        if(action==android.view.MotionEvent.ACTION_UP||action==android.view.MotionEvent.ACTION_CANCEL){
             edgeBackCandidate=false;
+            recycleEdgeBackVelocity();
+        }
         return super.dispatchTouchEvent(event);
     }
 
@@ -1374,11 +1390,16 @@ public final class MainActivity extends Activity implements LifecycleOwner {
         chatsView.setTranslationX(-width*.22f+dx*.22f);
     }
 
-    private void finishEdgeBack(boolean cancelled){
+    private void recycleEdgeBackVelocity(){
+        if(edgeBackVelocity!=null){edgeBackVelocity.recycle();edgeBackVelocity=null;}
+    }
+
+    private void finishEdgeBack(boolean cancelled,float velocityX){
         if(root==null||conversationView==null||chatsView==null)return;
         float width=Math.max(1f,root.getWidth());
         float current=conversationView.getTranslationX();
-        boolean commit=!cancelled&&current>=width*.30f;
+        // A decisive quick flick can complete the gesture before the full distance threshold.
+        boolean commit=!cancelled&&(current>=width*.30f||(current>=width*.14f&&velocityX>=850f));
         long duration=Math.max(100L,Math.min(240L,(long)(210L*
                 (Math.abs((commit?width:0f)-current)/width))));
         android.view.animation.Interpolator curve=
