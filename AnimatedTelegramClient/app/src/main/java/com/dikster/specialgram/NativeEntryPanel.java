@@ -343,7 +343,7 @@ public final class NativeEntryPanel extends LinearLayout {
         String value = input.getText() == null ? "" : input.getText().toString().trim();
         if (currentTitle.toLowerCase(Locale.ROOT).contains("номер")) {
             value = normalizePhone(value);
-            if (value.replaceAll("\\D", "").length() < 7) {
+            if (value.isEmpty()) {
                 Toast.makeText(getContext(), english ? "Enter a valid phone number" : "Введите корректный номер телефона", Toast.LENGTH_SHORT).show();
                 return;
             }
@@ -438,10 +438,17 @@ public final class NativeEntryPanel extends LinearLayout {
 
     private String normalizePhone(String raw) {
         String value = raw == null ? "" : raw.trim();
-        if (value.startsWith("+")) return value.replaceAll("[^+0-9]", "");
-        String digits = value.replaceAll("\\D", "");
-        if (digits.startsWith("0")) digits = digits.substring(1);
-        return "+" + selectedCallingCode + digits;
+        if (value.isEmpty()) return "";
+        try {
+            // Parse against the selected region for national-format input, while
+            // respecting an explicit international + prefix when the user enters one.
+            com.google.i18n.phonenumbers.Phonenumber.PhoneNumber parsed =
+                    phoneUtil.parse(value, value.startsWith("+") ? null : selectedRegion);
+            if (!phoneUtil.isValidNumber(parsed)) return "";
+            return phoneUtil.format(parsed, PhoneNumberUtil.PhoneNumberFormat.E164);
+        } catch (com.google.i18n.phonenumbers.NumberParseException invalid) {
+            return "";
+        }
     }
     private String flag(String region) {
         return new String(Character.toChars(0x1F1E6 + region.charAt(0) - 'A'))
