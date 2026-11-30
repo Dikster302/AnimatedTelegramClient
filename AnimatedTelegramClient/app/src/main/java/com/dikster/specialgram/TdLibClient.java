@@ -1063,6 +1063,10 @@ public final class TdLibClient implements AutoCloseable {
     public TdLibClientState<String> getPrivacyPhoto() { return privacyPhoto; }
     public TdLibClientState<Map<Integer,String>> getPrivacyExtra(){return privacyExtra;}
     private synchronized void updateCallForegroundService(TgCallState value){
+        boolean incoming=value!=null&&!value.outgoing&&!value.connected&&value.error.isEmpty()
+                &&"Входящий звонок".equals(value.status);
+        if(incoming)SpecialgramIncomingCallNotification.show(app,value.video);
+        else SpecialgramIncomingCallNotification.cancel(app);
         boolean shouldRun=value!=null&&value.error.isEmpty()
                 &&!value.status.startsWith("Завершение")
                 &&(value.connected||value.outgoing||value.status.startsWith("Подготовка")
