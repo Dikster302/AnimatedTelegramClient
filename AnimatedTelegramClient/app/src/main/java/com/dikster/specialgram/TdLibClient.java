@@ -597,7 +597,18 @@ public final class TdLibClient implements AutoCloseable {
         authorizationStateRouter = new TdAuthorizationStateRouter(app, BuildConfig.TELEGRAM_API_ID,
                 BuildConfig.TELEGRAM_API_HASH, new TdAuthorizationStateRouter.Listener() {
             @Override public void onAuthChanged(Auth value) { auth.setValue(value); }
-            @Override public void onSend(TdApi.Function<?> function) { send(function); }
+            @Override public void onSend(TdApi.Function<?> function) {
+                send(function, result -> {
+                    if (result instanceof TdApi.Error) {
+                        TdApi.Error error = (TdApi.Error) result;
+                        auth.setValue(new Auth.Error("Не удалось инициализировать Telegram ("
+                                + error.code + "): " + (error.message == null
+                                ? "ошибка параметров TDLib" : error.message)));
+                    }
+                }, error -> auth.setValue(new Auth.Error("Не удалось инициализировать Telegram: "
+                        + (error == null || error.message == null
+                        ? "ошибка параметров TDLib" : error.message))), false);
+            }
             @Override public void onAuthorized() {
                 pushRegistrationController.onAuthorized();
                 send(new TdApi.SetOption("notification_group_count_max", new TdApi.OptionValueInteger(10)),
