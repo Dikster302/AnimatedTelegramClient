@@ -4,6 +4,8 @@ import android.app.Dialog;
 import android.content.Context;
 import android.graphics.BitmapFactory;
 import android.graphics.Bitmap;
+import android.graphics.Matrix;
+import androidx.exifinterface.media.ExifInterface;
 import android.os.Handler;
 import android.os.Looper;
 import android.graphics.Color;
@@ -184,7 +186,38 @@ public final class NativePhotoGalleryDialog {
         while(Math.max(bounds.outWidth/sample,bounds.outHeight/sample)>displayMax)sample*=2;
         BitmapFactory.Options options=new BitmapFactory.Options();
         options.inSampleSize=sample;
-        return BitmapFactory.decodeFile(path,options);
+        Bitmap decoded=BitmapFactory.decodeFile(path,options);
+        if(decoded==null)return null;
+        int orientation=ExifInterface.ORIENTATION_NORMAL;
+        try{
+            ExifInterface exif=new ExifInterface(path);
+            orientation=exif.getAttributeInt(ExifInterface.TAG_ORIENTATION,
+                    ExifInterface.ORIENTATION_NORMAL);
+        }catch(Exception ignored){}
+        Matrix transform=new Matrix();
+        switch(orientation){
+            case ExifInterface.ORIENTATION_FLIP_HORIZONTAL:
+                transform.setScale(-1f,1f);break;
+            case ExifInterface.ORIENTATION_ROTATE_180:
+                transform.setRotate(180f);break;
+            case ExifInterface.ORIENTATION_FLIP_VERTICAL:
+                transform.setScale(1f,-1f);break;
+            case ExifInterface.ORIENTATION_TRANSPOSE:
+                transform.setRotate(90f);transform.postScale(-1f,1f);break;
+            case ExifInterface.ORIENTATION_ROTATE_90:
+                transform.setRotate(90f);break;
+            case ExifInterface.ORIENTATION_TRANSVERSE:
+                transform.setRotate(270f);transform.postScale(-1f,1f);break;
+            case ExifInterface.ORIENTATION_ROTATE_270:
+                transform.setRotate(270f);break;
+            default:return decoded;
+        }
+        try{
+            Bitmap oriented=Bitmap.createBitmap(decoded,0,0,decoded.getWidth(),
+                    decoded.getHeight(),transform,true);
+            if(oriented!=decoded&&!decoded.isRecycled())decoded.recycle();
+            return oriented;
+        }catch(RuntimeException failure){return decoded;}
     }
 
     private static int dp(Context context,int value){
