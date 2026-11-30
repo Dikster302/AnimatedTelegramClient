@@ -84,7 +84,7 @@ public final class NativeVideoNoteRecorderDialog {
         private boolean paused, previewMode, previewMuted;
         private MediaPlayer previewMediaPlayer;
         private float gestureStartX, gestureStartY;
-        private long startedAt, pausedTotalMs, pauseStartedAt;
+        private long startedAt, pausedTotalMs, pauseStartedAt, lastDisplayedTenths=-1L;
 
         Session(Activity activity, int accent, Listener listener) {
             this.activity=activity; this.accent=accent; this.listener=listener;
@@ -488,6 +488,7 @@ public final class NativeVideoNoteRecorderDialog {
                         Window recordingWindow=dialog.getWindow();
                         if(recordingWindow!=null)recordingWindow.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                         startedAt=android.os.SystemClock.elapsedRealtime();
+                        lastDisplayedTenths=-1L;
                         holdButton.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
                         progressRing.setProgress(0f);progressRing.setVisibility(View.VISIBLE);
                         switchCamera.setEnabled(false);switchCamera.setAlpha(.45f);
@@ -499,9 +500,9 @@ public final class NativeVideoNoteRecorderDialog {
                             if(recording!=null)holdButton.animate().scaleX(1f).scaleY(1f)
                                     .setDuration(180L).start();
                         }).start();
-                        handler.post(tick);
+                        progressRing.postOnAnimation(tick);
                     }else if(event instanceof VideoRecordEvent.Finalize){
-                        handler.removeCallbacks(tick);
+                        progressRing.removeCallbacks(tick);
                         recording=null;recordingStarted=false;
                         VideoRecordEvent.Finalize result=(VideoRecordEvent.Finalize)event;
                         if(cancelled){deleteOutput();shutdown();return;}
@@ -524,7 +525,7 @@ public final class NativeVideoNoteRecorderDialog {
                     int duration=previewMediaPlayer.getDuration();
                     if(duration>0)progressRing.setProgress(
                             previewMediaPlayer.getCurrentPosition()/(float)duration);
-                    if(videoPreview.isPlaying())handler.postDelayed(this,100L);
+                    if(videoPreview.isPlaying())progressRing.postOnAnimation(this);
                 }catch(IllegalStateException ignored){}
             }
         };
@@ -535,11 +536,14 @@ public final class NativeVideoNoteRecorderDialog {
                 if(paused)return;
                 long elapsed=Math.max(0L,android.os.SystemClock.elapsedRealtime()-startedAt-pausedTotalMs);
                 long tenths=Math.min(600L,elapsed/100L);
-                timer.setText(String.format(java.util.Locale.ROOT,"%02d:%02d.%d",
-                        tenths/600,(tenths/10)%60,tenths%10));
+                if(tenths!=lastDisplayedTenths){
+                    timer.setText(String.format(java.util.Locale.ROOT,"%02d:%02d.%d",
+                            tenths/600,(tenths/10)%60,tenths%10));
+                    lastDisplayedTenths=tenths;
+                }
                 progressRing.setProgress(Math.min(1f,elapsed/60000f));
                 if(elapsed>=60000L)stopRecording(false);
-                else handler.postDelayed(this,100L);
+                else progressRing.postOnAnimation(this);
             }
         };
 
@@ -556,7 +560,7 @@ public final class NativeVideoNoteRecorderDialog {
             }
             if(recording==null)return;
             if(stopping)return;
-            stopping=true;handler.removeCallbacks(tick);
+            stopping=true;progressRing.removeCallbacks(tick);
             if(locked){sendButton.setEnabled(false);sendButton.setAlpha(.65f);sendButton.setText("Готово…");}
             pauseButton.setEnabled(false);
             try{recording.stop();}catch(Exception error){if(!cancelled)fail("Не удалось завершить запись: "+message(error));}
@@ -570,10 +574,10 @@ public final class NativeVideoNoteRecorderDialog {
         private void togglePauseOrPreview(){
             if(previewMode){
                 if(videoPreview.isPlaying()){
-                    videoPreview.pause();handler.removeCallbacks(previewTick);pauseButton.setText("▶");
+                    videoPreview.pause();progressRing.removeCallbacks(previewTick);pauseButton.setText("▶");
                     pauseButton.setContentDescription("Продолжить предпросмотр");
                 }else{
-                    videoPreview.start();handler.post(previewTick);pauseButton.setText("Ⅱ");
+                    videoPreview.start();progressRing.postOnAnimation(previewTick);pauseButton.setText("Ⅱ");
                     pauseButton.setContentDescription("Приостановить предпросмотр");
                 }
                 return;
@@ -584,7 +588,7 @@ public final class NativeVideoNoteRecorderDialog {
                     recording.pause();
                     pauseButton.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
                     paused=true;pauseStartedAt=android.os.SystemClock.elapsedRealtime();
-                    handler.removeCallbacks(tick);
+                    progressRing.removeCallbacks(tick);
                     pauseButton.setText("▶");
                     pauseButton.setContentDescription("Продолжить запись");
                     hint.setText("Запись на паузе");
@@ -596,7 +600,7 @@ public final class NativeVideoNoteRecorderDialog {
                     pauseButton.setText("Ⅱ");
                     pauseButton.setContentDescription("Поставить запись на паузу");
                     hint.setText("Запись продолжается");
-                    handler.post(tick);
+                    progressRing.postOnAnimation(tick);
                 }
             }catch(RuntimeException error){fail("Не удалось изменить состояние записи");}
         }
@@ -697,8 +701,8 @@ public final class NativeVideoNoteRecorderDialog {
         }
 
         private void shutdown(){
-            handler.removeCallbacks(tick);
-            handler.removeCallbacks(previewTick);
+            progressRing.removeCallbacks(tick);
+            progressRing.removeCallbacks(previewTick);
             if(zoomResetAnimator!=null){zoomResetAnimator.cancel();zoomResetAnimator=null;}
             if(previewMode)try{videoPreview.stopPlayback();}catch(RuntimeException ignored){}
             previewMediaPlayer=null;
