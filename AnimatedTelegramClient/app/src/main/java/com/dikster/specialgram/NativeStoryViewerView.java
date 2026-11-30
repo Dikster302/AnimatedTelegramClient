@@ -221,9 +221,13 @@ public final class NativeStoryViewerView extends LinearLayout {
         final float[] storyTouchStart = new float[2];
         final boolean[] storyGestureMoved = new boolean[1];
         final boolean[] storyMultiTouch = new boolean[1];
+        final android.view.VelocityTracker[] storyVelocity = new android.view.VelocityTracker[1];
         android.view.View.OnTouchListener storyTouchListener = (view, event) -> {
             int action = event.getActionMasked();
             if (action == android.view.MotionEvent.ACTION_DOWN) {
+                if(storyVelocity[0]!=null)storyVelocity[0].recycle();
+                storyVelocity[0]=android.view.VelocityTracker.obtain();
+                storyVelocity[0].addMovement(event);
                 storyTouchStart[0] = event.getX();
                 storyTouchStart[1] = event.getY();
                 storyGestureMoved[0] = false;
@@ -234,6 +238,8 @@ public final class NativeStoryViewerView extends LinearLayout {
                 storyTouchHandler.postDelayed(pauseStoryRunnable, 500L);
                 return true;
             }
+            if(storyVelocity[0]!=null&&action!=android.view.MotionEvent.ACTION_DOWN)
+                storyVelocity[0].addMovement(event);
             if (action == android.view.MotionEvent.ACTION_POINTER_DOWN) {
                 storyMultiTouch[0] = true;
                 storyTouchHandler.removeCallbacks(pauseStoryRunnable);
@@ -260,6 +266,7 @@ public final class NativeStoryViewerView extends LinearLayout {
             if (action == android.view.MotionEvent.ACTION_CANCEL) {
                 storyTouchHandler.removeCallbacks(pauseStoryRunnable);
                 if (longPressTriggered) resumePlayback();
+                if(storyVelocity[0]!=null){storyVelocity[0].recycle();storyVelocity[0]=null;}
                 mediaFrame.animate().translationX(0f).translationY(0f).alpha(1f).setDuration(160L).withLayer().start();
                 longPressTriggered = false;
                 storyGestureMoved[0] = false;
@@ -271,16 +278,29 @@ public final class NativeStoryViewerView extends LinearLayout {
                 if (longPressTriggered) {
                     resumePlayback();
                     longPressTriggered = false;
+                    if(storyVelocity[0]!=null){storyVelocity[0].recycle();storyVelocity[0]=null;}
                     return true;
+                }
+                float velocityX=0f,velocityY=0f;
+                if(storyVelocity[0]!=null){
+                    storyVelocity[0].computeCurrentVelocity(1000);
+                    velocityX=storyVelocity[0].getXVelocity();velocityY=storyVelocity[0].getYVelocity();
+                    storyVelocity[0].recycle();storyVelocity[0]=null;
                 }
                 if (this.listener != null && !storyMultiTouch[0]) {
                     float dx = event.getX() - storyTouchStart[0];
                     float dy = event.getY() - storyTouchStart[1];
-                    if (dy > dp(90) && Math.abs(dy) > Math.abs(dx) * 1.25f) {
-                        this.listener.onDismiss();
+                    boolean dismissGesture=(dy > dp(90)||(dy>dp(48)&&velocityY>=850f))
+                            && Math.abs(dy) > Math.abs(dx) * 1.25f;
+                    if (dismissGesture) {
+                        mediaFrame.animate().translationY(Math.max(mediaFrame.getHeight(),dp(220)))
+                                .alpha(.35f).setDuration(180L)
+                                .setInterpolator(new android.view.animation.PathInterpolator(.22f,.72f,.18f,1f))
+                                .withLayer().withEndAction(this.listener::onDismiss).start();
                     } else if (Math.abs(dx) > dp(55) && Math.abs(dx) > Math.abs(dy)) {
                         float width=Math.max(1f,mediaFrame.getWidth());
-                        if(Math.abs(dx)>=width*.22f){
+                        boolean fling=(dx<0&&velocityX<=-850f)||(dx>0&&velocityX>=850f);
+                        if(Math.abs(dx)>=width*.22f||(Math.abs(dx)>=width*.14f&&fling)){
                             mediaFrame.animate().translationX(dx<0?-width:width).alpha(.55f)
                                     .setDuration(125L).withLayer().withEndAction(()->{
                                         mediaFrame.setTranslationX(0f);mediaFrame.setTranslationY(0f);mediaFrame.setAlpha(1f);
@@ -295,7 +315,7 @@ public final class NativeStoryViewerView extends LinearLayout {
                         if (event.getX() < view.getWidth() / 2f) this.listener.onPrevious();
                         else this.listener.onNext();
                     }
-                    if (!(dy > dp(90) && Math.abs(dy) > Math.abs(dx) * 1.25f))
+                    if (!dismissGesture)
                         mediaFrame.animate().translationX(0f).translationY(0f).alpha(1f)
                                 .setDuration(170L).withLayer().start();
                 }
