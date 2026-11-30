@@ -107,6 +107,7 @@ public final class NativeChatListView extends LinearLayout {
         private final View divider;
         private float swipeStartX,swipeStartY;
         private boolean swipeActive,archivePullCandidate,archivePullActive,archiveRevealed;
+        private android.view.VelocityTracker swipeVelocity;
         private final int touchSlop;
         ChatItemView(Context context,TgChat initial){
             super(context);setOrientation(VERTICAL);
@@ -142,11 +143,15 @@ public final class NativeChatListView extends LinearLayout {
         }
         @Override public boolean onInterceptTouchEvent(MotionEvent event){
             if(event.getActionMasked()==MotionEvent.ACTION_DOWN){
+                if(swipeVelocity!=null)swipeVelocity.recycle();
+                swipeVelocity=android.view.VelocityTracker.obtain();
+                swipeVelocity.addMovement(event);
                 swipeStartX=event.getX();swipeStartY=event.getY();swipeActive=false;
                 archivePullCandidate=!list.canScrollVertically(-1);archivePullActive=false;
                 return false;
             }
             if(event.getActionMasked()==MotionEvent.ACTION_MOVE){
+                if(swipeVelocity!=null)swipeVelocity.addMovement(event);
                 float dx=event.getX()-swipeStartX,dy=event.getY()-swipeStartY;
                 if(archivePullCandidate&&dy>touchSlop*1.5f&&dy>Math.abs(dx)*1.2f){
                     archivePullActive=true;archivePullCandidate=false;
@@ -160,6 +165,7 @@ public final class NativeChatListView extends LinearLayout {
             return false;
         }
         @Override public boolean onTouchEvent(MotionEvent event){
+            if(swipeVelocity!=null)swipeVelocity.addMovement(event);
             if(archivePullActive){
                 if(event.getActionMasked()==MotionEvent.ACTION_UP
                         ||event.getActionMasked()==MotionEvent.ACTION_CANCEL){
@@ -187,9 +193,10 @@ public final class NativeChatListView extends LinearLayout {
                 return true;
             }
             if(event.getActionMasked()==MotionEvent.ACTION_UP&&swipeActive){
-                float dx=event.getX()-swipeStartX;
+                float dx=event.getX()-swipeStartX,velocityX=0f;
+                if(swipeVelocity!=null){swipeVelocity.computeCurrentVelocity(1000);velocityX=swipeVelocity.getXVelocity();}
                 TgChat current=(TgChat)getTag();
-                if(dx<=-dp(72)&&current!=null&&listener!=null){
+                if((dx<=-dp(72)||(dx<=-dp(30)&&velocityX<=-900f))&&current!=null&&listener!=null){
                     performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
                     archiveRevealed=false;
                     listener.onArchive(current);
@@ -213,18 +220,21 @@ public final class NativeChatListView extends LinearLayout {
                             .setInterpolator(new android.view.animation.DecelerateInterpolator(1.4f)).withLayer().start();
                     swipeHint.setVisibility(VISIBLE);
                     swipeHint.setAlpha(1f);
-                }else if(dx>=dp(72)&&current!=null&&listener!=null){
+                }else if((dx>=dp(72)||(dx>=dp(30)&&velocityX>=900f))&&current!=null&&listener!=null){
                     performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
                     listener.onToggleUnread(current);
                     closeSwipeAction();
                 }else closeSwipeAction();
-                swipeActive=false;archivePullCandidate=false;return true;
+                swipeActive=false;archivePullCandidate=false;recycleSwipeVelocity();return true;
             }
             if(event.getActionMasked()==MotionEvent.ACTION_CANCEL){
                 if(!archiveRevealed)closeSwipeAction();
-                swipeActive=false;archivePullCandidate=false;return true;
+                swipeActive=false;archivePullCandidate=false;recycleSwipeVelocity();return true;
             }
             return swipeActive||super.onTouchEvent(event);
+        }
+        private void recycleSwipeVelocity(){
+            if(swipeVelocity!=null){swipeVelocity.recycle();swipeVelocity=null;}
         }
         private void closeSwipeAction(){
             archiveRevealed=false;
