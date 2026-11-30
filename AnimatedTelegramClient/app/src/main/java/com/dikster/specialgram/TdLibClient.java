@@ -1064,6 +1064,18 @@ public final class TdLibClient implements AutoCloseable {
         }, error -> reportOperationError(error == null || error.message == null
                 ? "Не удалось изменить приватность истории" : error.message), false);
     }
+    public void toggleStoryPostedToProfile(long chatId, int storyId, boolean posted) {
+        if (chatId <= 0L || storyId <= 0) {
+            reportOperationError("Не удалось определить историю");
+            return;
+        }
+        send(new TdApi.ToggleStoryIsPostedToChatPage(chatId, storyId, posted), result -> {
+            if (!(result instanceof TdApi.Ok))
+                reportOperationError("Telegram не подтвердил изменение истории в профиле");
+        }, error -> reportOperationError(error == null || error.message == null
+                ? "Не удалось изменить сохранение истории в профиле" : error.message), false);
+    }
+
     public void deleteStory(long chatId, int storyId) {
         if (chatId <= 0L || storyId <= 0) {
             reportOperationError("Не удалось определить историю для удаления");
