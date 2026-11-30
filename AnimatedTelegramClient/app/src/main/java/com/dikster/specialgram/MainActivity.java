@@ -931,13 +931,15 @@ public final class MainActivity extends Activity {
                                     screenPanel(), screenText(), screenMuted(), accentColor(),
                                     td.getAccount().getValue() != null && td.getAccount().getValue().isPremium(),
                                     editedPhoto.getAbsolutePath(), false,
+                                    td.getContacts().getValue(),
                                     () -> { //noinspection ResultOfMethodCallIgnored
                                         editedPhoto.delete();
                                     },
                                     caption -> {
                                         if (td != null && !isFinishing()) {
                                             td.postPhotoStory(editedPhoto.getAbsolutePath(),
-                                                    caption.caption, caption.privacyMode, caption.activePeriod);
+                                                    caption.caption, caption.privacyMode, caption.activePeriod,
+                                                    caption.selectedUserIds, caption.excludedUserIds);
                                             lastSnapshot = null;
                                             refreshNow();
                                         } else { //noinspection ResultOfMethodCallIgnored
@@ -971,13 +973,15 @@ public final class MainActivity extends Activity {
                                         screenPanel(), screenText(), screenMuted(), accentColor(),
                                         td.getAccount().getValue() != null && td.getAccount().getValue().isPremium(),
                                         file.getAbsolutePath(), true,
+                                        td.getContacts().getValue(),
                                         () -> { //noinspection ResultOfMethodCallIgnored
                                             file.delete();
                                         },
                                         caption -> {
                                             if (td != null && !isFinishing()) {
                                                 td.postVideoStory(file.getAbsolutePath(), durationSeconds,
-                                                        caption.caption, caption.privacyMode, caption.activePeriod);
+                                                        caption.caption, caption.privacyMode, caption.activePeriod,
+                                                        caption.selectedUserIds, caption.excludedUserIds);
                                                 lastSnapshot = null;
                                                 refreshNow();
                                             } else { //noinspection ResultOfMethodCallIgnored
