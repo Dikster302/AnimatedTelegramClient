@@ -118,7 +118,8 @@ public final class TdChatConversationController {
                             retryDelays[attempt]);
                     return;
                 }
-                if(loaded.length>0 && loaded.length<50)session.markExhausted(chatId);
+                // TDLib may return fewer than the requested 50 messages even when
+                // older history still exists. Only an actually empty page proves exhaustion.
                 long readMarker=readMarker(chatId);
                 List<TgMessage> mapped=new ArrayList<>(loaded.length);
                 for(TdApi.Message message:loaded)mapped.add(listener.mapMessage(message,readMarker));
@@ -276,7 +277,9 @@ public final class TdChatConversationController {
                     resolved.add(copyMessage(item, item.isRead(), reply));
                 }
                 listener.setMessages(resolved);
-                if (loaded.length < 50 || resolved.size() == current.size()) session.markExhausted(chatId);
+                // A short page is not an end-of-history signal: TDLib chooses its
+                // optimal page size. Stop only when the page contributed no new messages.
+                if (resolved.size() == current.size()) session.markExhausted(chatId);
             }
             @Override public void onError(TdApi.Error error) {
                 session.clearLoading(chatId, generation);
