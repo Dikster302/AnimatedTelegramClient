@@ -30,6 +30,7 @@ public final class SpecialgramIncomingCallNotification {
                 .setContentTitle(video?"Входящий видеозвонок":"Входящий звонок")
                 .setContentText("Нажмите, чтобы открыть Specialgram")
                 .setContentIntent(contentIntent)
+                .setFullScreenIntent(contentIntent,true)
                 .setCategory(NotificationCompat.CATEGORY_CALL)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
