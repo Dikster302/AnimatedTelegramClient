@@ -316,7 +316,8 @@ public final class NativeConversationScreenView extends FrameLayout {
     /** Lets the activity unwind conversation-local navigation before leaving the chat. */
     /** Edge-swipe navigation is available only when no conversation-local page is open. */
     public boolean canSwipeBackToChatList(){
-        return !searchOpen;
+        // Let profile dialogs and message search consume their own back gestures first.
+        return !searchOpen&&!profileVisible;
     }
 
     public boolean handleBackPressed(){
