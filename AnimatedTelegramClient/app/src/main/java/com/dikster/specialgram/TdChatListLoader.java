@@ -27,7 +27,7 @@ public final class TdChatListLoader implements AutoCloseable {
     private static final long DEFAULT_BACKOFF_MS = 60_000L;
     private static final long MAX_BACKOFF_MS = 900_000L;
     private static final Pattern RETRY_AFTER =
-            Pattern.compile("retry after\\s+(\\d+)", Pattern.CASE_INSENSITIVE);
+            Pattern.compile("(?:retry after\\s+|FLOOD_WAIT_)(\\d+)", Pattern.CASE_INSENSITIVE);
 
     private static final class Task {
         final TdApi.ChatList list;
@@ -188,7 +188,11 @@ public final class TdChatListLoader implements AutoCloseable {
         if (!matcher.find()) return DEFAULT_BACKOFF_MS;
         try {
             long seconds = Long.parseLong(matcher.group(1));
-            return Math.max(1_000L, Math.min(MAX_BACKOFF_MS, seconds * 1_000L));
+            // Telegram's explicit flood wait takes precedence over our local retry
+            // ceiling. Saturate on overflow instead of accidentally retrying early.
+            long serverDelay = seconds > Long.MAX_VALUE / 1_000L
+                    ? Long.MAX_VALUE : seconds * 1_000L;
+            return Math.max(1_000L, serverDelay);
         } catch (NumberFormatException ignored) {
             return DEFAULT_BACKOFF_MS;
         }
