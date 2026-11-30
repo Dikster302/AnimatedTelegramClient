@@ -89,7 +89,7 @@ public final class NativeStoryViewerDialogHost extends FrameLayout {
         decor.animate().cancel();
         decor.animate().alpha(0f).scaleX(.985f).scaleY(.985f).setDuration(135L)
                 .setInterpolator(new android.view.animation.DecelerateInterpolator())
-                .withEndAction(dialog::dismiss).start();
+                .withLayer().withEndAction(dialog::dismiss).start();
     }
 
     private void removeLifecycleObserver(){
