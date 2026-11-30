@@ -780,7 +780,8 @@ public final class MainActivity extends Activity {
                             },
                             caption -> {
                                 if (td != null && !isFinishing()) {
-                                    td.postPhotoStory(storyPhoto.getAbsolutePath(), caption);
+                                    td.postPhotoStory(storyPhoto.getAbsolutePath(),
+                                            caption.caption, caption.privacyMode);
                                     lastSnapshot = null;
                                     refreshNow();
                                 } else { //noinspection ResultOfMethodCallIgnored
@@ -800,7 +801,8 @@ public final class MainActivity extends Activity {
                                         },
                                         caption -> {
                                             if (td != null && !isFinishing()) {
-                                                td.postVideoStory(file.getAbsolutePath(), durationSeconds, caption);
+                                                td.postVideoStory(file.getAbsolutePath(), durationSeconds,
+                                                        caption.caption, caption.privacyMode);
                                                 lastSnapshot = null;
                                                 refreshNow();
                                             } else { //noinspection ResultOfMethodCallIgnored
