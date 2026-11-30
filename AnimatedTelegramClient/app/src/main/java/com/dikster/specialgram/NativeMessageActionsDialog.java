@@ -2,6 +2,15 @@ package com.dikster.specialgram;
 
 import android.app.Dialog;
 import android.content.Context;
+import android.content.ContentValues;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Environment;
+import android.provider.MediaStore;
+import androidx.core.content.FileProvider;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.OutputStream;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -98,6 +107,14 @@ public final class NativeMessageActionsDialog {
                 }
                 dialog.dismiss();
             });
+        }
+
+        String mediaPath=mediaPath(message);
+        if(!mediaPath.isEmpty()&&new File(mediaPath).isFile()){
+            addActionRow(context,root,"⇧","Поделиться файлом",textColor,"›",mutedColor,
+                    ()->shareMedia(context,message,mediaPath));
+            addActionRow(context,root,"↓","Сохранить в загрузки",textColor,"›",mutedColor,
+                    ()->saveMediaToDownloads(context,message,mediaPath));
         }
 
         if(message.getText()!=null&&!message.getText().trim().isEmpty()){
@@ -203,6 +220,78 @@ public final class NativeMessageActionsDialog {
         if(editWindow!=null)editWindow.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
                 |WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
         input.requestFocus();
+    }
+
+    private static String mediaPath(TgMessage message){
+        String kind=message.getMediaKind()==null?"":message.getMediaKind();
+        if("videoNote".equals(kind)||!message.getVideoPath().isEmpty())return message.getVideoPath();
+        return message.getMediaPath();
+    }
+
+    private static String mediaMime(TgMessage message,String path){
+        String mime=message.getMediaMimeType();
+        if(mime!=null&&!mime.trim().isEmpty())return mime;
+        String lower=path.toLowerCase(java.util.Locale.US);
+        if(lower.endsWith(".ogg")||lower.endsWith(".opus"))return "audio/ogg";
+        if(lower.endsWith(".mp3"))return "audio/mpeg";
+        if(lower.endsWith(".m4a"))return "audio/mp4";
+        if(lower.endsWith(".webm"))return "video/webm";
+        if(lower.endsWith(".mp4"))return "video/mp4";
+        return "application/octet-stream";
+    }
+
+    private static void shareMedia(Context context,TgMessage message,String path){
+        try{
+            File file=new File(path);
+            Uri uri=FileProvider.getUriForFile(context,context.getPackageName()+".fileprovider",file);
+            android.content.Intent intent=new android.content.Intent(android.content.Intent.ACTION_SEND);
+            intent.setType(mediaMime(message,path));
+            intent.putExtra(android.content.Intent.EXTRA_STREAM,uri);
+            intent.setClipData(android.content.ClipData.newUri(context.getContentResolver(),"Медиафайл",uri));
+            intent.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            context.startActivity(android.content.Intent.createChooser(intent,"Поделиться файлом"));
+        }catch(Exception error){
+            android.widget.Toast.makeText(context,"Не удалось поделиться файлом",android.widget.Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private static void saveMediaToDownloads(Context context,TgMessage message,String path){
+        Uri inserted=null;
+        try{
+            File source=new File(path);
+            String name=source.getName().isEmpty()?"specialgram_media":source.getName();
+            String mime=mediaMime(message,path);
+            if(Build.VERSION.SDK_INT>=Build.VERSION_CODES.Q){
+                ContentValues values=new ContentValues();
+                values.put(MediaStore.Downloads.DISPLAY_NAME,name);
+                values.put(MediaStore.Downloads.MIME_TYPE,mime);
+                values.put(MediaStore.Downloads.RELATIVE_PATH,Environment.DIRECTORY_DOWNLOADS+"/Specialgram");
+                values.put(MediaStore.Downloads.IS_PENDING,1);
+                inserted=context.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI,values);
+                if(inserted==null)throw new IllegalStateException("Downloads insert failed");
+                try(FileInputStream input=new FileInputStream(source);
+                    OutputStream output=context.getContentResolver().openOutputStream(inserted)){
+                    if(output==null)throw new IllegalStateException("Downloads stream unavailable");
+                    byte[] buffer=new byte[8192];int count;
+                    while((count=input.read(buffer))!=-1)output.write(buffer,0,count);
+                }
+                ContentValues ready=new ContentValues();ready.put(MediaStore.Downloads.IS_PENDING,0);
+                context.getContentResolver().update(inserted,ready,null,null);
+            }else{
+                File directory=new File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS),"Specialgram");
+                if(!directory.exists()&&!directory.mkdirs())throw new IllegalStateException("Cannot create downloads directory");
+                File destination=new File(directory,name);
+                try(FileInputStream input=new FileInputStream(source);
+                    java.io.FileOutputStream output=new java.io.FileOutputStream(destination)){
+                    byte[] buffer=new byte[8192];int count;
+                    while((count=input.read(buffer))!=-1)output.write(buffer,0,count);
+                }
+            }
+            android.widget.Toast.makeText(context,"Файл сохранён в Загрузки/Specialgram",android.widget.Toast.LENGTH_SHORT).show();
+        }catch(Exception error){
+            if(inserted!=null)try{context.getContentResolver().delete(inserted,null,null);}catch(Exception ignored){}
+            android.widget.Toast.makeText(context,"Не удалось сохранить файл",android.widget.Toast.LENGTH_SHORT).show();
+        }
     }
 
     private static void addActionChip(Context context,LinearLayout parent,String glyph,String title,
