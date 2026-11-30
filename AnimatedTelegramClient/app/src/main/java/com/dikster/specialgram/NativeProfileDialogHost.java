@@ -612,6 +612,9 @@ public final class NativeProfileDialogHost extends FrameLayout {
                                     }
                                 }
                             }
+                        }catch(OutOfMemoryError memoryError){
+                            if(decoded!=null&&!decoded.isRecycled())decoded.recycle();
+                            decoded=null;
                         }catch(Exception ignored){
                             if(decoded!=null&&!decoded.isRecycled())decoded.recycle();
                             decoded=null;
