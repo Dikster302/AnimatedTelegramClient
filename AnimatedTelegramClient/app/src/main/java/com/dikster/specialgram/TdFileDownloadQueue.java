@@ -28,7 +28,7 @@ public final class TdFileDownloadQueue {
     private static final int MAX_RETRIES = 6;
     private static final int MAX_COMPLETED_FILES = 4096;
     private static final Pattern RETRY_AFTER =
-            Pattern.compile("retry after\\s+(\\d+)", Pattern.CASE_INSENSITIVE);
+            Pattern.compile("(?:retry after\\s+|FLOOD_WAIT_)(\\d+)", Pattern.CASE_INSENSITIVE);
 
     private final Requester requester;
     private final ScheduledExecutorService scheduler =
@@ -115,7 +115,9 @@ public final class TdFileDownloadQueue {
                     long delay = REQUEST_GAP_MS;
                     synchronized (TdFileDownloadQueue.this) {
                         if (closed) { inFlight = false; return; }
-                        if (error != null && error.code == 429) {
+                        boolean retryable = error != null && (error.code == 429 || error.code == 420
+                                || error.code == 408 || error.code >= 500);
+                        if (retryable) {
                             int attempt = retries.getOrDefault(fileId, 0) + 1;
                             if (attempt <= MAX_RETRIES) {
                                 retries.put(fileId, attempt);
