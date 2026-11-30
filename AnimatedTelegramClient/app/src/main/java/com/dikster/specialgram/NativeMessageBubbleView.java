@@ -85,10 +85,15 @@ public final class NativeMessageBubbleView extends LinearLayout {
         bubble.setOrientation(VERTICAL);
         boolean videoNoteMessage="videoNote".equals(message.getMediaKind());
         boolean stickerMessage="sticker".equals(message.getMediaKind());
-        bubble.setPadding(videoNoteMessage||stickerMessage?0:dp(11),
-                videoNoteMessage||stickerMessage?0:dp(7),
-                videoNoteMessage||stickerMessage?0:dp(11),
-                videoNoteMessage||stickerMessage?0:dp(7));
+        boolean outgoingPhoto = message.getOutgoing()
+                && "photo".equals(message.getMediaKind())
+                && !safe(message.getPhotoPath()).isEmpty();
+        // Telegram photo messages are media-first: don't wrap the image in a large
+        // colored text capsule. Keep the image dimensions and all typography intact.
+        bubble.setPadding(videoNoteMessage||stickerMessage||outgoingPhoto?0:dp(11),
+                videoNoteMessage||stickerMessage||outgoingPhoto?0:dp(7),
+                videoNoteMessage||stickerMessage||outgoingPhoto?0:dp(11),
+                videoNoteMessage||stickerMessage||outgoingPhoto?0:dp(7));
         float r = dp(Math.max(radius, 26f));
         float join = dp(Math.max(11f, Math.min(14f, radius * 0.72f)));
         float topLeft = !message.getOutgoing() && previousGrouped ? join : r;
@@ -96,7 +101,7 @@ public final class NativeMessageBubbleView extends LinearLayout {
         float bottomLeft = !message.getOutgoing() && nextGrouped ? join : r;
         float bottomRight = message.getOutgoing() && nextGrouped ? join : r;
         GradientDrawable shape;
-        if (videoNoteMessage || stickerMessage) {
+        if (videoNoteMessage || stickerMessage || outgoingPhoto) {
             shape = new GradientDrawable(); shape.setColor(Color.TRANSPARENT);
         } else if (message.getOutgoing()) {
             shape = outgoingGradient(outgoingColor);
