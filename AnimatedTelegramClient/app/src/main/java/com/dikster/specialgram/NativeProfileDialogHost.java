@@ -64,7 +64,10 @@ public final class NativeProfileDialogHost extends FrameLayout {
     private TgProfile currentProfile;
     private List<TgMessage> currentMessages=Collections.emptyList();
     private final Map<String,List<TgMessage>> sectionCache=new HashMap<>();
-    private final Map<String,Integer> sectionRequestTokens=new HashMap<>();
+    private final Map<String,Long> sectionRequestTokens=new HashMap<>();
+    // Monotonic across profile switches so an old response cannot collide
+    // with a new request after the per-profile map has been cleared.
+    private long nextSectionRequestToken=0L;
     private final Set<String> loadingTabs=new HashSet<>();
     private ScrollView profileScroll;
     private int textColor,mutedColor,accentColor,panelColor;
@@ -699,8 +702,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
         // switches back and forth between profile tabs.
         if(sectionCache.containsKey(tab)||loadingTabs.contains(tab))return;
         final long requestedChatId=currentChat.getId();
-        final int requestToken=sectionRequestTokens.containsKey(tab)
-                ?sectionRequestTokens.get(tab)+1:1;
+        final long requestToken=++nextSectionRequestToken;
         sectionRequestTokens.put(tab,requestToken);
         loadingTabs.add(tab);render();
         listener.onLoadProfileSection(currentChat,tab,values->{
