@@ -122,14 +122,21 @@ public final class NativeConversationHeaderView extends LinearLayout {
         if(empty(name)&&profile!=null&&!empty(profile.getPhone()))name=profile.getPhone();
         String path=profile!=null&&!empty(profile.getAvatarPath())?profile.getAvatarPath():chat.getAvatarPath();
         boolean online=profile!=null?profile.isOnline():chat.isOnline();
-        String presence=profile!=null&&!empty(profile.getStatus())?profile.getStatus():chat.getStatus();
-        if(online)presence="в сети";
-        else if(!empty(presence))presence=presence.replaceFirst("(?i)^был\\(а\\)\\s*","был(а) ");
+        String chatStatus=chat.getStatus();
+        boolean chatActivity=chatStatus!=null&&(chatStatus.startsWith("печатает")
+                ||chatStatus.startsWith("записывает")||chatStatus.startsWith("отправляет")
+                ||chatStatus.startsWith("выбирает"));
+        String presence=chatActivity?chatStatus
+                :profile!=null&&!empty(profile.getStatus())?profile.getStatus():chatStatus;
+        if(online&&!chatActivity)presence="в сети";
+        else if(!chatActivity&&!empty(presence))
+            presence=presence.replaceFirst("(?i)^был\\(а\\)\\s*","был(а) ");
         title.setText(name);status.setText(presence==null?"":presence);
         premiumMark.setVisibility(profile!=null&&profile.isPremium()?VISIBLE:GONE);
         premiumMark.setBackground(roundBackground(accentColor,14f));
         status.setVisibility(empty(presence)?GONE:VISIBLE);
-        status.setTextColor(mutedColor);
+        status.setTextColor(chatActivity?accentColor:mutedColor);
+        status.setTypeface(Typeface.create(chatActivity?"sans-serif-medium":"sans-serif",Typeface.NORMAL));
         title.setTextColor(textColor);back.setColor(textColor);menu.setColor(textColor);call.setColor(textColor);
         avatar.update(path,first(name),chat.getId(),40,online,
                 chat.getHasStory(),!chat.getHasUnviewedStory(),panelColor);
