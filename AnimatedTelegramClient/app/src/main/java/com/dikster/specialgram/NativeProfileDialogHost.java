@@ -58,6 +58,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
     }
     private final Dialog dialog;
     private final Listener listener;
+    /** Prevents duplicate close animations while the dialog is being dismissed. */
     private boolean dismissing;
     private TgChat currentChat;
     private TgProfile currentProfile;
