@@ -14,7 +14,7 @@ import android.widget.TextView;
 public final class NativeStoryComposerDialog {
     private NativeStoryComposerDialog() { }
 
-    public static void show(Context context,int panelColor,int surfaceColor,int textColor,int mutedColor,int accentColor,Runnable onPhoto,Runnable onVideo,Runnable onCameraPhoto,Runnable onCameraVideo){
+    public static void show(Context context,int panelColor,int surfaceColor,int textColor,int mutedColor,int accentColor,Runnable onPhoto,Runnable onVideo,Runnable onCameraPhoto,Runnable onCameraVideo,Runnable onText){
         Dialog dialog=new Dialog(context);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout sheet=new LinearLayout(context);
@@ -43,6 +43,9 @@ public final class NativeStoryComposerDialog {
         subtitleParams.bottomMargin=dp(context,12);
         sheet.addView(subtitle,subtitleParams);
 
+        addChoice(context,sheet,surfaceColor,textColor,mutedColor,accentColor,"T","Текстовая история","Создать историю с текстом и фоном",()->{
+            dialog.dismiss();if(onText!=null)onText.run();
+        });
         addChoice(context,sheet,surfaceColor,textColor,mutedColor,accentColor,"▧","Фото или изображение","Выбрать фотографию",()->{
             dialog.dismiss();if(onPhoto!=null)onPhoto.run();
         });
