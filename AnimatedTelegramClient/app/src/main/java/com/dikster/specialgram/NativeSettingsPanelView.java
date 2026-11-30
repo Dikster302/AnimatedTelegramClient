@@ -113,7 +113,7 @@ public final class NativeSettingsPanelView extends LinearLayout {
         this.headerWallpaper=headerWallpaper;backgroundColor=background;panelColor=panel;
         textColor=text;mutedColor=muted;accentColor=accent;panelLightColor=panelLight;
         setBackgroundColor(backgroundColor);
-        String key=page+"|"+account+"|"+error+"|"+lastSeen+"|"+phonePrivacy+"|"+photoPrivacy
+        String key=page+"|"+account+"|"+error+"|"+lastSeen+"|"+phonePrivacy+"|"+photoPrivacy+"|"+privacyExtra
                 +"|"+theme+"|"+glass+"|"+fontScale+"|"+accentName+"|"+radius+"|"+wallpaper
                 +"|"+compact+"|"+headerWallpaper+"|"+background+"|"+panel+"|"+text+"|"+muted
                 +"|"+accent+"|"+panelLight;
