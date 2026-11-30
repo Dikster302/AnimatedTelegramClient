@@ -881,6 +881,7 @@ public final class MainActivity extends Activity implements LifecycleOwner {
                     TgCallState current=callDialogState;
                     if(current!=null)td.setCallSpeaker(!current.speaker);
                 }
+                @Override public void onSwitchCamera(){td.switchCallCamera();}
             });
             callDialog.show();
         }
