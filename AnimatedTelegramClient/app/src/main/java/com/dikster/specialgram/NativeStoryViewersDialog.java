@@ -82,6 +82,7 @@ public final class NativeStoryViewersDialog {
         }
         dialog.show();
         if(window!=null)window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,WindowManager.LayoutParams.WRAP_CONTENT);
+        com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(root);
     }
 
     private static TextView row(Context context,String value,int color){
