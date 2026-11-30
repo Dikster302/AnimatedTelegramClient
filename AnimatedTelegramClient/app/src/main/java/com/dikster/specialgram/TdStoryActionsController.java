@@ -32,7 +32,11 @@ public final class TdStoryActionsController {
     }
 
     public void close(long chatId, int storyId) {
-        safeSend(new TdApi.CloseStory(chatId, storyId), emptyCallback("Не удалось закрыть историю"));
+        // Closing the viewer is best-effort; stories can expire or be deleted while open.
+        safeSend(new TdApi.CloseStory(chatId, storyId), new Callback() {
+            @Override public void onResult(TdApi.Object result) { }
+            @Override public void onError(TdApi.Error error) { }
+        });
     }
 
     public void react(long chatId, int storyId, String emoji) {
