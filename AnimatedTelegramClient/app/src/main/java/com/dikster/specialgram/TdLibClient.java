@@ -457,8 +457,8 @@ public final class TdLibClient implements AutoCloseable {
             }
             @Override public TgMessage mapMessage(TdApi.Message value, long marker) { return mapping.map(value, marker); }
             @Override public void enqueueViewedMessages(long chatId, long[] ids) { messageViewQueue.enqueue(chatId, ids); }
-            @Override public boolean shouldAutoDeleteIncoming(long chatId) {
-                return isAutoDeleteIncomingEnabled(chatId);
+            @Override public boolean shouldAutoDeleteIncoming(long chatId, int messageDate) {
+                return shouldAutoDeleteIncomingMessage(chatId, messageDate);
             }
             @Override public void deleteIncomingForEveryone(long chatId, TdApi.Message incoming) {
                 if (incoming == null) return;
@@ -1046,8 +1046,17 @@ public final class TdLibClient implements AutoCloseable {
         java.util.Set<String> stored = new java.util.HashSet<>(
                 preferences.getStringSet("auto_delete_incoming_chats", Collections.emptySet()));
         String key = Long.toString(chatId);
-        if (enabled) stored.add(key); else stored.remove(key);
-        preferences.edit().putStringSet("auto_delete_incoming_chats", stored).apply();
+        String activatedAtKey = "auto_delete_incoming_since_" + key;
+        android.content.SharedPreferences.Editor editor = preferences.edit();
+        if (enabled) {
+            if (!stored.contains(key))
+                editor.putLong(activatedAtKey, System.currentTimeMillis() / 1000L);
+            stored.add(key);
+        } else {
+            stored.remove(key);
+            editor.remove(activatedAtKey);
+        }
+        editor.putStringSet("auto_delete_incoming_chats", stored).apply();
     }
 
     /**
@@ -1105,6 +1114,27 @@ public final class TdLibClient implements AutoCloseable {
                 app.getSharedPreferences("message_commands", Context.MODE_PRIVATE);
         return preferences.getStringSet("auto_delete_incoming_chats", Collections.emptySet())
                 .contains(Long.toString(chatId));
+    }
+
+    private boolean shouldAutoDeleteIncomingMessage(long chatId, int messageDate) {
+        if (!isAutoDeleteIncomingEnabled(chatId)) return false;
+        android.content.SharedPreferences preferences =
+                app.getSharedPreferences("message_commands", Context.MODE_PRIVATE);
+        long activatedAt = preferences.getLong(
+                "auto_delete_incoming_since_" + chatId, 0L);
+        // Existing history must not be retroactively deleted when ./mute is enabled.
+        // A zero timestamp preserves compatibility with installations that already
+        // had the feature enabled before activation timestamps were introduced.
+        return activatedAt <= 0L || messageDate >= activatedAt;
+    }
+
+    private void deleteIncomingHistoryForEveryone(long chatId, long[] messageIds) {
+        if (chatId <= 0L || messageIds == null || messageIds.length == 0) return;
+        send(new TdApi.DeleteMessages(chatId, messageIds, true), result -> {
+            if (!(result instanceof TdApi.Ok))
+                reportOperationError("Telegram не подтвердил удаление входящих сообщений у обоих участников");
+        }, error -> reportOperationError(error == null || error.message == null
+                ? "Не удалось удалить входящие сообщения у обоих участников" : error.message), false);
     }
 
     public void setUserBlocked(long userId, boolean blocked, TdUserActionsController.Callback callback) {
