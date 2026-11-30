@@ -128,7 +128,9 @@ public final class NativeAttachmentPickerDialog {
         }catch(Exception error){empty.setText("Не удалось прочитать файлы");return;}
         if(!filterKind.isEmpty()){
             ArrayList<Item> filtered=new ArrayList<>();
-            for(Item item:items){String lower=item.mime.toLowerCase(Locale.US);\n                boolean match="sticker".equals(filterKind)?lower.contains("webp"):\n                        "gif".equals(filterKind)?lower.equals("image/gif"):\n                        filterKind.equals(item.kind);if(match)filtered.add(item);}
+            for(Item item:items){String lower=item.mime.toLowerCase(Locale.US);
+                boolean match="sticker".equals(filterKind)?lower.contains("webp"):
+                        "gif".equals(filterKind)?lower.equals("image/gif"):\n                        filterKind.equals(item.kind);if(match)filtered.add(item);}
             items.clear();items.addAll(filtered);
         }
         if(items.isEmpty()){
