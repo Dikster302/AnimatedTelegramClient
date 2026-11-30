@@ -867,8 +867,8 @@ public final class TdLibClient implements AutoCloseable {
                 new TdApi.FileTypePhoto(), new TdApi.FileTypeVideo(),
                 new TdApi.FileTypeDocument(), new TdApi.FileTypeAudio(),
                 new TdApi.FileTypeVoiceNote(), new TdApi.FileTypeVideoNote(),
-                new TdApi.FileTypeAnimation(), new TdApi.FileTypePhotoStory(),
-                new TdApi.FileTypeVideoStory()
+                new TdApi.FileTypeAnimation(), new TdApi.FileTypeSticker(),
+                new TdApi.FileTypePhotoStory(), new TdApi.FileTypeVideoStory()
         };
         TdApi.OptimizeStorage optimize = new TdApi.OptimizeStorage();
         optimize.size = 0L; optimize.ttl = 0; optimize.count = 0; optimize.immunityDelay = 0;
