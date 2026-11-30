@@ -113,7 +113,7 @@ public final class NativeChatsScreenView extends FrameLayout {
     private NativeChatListView chatList;
     private NativeChatEmptyStateView chatEmpty;
     private NativeContactsPanel contactsPanel;
-    private NativeSettingsPanelView settingsPanel;
+    private NativeSettingsPanelView settingsPanel,profileEditorPanel;
     private LinearLayout profilePanel,callsPanel;
     private String profileRenderKey="";
     private int profileSection;
@@ -196,7 +196,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         renderHeader();
         if(selectedTab!=renderedTab||(selectedTab==0&&!folder.equals(renderedFolder))){
             contentHost.removeAllViews();listColumn=null;folders=null;heading=null;
-            chatList=null;chatEmpty=null;archivePreview=null;archivePeekVisible=false;contactsPanel=null;settingsPanel=null;profilePanel=null;
+            chatList=null;chatEmpty=null;archivePreview=null;archivePeekVisible=false;contactsPanel=null;settingsPanel=null;profileEditorPanel=null;profilePanel=null;
             profileRenderKey="";callsPanel=null;
             renderedTab=selectedTab;renderedFolder=folder;
         }
@@ -204,6 +204,11 @@ public final class NativeChatsScreenView extends FrameLayout {
         else if(selectedTab==2)renderSettings();
         else if(selectedTab==3)renderProfile();
         else renderChats();
+        if(selectedTab==3&&profileEditorPanel!=null){
+            updateProfileEditorPanel();
+            if(profileEditorPanel.getParent()!=contentHost)addContentWithTransition(profileEditorPanel);
+            profileEditorPanel.bringToFront();
+        }
         renderComposeButton();
         renderBottomNavigation();
         renderStoryViewer();
@@ -224,6 +229,7 @@ public final class NativeChatsScreenView extends FrameLayout {
     public boolean handleBackPressed(){
         if(viewingStory!=null){closeStoryViewer();return true;}
         if(archiveScreen){closeArchiveScreen();return true;}
+        if(selectedTab==3&&profileEditorPanel!=null&&profileEditorPanel.handleBackPressed())return true;
         if(selectedTab==2&&settingsPanel!=null&&settingsPanel.handleBackPressed())return true;
         if(selectedTab!=0){
             selectedTab=0;
@@ -710,6 +716,32 @@ public final class NativeChatsScreenView extends FrameLayout {
                 state.accent,state.panelLight,contactsListener());
     }
 
+    private void openProfileEditor(){
+        if(state==null)return;
+        if(profileEditorPanel==null){
+            profileEditorPanel=new NativeSettingsPanelView(getContext(),state.account,state.operationError,
+                    state.privacyLastSeen,state.privacyPhone,state.privacyPhoto,state.themeName,state.glass,
+                    state.fontScale,state.accentName,state.bubbleRadius,state.wallpaperName,state.compactChats,
+                    state.headerWallpaper,state.background,state.panel,state.text,state.muted,state.accent,
+                    state.panelLight,settingsListener());
+            profileEditorPanel.setEditorCloseAction(()->{
+                if(profileEditorPanel!=null)contentHost.removeView(profileEditorPanel);
+                profileEditorPanel=null;
+            });
+            profileEditorPanel.openAccountEditPage();
+        }
+        if(profileEditorPanel.getParent()!=contentHost)addContentWithTransition(profileEditorPanel);
+        profileEditorPanel.bringToFront();
+    }
+
+    private void updateProfileEditorPanel(){
+        if(profileEditorPanel==null||state==null)return;
+        profileEditorPanel.update(state.account,state.operationError,state.privacyLastSeen,state.privacyPhone,
+                state.privacyPhoto,state.themeName,state.glass,state.fontScale,state.accentName,state.bubbleRadius,
+                state.wallpaperName,state.compactChats,state.headerWallpaper,state.background,state.panel,
+                state.text,state.muted,state.accent,state.panelLight,settingsListener());
+    }
+
     private void renderSettings(){
         if(settingsPanel==null){
             settingsPanel=new NativeSettingsPanelView(getContext(),state.account,state.operationError,
@@ -880,10 +912,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         actionsParams.topMargin=dp(28);
         heroContent.addView(actions,actionsParams);
         addProfileAction(actions,"▧","Выбрать фото",()->{if(listener!=null)listener.onPickProfilePhoto();});
-        addProfileAction(actions,"✎","Изменить",()->{
-            selectedTab=2;update(state,listener);
-            if(settingsPanel!=null)settingsPanel.openAccountEditPage();
-        });
+        addProfileAction(actions,"✎","Изменить",this::openProfileEditor);
         addProfileAction(actions,"⚙","Настройки",()->{selectedTab=2;update(state,listener);});
 
         // One-line music capsule follows the three profile actions, as in Telegram.
