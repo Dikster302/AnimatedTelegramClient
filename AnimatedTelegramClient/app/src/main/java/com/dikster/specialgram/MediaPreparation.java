@@ -436,6 +436,12 @@ public final class MediaPreparation {
     }
 
     public static void openDownloadedMedia(Context context, String path, String mimeType) {
+        openDownloadedMedia(context, path, mimeType,
+                java.util.Collections.singletonList(path == null ? "" : path), 0);
+    }
+
+    public static void openDownloadedMedia(Context context, String path, String mimeType,
+                                           java.util.List<String> photoPaths, int initialPhotoIndex) {
         if (path == null || path.isEmpty()) {
             Toast.makeText(context, "Файл ещё загружается", Toast.LENGTH_SHORT).show();
             return;
@@ -447,8 +453,10 @@ public final class MediaPreparation {
             String name = file.getName().toLowerCase(Locale.US);
             if (mime.startsWith("image/") || name.endsWith(".jpg") || name.endsWith(".jpeg")
                     || name.endsWith(".png") || name.endsWith(".webp")) {
-                NativePhotoGalleryDialog.show(context,
-                        java.util.Collections.singletonList(file.getAbsolutePath()), 0);
+                java.util.List<String> gallery = photoPaths == null || photoPaths.isEmpty()
+                        ? java.util.Collections.singletonList(file.getAbsolutePath()) : photoPaths;
+                int galleryIndex = Math.max(0, Math.min(initialPhotoIndex, gallery.size() - 1));
+                NativePhotoGalleryDialog.show(context, gallery, galleryIndex);
                 return;
             }
             if (mime.startsWith("video/") || name.endsWith(".mp4") || name.endsWith(".m4v")
