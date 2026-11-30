@@ -564,7 +564,7 @@ public final class NativeMessageBubbleView extends LinearLayout {
     private GradientDrawable roundBackground(int color, int radiusDp) {
         GradientDrawable drawable = new GradientDrawable();
         drawable.setColor(color);
-        drawable.setCornerRadius(dp(28));
+        drawable.setCornerRadius(dp(Math.max(0,radiusDp)));
         return drawable;
     }
 
