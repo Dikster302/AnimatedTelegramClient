@@ -47,7 +47,9 @@ public final class TdNotificationController {
 
     public synchronized boolean handle(TdApi.Object update) {
         if (update instanceof TdApi.UpdateActiveNotifications) {
-            manager.cancelAll();
+            // Replace only notifications owned by this TDLib mirror. cancelAll() would
+            // also remove unrelated notifications posted by other app components.
+            clearPostedNotifications();
             groups.clear();
             TdApi.NotificationGroup[] values =
                     ((TdApi.UpdateActiveNotifications) update).groups;
@@ -95,6 +97,15 @@ public final class TdNotificationController {
             return true;
         }
         return false;
+    }
+
+    private void clearPostedNotifications() {
+        for (GroupState group : groups.values()) {
+            for (Integer notificationId : group.notifications.keySet()) {
+                if (notificationId != null) manager.cancel(notificationId);
+            }
+            manager.cancel(SUMMARY_ID_BASE + group.id);
+        }
     }
 
     /** True only while TDLib's latest notification snapshot still contains this group. */
