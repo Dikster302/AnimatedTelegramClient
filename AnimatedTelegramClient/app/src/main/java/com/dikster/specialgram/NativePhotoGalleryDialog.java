@@ -64,6 +64,7 @@ public final class NativePhotoGalleryDialog {
         final int[] renderedIndex={-1};
         final int[] requestToken={0};
         final Bitmap[] displayedBitmap={null};
+        final android.view.VelocityTracker[] gestureVelocity={null};
         Runnable[] render=new Runnable[1];
         render[0]=()->{
             renderedIndex[0]=index[0];
@@ -93,6 +94,7 @@ public final class NativePhotoGalleryDialog {
             });
         };
         dialog.setOnDismissListener(ignored->{
+            if(gestureVelocity[0]!=null){gestureVelocity[0].recycle();gestureVelocity[0]=null;}
             requestToken[0]++;
             image.setImageDrawable(null);
             if(displayedBitmap[0]!=null&&!displayedBitmap[0].isRecycled())
@@ -108,7 +110,6 @@ public final class NativePhotoGalleryDialog {
         };
         back.setOnClickListener(v->closeGallery.run());
         float[] start={0f,0f};
-        final android.view.VelocityTracker[] gestureVelocity={null};
         root.setOnTouchListener((v,event)->{
             int action=event.getActionMasked();
             if(action==MotionEvent.ACTION_DOWN){
