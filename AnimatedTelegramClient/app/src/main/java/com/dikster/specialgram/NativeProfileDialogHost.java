@@ -407,7 +407,13 @@ public final class NativeProfileDialogHost extends FrameLayout {
                     options.inSampleSize=sample;
                     bitmap=BitmapFactory.decodeFile(path,options);
                 }
-            }catch(RuntimeException ignored){bitmap=null;}
+            }catch(OutOfMemoryError memoryError){
+                if(bitmap!=null&&!bitmap.isRecycled())bitmap.recycle();
+                bitmap=null;
+            }catch(RuntimeException ignored){
+                if(bitmap!=null&&!bitmap.isRecycled())bitmap.recycle();
+                bitmap=null;
+            }
             final Bitmap result=bitmap;
             MAIN_HANDLER.post(()->{
                 if(target.getParent()!=null&&result!=null&&!result.isRecycled())target.setImageBitmap(result);
