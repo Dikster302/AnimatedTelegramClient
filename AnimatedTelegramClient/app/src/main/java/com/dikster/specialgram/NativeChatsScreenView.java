@@ -29,6 +29,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         public final String operationError,themeName,accentName,wallpaperName,headerWallpaper;
         public final float glass,fontScale,bubbleRadius;
         public final int background,panel,text,muted,accent,panelLight;
+        public final long myUserId;
 
         public State(List<TgChat> chats,List<TgContact> contacts,List<TgStory> stories,List<TgStory> archivedStories,String profileMusic,
                 String query,String contactsQuery,boolean sortNewest,boolean compactChats,TgAccount account,
@@ -36,6 +37,18 @@ public final class NativeChatsScreenView extends FrameLayout {
                 String themeName,float glass,float fontScale,String accentName,float bubbleRadius,
                 String wallpaperName,String headerWallpaper,int background,int panel,int text,
                 int muted,int accent,int panelLight,List<TgChatFolder> folders){
+            this(chats,contacts,stories,archivedStories,profileMusic,query,contactsQuery,sortNewest,
+                    compactChats,account,operationError,privacyLastSeen,privacyPhone,privacyPhoto,
+                    themeName,glass,fontScale,accentName,bubbleRadius,wallpaperName,headerWallpaper,
+                    background,panel,text,muted,accent,panelLight,folders,0L);
+        }
+
+        public State(List<TgChat> chats,List<TgContact> contacts,List<TgStory> stories,List<TgStory> archivedStories,String profileMusic,
+                String query,String contactsQuery,boolean sortNewest,boolean compactChats,TgAccount account,
+                String operationError,String privacyLastSeen,String privacyPhone,String privacyPhoto,
+                String themeName,float glass,float fontScale,String accentName,float bubbleRadius,
+                String wallpaperName,String headerWallpaper,int background,int panel,int text,
+                int muted,int accent,int panelLight,List<TgChatFolder> folders,long myUserId){
             this.chats=copy(chats);this.contacts=copy(contacts);this.stories=copy(stories);this.archivedStories=copy(archivedStories);this.profileMusic=safe(profileMusic);
             this.folders=copy(folders);
             this.query=safe(query);this.contactsQuery=safe(contactsQuery);this.sortNewest=sortNewest;
@@ -45,7 +58,7 @@ public final class NativeChatsScreenView extends FrameLayout {
             this.fontScale=fontScale;this.accentName=safe(accentName);this.bubbleRadius=bubbleRadius;
             this.wallpaperName=safe(wallpaperName);this.headerWallpaper=headerWallpaper;
             this.background=background;this.panel=panel;this.text=text;this.muted=muted;
-            this.accent=accent;this.panelLight=panelLight;
+            this.accent=accent;this.panelLight=panelLight;this.myUserId=Math.max(0L,myUserId);
         }
     }
 
