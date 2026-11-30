@@ -106,7 +106,7 @@ public final class SpecialgramAnimations {
         view.setScaleY(0.965f);
         view.setTranslationY(dp(view, 8f));
         view.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f)
-                .setDuration(190L).setInterpolator(EASE_OUT).start();
+                .setDuration(190L).setInterpolator(EASE_OUT).withLayer().start();
     }
 
     private static boolean animationsEnabled() {
