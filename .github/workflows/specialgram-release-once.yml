@@ -1,0 +1,84 @@
+name: Specialgram one-time release build
+on:
+  push:
+    branches:
+      - feature/native-android-core
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install native build dependencies
+        run: sudo apt-get update && sudo apt-get install -y build-essential cmake ninja-build gperf php-cli perl python3 git wget unzip zip
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Checkout pinned TDLib source
+        run: |
+          git init tdlib-src
+          cd tdlib-src
+          git remote add origin https://github.com/tdlib/td.git
+          git fetch --depth 1 origin c8828d50f5eac2fc7089ce1089d7ce9095c61b5e
+          git checkout --detach FETCH_HEAD
+      - name: Generate TDLib Java API sources
+        run: |
+          cd tdlib-src/example/android
+          mkdir -p build-native-Java
+          cd build-native-Java
+          cmake -DTD_GENERATE_SOURCE_FILES=ON ..
+          cmake --build . --target tl_generate_java
+          cd ..
+          php AddIntDef.php org/drinkless/tdlib/TdApi.java
+          mkdir -p tdlib/java/org/drinkless/tdlib
+          cp ../java/org/drinkless/tdlib/Client.java tdlib/java/org/drinkless/tdlib/
+          mv org/drinkless/tdlib/TdApi.java tdlib/java/org/drinkless/tdlib/
+          mkdir -p ../../../AnimatedTelegramClient/app/src/main/java/org/drinkless/tdlib
+          cp tdlib/java/org/drinkless/tdlib/Client.java ../../../AnimatedTelegramClient/app/src/main/java/org/drinkless/tdlib/
+          cp tdlib/java/org/drinkless/tdlib/TdApi.java ../../../AnimatedTelegramClient/app/src/main/java/org/drinkless/tdlib/
+      - name: Build official TDLib JNI library
+        run: |
+          cd tdlib-src/example/android
+          chmod +x check-environment.sh fetch-sdk.sh build-openssl.sh build-tdlib.sh
+          ./check-environment.sh
+          ./fetch-sdk.sh SDK 23.2.8568313
+          ./build-openssl.sh SDK 23.2.8568313 third-party/openssl
+          ./build-tdlib.sh SDK 23.2.8568313 third-party/openssl c++_static Java 21 arm64-v8a
+          mkdir -p ../../../AnimatedTelegramClient/app/src/main/jniLibs/arm64-v8a
+          cp tdlib/libs/arm64-v8a/libtdjni.so ../../../AnimatedTelegramClient/app/src/main/jniLibs/arm64-v8a/
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+      - name: Prepare persistent release signing key
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          test -n "$ANDROID_KEYSTORE_BASE64" || { echo "Missing ANDROID_KEYSTORE_BASE64 repository secret"; exit 1; }
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/specialgram-release.jks"
+          test -s "$RUNNER_TEMP/specialgram-release.jks"
+      - name: Build signed update APK
+        working-directory: AnimatedTelegramClient
+        env:
+          TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
+          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+          ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/specialgram-release.jks
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          gradle --no-daemon assembleRelease
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          unzip -l "$APK" | grep -q 'lib/arm64-v8a/libtdjni.so'
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Specialgram-0.4.3-update
+          path: AnimatedTelegramClient/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 7
