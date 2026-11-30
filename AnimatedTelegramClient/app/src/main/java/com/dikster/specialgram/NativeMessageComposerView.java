@@ -40,7 +40,7 @@ public final class NativeMessageComposerView extends LinearLayout {
 
     private final LinearLayout replyBox, replyLabels;
     private final TextView replyTitle, replyText, clearReply;
-    private boolean replyVisible;
+    private boolean replyVisible,sendActionVisible;
     private final TextView emojiButton, send;
     private final RecordGlyph record;
     private final AttachmentGlyph attachment;
@@ -126,6 +126,7 @@ public final class NativeMessageComposerView extends LinearLayout {
         SpecialgramUi.ensureTouchTarget(send,48);
         LayoutParams sendParams=new LayoutParams(dp(48),dp(49));sendParams.leftMargin=dp(5);
         row.addView(send,sendParams);
+        send.setVisibility(GONE);
         send.setBackground(SpecialgramUi.ripple(context, 0x33FFFFFF, panelLight, 24f));
         send.setContentDescription("Отправить сообщение");
         send.setOnClickListener(v->submit());
@@ -136,8 +137,7 @@ public final class NativeMessageComposerView extends LinearLayout {
                 send.setEnabled(!value.trim().isEmpty());
                 send.setAlpha(value.trim().isEmpty()?0.55f:1f);
                 boolean hasText=!value.trim().isEmpty();
-                record.setVisibility(hasText?GONE:VISIBLE);
-                send.setVisibility(hasText?VISIBLE:GONE);
+                setSendActionVisible(hasText);
                 send.setBackground(SpecialgramUi.ripple(getContext(),
                         Color.luminance(textColor)>.5f?0x33FFFFFF:0x22000000,
                         hasText?accentColor:panelLightColor,24f));
@@ -178,8 +178,7 @@ public final class NativeMessageComposerView extends LinearLayout {
         }
         boolean enabled=!draft.trim().isEmpty();
         send.setEnabled(enabled);send.setAlpha(enabled?1f:0.55f);
-        record.setVisibility(enabled?GONE:VISIBLE);
-        send.setVisibility(enabled?VISIBLE:GONE);
+        setSendActionVisible(enabled);
         send.setBackground(SpecialgramUi.ripple(getContext(),
                 Color.luminance(textColor)>.5f?0x33FFFFFF:0x22000000,
                 enabled ? accentColor : panelLightColor, 24f));
@@ -279,6 +278,30 @@ public final class NativeMessageComposerView extends LinearLayout {
             window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,WindowManager.LayoutParams.WRAP_CONTENT);
         }
         com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(sheet);
+    }
+
+    private void setSendActionVisible(boolean hasText){
+        if(sendActionVisible==hasText){
+            record.setVisibility(hasText?GONE:VISIBLE);
+            send.setVisibility(hasText?VISIBLE:GONE);
+            return;
+        }
+        sendActionVisible=hasText;
+        View appearing=hasText?send:record;
+        View disappearing=hasText?record:send;
+        appearing.animate().cancel();disappearing.animate().cancel();
+        appearing.setVisibility(VISIBLE);
+        appearing.setAlpha(0f);appearing.setScaleX(.78f);appearing.setScaleY(.78f);
+        disappearing.animate().alpha(0f).scaleX(.78f).scaleY(.78f).setDuration(105L)
+                .withEndAction(()->{
+                    if(sendActionVisible==hasText){
+                        disappearing.setVisibility(GONE);
+                        disappearing.setAlpha(1f);
+                        disappearing.setScaleX(1f);disappearing.setScaleY(1f);
+                    }
+                }).start();
+        appearing.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(155L)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f)).start();
     }
 
     private void setReplyVisible(boolean visible){
