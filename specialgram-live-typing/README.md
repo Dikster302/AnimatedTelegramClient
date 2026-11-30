@@ -1,8 +1,10 @@
 # Specialgram Live Typing — Cloudflare Free deployment
 
 This is an ephemeral WebSocket relay for unsent text between two opted-in Specialgram
-clients. It forwards draft updates in real time and **does not write draft text to storage**:
-no database rows, durable-object storage writes, queue, disk files, or payload logs.
+clients. It forwards draft updates in real time and **never writes draft text to storage**.
+It does persist small WebSocket attachment metadata (participant/chat IDs and rate-limit
+counters) through the Durable Object hibernation API; no draft payload is included in those
+attachments. There are no draft database rows, queue entries, disk files, or payload logs.
 
 ## Free-tier deployment
 
@@ -65,8 +67,8 @@ A relay secret alone is not proof of Telegram account ownership.
 
 - Draft text exists only in the sending app, the active WebSocket frame, and the receiving
   app's visible preview.
-- The Durable Object stores no draft payloads. Its WebSocket attachments contain only
-  participant/chat IDs and rate-limit counters.
+- The Durable Object stores no draft payloads. WebSocket attachment metadata is persisted
+  for connection hibernation and contains only participant/chat IDs and rate-limit counters.
 - There is no draft history, queue, retry store, or server-side preview cache.
 - Android clears the preview on clear/send/chat switch/disconnect and expires it after
   12 seconds.
