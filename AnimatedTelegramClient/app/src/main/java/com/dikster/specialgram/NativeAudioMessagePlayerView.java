@@ -111,7 +111,7 @@ public final class NativeAudioMessagePlayerView extends LinearLayout {
                     waveformView.setProgress(fraction);
                     if(playing)scheduleProgress();
                     detailView.setText(MediaPreparation.formatDuration(target/1000)+" / "
-                            +MediaPreparation.formatDuration(duration));
+                            +MediaPreparation.formatDuration(playbackDurationSeconds()));
                 }catch(IllegalStateException ignored){}
                 return true;
             }
@@ -239,18 +239,33 @@ public final class NativeAudioMessagePlayerView extends LinearLayout {
         playButton.setEnabled(!path.isEmpty());
         String detail;
         if (path.isEmpty()) detail = "Загрузка…";
-        else if (prepared) detail = MediaPreparation.formatDuration(duration);
+        else if (prepared) detail = MediaPreparation.formatDuration(playbackDurationSeconds());
         else if (failed) detail = "Не удалось открыть аудио";
         else detail = "Подготовка аудио…";
         if(prepared&&player!=null){
             try{
                 int current=player.getCurrentPosition()/1000;
-                detail=MediaPreparation.formatDuration(current)+" / "+MediaPreparation.formatDuration(duration);
-                waveformView.setProgress(duration>0?Math.min(1f,(float)current/duration):0f);
+                int total=playbackDurationSeconds();
+                detail=MediaPreparation.formatDuration(current)+" / "+MediaPreparation.formatDuration(total);
+                waveformView.setProgress(total>0?Math.min(1f,(float)current/total):0f);
             }catch(IllegalStateException ignored){}
         }else waveformView.setProgress(0f);
         detailView.setText(detail);
         detailView.setTextColor(mutedColor);
+    }
+
+    /**
+     * Prefer the decoder's actual duration once prepared. TDLib metadata can be
+     * rounded or stale, which otherwise makes the waveform and time label drift.
+     */
+    private int playbackDurationSeconds(){
+        if(prepared&&player!=null){
+            try{
+                int actualMs=player.getDuration();
+                if(actualMs>0)return (actualMs+999)/1000;
+            }catch(IllegalStateException ignored){}
+        }
+        return duration;
     }
 
     private void scheduleProgress(){
