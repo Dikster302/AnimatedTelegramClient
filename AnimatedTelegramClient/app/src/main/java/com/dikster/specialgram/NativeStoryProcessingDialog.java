@@ -70,6 +70,7 @@ public final class NativeStoryProcessingDialog {
         if (window != null) window.setLayout(
                 Math.min(context.getResources().getDisplayMetrics().widthPixels - dp(context, 40),
                         dp(context, 380)), WindowManager.LayoutParams.WRAP_CONTENT);
+        com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(content);
         return dialog;
     }
 
