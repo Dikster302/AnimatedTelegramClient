@@ -893,6 +893,10 @@ public final class TdLibClient implements AutoCloseable {
     }
 
     /** Returns TDLib's authoritative cache statistics, grouped by media type. */
+    public boolean downloadMessageVideo(long chatId,long messageId){
+        return mapping!=null&&mapping.downloadVideo(chatId,messageId);
+    }
+
     public void getStorageStatistics(StorageStatisticsCallback callback) {
         send(new TdApi.GetStorageStatistics(30), result -> {
             if (callback == null) return;
