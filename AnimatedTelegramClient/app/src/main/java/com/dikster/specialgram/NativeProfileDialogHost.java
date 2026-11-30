@@ -154,7 +154,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
         back.setContentDescription("Закрыть профиль");
         back.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,Color.TRANSPARENT,22f));
         top.addView(back,new LinearLayout.LayoutParams(dp(48),dp(48)));
-        back.setOnClickListener(v->dialog.dismiss());
+        back.setOnClickListener(v->dismiss());
         TextView title=label("Профиль",textColor,18,true);
         top.addView(title,new LinearLayout.LayoutParams(0,dp(48),1));
         TextView qr=label("▦",accentColor,25,true);
@@ -227,7 +227,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
             caption.setGravity(Gravity.CENTER);
             LinearLayout.LayoutParams cp=wrap();cp.topMargin=dp(6);action.addView(caption,cp);
             action.setOnClickListener(v->{
-                if(index==0)dialog.dismiss();
+                if(index==0)dismiss();
                 else if(index==1){if(listener!=null)listener.onToggleMute(currentChat,!currentChat.isMuted());}
                 else if(index==2){
                     // Voice calls stay disabled until the TDLib call/audio pipeline is integrated.
@@ -807,11 +807,20 @@ public final class NativeProfileDialogHost extends FrameLayout {
     }
     private int dp(int value){return Math.round(value*getResources().getDisplayMetrics().density);}
     public void dismiss(){
-        if(dialog.isShowing())dialog.dismiss();
+        if(!dialog.isShowing())return;
+        if(dismissing)return;
+        dismissing=true;
+        Window window=dialog.getWindow();
+        View decor=window==null?null:window.getDecorView();
+        if(decor==null){dialog.dismiss();return;}
+        decor.animate().cancel();
+        decor.animate().alpha(0f).translationY(dp(12)).scaleX(.99f).scaleY(.99f)
+                .setDuration(145L).setInterpolator(new android.view.animation.DecelerateInterpolator())
+                .withEndAction(dialog::dismiss).start();
     }
 
     @Override protected void onDetachedFromWindow(){
-        if(dialog.isShowing())dialog.dismiss();
+        dismiss();
         super.onDetachedFromWindow();
     }
 }
