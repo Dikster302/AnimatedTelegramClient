@@ -135,7 +135,7 @@ public final class NativeShapeVideoView extends FrameLayout {
                 if(width>0&&height>0){sourceWidth=width;sourceHeight=height;sourceAspect=(float)width/(float)height;MAIN.post(()->{requestLayout();updateVideoTransform();});}
             }catch(RuntimeException ignored){
             }finally{
-                try{retriever.release();}catch(RuntimeException ignored){}
+                try{retriever.release();}catch(Exception ignored){}
             }
             final Bitmap result=frame;
             if(result!=null)MAIN.post(()->poster.setImageBitmap(result));
