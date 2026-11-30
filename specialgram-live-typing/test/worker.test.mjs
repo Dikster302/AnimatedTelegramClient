@@ -25,7 +25,8 @@ test("health endpoint declares ephemeral mode and no persisted drafts", async ()
   assert.deepEqual(await response.json(), {
     ok: true,
     mode: "ephemeral-websocket",
-    persistedDrafts: false
+    persistedDrafts: false,
+    persistedConnectionMetadata: true
   });
 });
 
