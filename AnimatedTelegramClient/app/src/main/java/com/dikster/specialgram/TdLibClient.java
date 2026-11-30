@@ -1286,7 +1286,11 @@ public final class TdLibClient implements AutoCloseable {
 
     public void openProfile(long id) { operationsController.openProfile(id); }
     public void searchProfileSection(long chatId,String tab,TdChatConversationController.ProfileSectionCallback callback) {
-        operationsController.searchProfileSection(chatId,tab,callback);
+        searchProfileSection(chatId,tab,0L,callback);
+    }
+    public void searchProfileSection(long chatId,String tab,long fromMessageId,
+                                     TdChatConversationController.ProfileSectionCallback callback) {
+        operationsController.searchProfileSection(chatId,tab,fromMessageId,callback);
     }
     public void loadAvailableGifts(TdUserActionsController.AvailableGiftsListener callback) {
         operationsController.loadAvailableGifts(callback);
