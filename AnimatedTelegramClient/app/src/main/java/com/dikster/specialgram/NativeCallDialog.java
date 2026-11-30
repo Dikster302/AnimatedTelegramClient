@@ -6,6 +6,7 @@ import android.graphics.Color;
 import android.graphics.Bitmap;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.View;
 import android.view.Window;
@@ -13,6 +14,8 @@ import android.view.WindowManager;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+
+import java.util.Locale;
 
 /** Full-screen native controls for an active or incoming private voice/video call. */
 public final class NativeCallDialog extends Dialog {
@@ -128,8 +131,11 @@ public final class NativeCallDialog extends Dialog {
         if(value==null)return;
         boolean incoming=!value.outgoing&&value.callId>0&&!value.connected
                 &&"Входящий звонок".equals(value.status)&&value.error.isEmpty();
-        status.setText(!value.error.isEmpty()?value.error:
-                value.video&&incoming?"Входящий видеозвонок":value.status);
+        String statusText=!value.error.isEmpty()?value.error:
+                value.video&&incoming?"Входящий видеозвонок":value.status;
+        if(value.connected&&value.connectedAtElapsedRealtime>0L&&value.error.isEmpty())
+            statusText=formatDuration(value.connectedAtElapsedRealtime);
+        status.setText(statusText);
         mute.setText(value.muted?"Включить микрофон":"Выключить микрофон");
         speaker.setText(value.speaker?"Выключить динамик":"Включить динамик");
         boolean active=value.connected;
@@ -149,6 +155,15 @@ public final class NativeCallDialog extends Dialog {
             lastVideoFrame=value.remoteVideoFrame;
             if(previous!=null&&!previous.isRecycled())previous.recycle();
         }
+    }
+
+    private String formatDuration(long startedAt){
+        long totalSeconds=Math.max(0L,(SystemClock.elapsedRealtime()-startedAt)/1000L);
+        long hours=totalSeconds/3600L;
+        long minutes=(totalSeconds/60L)%60L;
+        long seconds=totalSeconds%60L;
+        return hours>0L?String.format(Locale.ROOT,"%d:%02d:%02d",hours,minutes,seconds)
+                :String.format(Locale.ROOT,"%02d:%02d",totalSeconds/60L,seconds);
     }
 
     @Override public void show(){
