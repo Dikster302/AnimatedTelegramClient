@@ -293,6 +293,7 @@ public final class NativeChatsScreenView extends FrameLayout {
             float dy=event.getY()-folderSwipeStartY;
             if(Math.abs(dx)>folderSwipeTouchSlop*1.5f&&Math.abs(dx)>Math.abs(dy)*1.25f){
                 folderSwipeActive=true;folderSwipeCandidate=false;
+                performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
                 selectAdjacentFolder(dx);
                 return true;
             }
