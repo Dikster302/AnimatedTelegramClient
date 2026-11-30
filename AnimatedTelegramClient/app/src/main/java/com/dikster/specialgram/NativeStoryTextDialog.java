@@ -74,6 +74,51 @@ public final class NativeStoryTextDialog {
                 new String[]{"Современный","С засечками","Моноширинный"});
         sheet.addView(fonts,new LinearLayout.LayoutParams(-1,dp(context,44)));
 
+        TextView preview=label(context,"Предпросмотр истории",Color.WHITE,20,true);
+        preview.setGravity(Gravity.CENTER);
+        preview.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+        preview.setPadding(dp(context,16),dp(context,12),dp(context,16),dp(context,12));
+        preview.setMinHeight(dp(context,116));
+        preview.setMaxLines(4);
+        preview.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams previewParams=new LinearLayout.LayoutParams(-1,dp(context,124));
+        previewParams.topMargin=dp(context,12);
+        sheet.addView(preview,previewParams);
+
+        final int[][] previewPalettes={
+                {0xFF542B8A,0xFF211044},{0xFF1266A8,0xFF102C57},
+                {0xFFB63D78,0xFF52204F},{0xFF30343B,0xFF090B10}
+        };
+        Runnable updatePreview=()->{
+            String value=input.getText()==null?"":input.getText().toString().trim();
+            preview.setText(value.isEmpty()?"Предпросмотр истории":value);
+            int palette=Math.max(0,Math.min(previewPalettes.length-1,backgrounds.getSelectedItemPosition()));
+            GradientDrawable previewBackground=new GradientDrawable(
+                    GradientDrawable.Orientation.TL_BR,
+                    previewPalettes[palette]);
+            previewBackground.setCornerRadius(dp(context,14));
+            preview.setBackground(previewBackground);
+            int font=fonts.getSelectedItemPosition();
+            preview.setTypeface(android.graphics.Typeface.create(
+                    font==1?"serif":font==2?"monospace":"sans-serif-medium",
+                    android.graphics.Typeface.NORMAL));
+        };
+        input.addTextChangedListener(new android.text.TextWatcher(){
+            @Override public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+            @Override public void onTextChanged(CharSequence s,int start,int before,int count){updatePreview.run();}
+            @Override public void afterTextChanged(android.text.Editable editable){}
+        });
+        android.widget.AdapterView.OnItemSelectedListener previewSelectionListener=
+                new android.widget.AdapterView.OnItemSelectedListener(){
+            @Override public void onItemSelected(android.widget.AdapterView<?> parent,View view,int position,long id){
+                updatePreview.run();
+            }
+            @Override public void onNothingSelected(android.widget.AdapterView<?> parent){}
+        };
+        backgrounds.setOnItemSelectedListener(previewSelectionListener);
+        fonts.setOnItemSelectedListener(previewSelectionListener);
+        updatePreview.run();
+
         TextView privacyLabel=label(context,"Кто увидит историю",textColor,14,true);
         LinearLayout.LayoutParams privacyParams=new LinearLayout.LayoutParams(-1,-2);
         privacyParams.topMargin=dp(context,10);sheet.addView(privacyLabel,privacyParams);
