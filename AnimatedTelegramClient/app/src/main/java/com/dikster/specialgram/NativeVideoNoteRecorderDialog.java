@@ -54,7 +54,13 @@ public final class NativeVideoNoteRecorderDialog {
     private NativeVideoNoteRecorderDialog() {}
 
     public static void show(Activity activity, int accent, Listener listener) {
-        new Session(activity, accent, listener).show();
+        show(activity,accent,listener,false);
+    }
+
+    /** Starts capture as soon as the camera is ready after a composer long press. */
+    public static void show(Activity activity,int accent,Listener listener,boolean startImmediately) {
+        if(activity==null||activity.isFinishing())return;
+        new Session(activity,accent,listener,startImmediately).show();
     }
 
     private static final class Session implements LifecycleOwner {
@@ -69,6 +75,8 @@ public final class NativeVideoNoteRecorderDialog {
         private final VideoView videoPreview;
         private final ProgressRing progressRing;
         private final TextView holdButton, hint, timer, close, switchCamera, torchButton, pauseButton, sendButton, discardButton;
+        private final LinearLayout controls;
+        private final boolean startImmediately;
         private final File output;
         private ProcessCameraProvider cameraProvider;
         private Camera camera;
@@ -77,7 +85,7 @@ public final class NativeVideoNoteRecorderDialog {
         private boolean screenBrightnessSaved;
         private Application.ActivityLifecycleCallbacks activityCallbacks;
         private Recording recording;
-        private boolean cameraReady, recordingStarted, stopping, cancelled, completed, sendCallbackDelivered, locked, gestureMoved, cancelArmed;
+        private boolean cameraReady, recordingStarted, stopping, cancelled, completed, sendCallbackDelivered, locked, gestureMoved, cancelArmed, autoStartRequested;
         private boolean cameraSwitchAnimating;
         private boolean zoomGestureActive, zoomedGesture;
         private ValueAnimator zoomResetAnimator;
@@ -86,8 +94,8 @@ public final class NativeVideoNoteRecorderDialog {
         private float gestureStartX, gestureStartY;
         private long startedAt, pausedTotalMs, pauseStartedAt, lastDisplayedTenths=-1L;
 
-        Session(Activity activity, int accent, Listener listener) {
-            this.activity=activity; this.accent=accent; this.listener=listener;
+        Session(Activity activity, int accent, Listener listener,boolean startImmediately) {
+            this.activity=activity; this.accent=accent; this.listener=listener;this.startImmediately=startImmediately;autoStartRequested=startImmediately;
             dialog=new Dialog(activity);
             dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
             output=new File(activity.getCacheDir(),"specialgram_note_"+System.currentTimeMillis()+".mp4");
@@ -201,7 +209,7 @@ public final class NativeVideoNoteRecorderDialog {
             holdButton.setContentDescription("Удерживайте для записи видеокружка");
             LinearLayout.LayoutParams buttonLp=new LinearLayout.LayoutParams(dp(76),dp(76));
             buttonLp.topMargin=dp(8);panel.addView(holdButton,buttonLp);
-            LinearLayout controls=new LinearLayout(activity);
+            controls=new LinearLayout(activity);
             controls.setGravity(Gravity.CENTER);
             controls.setOrientation(LinearLayout.HORIZONTAL);
             controls.setVisibility(View.GONE);
@@ -355,7 +363,10 @@ public final class NativeVideoNoteRecorderDialog {
                     videoCapture=capture;
                     cameraReady=true;
                     updateTorchAvailability();
-                    hint.setText("Удерживайте кнопку, чтобы записать кружок");
+                    if(autoStartRequested){
+                        autoStartRequested=false;
+                        startRecording();
+                    }else hint.setText("Удерживайте кнопку, чтобы записать кружок");
                 }catch(Exception error){fail("Не удалось запустить камеру: "+message(error));}
             },ContextCompat.getMainExecutor(activity));
         }
@@ -485,6 +496,7 @@ public final class NativeVideoNoteRecorderDialog {
                 recording=pending.start(ContextCompat.getMainExecutor(activity),event->{
                     if(event instanceof VideoRecordEvent.Start){
                         recordingStarted=true;
+                        if(startImmediately)lockRecordingControls();
                         Window recordingWindow=dialog.getWindow();
                         if(recordingWindow!=null)recordingWindow.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                         startedAt=android.os.SystemClock.elapsedRealtime();
@@ -569,6 +581,19 @@ public final class NativeVideoNoteRecorderDialog {
             holdButton.setText("●");
             holdButton.setAlpha(1f);
             holdButton.setTranslationY(0f);
+        }
+
+        private void lockRecordingControls(){
+            if(recording==null||cancelled||completed)return;
+            locked=true;
+            hint.setText("Запись закреплена · можно поставить на паузу или завершить");
+            holdButton.setVisibility(View.GONE);
+            pauseButton.setVisibility(View.VISIBLE);
+            sendButton.setVisibility(View.VISIBLE);
+            sendButton.setText("Готово");
+            controls.setVisibility(View.VISIBLE);
+            controls.setAlpha(0f);controls.setTranslationY(dp(12));
+            controls.animate().alpha(1f).translationY(0f).setDuration(180L).withLayer().start();
         }
 
         private void togglePauseOrPreview(){
