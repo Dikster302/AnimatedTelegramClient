@@ -79,6 +79,7 @@ public final class NativeStoryViewerView extends LinearLayout {
     private final Handler storyTouchHandler = new Handler(Looper.getMainLooper());
     private boolean storyPaused;
     private boolean hostPausedPlayback;
+    private boolean videoFallbackActive;
     private android.view.VelocityTracker storyVelocityTracker;
     private boolean longPressTriggered;
     private float storyTouchStartX, storyTouchStartY;
@@ -529,6 +530,7 @@ public final class NativeStoryViewerView extends LinearLayout {
         String key = value.getChatId() + ":" + value.getStoryId() + ":" + value.getPath() + ":" + value.isVideo();
         if (key.equals(mediaKey)) return;
         mediaKey = key;
+        videoFallbackActive=false;
         storyTouchHandler.removeCallbacks(pauseStoryRunnable);
         // Keep playback paused when the host (for example, the app lifecycle) is paused.
         storyPaused = hostPausedPlayback;
@@ -562,6 +564,7 @@ public final class NativeStoryViewerView extends LinearLayout {
                 @Override public void onPlaybackStateChanged(int playbackState) {
                     if(!isCurrentPlayer())return;
                     if (playbackState == Player.STATE_READY) {
+                        videoFallbackActive=false;
                         loading.setVisibility(GONE);
                         startProgress(Math.max(1000L, player.getDuration()), false);
                         if (!storyPaused && !hostPausedPlayback) player.play();
@@ -575,6 +578,7 @@ public final class NativeStoryViewerView extends LinearLayout {
                 }
                 @Override public void onPlayerError(PlaybackException error) {
                     if(!isCurrentPlayer())return;
+                    videoFallbackActive=true;
                     loading.setVisibility(GONE);
                     View fallback = mediaFrame.findViewWithTag("unsupported");
                     if (fallback != null) fallback.setVisibility(VISIBLE);
@@ -691,7 +695,7 @@ public final class NativeStoryViewerView extends LinearLayout {
                         fullDuration = Math.max(1000L, exoPlayer.getDuration());
                 } catch (RuntimeException ignored) { }
             }
-            startProgress(fullDuration, !story.isVideo());
+            startProgress(fullDuration, videoFallbackActive || !story.isVideo());
         }
     }
 
