@@ -81,6 +81,8 @@ public final class NativeStoryViewerView extends LinearLayout {
     private boolean hostPausedPlayback;
     private android.view.VelocityTracker storyVelocityTracker;
     private boolean longPressTriggered;
+    private float storyTouchStartX, storyTouchStartY;
+    private boolean storyGestureMoved, storyMultiTouch;
     private final Runnable pauseStoryRunnable = () -> {
         longPressTriggered = true;
         pausePlayback();
@@ -219,19 +221,16 @@ public final class NativeStoryViewerView extends LinearLayout {
         mediaFrame.addView(unsupported, unsupportedParams);
         unsupported.setVisibility(GONE);
 
-        final float[] storyTouchStart = new float[2];
-        final boolean[] storyGestureMoved = new boolean[1];
-        final boolean[] storyMultiTouch = new boolean[1];
         android.view.View.OnTouchListener storyTouchListener = (view, event) -> {
             int action = event.getActionMasked();
             if (action == android.view.MotionEvent.ACTION_DOWN) {
                 if(storyVelocityTracker!=null)storyVelocityTracker.recycle();
                 storyVelocityTracker=android.view.VelocityTracker.obtain();
                 storyVelocityTracker.addMovement(event);
-                storyTouchStart[0] = event.getX();
-                storyTouchStart[1] = event.getY();
-                storyGestureMoved[0] = false;
-                storyMultiTouch[0] = false;
+                storyTouchStartX = event.getX();
+                storyTouchStartY = event.getY();
+                storyGestureMoved = false;
+                storyMultiTouch = false;
                 longPressTriggered = false;
                 storyTouchHandler.removeCallbacks(pauseStoryRunnable);
                 // Telegram-style hold-to-pause should not trigger on an ordinary tap.
@@ -428,7 +427,23 @@ public final class NativeStoryViewerView extends LinearLayout {
         this.storyPosition = positionValue;
         this.storyCount = nextCount;
         this.listener = listener;
-        if (newStory) reply.setText("");
+        if (newStory) {
+            // A story can change while the previous swipe animation or long-press is
+            // still settling. Never let that gesture transform the next story.
+            storyTouchHandler.removeCallbacks(pauseStoryRunnable);
+            if (storyVelocityTracker != null) {
+                storyVelocityTracker.recycle();
+                storyVelocityTracker = null;
+            }
+            longPressTriggered = false;
+            storyGestureMoved = false;
+            storyMultiTouch = false;
+            mediaFrame.animate().cancel();
+            mediaFrame.setTranslationX(0f);
+            mediaFrame.setTranslationY(0f);
+            mediaFrame.setAlpha(1f);
+            reply.setText("");
+        }
         owner.setText(value.getOwnerName());
         ownerAvatar.update(ownerAvatarPath,first(value.getOwnerName()),value.getChatId(),36,false,false,false,Color.BLACK);
         String dateLabel=formatStoryDate(value.getDate());
@@ -515,7 +530,8 @@ public final class NativeStoryViewerView extends LinearLayout {
         if (key.equals(mediaKey)) return;
         mediaKey = key;
         storyTouchHandler.removeCallbacks(pauseStoryRunnable);
-        storyPaused = false;
+        // Keep playback paused when the host (for example, the app lifecycle) is paused.
+        storyPaused = hostPausedPlayback;
         stopVideo();
         image.setVisibility(GONE);
         loading.setVisibility(GONE);
