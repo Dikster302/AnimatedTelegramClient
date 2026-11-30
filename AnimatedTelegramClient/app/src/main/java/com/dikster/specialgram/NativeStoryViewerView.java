@@ -246,11 +246,18 @@ public final class NativeStoryViewerView extends LinearLayout {
                     storyGestureMoved[0] = true;
                     storyTouchHandler.removeCallbacks(pauseStoryRunnable);
                 }
+                if (dy > dp(12) && dy > Math.abs(dx) * 1.25f) {
+                    mediaFrame.setTranslationY(Math.min(dp(150),dy*.48f));
+                    mediaFrame.setAlpha(Math.max(.62f,1f-dy/Math.max(1f,mediaFrame.getHeight()*1.8f)));
+                } else if (Math.abs(dx) > dp(18) && Math.abs(dx) > Math.abs(dy)) {
+                    mediaFrame.setTranslationX(Math.max(-dp(42),Math.min(dp(42),dx*.22f)));
+                }
                 return true;
             }
             if (action == android.view.MotionEvent.ACTION_CANCEL) {
                 storyTouchHandler.removeCallbacks(pauseStoryRunnable);
                 if (longPressTriggered) resumePlayback();
+                mediaFrame.animate().translationX(0f).translationY(0f).alpha(1f).setDuration(160L).start();
                 longPressTriggered = false;
                 storyGestureMoved[0] = false;
                 storyMultiTouch[0] = false;
@@ -269,12 +276,15 @@ public final class NativeStoryViewerView extends LinearLayout {
                     if (dy > dp(90) && Math.abs(dy) > Math.abs(dx) * 1.25f) {
                         this.listener.onDismiss();
                     } else if (Math.abs(dx) > dp(55) && Math.abs(dx) > Math.abs(dy)) {
+                        mediaFrame.setTranslationX(0f);mediaFrame.setTranslationY(0f);mediaFrame.setAlpha(1f);
                         if (dx < 0) this.listener.onNext(); else this.listener.onPrevious();
                     } else if (!storyGestureMoved[0]
                             && Math.abs(dx) < dp(24) && Math.abs(dy) < dp(24)) {
                         if (event.getX() < view.getWidth() / 2f) this.listener.onPrevious();
                         else this.listener.onNext();
                     }
+                    if (dy <= dp(90)) mediaFrame.animate().translationX(0f).translationY(0f).alpha(1f)
+                            .setDuration(170L).start();
                 }
                 storyGestureMoved[0] = false;
                 storyMultiTouch[0] = false;
