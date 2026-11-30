@@ -75,6 +75,7 @@ public final class NativeSettingsPanelView extends LinearLayout {
     private boolean compactChats;
     private int backgroundColor,panelColor,textColor,mutedColor,accentColor,panelLightColor;
     private String page="main",renderKey="",lastShownError="",lastAnimatedPage="";
+    private Runnable editorCloseAction;
 
     public NativeSettingsPanelView(Context context,TgAccount account,String operationError,
             String privacyLastSeen,String privacyPhone,String privacyPhoto,String themeName,
@@ -141,6 +142,8 @@ public final class NativeSettingsPanelView extends LinearLayout {
         if(backRegistered){backCallback.remove();backRegistered=false;}
         super.onDetachedFromWindow();
     }
+
+    public void setEditorCloseAction(Runnable action){editorCloseAction=action;}
 
     public void openAccountPage(){
         page="account";
@@ -1067,7 +1070,13 @@ public final class NativeSettingsPanelView extends LinearLayout {
     }
 
     private void goBack(){
-        if("cover".equals(page))page="appearance";else page="main";
+        if("account-edit".equals(page)&&editorCloseAction!=null){
+            editorCloseAction.run();
+            return;
+        }
+        if("cover".equals(page))page="appearance";
+        else if("account-edit".equals(page))page="account";
+        else page="main";
         renderKey="";render();backCallback.setEnabled(!"main".equals(page));
     }
     private String formatValue(float value,float min,float max,String suffix){
