@@ -647,6 +647,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
         LinearLayout.LayoutParams counterParams=new LinearLayout.LayoutParams(0,dp(42),1f);
         top.addView(photoViewerCounter,counterParams);
         photoViewer.addView(top,new FrameLayout.LayoutParams(-1,LayoutParams.WRAP_CONTENT,Gravity.TOP));
+        // Keep explicit controls available for accessibility in addition to swipe navigation.
         if(photoViewerPaths.size()>1){
             TextView previous=label("‹",Color.WHITE,38,true);
             previous.setGravity(Gravity.CENTER);
