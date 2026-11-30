@@ -58,6 +58,8 @@ public final class TdLibClient implements AutoCloseable {
     private final TdChatSessionController chatSession = new TdChatSessionController();
     private final TdProfileSessionController profileSession = new TdProfileSessionController();
     private final Map<Long, List<String>> pendingEdits = new ConcurrentHashMap<>();
+    private final Map<Long, String> pendingAnimatedText = new ConcurrentHashMap<>();
+    private final Set<Long> animatedMessageFetches = ConcurrentHashMap.newKeySet();
     private final Map<Integer, Long> fileToChat = new ConcurrentHashMap<>();
     private final Map<Integer, TdPair<Long, Long>> videoFileToMessage = new ConcurrentHashMap<>();
     private final Map<Integer, TdPair<Long, Long>> mediaFileToMessage = new ConcurrentHashMap<>();
@@ -673,26 +675,31 @@ public final class TdLibClient implements AutoCloseable {
             boolean found = false;
             for (TgMessage item : current) {
                 if (item.getId() == messageId) {
-                    updated.add(new TgMessage(item.getId(), text, item.getOutgoing(), item.getDate(),
-                            item.isRead(), item.getVideoShape(), item.getVideoPath(),
-                            item.getReplyToMessageId(), item.getReplyToText(), item.getReactions(),
-                            item.getPhotoPath(), item.getMediaKind(), item.getMediaPath(),
-                            item.getMediaName(), item.getMediaMimeType(), item.getMediaDuration(),
-                            item.getMediaSize(), item.isPinned()));
+                    updated.add(copyWithText(item, text));
                     found = true;
                 } else updated.add(item);
             }
             if (found) {
+                pendingAnimatedText.remove(messageId);
                 setActiveMessages(updated);
                 return;
             }
         }
-        // TDLib can acknowledge the first SendMessage before its corresponding
-        // UpdateNewMessage reaches the UI queue. Never drop a successful text step
-        // just because the local message row has not been inserted yet.
+        // TDLib can acknowledge SendMessage before UpdateNewMessage reaches the UI.
+        // Coalesce all intermediate text steps into one GetMessage request rather
+        // than issuing a network request for every 40 ms character update.
+        pendingAnimatedText.put(messageId, text);
+        if (!animatedMessageFetches.add(messageId)) return;
         send(new TdApi.GetMessage(chatId, messageId), result -> {
-            if (!(result instanceof TdApi.Message)) return;
-            TgMessage refreshed = mapping.map((TdApi.Message) result, 0L);
+            animatedMessageFetches.remove(messageId);
+            if (!(result instanceof TdApi.Message)) {
+                pendingAnimatedText.remove(messageId);
+                return;
+            }
+            TgMessage refreshed = mapping.map((TdApi.Message) result, readMarkerForChat(chatId));
+            String latestText = pendingAnimatedText.remove(messageId);
+            if (latestText != null && !latestText.equals(refreshed.getText()))
+                refreshed = copyWithText(refreshed, latestText);
             chatCacheRepository.upsertMessages(chatId, Collections.singletonList(refreshed));
             if (!Objects.equals(chatSession.getActiveChat(), chatId)) return;
             List<TgMessage> latest = new ArrayList<>(messages.getValue());
@@ -708,6 +715,15 @@ public final class TdLibClient implements AutoCloseable {
             latest.sort((left, right) -> Integer.compare(left.getDate(), right.getDate()));
             setActiveMessages(latest);
         }, null, false);
+    }
+
+    private static TgMessage copyWithText(TgMessage item, String text) {
+        return new TgMessage(item.getId(), text, item.getOutgoing(), item.getDate(),
+                item.isRead(), item.getVideoShape(), item.getVideoPath(),
+                item.getReplyToMessageId(), item.getReplyToText(), item.getReactions(),
+                item.getPhotoPath(), item.getMediaKind(), item.getMediaPath(),
+                item.getMediaName(), item.getMediaMimeType(), item.getMediaDuration(),
+                item.getMediaSize(), item.isPinned());
     }
 
     private long readMarkerForChat(long chatId) {
