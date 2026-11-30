@@ -1388,6 +1388,10 @@ public final class NativeChatsScreenView extends FrameLayout {
                 if(listener!=null&&viewingStory!=null&&isOwnStory(viewingStory))
                     listener.onSetStoryPrivacy(viewingStory,privacyMode);
             }
+            @Override public void onTogglePostedToProfile(boolean posted){
+                if(listener!=null&&viewingStory!=null&&isOwnStory(viewingStory))
+                    listener.onToggleStoryPostedToProfile(viewingStory,posted);
+            }
             @Override public void onReply(String text){if(listener!=null&&viewingStory!=null)listener.onReplyToStory(viewingStory,text);}
         };
     }
