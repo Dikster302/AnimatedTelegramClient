@@ -143,13 +143,16 @@ public final class NativeChatListView extends LinearLayout {
             }
             if(event.getActionMasked()==MotionEvent.ACTION_MOVE&&swipeActive){
                 float dx=event.getX()-swipeStartX;
-                setTranslationX(Math.max(-dp(92),Math.min(dp(92),dx)));
+                float limit=dp(92);
+                float resisted=Math.signum(dx)*Math.min(limit,Math.abs(dx)*0.82f);
+                setTranslationX(resisted);
+                setAlpha(1f-Math.min(0.10f,Math.abs(resisted)/limit*0.10f));
                 return true;
             }
             if(event.getActionMasked()==MotionEvent.ACTION_UP&&swipeActive){
                 float dx=event.getX()-swipeStartX;
-                animate().translationX(0f).setDuration(150L)
-                        .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+                animate().translationX(0f).alpha(1f).setDuration(190L)
+                        .setInterpolator(new android.view.animation.OvershootInterpolator(0.65f)).start();
                 if(Math.abs(dx)>=dp(72)&&listener!=null){
                     performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
                     TgChat current=(TgChat)getTag();
@@ -161,7 +164,7 @@ public final class NativeChatListView extends LinearLayout {
                 swipeActive=false;archivePullCandidate=false;return true;
             }
             if(event.getActionMasked()==MotionEvent.ACTION_CANCEL){
-                animate().translationX(0f).setDuration(150L)
+                animate().translationX(0f).alpha(1f).setDuration(190L)
                         .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
                 swipeActive=false;archivePullCandidate=false;return true;
             }
