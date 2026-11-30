@@ -428,7 +428,13 @@ public final class NativeConversationScreenView extends FrameLayout {
 
     private void showMessageActions(TgMessage message){
         selectedMessage=message;
-        NativeMessageActionsDialog.show(getContext(),message,chats,chat.getId(),textColor,mutedColor,
+        List<TgChat> actionChats=copy(chats);
+        boolean containsCurrentChat=false;
+        for(TgChat item:actionChats){
+            if(item!=null&&item.getId()==chat.getId()){containsCurrentChat=true;break;}
+        }
+        if(!containsCurrentChat)actionChats.add(chat);
+        NativeMessageActionsDialog.show(getContext(),message,actionChats,chat.getId(),textColor,mutedColor,
                 accentColor,new NativeMessageActionsDialog.Listener(){
             @Override public void onDismiss(){selectedMessage=null;}
             @Override public void onReply(TgMessage value){
