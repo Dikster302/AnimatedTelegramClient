@@ -360,6 +360,7 @@ public final class NativeChatsScreenView extends FrameLayout {
     private void openArchiveScreen(){
         if(archiveScreen)return;
         previousFolder=folder;
+        pendingFolderTransitionDirection=1;
         archiveScreen=true;
         folder="Архив";
         selectedTab=0;
@@ -369,6 +370,7 @@ public final class NativeChatsScreenView extends FrameLayout {
     private void closeArchiveScreen(){
         if(!archiveScreen)return;
         archiveScreen=false;
+        pendingFolderTransitionDirection=-1;
         folder=previousFolder==null||previousFolder.trim().isEmpty()?"Все чаты":previousFolder;
         update(state,listener);
     }
@@ -512,14 +514,12 @@ public final class NativeChatsScreenView extends FrameLayout {
     }
 
     private void addContentWithTransition(View child){
-        int direction=pendingFolderTransitionDirection;
-        pendingFolderTransitionDirection=0;
         child.setAlpha(0f);
-        child.setTranslationX(direction==0?0f:direction*dp(28));
-        child.setTranslationY(direction==0?dp(5):0f);
+        child.setTranslationX(0f);
+        child.setTranslationY(dp(5));
         contentHost.addView(child,new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.MATCH_PARENT));
         child.animate().cancel();
-        child.animate().alpha(1f).translationX(0f).translationY(0f).setDuration(direction==0?230L:210L)
+        child.animate().alpha(1f).translationX(0f).translationY(0f).setDuration(230L)
                 .setInterpolator(new android.view.animation.PathInterpolator(.22f,.72f,.18f,1f)).start();
     }
 
@@ -639,6 +639,7 @@ public final class NativeChatsScreenView extends FrameLayout {
                 chatEmpty=new NativeChatEmptyStateView(getContext(),emptyState,state.text,state.muted);
                 listColumn.addView(chatEmpty,new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,0,1f));
             }else chatEmpty.update(emptyState,state.text,state.muted);
+            animateFolderContentIfNeeded(chatEmpty);
         }else{
             if(chatEmpty!=null){listColumn.removeView(chatEmpty);chatEmpty=null;}
             if(chatList==null){
@@ -649,7 +650,19 @@ public final class NativeChatsScreenView extends FrameLayout {
             // The navigation capsule overlays the bottom of contentHost. Reserve space
             // inside the scrollable list without changing the capsule's size or appearance.
             chatList.setBottomSafeInset(dp(66+9+12)+bottomSystemInset);
+            animateFolderContentIfNeeded(chatList);
         }
+    }
+
+    private void animateFolderContentIfNeeded(View content){
+        int direction=pendingFolderTransitionDirection;
+        if(direction==0||content==null)return;
+        pendingFolderTransitionDirection=0;
+        content.animate().cancel();
+        content.setTranslationX(direction*dp(24));
+        content.setAlpha(.78f);
+        content.animate().translationX(0f).alpha(1f).setDuration(210L)
+                .setInterpolator(new android.view.animation.PathInterpolator(.22f,.72f,.18f,1f)).start();
     }
     /** Floating compose action opens the contact picker, like Telegram's new-message flow. */
     private void renderComposeButton(){
