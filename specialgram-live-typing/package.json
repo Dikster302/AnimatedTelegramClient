@@ -1,0 +1,10 @@
+{
+  "name": "specialgram-live-typing-relay",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Ephemeral WebSocket relay for Specialgram Live Typing. Drafts are never persisted.",
+  "type": "module",
+  "scripts": { "start": "node server.mjs" },
+  "engines": { "node": ">=20" },
+  "dependencies": { "ws": "^8.18.3" }
+}
