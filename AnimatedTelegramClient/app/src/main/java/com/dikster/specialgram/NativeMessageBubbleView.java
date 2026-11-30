@@ -579,7 +579,7 @@ public final class NativeMessageBubbleView extends LinearLayout {
                 android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         if (needsOwnLine) {
             result.setSpan(new AlignmentSpan.Standard(Layout.Alignment.ALIGN_OPPOSITE),
-                    body.length(), result.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    body.length() + 1, result.length(), android.text.Spanned.SPAN_PARAGRAPH);
         }
         if (value.getOutgoing() && value.isRead()) {
             int checks = result.length() - 2;
