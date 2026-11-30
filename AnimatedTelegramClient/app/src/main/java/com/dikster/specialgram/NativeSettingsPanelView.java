@@ -513,8 +513,8 @@ public final class NativeSettingsPanelView extends LinearLayout {
                 listener.onSaveMyProfile(firstName,last.getText().toString().trim(),
                         username.getText().toString().trim(),bioInput.getText().toString().replace("\n"," ").trim());
                 saveKeyboardDismiss(first);
-                page="account";
-                render();
+                if(editorCloseAction!=null)editorCloseAction.run();
+                else{page="account";render();}
             }
         });
         save.setEnabled(true);
