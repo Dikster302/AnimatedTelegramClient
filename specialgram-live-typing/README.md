@@ -33,6 +33,7 @@ Required claims:
 - `peer`: the other participant Telegram user ID
 - `chat`: the private chat ID
 - `exp`: expiry within 15 minutes
+- `liveTyping`: boolean `true`, present only after this account explicitly enables the feature and allows this peer/chat
 
 The relay checks that both connected clients have reciprocal `sub`/`peer` claims for the
 same chat. It does not accept a client-selected recipient outside the signed token.
