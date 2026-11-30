@@ -361,6 +361,14 @@ public final class MainActivity extends Activity implements LifecycleOwner {
         if("Aurora".equalsIgnoreCase(themeName))return 0xFF182C35;
         if("Rose".equalsIgnoreCase(themeName))return 0xFF2D1D2B;
         if("Космос".equalsIgnoreCase(themeName))return 0xFF1B1A32;
+        if("Графит".equalsIgnoreCase(themeName))return 0xFF202329;
+        if("Изумруд".equalsIgnoreCase(themeName))return 0xFF172720;
+        if("Розовый шёлк".equalsIgnoreCase(themeName))return 0xFF30202A;
+        if("Лаванда".equalsIgnoreCase(themeName))return 0xFF262132;
+        if("Градиент · Закат".equalsIgnoreCase(themeName))return 0xFF302029;
+        if("Градиент · Океан".equalsIgnoreCase(themeName))return 0xFF172C35;
+        if("Градиент · Север".equalsIgnoreCase(themeName))return 0xFF1A302B;
+        if("Радуга".equalsIgnoreCase(themeName))return 0xFF242534;
         return isLightTheme()?0xFFFFFFFF:PANEL;
     }
     private int screenPanelLight(){
@@ -379,10 +387,21 @@ public final class MainActivity extends Activity implements LifecycleOwner {
         return isLightTheme()?0xFFE9E9E3:PANEL_LIGHT;
     }
     private int screenText(){return isLightTheme()?0xFF24251F:TEXT;}
-    private int screenMuted(){return isLightTheme()?0xFF73746B:
-            ("Aurora".equalsIgnoreCase(themeName)?0xFF91B7B8:
-            ("Rose".equalsIgnoreCase(themeName)?0xFFB99AAE:
-            ("Космос".equalsIgnoreCase(themeName)?0xFFA7A3CB:MUTED)));}
+    private int screenMuted(){
+        if(isLightTheme())return 0xFF73746B;
+        if("Aurora".equalsIgnoreCase(themeName))return 0xFF91B7B8;
+        if("Rose".equalsIgnoreCase(themeName))return 0xFFB99AAE;
+        if("Космос".equalsIgnoreCase(themeName))return 0xFFA7A3CB;
+        if("Графит".equalsIgnoreCase(themeName))return 0xFFA2A7B1;
+        if("Изумруд".equalsIgnoreCase(themeName))return 0xFF93B5A4;
+        if("Розовый шёлк".equalsIgnoreCase(themeName))return 0xFFC5A1B3;
+        if("Лаванда".equalsIgnoreCase(themeName))return 0xFFB2A5D1;
+        if("Градиент · Закат".equalsIgnoreCase(themeName))return 0xFFC4A0A3;
+        if("Градиент · Океан".equalsIgnoreCase(themeName))return 0xFF94B6C2;
+        if("Градиент · Север".equalsIgnoreCase(themeName))return 0xFF9BBEB0;
+        if("Радуга".equalsIgnoreCase(themeName))return 0xFFAAAAC7;
+        return MUTED;
+    }
 
     private int accentColor(){
         switch(accentName){
