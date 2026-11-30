@@ -204,11 +204,26 @@ public final class NativePhotoGalleryDialog {
         BitmapFactory.decodeFile(path,bounds);
         if(bounds.outWidth<=0||bounds.outHeight<=0)return null;
         int sample=1;
-        while(Math.max(bounds.outWidth/sample,bounds.outHeight/sample)>displayMax)sample*=2;
-        BitmapFactory.Options options=new BitmapFactory.Options();
-        options.inSampleSize=sample;
-        Bitmap decoded=BitmapFactory.decodeFile(path,options);
-        if(decoded==null)return null;
+        while(Math.max(bounds.outWidth/sample,bounds.outHeight/sample)>displayMax
+                &&sample<=1<<29)sample*=2;
+        Bitmap decoded=null;
+        // Very large camera photos can still exceed the available heap even
+        // after the display-size estimate; retry with progressively smaller
+        // decodes instead of crashing the gallery.
+        while(decoded==null){
+            BitmapFactory.Options options=new BitmapFactory.Options();
+            options.inSampleSize=sample;
+            try{
+                decoded=BitmapFactory.decodeFile(path,options);
+            }catch(OutOfMemoryError exhausted){
+                if(sample>=1<<29)return null;
+                sample*=2;
+            }
+            if(decoded==null){
+                if(sample>=1<<29)return null;
+                sample*=2;
+            }
+        }
         int orientation=ExifInterface.ORIENTATION_NORMAL;
         try{
             ExifInterface exif=new ExifInterface(path);
@@ -238,7 +253,7 @@ public final class NativePhotoGalleryDialog {
                     decoded.getHeight(),transform,true);
             if(oriented!=decoded&&!decoded.isRecycled())decoded.recycle();
             return oriented;
-        }catch(RuntimeException failure){return decoded;}
+        }catch(RuntimeException|OutOfMemoryError failure){return decoded;}
     }
 
     private static int dp(Context context,int value){
