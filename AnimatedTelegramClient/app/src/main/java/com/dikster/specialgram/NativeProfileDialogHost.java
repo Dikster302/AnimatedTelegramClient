@@ -774,16 +774,27 @@ public final class NativeProfileDialogHost extends FrameLayout {
         final long requestToken=++nextSectionRequestToken;
         sectionRequestTokens.put(tab,requestToken);
         loadingTabs.add(tab);render();
-        listener.onLoadProfileSection(currentChat,tab,values->{
-            // Ignore responses from a previous profile or an older request for
-            // this tab. This prevents stale content replacing a newer result.
-            if(!dialog.isShowing()||currentChat==null
-                    ||currentChat.getId()!=requestedChatId
-                    ||!java.util.Objects.equals(sectionRequestTokens.get(tab),requestToken))return;
-            sectionCache.put(tab,values==null?Collections.emptyList():new ArrayList<>(values));
-            loadingTabs.remove(tab);
-            if(tab.equals(activeTab))render();
-        });
+        try {
+            listener.onLoadProfileSection(currentChat,tab,values->{
+                // Ignore responses from a previous profile or an older request for
+                // this tab. This prevents stale content replacing a newer result.
+                if(!dialog.isShowing()||currentChat==null
+                        ||currentChat.getId()!=requestedChatId
+                        ||!java.util.Objects.equals(sectionRequestTokens.get(tab),requestToken))return;
+                sectionCache.put(tab,values==null?Collections.emptyList():new ArrayList<>(values));
+                loadingTabs.remove(tab);
+                if(tab.equals(activeTab))render();
+            });
+        } catch (RuntimeException requestFailure) {
+            // A synchronous TDLib/controller failure must not leave the profile
+            // tab permanently stuck in its loading state.
+            if(dialog.isShowing()&&currentChat!=null
+                    &&currentChat.getId()==requestedChatId
+                    &&java.util.Objects.equals(sectionRequestTokens.get(tab),requestToken)){
+                loadingTabs.remove(tab);
+                if(tab.equals(activeTab))render();
+            }
+        }
     }
     private List<TgMessage> messagesForTab(String tab){
         if(sectionCache.containsKey(tab))return sectionCache.get(tab);
