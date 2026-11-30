@@ -10,6 +10,10 @@ import android.graphics.Outline;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.text.SpannableString;
+import android.text.StaticLayout;
+import android.text.TextPaint;
+import android.text.Layout;
+import android.text.style.AlignmentSpan;
 import android.text.style.ForegroundColorSpan;
 import android.text.style.RelativeSizeSpan;
 import android.view.Gravity;
@@ -541,18 +545,42 @@ public final class NativeMessageBubbleView extends LinearLayout {
         return view;
     }
 
-    /** Telegram-style text bubble metadata shares the final text line when space permits. */
+    /** Keep metadata on the last line when it fits; otherwise right-align its own line. */
     private CharSequence buildTextWithFooter(TgMessage value) {
-        StringBuilder suffix = new StringBuilder("  ").append(formatTime(value.getDate()));
+        String body = empty(value.getText()) ? "" : value.getText();
+        StringBuilder suffix = new StringBuilder(formatTime(value.getDate()));
         if (value.isPinned()) suffix.append("  📌");
         if (value.getOutgoing()) suffix.append(value.isRead() ? "  ✓✓" : "  ✓");
-        String body = empty(value.getText()) ? "" : value.getText();
-        SpannableString result = new SpannableString(body + suffix);
-        int start = body.length();
+        String inlineSuffix = "  " + suffix;
+        boolean needsOwnLine = false;
+        if (!body.isEmpty()) {
+            float density = getResources().getDisplayMetrics().scaledDensity;
+            TextPaint bodyPaint = new TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+            bodyPaint.setTextSize(16f * density);
+            int maxWidth = Math.min(Math.round(getResources().getDisplayMetrics().widthPixels * .78f), dp(520));
+            try {
+                StaticLayout layout = new StaticLayout(body, bodyPaint, Math.max(1, maxWidth),
+                        Layout.Alignment.ALIGN_NORMAL, 1f, 0f, false);
+                int lastLine = Math.max(0, layout.getLineCount() - 1);
+                TextPaint footerPaint = new TextPaint(bodyPaint);
+                footerPaint.setTextSize(16f * density * .72f);
+                float available = maxWidth - layout.getLineWidth(lastLine);
+                needsOwnLine = available < footerPaint.measureText(inlineSuffix) + dp(2);
+            } catch (RuntimeException ignored) {
+                needsOwnLine = false;
+            }
+        }
+        String fullText = body + (needsOwnLine ? "\n" : "  ") + suffix;
+        SpannableString result = new SpannableString(fullText);
+        int start = body.length() + (needsOwnLine ? 1 : 2);
         result.setSpan(new RelativeSizeSpan(.72f), start, result.length(),
                 android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         result.setSpan(new ForegroundColorSpan(mutedColor), start, result.length(),
                 android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        if (needsOwnLine) {
+            result.setSpan(new AlignmentSpan.Standard(Layout.Alignment.ALIGN_OPPOSITE),
+                    body.length(), result.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
         if (value.getOutgoing() && value.isRead()) {
             int checks = result.length() - 2;
             result.setSpan(new ForegroundColorSpan(accentColor), checks, result.length(),
