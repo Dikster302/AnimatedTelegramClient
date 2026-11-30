@@ -236,16 +236,19 @@ public final class NativeEntryPanel extends LinearLayout {
             errorView.setVisibility(GONE);
         }
         if (deviceConfirmation) renderAuthorizationQr(value);
+        else clearAuthorizationQr();
         submitting = false;
         updateSubmitState();
     }
 
-    private void renderAuthorizationQr(String value) {
-        if (qrBitmap != null && !qrBitmap.isRecycled()) {
-            qrBitmap.recycle();
-            qrBitmap = null;
-        }
+    private void clearAuthorizationQr() {
         qrView.setImageDrawable(null);
+        if (qrBitmap != null && !qrBitmap.isRecycled()) qrBitmap.recycle();
+        qrBitmap = null;
+    }
+
+    private void renderAuthorizationQr(String value) {
+        clearAuthorizationQr();
         if (value == null || value.trim().isEmpty()) return;
         try {
             int size = dp(196);
@@ -267,10 +270,7 @@ public final class NativeEntryPanel extends LinearLayout {
 
     @Override protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
-        if (qrBitmap != null && !qrBitmap.isRecycled()) {
-            qrBitmap.recycle();
-            qrBitmap = null;
-        }
+        clearAuthorizationQr();
     }
 
     public void setFooterAction(Runnable action) {
