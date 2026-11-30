@@ -5,7 +5,7 @@ import android.os.Build;
 import android.view.View;
 import android.view.animation.DecelerateInterpolator;
 
-/** Shared, vsync-driven transitions with temporary hardware layers for smooth native UI motion. */
+/** Shared vsync-driven transitions; lightweight controls may use temporary hardware layers. */
 public final class SpecialgramAnimations {
     private static final long TAB_DURATION_MS = 150L;
     private static final long ITEM_DURATION_MS = 180L;
