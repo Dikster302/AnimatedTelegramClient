@@ -450,7 +450,7 @@ public final class MainActivity extends Activity {
                         .show();
             }
             @Override public void onManageStoryAlbums(TgStory story){
-                if(story==null||td==null)return;
+                if(td==null)return;
                 NativeStoryAlbumsDialog.show(MainActivity.this,td,story,screenPanel(),
                         screenText(),screenMuted(),accentColor(),()->{
                             lastSnapshot=null;
