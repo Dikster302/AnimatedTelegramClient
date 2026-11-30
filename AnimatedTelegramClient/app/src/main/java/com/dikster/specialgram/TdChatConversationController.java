@@ -194,7 +194,7 @@ public final class TdChatConversationController {
         });
     }
 
-    public interface ProfileSectionCallback { void onResult(List<TgMessage> messages); }
+    public interface ProfileSectionCallback { void onResult(List<TgMessage> messages,long nextFromMessageId); }
 
     public void searchProfileSection(long chatId,String tab,ProfileSectionCallback callback) {
         searchProfileSection(chatId,tab,0L,callback);
@@ -205,7 +205,7 @@ public final class TdChatConversationController {
         if(!isActive(chatId)){
             // Always finish the UI request; otherwise the profile tab can stay
             // in its loading state forever when opened outside the active chat.
-            callback.onResult(new ArrayList<>());
+            callback.onResult(new ArrayList<>(),0L);
             return;
         }
         final int generation=session.getSessionGeneration();
@@ -217,12 +217,13 @@ public final class TdChatConversationController {
                     callback.onResult(new ArrayList<>());
                     return;
                 }
-                TdApi.Message[] found=((TdApi.FoundChatMessages)result).messages;
+                TdApi.FoundChatMessages page=(TdApi.FoundChatMessages)result;
+                TdApi.Message[] found=page.messages;
                 long marker=readMarker(chatId);
                 List<TgMessage> mapped=new ArrayList<>(found.length);
                 for(TdApi.Message message:found)mapped.add(listener.mapMessage(message,marker));
                 mapped.sort((a,b)->Integer.compare(b.getDate(),a.getDate()));
-                callback.onResult(mapped);
+                callback.onResult(mapped,page.nextFromMessageId);
             }
             @Override public void onError(TdApi.Error error){
                 if(isCurrent(chatId,generation)){
