@@ -53,7 +53,7 @@ public final class SpecialgramCallService extends Service {
         Notification notification=new NotificationCompat.Builder(this,CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.sym_call_outgoing)
                 .setContentTitle(video?"Видеозвонок Specialgram":"Звонок Specialgram")
-                .setContentText("Звонок продолжается")
+                .setContentText("Нажмите, чтобы вернуться к звонку")
                 .setContentIntent(contentIntent)
                 .setCategory(NotificationCompat.CATEGORY_CALL)
                 .setPriority(NotificationCompat.PRIORITY_LOW)
