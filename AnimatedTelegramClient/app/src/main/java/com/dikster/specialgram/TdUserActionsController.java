@@ -34,6 +34,15 @@ public final class TdUserActionsController {
         this.requester = requester;
     }
 
+    public void loadProfilePhotos(long userId,int offset,Callback callback){
+        if(callback==null)return;
+        if(userId<=0L||offset<0){
+            callback.onError(new TdApi.Error(400,"Некорректные параметры загрузки фотографий профиля"));
+            return;
+        }
+        requester.send(new TdApi.GetUserProfilePhotos(userId,offset,100),callback);
+    }
+
     public void loadProfile(long chatId, ProfileListener listener) {
         if (listener == null) throw new IllegalArgumentException("listener == null");
         requester.send(new TdApi.GetChat(chatId), new Callback() {
