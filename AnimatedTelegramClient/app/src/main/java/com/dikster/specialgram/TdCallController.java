@@ -70,6 +70,7 @@ public final class TdCallController {
     private final Map<Long,Integer> cameraIndexByUser=new ConcurrentHashMap<>();
     private final AtomicBoolean closed=new AtomicBoolean(false);
     private final AtomicLong lastRemoteFrameAt=new AtomicLong();
+    private final AtomicLong lastLocalFrameAt=new AtomicLong();
     private volatile NTgCalls engine;
     private volatile TdApi.Call activeCall;
     private volatile TgCallState state;
@@ -363,30 +364,44 @@ public final class TdCallController {
                 });
             });
             media.setFrameCallback((chatId,mode,device,frames)->{
-                if(closed.get()||hangupRequested||mode!=StreamMode.PLAYBACK
-                        ||device!=StreamDevice.CAMERA||frames==null||frames.isEmpty())return;
+                if(closed.get()||hangupRequested||device!=StreamDevice.CAMERA
+                        ||frames==null||frames.isEmpty())return;
                 TgCallState current=state;
                 if(current==null||!current.video||current.userId!=chatId)return;
                 long now=SystemClock.elapsedRealtime();
-                long previous=lastRemoteFrameAt.get();
-                if(now-previous<125L||!lastRemoteFrameAt.compareAndSet(previous,now))return;
+                AtomicLong frameClock;
+                long minimumInterval;
+                if(mode==StreamMode.CAPTURE){
+                    frameClock=lastLocalFrameAt;
+                    minimumInterval=250L;
+                }else if(mode==StreamMode.PLAYBACK){
+                    frameClock=lastRemoteFrameAt;
+                    minimumInterval=125L;
+                }else return;
+                long previous=frameClock.get();
+                if(now-previous<minimumInterval||!frameClock.compareAndSet(previous,now))return;
                 Frame frame=frames.get(frames.size()-1);
-                Bitmap bitmap=decodeI420(frame);
-                if(bitmap==null)return;
+                Bitmap decoded=decodeI420(frame);
+                if(decoded==null)return;
                 int rotation=frame.frameData==null?0:frame.frameData.rotation;
+                Bitmap output=decoded;
                 if(rotation!=0){
-                    Bitmap rotated=rotateBitmap(bitmap,rotation);
-                    if(rotated!=bitmap)rotation=0;
-                    bitmap=rotated;
+                    Bitmap rotated=rotateBitmap(decoded,rotation);
+                    if(rotated!=decoded)rotation=0;
+                    output=rotated;
                 }
+                final Bitmap frameBitmap=output;
+                final int frameRotation=rotation;
+                final boolean localFrame=mode==StreamMode.CAPTURE;
                 main.post(()->{
                     TgCallState latest=state;
                     if(closed.get()||hangupRequested||latest==null
                             ||latest.userId!=chatId||!latest.video){
-                        if(!bitmap.isRecycled())bitmap.recycle();
+                        if(!frameBitmap.isRecycled())frameBitmap.recycle();
                         return;
                     }
-                    publish(latest.withVideoFrame(bitmap,rotation));
+                    if(localFrame)publish(latest.withLocalVideoFrame(frameBitmap,frameRotation));
+                    else publish(latest.withVideoFrame(frameBitmap,frameRotation));
                 });
             });
             media.setSignalingDataCallback((chatId,data)->{
@@ -552,7 +567,8 @@ public final class TdCallController {
             String detail=reason==null||reason.trim().isEmpty()?"Ошибка звонка":reason;
             publish(new TgCallState(current.callId,current.userId,current.outgoing,current.video,
                     false,current.muted,current.speaker,"Не удалось установить звонок",detail,
-                    current.remoteVideoFrame,current.remoteVideoRotation,current.connectedAtElapsedRealtime));
+                    current.remoteVideoFrame,current.remoteVideoRotation,
+                    current.localVideoFrame,current.localVideoRotation,current.connectedAtElapsedRealtime));
             main.postDelayed(()->{
                 TgCallState latest=state;
                 if(latest!=null&&latest.userId==userId&&!latest.connected)finish(userId);
@@ -573,6 +589,7 @@ public final class TdCallController {
         activeCall=null;
         connectedAt=0L;
         lastRemoteFrameAt.set(0L);
+        lastLocalFrameAt.set(0L);
         hangupRequested=false;
         if(audioManager!=null){
             try{
@@ -645,7 +662,8 @@ public final class TdCallController {
         long durationStart=connected&&connectedAt>0L?connectedAt:current.connectedAtElapsedRealtime;
         return new TgCallState(current.callId,current.userId,current.outgoing,current.video,
                 connected,current.muted,current.speaker,status,error,
-                current.remoteVideoFrame,current.remoteVideoRotation,durationStart);
+                current.remoteVideoFrame,current.remoteVideoRotation,
+                current.localVideoFrame,current.localVideoRotation,durationStart);
     }
 
     private void publish(TgCallState value){
