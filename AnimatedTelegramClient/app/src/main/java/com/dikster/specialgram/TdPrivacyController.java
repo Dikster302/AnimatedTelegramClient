@@ -83,10 +83,11 @@ public final class TdPrivacyController {
                 preserved.add(rule);
                 TdApi.UserPrivacySettingRule[] updated =
                         preserved.toArray(new TdApi.UserPrivacySettingRule[0]);
+                TdApi.UserPrivacySettingRules updatedRules = new TdApi.UserPrivacySettingRules(updated);
                 requester.request(new TdApi.SetUserPrivacySettingRules(
-                        privacySetting, new TdApi.UserPrivacySettingRules(updated)), new Callback() {
+                        privacySetting, updatedRules), new Callback() {
                     @Override public void onResult(TdApi.Object updateResult) {
-                        if (updateResult instanceof TdApi.Ok) listener.onValue(type, value);
+                        if (updateResult instanceof TdApi.Ok) listener.onValue(type, label(updatedRules));
                         else listener.onError(type, "Telegram не подтвердил изменение настроек");
                     }
                     @Override public void onError(TdApi.Error error) {
