@@ -10,6 +10,7 @@ import android.net.Uri;
 import android.provider.OpenableColumns;
 import android.widget.Toast;
 import androidx.core.content.FileProvider;
+import androidx.exifinterface.media.ExifInterface;
 import java.io.File;
 import java.util.Locale;
 
@@ -118,35 +119,7 @@ public final class MediaPreparation {
         if (decoded == null) throw new IllegalStateException("Не удалось прочитать фотографию");
         Bitmap oriented = decoded, cropped = null, scaled = null;
         try {
-            int orientation = android.media.ExifInterface.ORIENTATION_NORMAL;
-            try (java.io.InputStream input = context.getContentResolver().openInputStream(uri)) {
-                if (input != null) {
-                    android.media.ExifInterface exif = new android.media.ExifInterface(input);
-                    orientation = exif.getAttributeInt(android.media.ExifInterface.TAG_ORIENTATION,
-                            android.media.ExifInterface.ORIENTATION_NORMAL);
-                }
-            } catch (Exception ignored) { }
-            android.graphics.Matrix transform = new android.graphics.Matrix();
-            boolean transformed = true;
-            switch (orientation) {
-                case android.media.ExifInterface.ORIENTATION_FLIP_HORIZONTAL:
-                    transform.setScale(-1f, 1f); break;
-                case android.media.ExifInterface.ORIENTATION_ROTATE_180:
-                    transform.setRotate(180f); break;
-                case android.media.ExifInterface.ORIENTATION_FLIP_VERTICAL:
-                    transform.setScale(1f, -1f); break;
-                case android.media.ExifInterface.ORIENTATION_TRANSPOSE:
-                    transform.setRotate(90f); transform.postScale(-1f, 1f); break;
-                case android.media.ExifInterface.ORIENTATION_ROTATE_90:
-                    transform.setRotate(90f); break;
-                case android.media.ExifInterface.ORIENTATION_TRANSVERSE:
-                    transform.setRotate(270f); transform.postScale(-1f, 1f); break;
-                case android.media.ExifInterface.ORIENTATION_ROTATE_270:
-                    transform.setRotate(270f); break;
-                default: transformed = false; break;
-            }
-            if (transformed) oriented = Bitmap.createBitmap(decoded, 0, 0,
-                    decoded.getWidth(), decoded.getHeight(), transform, true);
+            oriented = applyExifOrientation(context, uri, decoded);
             int side = Math.min(oriented.getWidth(), oriented.getHeight());
             cropped = Bitmap.createBitmap(oriented, (oriented.getWidth() - side) / 2,
                     (oriented.getHeight() - side) / 2, side, side);
@@ -190,20 +163,21 @@ public final class MediaPreparation {
             decoded = input == null ? null : BitmapFactory.decodeStream(input, null, options);
         }
         if (decoded == null) throw new IllegalStateException("Не удалось прочитать изображение");
-        Bitmap cropped = null, outputBitmap = null;
+        Bitmap oriented = null, cropped = null, outputBitmap = null;
         try {
+            oriented = applyExifOrientation(context, uri, decoded);
             float targetRatio = 9f / 16f;
-            float sourceRatio = (float) decoded.getWidth() / decoded.getHeight();
+            float sourceRatio = (float) oriented.getWidth() / oriented.getHeight();
             int cropWidth, cropHeight;
             if (sourceRatio > targetRatio) {
-                cropHeight = decoded.getHeight();
+                cropHeight = oriented.getHeight();
                 cropWidth = Math.max(1, (int) (cropHeight * targetRatio));
             } else {
-                cropWidth = decoded.getWidth();
+                cropWidth = oriented.getWidth();
                 cropHeight = Math.max(1, (int) (cropWidth / targetRatio));
             }
-            cropped = Bitmap.createBitmap(decoded, (decoded.getWidth() - cropWidth) / 2,
-                    (decoded.getHeight() - cropHeight) / 2, cropWidth, cropHeight);
+            cropped = Bitmap.createBitmap(oriented, (oriented.getWidth() - cropWidth) / 2,
+                    (oriented.getHeight() - cropHeight) / 2, cropWidth, cropHeight);
             outputBitmap = Bitmap.createScaledBitmap(cropped, 1080, 1920, true);
             File target = new File(context.getCacheDir(),
                     "specialgram_story_" + System.currentTimeMillis() + ".jpg");
@@ -224,10 +198,45 @@ public final class MediaPreparation {
                 throw failure;
             }
         } finally {
-            decoded.recycle();
-            if (cropped != null && cropped != decoded) cropped.recycle();
-            if (outputBitmap != null && outputBitmap != cropped) outputBitmap.recycle();
+            if (oriented != null && oriented != decoded && !oriented.isRecycled()) oriented.recycle();
+            if (!decoded.isRecycled()) decoded.recycle();
+            if (cropped != null && cropped != decoded && cropped != oriented && !cropped.isRecycled()) cropped.recycle();
+            if (outputBitmap != null && outputBitmap != cropped && outputBitmap != decoded
+                    && outputBitmap != oriented && !outputBitmap.isRecycled()) outputBitmap.recycle();
         }
+    }
+
+    private static Bitmap applyExifOrientation(Context context, Uri uri, Bitmap source) {
+        int orientation = ExifInterface.ORIENTATION_NORMAL;
+        try (java.io.InputStream input = context.getContentResolver().openInputStream(uri)) {
+            if (input != null) {
+                ExifInterface exif = new ExifInterface(input);
+                orientation = exif.getAttributeInt(ExifInterface.TAG_ORIENTATION,
+                        ExifInterface.ORIENTATION_NORMAL);
+            }
+        } catch (Exception ignored) { return source; }
+        android.graphics.Matrix transform = new android.graphics.Matrix();
+        switch (orientation) {
+            case ExifInterface.ORIENTATION_FLIP_HORIZONTAL:
+                transform.setScale(-1f, 1f); break;
+            case ExifInterface.ORIENTATION_ROTATE_180:
+                transform.setRotate(180f); break;
+            case ExifInterface.ORIENTATION_FLIP_VERTICAL:
+                transform.setScale(1f, -1f); break;
+            case ExifInterface.ORIENTATION_TRANSPOSE:
+                transform.setRotate(90f); transform.postScale(-1f, 1f); break;
+            case ExifInterface.ORIENTATION_ROTATE_90:
+                transform.setRotate(90f); break;
+            case ExifInterface.ORIENTATION_TRANSVERSE:
+                transform.setRotate(270f); transform.postScale(-1f, 1f); break;
+            case ExifInterface.ORIENTATION_ROTATE_270:
+                transform.setRotate(270f); break;
+            default: return source;
+        }
+        try {
+            return Bitmap.createBitmap(source, 0, 0, source.getWidth(), source.getHeight(),
+                    transform, true);
+        } catch (RuntimeException ignored) { return source; }
     }
 
     public static File prepareOutgoingMedia(Context context, Uri uri, String prefix, long maxBytes)
