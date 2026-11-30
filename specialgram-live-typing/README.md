@@ -6,10 +6,14 @@ no database rows, durable-object storage writes, queue, disk files, or payload l
 
 ## Free-tier deployment
 
-The relay is designed for the Cloudflare Workers Free plan, using a Durable Object only
-to hold active WebSocket connections for one private chat. Usage is subject to Cloudflare's
-current free-plan quotas and limits; this is not unlimited hosting and excess requests may
-be rate-limited or rejected. No paid Workers plan is required by this repository's config.
+The relay is designed for the Cloudflare Workers Free plan, using a SQLite-backed Durable
+Object only to hold active WebSocket connections for one private chat. Current published
+free limits include 100,000 Workers requests/day, 100,000 Durable Object requests/day and
+13,000 GB-s/day of Durable Object duration. Incoming WebSocket messages count toward the
+Durable Object request quota at Cloudflare's documented 20:1 billing ratio. These are finite
+limits, not unlimited hosting. On Workers Free, exceeding a free Durable Object quota causes
+further operations of that type to fail rather than being billed as overage. No paid Workers
+plan is required by this repository's config.
 
 1. Create a Cloudflare account and install Node.js 20+ locally.
 2. From this directory run:
@@ -81,6 +85,7 @@ Connect to `/live-typing` with `Authorization: Bearer <JWT>`.
 ## Cost and limits
 
 The deployment targets the Cloudflare Workers Free plan. Cloudflare controls quotas,
-eligibility, account verification, and plan terms; those can change. If free quotas are
-exceeded, the relay should fail closed rather than silently upgrading to a paid plan.
-No hosting provider can guarantee unlimited service forever at zero cost.
+eligibility, account verification, and plan terms; those can change. Keep the account on the
+Workers Free plan and do not upgrade it. If free quotas are exceeded, Cloudflare rejects
+further free-tier operations rather than charging overage. No hosting provider can guarantee
+unlimited service forever at zero cost.
