@@ -469,13 +469,18 @@ public final class NativeProfileDialogHost extends FrameLayout {
                         itemRow.setOnClickListener(v->{if(listener!=null)listener.onOpenLink(linkUrl);});
                     }
                 }else if(hasMedia){
-                    TextView download=label("↓",accentColor,16,true);
+                    boolean deferredVideo="video".equalsIgnoreCase(mediaKind)
+                            ||"videoNote".equalsIgnoreCase(mediaKind);
+                    TextView download=label(deferredVideo?"↓":"Загрузка…",
+                            deferredVideo?accentColor:mutedColor,deferredVideo?16:11,true);
                     download.setGravity(Gravity.CENTER);
-                    itemRow.addView(download,new LinearLayout.LayoutParams(dp(36),dp(42)));
-                    itemRow.setFocusable(true);itemRow.setClickable(true);
-                    itemRow.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,Color.TRANSPARENT,10f));
-                    itemRow.setContentDescription("Загрузить файл: "+preview);
-                    itemRow.setOnClickListener(v->{if(listener!=null)listener.onDownloadMedia(message);});
+                    itemRow.addView(download,new LinearLayout.LayoutParams(deferredVideo?dp(36):dp(76),dp(42)));
+                    if(deferredVideo){
+                        itemRow.setFocusable(true);itemRow.setClickable(true);
+                        itemRow.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,Color.TRANSPARENT,10f));
+                        itemRow.setContentDescription("Загрузить файл: "+preview);
+                        itemRow.setOnClickListener(v->{if(listener!=null)listener.onDownloadMedia(message);});
+                    }
                 }
                 contentCard.addView(itemRow,wrap());
                 if(i<count-1){View divider=new View(getContext());divider.setBackgroundColor(profileDividerColor());
