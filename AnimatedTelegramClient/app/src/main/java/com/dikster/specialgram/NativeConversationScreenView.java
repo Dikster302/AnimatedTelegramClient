@@ -158,7 +158,9 @@ public final class NativeConversationScreenView extends FrameLayout {
     }
 
     public void setBottomInset(int inset){
-        bottomInset=Math.max(0,inset);
+        int nextInset=Math.max(0,inset);
+        if(bottomInset==nextInset)return;
+        bottomInset=nextInset;
         column.setPadding(0,0,0,bottomInset);
         requestLayout();
     }
