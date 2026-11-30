@@ -132,11 +132,8 @@ public final class NativeMessageBubbleView extends LinearLayout {
         bubble.setOrientation(VERTICAL);
         boolean videoNoteMessage="videoNote".equals(message.getMediaKind());
         boolean stickerMessage="sticker".equals(message.getMediaKind());
-        boolean outgoingPhoto = message.getOutgoing()
-                && "photo".equals(message.getMediaKind())
-                && !safe(message.getPhotoPath()).isEmpty();
-        // Telegram photo messages are media-first: don't wrap the image in a large
-        // colored text capsule. Keep the image dimensions and all typography intact.
+        // Media messages use a nearly transparent, tight capsule; the media itself
+        // stays visually dominant and any caption is laid out beneath it.
         boolean photoMessage="photo".equals(message.getMediaKind())&&!empty(message.getPhotoPath());
         boolean regularVideoMessage="video".equals(message.getMediaKind())&&!empty(message.getVideoPath())
                 ||(!empty(message.getVideoPath())&&!videoNoteMessage);
