@@ -123,7 +123,7 @@ public final class TdAnimatedMessageController implements AutoCloseable {
                 || (error.code != 429 && error.code != 420 && error.code < 500)) {
             // Never leave a delivered message permanently truncated when an intermediate
             // edit is rejected. Fall back to the complete text in one final edit.
-            finishWithFullText(chatId, messageId, characters, error);
+            finishWithFullText(chatId, messageId, characters, error, 0);
             return;
         }
         int nextAttempt = attempt + 1;
@@ -132,7 +132,7 @@ public final class TdAnimatedMessageController implements AutoCloseable {
     }
 
     private void finishWithFullText(long chatId, long messageId, List<String> characters,
-                                    TdApi.Error originalError) {
+                                    TdApi.Error originalError, int attempt) {
         StringBuilder builder = new StringBuilder();
         for (String character : characters) builder.append(character);
         String fullText = builder.toString();
@@ -144,10 +144,13 @@ public final class TdAnimatedMessageController implements AutoCloseable {
                         @Override public void onResult(TdApi.Object result) {
                             if (result instanceof TdApi.Error) {
                                 TdApi.Error failure = (TdApi.Error) result;
-                                if (progressListener != null) {
-                                    if (isMessageAlreadyComplete(failure))
+                                if (isMessageAlreadyComplete(failure)) {
+                                    if (progressListener != null)
                                         progressListener.onTextProgress(chatId, messageId, fullText);
-                                    else progressListener.onTextProgressError(chatId, messageId, failure);
+                                } else if (isRetryable(failure) && attempt < MAX_RETRIES) {
+                                    retryFullText(chatId, messageId, characters, failure, attempt + 1);
+                                } else if (progressListener != null) {
+                                    progressListener.onTextProgressError(chatId, messageId, failure);
                                 }
                             } else if (progressListener != null) {
                                 progressListener.onTextProgress(chatId, messageId, fullText);
@@ -155,15 +158,38 @@ public final class TdAnimatedMessageController implements AutoCloseable {
                         }
 
                         @Override public void onError(TdApi.Error error) {
-                            if (progressListener != null)
+                            if (isRetryable(error) && attempt < MAX_RETRIES) {
+                                retryFullText(chatId, messageId, characters, error, attempt + 1);
+                            } else if (progressListener != null) {
                                 progressListener.onTextProgressError(chatId, messageId,
                                         error == null ? originalError : error);
+                            }
                         }
                     }, false);
         } catch (RuntimeException rejected) {
-            if (progressListener != null)
+            if (isRetryable(originalError) && attempt < MAX_RETRIES) {
+                retryFullText(chatId, messageId, characters, originalError, attempt + 1);
+            } else if (progressListener != null) {
                 progressListener.onTextProgressError(chatId, messageId, originalError);
+            }
         }
+    }
+
+    private void retryFullText(long chatId, long messageId, List<String> characters,
+                               TdApi.Error error, int attempt) {
+        try {
+            scheduler.schedule(() -> finishWithFullText(chatId, messageId, characters,
+                    error, attempt), retryDelay(error == null ? null : error.message, attempt),
+                    TimeUnit.MILLISECONDS);
+        } catch (RuntimeException rejected) {
+            if (progressListener != null)
+                progressListener.onTextProgressError(chatId, messageId, error);
+        }
+    }
+
+    private static boolean isRetryable(TdApi.Error error) {
+        return error != null && (error.code == 429 || error.code == 420
+                || error.code == 408 || error.code >= 500);
     }
 
     private static boolean isMessageAlreadyComplete(TdApi.Error error) {
