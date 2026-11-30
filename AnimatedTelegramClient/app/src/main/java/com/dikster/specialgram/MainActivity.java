@@ -431,6 +431,9 @@ public final class MainActivity extends Activity {
             @Override public void onSetStoryPrivacy(TgStory story,int privacyMode){
                 if(story!=null)td.setStoryPrivacy(story.getStoryId(),privacyMode);
             }
+            @Override public void onToggleStoryPostedToProfile(TgStory story,boolean posted){
+                if(story!=null)td.toggleStoryPostedToProfile(story.getChatId(),story.getStoryId(),posted);
+            }
             @Override public void onPostStory(){NativeStoryComposerDialog.show(MainActivity.this,screenPanel(),screenPanelLight(),screenText(),screenMuted(),accentColor(),()->pick(PICK_STORY_PHOTO,"image/*"),()->pick(PICK_STORY_VIDEO,"video/*"),MainActivity.this::captureStoryPhoto,MainActivity.this::captureStoryVideo,MainActivity.this::createTextStory);}
             @Override public void onPostVideoStory(){pick(PICK_STORY_VIDEO,"video/*");}
             @Override public void onReplyToStory(TgStory story,String text){td.replyToStory(story.getChatId(),story.getStoryId(),text);}
