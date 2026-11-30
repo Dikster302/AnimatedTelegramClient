@@ -436,7 +436,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
             }
             final Bitmap result=bitmap;
             MAIN_HANDLER.post(()->{
-                if(target.getParent()!=null&&result!=null&&!result.isRecycled())target.setImageBitmap(result);
+                if(target.isAttachedToWindow()&&result!=null&&!result.isRecycled())target.setImageBitmap(result);
                 else if(result!=null&&!result.isRecycled())result.recycle();
             });
         });
