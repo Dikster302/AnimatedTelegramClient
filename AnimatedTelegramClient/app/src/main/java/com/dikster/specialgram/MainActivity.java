@@ -40,6 +40,8 @@ import java.util.Map;
  * conversation controls are rendered by the Java Android Views coordinators.
  */
 public final class MainActivity extends Activity implements LifecycleOwner {
+    private static volatile boolean appVisible;
+    public static boolean isAppVisible(){return appVisible;}
     private final LifecycleRegistry lifecycleRegistry = new LifecycleRegistry(this);
     @Override public Lifecycle getLifecycle(){return lifecycleRegistry;}
     private static final int PICK_PROFILE=11, PICK_HEADER=12, PICK_CHAT_PHOTO=13,
@@ -1610,12 +1612,16 @@ public final class MainActivity extends Activity implements LifecycleOwner {
 
     @Override protected void onResume(){
         super.onResume();
+        appVisible=true;
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME);
+        if(td!=null)td.onAppVisibilityChanged();
     }
 
     @Override protected void onPause(){
         super.onPause();
+        appVisible=false;
         lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE);
+        if(td!=null)td.onAppVisibilityChanged();
     }
 
     @Override protected void onStop(){
@@ -1626,6 +1632,7 @@ public final class MainActivity extends Activity implements LifecycleOwner {
     }
 
     @Override protected void onDestroy(){
+        appVisible=false;
         LocationManager locationManager=(LocationManager)getSystemService(LOCATION_SERVICE);
         if(locationManager!=null)finishLocationRequest(locationManager);
         handler.removeCallbacks(refreshTask);
