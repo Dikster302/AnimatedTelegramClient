@@ -57,19 +57,30 @@ public final class NativeAttachmentPickerDialog {
         }
     }
 
-    private NativeAttachmentPickerDialog(Activity activity,int accent,Callback callback){
+    private NativeAttachmentPickerDialog(Activity activity,int panel,int panelLight,int text,int muted,int accent,Callback callback){
         this.activity=activity;this.accent=accent;this.callback=callback;
-        text=Color.WHITE;muted=0xFF9BA8B5;panel=0xFF17212B;panelLight=0xFF22303D;
+        this.text=text;this.muted=muted;this.panel=panel;this.panelLight=panelLight;
     }
 
     public static void show(Activity activity,int accent,Callback callback){
         if(activity==null||activity.isFinishing()||activity.isDestroyed()||callback==null)return;
-        new NativeAttachmentPickerDialog(activity,accent,callback).open();
+        new NativeAttachmentPickerDialog(activity,0xFF17212B,0xFF22303D,Color.WHITE,0xFF9BA8B5,accent,callback).open();
     }
 
     public static void show(Activity activity,int accent,String initialKind,Callback callback){
         if(activity==null||activity.isFinishing()||activity.isDestroyed()||callback==null)return;
-        NativeAttachmentPickerDialog picker=new NativeAttachmentPickerDialog(activity,accent,callback);
+        NativeAttachmentPickerDialog picker=new NativeAttachmentPickerDialog(activity,0xFF17212B,0xFF22303D,Color.WHITE,0xFF9BA8B5,accent,callback);
+        picker.filterKind=initialKind==null?"":initialKind;
+        picker.selectedTab="video".equals(initialKind)?TAB_VIDEOS:
+                "audio".equals(initialKind)?TAB_MUSIC:
+                "document".equals(initialKind)||"sticker".equals(initialKind)?TAB_FILES:TAB_PHOTOS;
+        picker.open();
+    }
+
+    public static void show(Activity activity,int panel,int panelLight,int text,int muted,int accent,
+                             String initialKind,Callback callback){
+        if(activity==null||activity.isFinishing()||activity.isDestroyed()||callback==null)return;
+        NativeAttachmentPickerDialog picker=new NativeAttachmentPickerDialog(activity,panel,panelLight,text,muted,accent,callback);
         picker.filterKind=initialKind==null?"":initialKind;
         picker.selectedTab="video".equals(initialKind)?TAB_VIDEOS:
                 "audio".equals(initialKind)?TAB_MUSIC:
