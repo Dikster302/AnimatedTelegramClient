@@ -270,6 +270,8 @@ public final class NativeChatsScreenView extends FrameLayout {
             }
         }else if(action==android.view.MotionEvent.ACTION_UP&&archivePullActive){
             archivePullActive=false;archivePullCandidate=false;
+            folderSwipeCandidate=false;folderSwipeActive=false;
+            recycleFolderSwipeVelocity();
             openArchiveScreen();
             return true;
         }else if(action==android.view.MotionEvent.ACTION_UP&&archivePullCandidate){
