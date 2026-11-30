@@ -3,12 +3,14 @@ package com.dikster.specialgram;
 import android.app.Activity;
 import android.app.Dialog;
 import android.graphics.Color;
+import android.graphics.Bitmap;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -25,6 +27,9 @@ public final class NativeCallDialog extends Dialog {
     private final int backgroundColor,panelColor,textColor,mutedColor,accentColor;
     private final Listener listener;
     private final TextView avatar,name,status,accept,decline,hangup,mute,speaker;
+    private final ImageView remoteVideo;
+    private final View spacer;
+    private Bitmap lastVideoFrame;
     private TgCallState current;
 
     public NativeCallDialog(Activity activity,int background,int panel,int text,int muted,
@@ -37,6 +42,13 @@ public final class NativeCallDialog extends Dialog {
         root.setGravity(Gravity.CENTER);
         root.setPadding(dp(28),dp(32),dp(28),dp(28));
         root.setBackgroundColor(backgroundColor);
+
+        remoteVideo=new ImageView(activity);
+        remoteVideo.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        remoteVideo.setBackgroundColor(panelColor);
+        remoteVideo.setVisibility(View.GONE);
+        root.addView(remoteVideo,new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,0,1f));
 
         avatar=new TextView(activity);
         avatar.setGravity(Gravity.CENTER);
@@ -68,7 +80,7 @@ public final class NativeCallDialog extends Dialog {
         statusParams.topMargin=dp(10);
         root.addView(status,statusParams);
 
-        View spacer=new View(activity);
+        spacer=new View(activity);
         root.addView(spacer,new LinearLayout.LayoutParams(1,0,1f));
 
         LinearLayout controls=new LinearLayout(activity);
@@ -114,20 +126,27 @@ public final class NativeCallDialog extends Dialog {
         current=value;
         name.setText(displayName==null||displayName.trim().isEmpty()?"Звонок":displayName);
         if(value==null)return;
-        status.setText(value.error.isEmpty()?value.status:value.error);
-        mute.setText(value.muted?"Включить микрофон":"Выключить микрофон");
-        speaker.setText(value.speaker?"Выключить динамик":"Включить динамик");
         boolean incoming=!value.outgoing&&value.callId>0&&!value.connected
                 &&"Входящий звонок".equals(value.status)&&value.error.isEmpty();
+        status.setText(!value.error.isEmpty()?value.error:
+                value.video&&incoming?"Входящий видеозвонок":value.status);
+        mute.setText(value.muted?"Включить микрофон":"Выключить микрофон");
+        speaker.setText(value.speaker?"Выключить динамик":"Включить динамик");
         boolean active=value.connected;
         mute.setVisibility(active?View.VISIBLE:View.GONE);
         speaker.setVisibility(active?View.VISIBLE:View.GONE);
-        accept.setVisibility(incoming&&!value.video?View.VISIBLE:View.GONE);
+        accept.setVisibility(incoming?View.VISIBLE:View.GONE);
         decline.setVisibility(incoming?View.VISIBLE:View.GONE);
         hangup.setVisibility(!incoming?View.VISIBLE:View.GONE);
-        if(value.video){
-            status.setText(value.error.isEmpty()?"Видеозвонки пока недоступны в этой версии":value.error);
-            accept.setVisibility(View.GONE);
+        remoteVideo.setVisibility(value.video?View.VISIBLE:View.GONE);
+        avatar.setVisibility(value.video?View.GONE:View.VISIBLE);
+        spacer.setVisibility(value.video?View.GONE:View.VISIBLE);
+        if(value.video&&value.remoteVideoFrame!=null&&value.remoteVideoFrame!=lastVideoFrame){
+            Bitmap previous=lastVideoFrame;
+            remoteVideo.setImageBitmap(value.remoteVideoFrame);
+            remoteVideo.setRotation(value.remoteVideoRotation);
+            lastVideoFrame=value.remoteVideoFrame;
+            if(previous!=null&&!previous.isRecycled())previous.recycle();
         }
     }
 
