@@ -1,6 +1,7 @@
 package com.dikster.specialgram;
 
 import android.content.Context;
+import android.graphics.Bitmap;
 import android.media.AudioManager;
 import android.os.Handler;
 import android.os.Looper;
@@ -11,10 +12,14 @@ import org.drinkless.tdlib.TdApi;
 import io.github.pytgcalls.NetworkInfo;
 import io.github.pytgcalls.NTgCalls;
 import io.github.pytgcalls.media.AudioDescription;
+import io.github.pytgcalls.media.DeviceInfo;
+import io.github.pytgcalls.media.Frame;
 import io.github.pytgcalls.media.MediaDescription;
 import io.github.pytgcalls.media.MediaDevices;
 import io.github.pytgcalls.media.MediaSource;
 import io.github.pytgcalls.media.StreamMode;
+import io.github.pytgcalls.media.StreamDevice;
+import io.github.pytgcalls.media.VideoDescription;
 import io.github.pytgcalls.p2p.Protocol;
 import io.github.pytgcalls.p2p.RTCServer;
 
@@ -28,6 +33,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 
 /** Bridges TDLib call signaling to the native NTgCalls media transport. */
@@ -57,6 +63,7 @@ public final class TdCallController {
     private final Set<Long> connectionStartedUsers=ConcurrentHashMap.newKeySet();
     private final Set<Long> failingUsers=ConcurrentHashMap.newKeySet();
     private final AtomicBoolean closed=new AtomicBoolean(false);
+    private final AtomicLong lastRemoteFrameAt=new AtomicLong();
     private volatile NTgCalls engine;
     private volatile TdApi.Call activeCall;
     private volatile TgCallState state;
@@ -112,7 +119,7 @@ public final class TdCallController {
                 "Подготовка звонка…",""));
         executeMedia(()->{
             try{
-                prepareMedia(userId);
+                prepareMedia(userId,video);
                 if(closed.get()||hangupRequested){
                     stopMedia(userId);
                     main.post(()->{
@@ -149,13 +156,12 @@ public final class TdCallController {
         if(closed.get())return;
         TdApi.Call call=activeCall;
         if(call==null||call.id!=callId||call.isOutgoing||!(call.state instanceof TdApi.CallStatePending))return;
-        if(call.isVideo){notifyError("Видеозвонки пока не поддерживаются");return;}
         long userId=call.userId;
         publish(copyState("Подготовка звонка…",false,""));
         executeMedia(()->{
             try{
                 if(closed.get()||hangupRequested){stopMedia(userId);return;}
-                prepareMedia(userId);
+                prepareMedia(userId,call.isVideo);
                 if(closed.get()||hangupRequested){stopMedia(userId);return;}
                 TdApi.CallProtocol protocol=localProtocol();
                 requester.send(new TdApi.AcceptCall(callId,protocol),result->{
@@ -307,10 +313,35 @@ public final class TdCallController {
     }
 
     private void prepareMedia(long userId) throws Exception{
+        prepareMedia(userId,false);
+    }
+
+    private void prepareMedia(long userId,boolean video) throws Exception{
         NTgCalls media=engine;
         if(media==null){
             media=new NTgCalls();
             engine=media;
+            media.setFrameCallback((chatId,mode,device,frames)->{
+                if(closed.get()||mode!=StreamMode.PLAYBACK||device!=StreamDevice.CAMERA
+                        ||frames==null||frames.isEmpty())return;
+                TgCallState current=state;
+                if(current==null||!current.video||current.userId!=chatId)return;
+                long now=SystemClock.elapsedRealtime();
+                long previous=lastRemoteFrameAt.get();
+                if(now-previous<125L||!lastRemoteFrameAt.compareAndSet(previous,now))return;
+                Frame frame=frames.get(frames.size()-1);
+                Bitmap bitmap=decodeI420(frame);
+                if(bitmap==null)return;
+                int rotation=frame.frameData==null?0:frame.frameData.rotation;
+                main.post(()->{
+                    TgCallState latest=state;
+                    if(closed.get()||latest==null||latest.userId!=chatId||!latest.video){
+                        if(!bitmap.isRecycled())bitmap.recycle();
+                        return;
+                    }
+                    publish(latest.withVideoFrame(bitmap,rotation));
+                });
+            });
             media.setSignalingDataCallback((chatId,data)->{
                 if(closed.get())return;
                 Integer callId=callIdByUser.get(chatId);
@@ -338,9 +369,16 @@ public final class TdCallController {
         if(devices==null||devices.microphone==null||devices.microphone.isEmpty())
             throw new IllegalStateException("Не найден микрофон");
         var microphone=devices.microphone.get(0);
+        VideoDescription cameraSource=null;
+        if(video){
+            if(devices.camera==null||devices.camera.isEmpty())
+                throw new IllegalStateException("Камера недоступна");
+            DeviceInfo camera=devices.camera.get(0);
+            cameraSource=new VideoDescription(MediaSource.DEVICE,camera.metadata,false,480,480,15);
+        }
         media.setStreamSources(userId,StreamMode.CAPTURE,
                 new MediaDescription(new AudioDescription(MediaSource.DEVICE,
-                        microphone.metadata,false,48000,2),null,null,null));
+                        microphone.metadata,false,48000,2),null,cameraSource,null));
         if(audioManager!=null){
             audioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
             audioManager.setSpeakerphoneOn(false);
@@ -358,7 +396,7 @@ public final class TdCallController {
     private void connectReady(TdApi.Call call,TdApi.CallStateReady ready){
         try{
             if(closed.get()||hangupRequested){stopMedia(call.userId);return;}
-            prepareMedia(call.userId);
+            prepareMedia(call.userId,call.isVideo);
             if(closed.get()||hangupRequested){stopMedia(call.userId);return;}
             NTgCalls media=engine;
             if(media==null)throw new IllegalStateException("VoIP-модуль не запущен");
@@ -457,6 +495,7 @@ public final class TdCallController {
         failingUsers.remove(userId);
         activeCall=null;
         connectedAt=0L;
+        lastRemoteFrameAt.set(0L);
         hangupRequested=false;
         if(audioManager!=null){
             try{
@@ -467,6 +506,42 @@ public final class TdCallController {
         }
         publish(null);
     }
+
+    private Bitmap decodeI420(Frame frame){
+        if(frame==null||frame.data==null||frame.frameData==null)return null;
+        int width=frame.frameData.width;
+        int height=frame.frameData.height;
+        if(width<=0||height<=0||(width&1)!=0||(height&1)!=0
+                ||(long)width*height>1_500_000L)return null;
+        int ySize=width*height;
+        int chromaWidth=width/2;
+        int chromaHeight=height/2;
+        int chromaSize=chromaWidth*chromaHeight;
+        byte[] data=frame.data;
+        if(data.length<ySize+chromaSize*2)return null;
+        int uOffset=ySize;
+        int vOffset=ySize+chromaSize;
+        int[] pixels=new int[ySize];
+        for(int y=0;y<height;y++){
+            int yRow=y*width;
+            int uvRow=(y>>1)*chromaWidth;
+            for(int x=0;x<width;x++){
+                int yy=(data[yRow+x]&0xff)-16;
+                int uv=uvRow+(x>>1);
+                int u=(data[uOffset+uv]&0xff)-128;
+                int v=(data[vOffset+uv]&0xff)-128;
+                int luma=Math.max(0,yy);
+                int red=clampColor((298*luma+409*v+128)>>8);
+                int green=clampColor((298*luma-100*u-208*v+128)>>8);
+                int blue=clampColor((298*luma+516*u+128)>>8);
+                pixels[yRow+x]=0xff000000|(red<<16)|(green<<8)|blue;
+            }
+        }
+        try{return Bitmap.createBitmap(pixels,width,height,Bitmap.Config.ARGB_8888);}
+        catch(OutOfMemoryError ignored){return null;}
+    }
+
+    private static int clampColor(int value){return Math.max(0,Math.min(255,value));}
 
     private void stopMedia(long userId){
         connectionStartedUsers.remove(userId);
