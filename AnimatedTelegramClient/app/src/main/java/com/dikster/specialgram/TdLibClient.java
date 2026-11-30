@@ -829,7 +829,10 @@ public final class TdLibClient implements AutoCloseable {
 
             long oldestId = page[page.length - 1].id;
             int total = loadedCount + page.length;
-            if (page.length < 50 || oldestId <= 0L || oldestId == fromMessageId || total >= 500) {
+            // TDLib can return a short page before the end of history. Continue
+            // from its oldest message ID; stop only on an invalid/repeated cursor
+            // or when the local prefetch budget has been reached.
+            if (oldestId <= 0L || oldestId == fromMessageId || total >= 500) {
                 finishHistoryPrefetch(chatId);
                 return;
             }
