@@ -162,14 +162,15 @@ public final class TdMessageMapper {
             String caption = ((TdApi.MessageVideo) content).caption == null ? "" :
                     safe(((TdApi.MessageVideo) content).caption.text);
             String shape = TdMessageActionsController.decodeVideoShape(caption);
-            notifyMedia(media, file, message.id, "video");
+            if(needsDownload(file)&&media!=null)media.onMediaFileDeferred(file,message.id,"video");
             return new TgMessage(message.id, "🎥 Видео · " + TdMessageTextFormatter.videoShapeTitle(shape),
                     message.isOutgoing, message.date, read, shape, localPath(file), replyId,
-                    replyText, reactions, "", "", "", "", "", 0, 0L, message.isPinned);
+                    replyText, reactions, "", "video", localPath(file), "", safe(video.mimeType),
+                    video.duration, fileSize(file), message.isPinned);
         }
         if (content instanceof TdApi.MessageVideoNote) {
             TdApi.File file = ((TdApi.MessageVideoNote) content).videoNote.video;
-            notifyMedia(media, file, message.id, "videoNote");
+            if(needsDownload(file)&&media!=null)media.onMediaFileDeferred(file,message.id,"videoNote");
             String path=localPath(file);
             String shape=LOCAL_VIDEO_NOTE_SHAPES.getOrDefault(path,VideoNoteProcessor.readShape(path));
             return new TgMessage(message.id, "🎥 Видеокружок", message.isOutgoing, message.date,
