@@ -832,7 +832,7 @@ public final class MainActivity extends Activity implements LifecycleOwner {
             String kind=pendingAttachmentKind;
             pendingAttachmentChatId=0L;
             if(granted&&chatId>0L){
-                NativeAttachmentPickerDialog.show(this,accentColor(),kind,
+                NativeAttachmentPickerDialog.show(this,screenPanel(),screenPanelLight(),screenText(),screenMuted(),accentColor(),kind,
                         (uri,type,mime,name)->sendPickedChatAttachment(chatId,uri,type,mime,name));
             }else Toast.makeText(this,"Разрешите доступ к фото, видео и музыке, чтобы показать медиатеку Specialgram",Toast.LENGTH_LONG).show();
             return;
@@ -873,7 +873,7 @@ public final class MainActivity extends Activity implements LifecycleOwner {
             Toast.makeText(this,"Сначала откройте чат",Toast.LENGTH_SHORT).show();
             return;
         }
-        Runnable show=()->NativeAttachmentPickerDialog.show(this,accentColor(),initialKind,
+        Runnable show=()->NativeAttachmentPickerDialog.show(this,screenPanel(),screenPanelLight(),screenText(),screenMuted(),accentColor(),initialKind,
                 (uri,kind,mime,name)->sendPickedChatAttachment(targetChatId,uri,kind,mime,name));
         if(Build.VERSION.SDK_INT>=33){
             String[] permissions={
