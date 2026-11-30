@@ -41,6 +41,9 @@ public final class TdLibClient implements AutoCloseable {
     private boolean callServiceVideo;
     private boolean callServiceStartFailed;
     private long callServiceUserId;
+    private boolean incomingCallNotificationVisible;
+    private boolean incomingCallNotificationVideo;
+    private long incomingCallNotificationUserId;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final ChatCacheRepository chatCacheRepository;
     private final AtomicBoolean chatStateInitialized = new AtomicBoolean(false);
@@ -1065,8 +1068,19 @@ public final class TdLibClient implements AutoCloseable {
     private synchronized void updateCallForegroundService(TgCallState value){
         boolean incoming=value!=null&&!value.outgoing&&!value.connected&&value.error.isEmpty()
                 &&"Входящий звонок".equals(value.status);
-        if(incoming)SpecialgramIncomingCallNotification.show(app,value.video);
-        else SpecialgramIncomingCallNotification.cancel(app);
+        if(incoming){
+            if(!incomingCallNotificationVisible||incomingCallNotificationVideo!=value.video
+                    ||incomingCallNotificationUserId!=value.userId)
+                SpecialgramIncomingCallNotification.show(app,value.video);
+            incomingCallNotificationVisible=true;
+            incomingCallNotificationVideo=value.video;
+            incomingCallNotificationUserId=value.userId;
+        }else if(incomingCallNotificationVisible){
+            SpecialgramIncomingCallNotification.cancel(app);
+            incomingCallNotificationVisible=false;
+            incomingCallNotificationVideo=false;
+            incomingCallNotificationUserId=0L;
+        }
         boolean shouldRun=value!=null&&value.error.isEmpty()
                 &&!value.status.startsWith("Завершение")
                 &&(value.connected||value.outgoing||value.status.startsWith("Подготовка")
