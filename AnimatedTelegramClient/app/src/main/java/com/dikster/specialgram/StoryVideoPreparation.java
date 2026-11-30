@@ -40,10 +40,11 @@ public final class StoryVideoPreparation {
             return;
         }
 
-        File output = new File(context.getCacheDir(),
-                "specialgram_story_hevc_" + System.currentTimeMillis() + ".mp4");
-        final Transformer transformer;
+        File output = null;
         try {
+            output = new File(context.getCacheDir(),
+                    "specialgram_story_hevc_" + System.currentTimeMillis() + ".mp4");
+            final File target = output;
             MediaItem mediaItem = MediaItem.fromUri(input);
             Effect framing = Presentation.createForWidthAndHeight(
                     720, 1280, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP);
@@ -71,11 +72,11 @@ public final class StoryVideoPreparation {
                                 androidx.media3.transformer.Composition composition,
                                 ExportResult result) {
                             try {
-                                double duration = validateOutput(output);
-                                callback.onPrepared(output, duration);
+                                double duration = validateOutput(target);
+                                callback.onPrepared(target, duration);
                             } catch (Exception failure) {
                                 //noinspection ResultOfMethodCallIgnored
-                                output.delete();
+                                target.delete();
                                 callback.onError(message(failure));
                             }
                         }
@@ -85,15 +86,15 @@ public final class StoryVideoPreparation {
                                 ExportResult result,
                                 ExportException exception) {
                             //noinspection ResultOfMethodCallIgnored
-                            output.delete();
+                            target.delete();
                             callback.onError(message(exception));
                         }
                     })
                     .build();
-            transformer.start(edited, output.getAbsolutePath());
+            transformer.start(edited, target.getAbsolutePath());
         } catch (Exception failure) {
             //noinspection ResultOfMethodCallIgnored
-            output.delete();
+            if (output != null) output.delete();
             callback.onError(message(failure));
         }
     }
