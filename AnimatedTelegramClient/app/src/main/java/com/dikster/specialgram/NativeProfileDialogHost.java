@@ -514,8 +514,8 @@ public final class NativeProfileDialogHost extends FrameLayout {
                     return true;
                 }
                 if(action==android.view.MotionEvent.ACTION_CANCEL){
-                    if(draggingDown&&photoViewerImage!=null)photoViewerImage.animate().translationY(0f).alpha(1f)
-                            .setDuration(160L).withLayer().start();
+                    if(photoViewerImage!=null)photoViewerImage.animate().translationX(0f).translationY(0f).alpha(1f)
+                            .setDuration(170L).setInterpolator(new android.view.animation.PathInterpolator(.22f,.72f,.18f,1f)).withLayer().start();
                     draggingDown=false;draggingHorizontal=false;return true;
                 }
                 return true;
