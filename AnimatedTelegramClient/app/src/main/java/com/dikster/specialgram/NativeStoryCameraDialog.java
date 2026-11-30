@@ -316,9 +316,21 @@ public final class NativeStoryCameraDialog {
     }
 
     private void switchCamera() {
-        if (recording != null) return;
-        frontCamera = !frontCamera;
-        bindCamera();
+        if (recording != null || provider == null) return;
+        boolean nextFront = !frontCamera;
+        CameraSelector next = new CameraSelector.Builder()
+                .requireLensFacing(nextFront ? CameraSelector.LENS_FACING_FRONT
+                        : CameraSelector.LENS_FACING_BACK).build();
+        try {
+            if (!provider.hasCamera(next)) {
+                Toast.makeText(activity, "Эта камера недоступна на устройстве", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            frontCamera = nextFront;
+            bindCamera();
+        } catch (Exception error) {
+            Toast.makeText(activity, "Не удалось переключить камеру", Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void setZoom(float fraction) {
