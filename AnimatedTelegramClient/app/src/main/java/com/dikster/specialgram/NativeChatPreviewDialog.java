@@ -53,6 +53,7 @@ public final class NativeChatPreviewDialog {
                 panel,outgoing,panel,20f,new NativeMessageListView.Listener(){
             @Override public void onLongPress(TgMessage message){ }
             @Override public void onReaction(TgMessage message,String emoji){ }
+            @Override public void onSwipeReply(TgMessage message){ }
             @Override public void onLoadOlder(){ }
         });
         root.addView(history,new LinearLayout.LayoutParams(-1,0,1f));
