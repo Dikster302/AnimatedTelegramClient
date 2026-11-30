@@ -919,7 +919,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         if(state==null)return;
         if(profileEditorPanel==null){
             profileEditorPanel=new NativeSettingsPanelView(getContext(),state.account,state.operationError,
-                    state.privacyLastSeen,state.privacyPhone,state.privacyPhoto,state.themeName,state.glass,
+                    state.privacyLastSeen,state.privacyPhone,state.privacyPhoto,state.privacyExtra,state.themeName,state.glass,
                     state.fontScale,state.accentName,state.bubbleRadius,state.wallpaperName,state.compactChats,
                     state.headerWallpaper,state.background,state.panel,state.text,state.muted,state.accent,
                     state.panelLight,settingsListener());
@@ -943,7 +943,7 @@ public final class NativeChatsScreenView extends FrameLayout {
     private void updateProfileEditorPanel(){
         if(profileEditorPanel==null||state==null)return;
         profileEditorPanel.update(state.account,state.operationError,state.privacyLastSeen,state.privacyPhone,
-                state.privacyPhoto,state.themeName,state.glass,state.fontScale,state.accentName,state.bubbleRadius,
+                state.privacyPhoto,state.privacyExtra,state.themeName,state.glass,state.fontScale,state.accentName,state.bubbleRadius,
                 state.wallpaperName,state.compactChats,state.headerWallpaper,state.background,state.panel,
                 state.text,state.muted,state.accent,state.panelLight,settingsListener());
     }
@@ -951,13 +951,13 @@ public final class NativeChatsScreenView extends FrameLayout {
     private void renderSettings(){
         if(settingsPanel==null){
             settingsPanel=new NativeSettingsPanelView(getContext(),state.account,state.operationError,
-                    state.privacyLastSeen,state.privacyPhone,state.privacyPhoto,state.themeName,state.glass,
+                    state.privacyLastSeen,state.privacyPhone,state.privacyPhoto,state.privacyExtra,state.themeName,state.glass,
                     state.fontScale,state.accentName,state.bubbleRadius,state.wallpaperName,state.compactChats,
                     state.headerWallpaper,state.background,state.panel,state.text,state.muted,state.accent,
                     state.panelLight,settingsListener());
             addContentWithTransition(settingsPanel);
         }else settingsPanel.update(state.account,state.operationError,state.privacyLastSeen,state.privacyPhone,
-                state.privacyPhoto,state.themeName,state.glass,state.fontScale,state.accentName,state.bubbleRadius,
+                state.privacyPhoto,state.privacyExtra,state.themeName,state.glass,state.fontScale,state.accentName,state.bubbleRadius,
                 state.wallpaperName,state.compactChats,state.headerWallpaper,state.background,state.panel,
                 state.text,state.muted,state.accent,state.panelLight,settingsListener());
     }
@@ -993,6 +993,9 @@ public final class NativeChatsScreenView extends FrameLayout {
             @Override public void onPrivacyLastSeen(String value){if(listener!=null)listener.onPrivacyLastSeen(value);}
             @Override public void onPrivacyPhone(String value){if(listener!=null)listener.onPrivacyPhone(value);}
             @Override public void onPrivacyPhoto(String value){if(listener!=null)listener.onPrivacyPhoto(value);}
+            @Override public void onPrivacyExtra(int type,String value){
+                if(listener!=null)listener.onPrivacyExtra(type,value);
+            }
             @Override public void onTheme(String value){if(listener!=null)listener.onTheme(value);}
             @Override public void onGlass(float value){if(listener!=null)listener.onGlass(value);}
             @Override public void onFontScale(float value){if(listener!=null)listener.onFontScale(value);}
