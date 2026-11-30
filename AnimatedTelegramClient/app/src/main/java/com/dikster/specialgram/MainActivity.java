@@ -1483,6 +1483,9 @@ public final class MainActivity extends Activity implements LifecycleOwner {
         td.getPrivacyPhone().setChangeListener(changed);
         td.getPrivacyPhoto().setChangeListener(changed);
         td.getOperationError().setChangeListener(changed);
+        td.getCallState().setChangeListener(()->handler.post(()->{
+            if(!isFinishing()&&td!=null)updateCallDialog(td.getCallState().getValue());
+        }));
     }
 
     /**
@@ -1625,6 +1628,7 @@ public final class MainActivity extends Activity implements LifecycleOwner {
         LocationManager locationManager=(LocationManager)getSystemService(LOCATION_SERVICE);
         if(locationManager!=null)finishLocationRequest(locationManager);
         handler.removeCallbacks(refreshTask);
+        if(td!=null)td.getCallState().setChangeListener(null);
         recycleEdgeBackVelocity();
         edgeBackCandidate=false;edgeBackActive=false;
         if(conversationView!=null)conversationView.animate().cancel();
