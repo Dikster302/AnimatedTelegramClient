@@ -93,6 +93,9 @@ public final class TdClientOperationsController {
     public void register(String firstName, String lastName) {
         sendAuthorization(TdAuthorizationController.registerUser(firstName, lastName));
     }
+    public void resendCode() {
+        sendAuthorization(TdAuthorizationController.resendAuthenticationCode());
+    }
 
     private void sendAuthorization(TdApi.Function<?> function) {
         listener.sendAuthorization(function);
