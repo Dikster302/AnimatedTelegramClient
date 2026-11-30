@@ -671,7 +671,7 @@ public final class MainActivity extends Activity implements LifecycleOwner {
                         @Override public void onError(String message){
                             Toast.makeText(MainActivity.this,message,Toast.LENGTH_LONG).show();
                         }
-                    });
+                    },true);
                 });
             }
             @Override public void onDismissOperationError(){td.clearOperationError();}
@@ -741,7 +741,7 @@ public final class MainActivity extends Activity implements LifecycleOwner {
                         @Override public void onError(String message){
                             Toast.makeText(MainActivity.this,message,Toast.LENGTH_LONG).show();
                         }
-                    });
+                    },true);
                 });
             }
         };
