@@ -81,16 +81,23 @@ public final class NativeSettingsRows {
         return root;
     }
 
-    public static LinearLayout privacy(Context c, String title, String current,
-                                       int textColor, int mutedColor, ChoiceListener listener) {
+    public static LinearLayout privacy(Context c,String title,String current,
+                                       int textColor,int mutedColor,ChoiceListener listener){
+        return privacy(c,title,current,textColor,mutedColor,
+                new String[]{"Все","Мои контакты","Никто"},listener);
+    }
+
+    public static LinearLayout privacy(Context c,String title,String current,
+                                       int textColor,int mutedColor,String[] choices,
+                                       ChoiceListener listener){
         LinearLayout root = vertical(c);
         TextView heading = text(c, title, textColor, 16, true);
         LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         hp.bottomMargin = dp(c, 5);
         root.addView(heading, hp);
-        String[] choices = {"Все", "Мои контакты", "Никто"};
-        for (String choice : choices) {
+        String[] availableChoices=choices==null?new String[0]:choices.clone();
+        for (String choice : availableChoices) {
             LinearLayout row = new LinearLayout(c);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setPadding(0, dp(c, 8), 0, dp(c, 8));
