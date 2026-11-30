@@ -643,6 +643,12 @@ public final class NativeVideoNoteRecorderDialog {
             previewView.setVisibility(View.GONE);
             videoPreview.setVisibility(View.VISIBLE);
             videoPreview.setOnPreparedListener(player->{
+                // MediaPlayer preparation is asynchronous: the user may have
+                // discarded the recording while the preview was loading.
+                if(cancelled||!dialog.isShowing()||!previewMode){
+                    try{videoPreview.stopPlayback();}catch(RuntimeException ignored){}
+                    return;
+                }
                 previewMediaPlayer=player;
                 player.setLooping(true);
                 player.setVolume(previewMuted?0f:1f,previewMuted?0f:1f);
@@ -650,7 +656,8 @@ public final class NativeVideoNoteRecorderDialog {
                 progressRing.postOnAnimation(previewTick);
             });
             videoPreview.setOnErrorListener((player,what,extra)->{
-                hint.setText("Предпросмотр недоступен, но кружок можно отправить");
+                if(!cancelled&&dialog.isShowing()&&previewMode)
+                    hint.setText("Предпросмотр недоступен, но кружок можно отправить");
                 return true;
             });
             videoPreview.setVideoPath(output.getAbsolutePath());
