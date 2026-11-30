@@ -216,7 +216,7 @@ public final class NativeVoiceNoteRecorderDialog {
             action.setOnTouchListener((v,e)->{
                 switch(e.getActionMasked()){
                     case MotionEvent.ACTION_DOWN:
-                        downX=e.getRawX();downY=e.getRawY();lockedTap=locked;
+                        downX=e.getRawX();downY=e.getRawY();lockedTap=locked;cancelArmed=false;
                         if(!recording&&!finished)startRecording();
                         return true;
                     case MotionEvent.ACTION_MOVE:
@@ -234,10 +234,12 @@ public final class NativeVoiceNoteRecorderDialog {
                         }
                         return true;
                     case MotionEvent.ACTION_UP:
+                        cancelArmed=false;
                         if(recording&&locked){if(lockedTap)stopRecording();lockedTap=false;return true;}
                         if(recording){if(e.getRawX()-downX < -dp(90))cancelRecording();else stopRecording();}
                         return true;
                     case MotionEvent.ACTION_CANCEL:
+                        cancelArmed=false;
                         if(recording&&!locked)cancelRecording();
                         return true;
                 }
