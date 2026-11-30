@@ -879,7 +879,8 @@ public final class MainActivity extends Activity implements LifecycleOwner {
             String[] permissions={
                     android.Manifest.permission.READ_MEDIA_IMAGES,
                     android.Manifest.permission.READ_MEDIA_VIDEO,
-                    android.Manifest.permission.READ_MEDIA_AUDIO
+                    android.Manifest.permission.READ_MEDIA_AUDIO,
+                    android.Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED
             };
             boolean missing=false;
             for(String permission:permissions){
