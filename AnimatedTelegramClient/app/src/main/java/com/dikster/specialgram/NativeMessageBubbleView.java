@@ -150,9 +150,11 @@ public final class NativeMessageBubbleView extends LinearLayout {
             if (!empty(message.getText()) && !message.getText().startsWith("📎"))
                 bubble.addView(text(message.getText(), textColor, 14, false));
         } else if ("audio".equals(kind) || "voice".equals(kind)) {
+            boolean voiceNote = "voice".equals(kind);
             NativeAudioMessagePlayerView player = new NativeAudioMessagePlayerView(getContext(),
                     message.getMediaPath(), empty(message.getMediaName()) ? message.getText() : message.getMediaName(),
-                    message.getMediaDuration(), textColor, mutedColor, accentColor, message.getMediaWaveform());
+                    message.getMediaDuration(), textColor, mutedColor, accentColor,
+                    message.getMediaWaveform(), voiceNote);
             bubble.addView(player, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
         } else if ("animation".equals(kind) && !empty(message.getMediaPath())) {
             String animationPath=message.getMediaPath();
