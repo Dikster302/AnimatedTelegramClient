@@ -37,6 +37,7 @@ public final class NativeCallDialog extends Dialog {
     private final View spacer;
     private Bitmap lastVideoFrame;
     private TgCallState current;
+    private long durationStartAt;
     private final Handler durationHandler=new Handler(Looper.getMainLooper());
     private final Runnable durationTicker=new Runnable(){
         @Override public void run(){
@@ -146,9 +147,12 @@ public final class NativeCallDialog extends Dialog {
         current=value;
         name.setText(displayName==null||displayName.trim().isEmpty()?"Звонок":displayName);
         if(value==null)return;
-        durationHandler.removeCallbacks(durationTicker);
-        if(value.connected&&value.connectedAtElapsedRealtime>0L)
-            durationHandler.postDelayed(durationTicker,1000L);
+        long nextDurationStart=value.connected?value.connectedAtElapsedRealtime:0L;
+        if(nextDurationStart!=durationStartAt){
+            durationHandler.removeCallbacks(durationTicker);
+            durationStartAt=nextDurationStart;
+            if(durationStartAt>0L)durationHandler.postDelayed(durationTicker,1000L);
+        }
         boolean incoming=!value.outgoing&&value.callId>0&&!value.connected
                 &&"Входящий звонок".equals(value.status)&&value.error.isEmpty();
         String statusText=!value.error.isEmpty()?value.error:
@@ -190,6 +194,7 @@ public final class NativeCallDialog extends Dialog {
 
     @Override public void dismiss(){
         durationHandler.removeCallbacks(durationTicker);
+        durationStartAt=0L;
         current=null;
         remoteVideo.setImageDrawable(null);
         lastVideoFrame=null;
@@ -198,8 +203,10 @@ public final class NativeCallDialog extends Dialog {
 
     @Override public void show(){
         super.show();
-        durationHandler.removeCallbacks(durationTicker);
-        durationHandler.post(durationTicker);
+        if(durationStartAt>0L){
+            durationHandler.removeCallbacks(durationTicker);
+            durationHandler.post(durationTicker);
+        }
         Window window=getWindow();
         if(window!=null){
             window.setBackgroundDrawableResource(android.R.color.transparent);
