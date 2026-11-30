@@ -779,12 +779,12 @@ public final class MainActivity extends Activity {
     }
 
     private void createTextStory(){
-        NativeStoryTextDialog.show(this,screenPanel(),screenText(),screenMuted(),accentColor(),result->{
+        NativeStoryTextDialog.show(this,screenPanel(),screenText(),screenMuted(),accentColor(),\n                td.getAccount().getValue() != null && td.getAccount().getValue().isPremium(),result->{
             File imageFile=null;
             try{
                 imageFile=StoryTextImageFactory.create(this,result.text,result.background,result.font);
                 if(td!=null&&!isFinishing()){
-                    td.postPhotoStory(imageFile.getAbsolutePath(),"",result.privacyMode);
+                    td.postPhotoStory(imageFile.getAbsolutePath(),"",result.privacyMode,result.activePeriod);
                     lastSnapshot=null;refreshNow();
                 }else if(imageFile!=null){ //noinspection ResultOfMethodCallIgnored
                     imageFile.delete();
@@ -902,13 +902,14 @@ public final class MainActivity extends Activity {
                     }
                     NativeStoryCaptionDialog.show(this, "Подпись к истории", screenPanel(),
                             screenText(), screenMuted(), accentColor(),
+                            td.getAccount().getValue() != null && td.getAccount().getValue().isPremium(),
                             () -> { //noinspection ResultOfMethodCallIgnored
                                 storyPhoto.delete();
                             },
                             caption -> {
                                 if (td != null && !isFinishing()) {
                                     td.postPhotoStory(storyPhoto.getAbsolutePath(),
-                                            caption.caption, caption.privacyMode);
+                                            caption.caption, caption.privacyMode, caption.activePeriod);
                                     lastSnapshot = null;
                                     refreshNow();
                                 } else { //noinspection ResultOfMethodCallIgnored
@@ -931,13 +932,14 @@ public final class MainActivity extends Activity {
                             if (td != null && !isFinishing()) {
                                 NativeStoryCaptionDialog.show(MainActivity.this, "Подпись к истории",
                                         screenPanel(), screenText(), screenMuted(), accentColor(),
+                                        td.getAccount().getValue() != null && td.getAccount().getValue().isPremium(),
                                         () -> { //noinspection ResultOfMethodCallIgnored
                                             file.delete();
                                         },
                                         caption -> {
                                             if (td != null && !isFinishing()) {
                                                 td.postVideoStory(file.getAbsolutePath(), durationSeconds,
-                                                        caption.caption, caption.privacyMode);
+                                                        caption.caption, caption.privacyMode, caption.activePeriod);
                                                 lastSnapshot = null;
                                                 refreshNow();
                                             } else { //noinspection ResultOfMethodCallIgnored
