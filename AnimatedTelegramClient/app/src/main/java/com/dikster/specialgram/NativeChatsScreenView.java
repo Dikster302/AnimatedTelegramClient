@@ -240,8 +240,7 @@ public final class NativeChatsScreenView extends FrameLayout {
             if(state!=null&&state.chats!=null)for(TgChat chat:state.chats)
                 if(chat!=null&&chat.getArchived()){hasArchived=true;break;}
             archivePullCandidate=selectedTab==0&&!archiveScreen&&hasArchived&&chatList!=null
-                    &&!chatList.canScrollVertically(-1)
-                    &&event.getY()>=contentHost.getTop()&&event.getY()<=contentHost.getBottom();
+                    &&!chatList.canScrollVertically(-1)&&isWithinChatList(event);
             archivePullActive=false;
             archivePullStartY=event.getY();
             archivePullStartX=event.getX();
@@ -331,6 +330,15 @@ public final class NativeChatsScreenView extends FrameLayout {
         folder=names.get(target);
         pendingFolderTransitionDirection=swipeDx<0?1:-1;
         update(state,listener);
+    }
+
+    private boolean isWithinChatList(android.view.MotionEvent event){
+        if(chatList==null||chatList.getVisibility()!=View.VISIBLE||chatList.getWidth()<=0)return false;
+        int[] location=new int[2];
+        chatList.getLocationOnScreen(location);
+        float x=event.getRawX(),y=event.getRawY();
+        return x>=location[0]&&x<=location[0]+chatList.getWidth()
+                &&y>=location[1]&&y<=location[1]+chatList.getHeight();
     }
 
     private boolean isWithinFolderTabs(android.view.MotionEvent event){
