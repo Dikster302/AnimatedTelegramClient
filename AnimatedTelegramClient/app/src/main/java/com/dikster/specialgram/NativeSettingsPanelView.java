@@ -319,6 +319,8 @@ public final class NativeSettingsPanelView extends LinearLayout {
         addPrivacyExtra(TdPrivacyController.FIND_BY_PHONE,"Кто может найти меня по номеру телефона",true);
         divider();
         addPrivacyExtra(TdPrivacyController.PRIVATE_VOICE_VIDEO_NOTES,"Кто может отправлять мне голосовые и видеосообщения",false);
+        divider();
+        addPrivacyExtra(TdPrivacyController.PROFILE_AUDIO,"Кто видит мою музыку в профиле",false);
         paragraph("Индивидуальные исключения Telegram сохраняются при смене общего правила. Если для отдельных людей заданы особые условия, настройка будет обозначена как «Особые настройки».");
     }
 
