@@ -283,8 +283,9 @@ public final class NativeStoryViewerView extends LinearLayout {
                         if (event.getX() < view.getWidth() / 2f) this.listener.onPrevious();
                         else this.listener.onNext();
                     }
-                    if (dy <= dp(90)) mediaFrame.animate().translationX(0f).translationY(0f).alpha(1f)
-                            .setDuration(170L).start();
+                    if (!(dy > dp(90) && Math.abs(dy) > Math.abs(dx) * 1.25f))
+                        mediaFrame.animate().translationX(0f).translationY(0f).alpha(1f)
+                                .setDuration(170L).start();
                 }
                 storyGestureMoved[0] = false;
                 storyMultiTouch[0] = false;
