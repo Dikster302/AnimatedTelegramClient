@@ -229,8 +229,11 @@ public final class NativeMessageBubbleView extends LinearLayout {
         } else if ("video".equals(kind)) {
             addVideo(bubble,message.getVideoPath(),false);
         } else if (!empty(message.getVideoPath())) {
-            addVideo(bubble, message.getVideoPath(), true);
-            bubble.addView(text(message.getText(), textColor, 12, false));
+            // A generic video attachment must never inherit the circular video-note
+            // renderer. Only TDLib MessageVideoNote uses the custom video-note shape.
+            addVideo(bubble, message.getVideoPath(), false);
+            if (!empty(message.getText()) && !"🎥 Видео".equals(message.getText()))
+                bubble.addView(text(message.getText(), textColor, 12, false));
         } else {
             TextView body = text("", textColor, 16, false);
             body.setText(buildTextWithFooter(message));
