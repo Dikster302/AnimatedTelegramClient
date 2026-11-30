@@ -107,7 +107,7 @@ public final class TdStoryStateController {
             if (story.getChatId() == chatId && story.getStoryId() == storyId) {
                 stories.add(new TgStory(story.getChatId(), story.getStoryId(), story.getOwnerName(),
                         story.getDate(), story.getCaption(), story.isVideo(), story.getPath(), true,
-                        story.getViewCount()));
+                        story.getViewCount(), story.getPrivacyMode()));
             } else {
                 stories.add(story);
             }
