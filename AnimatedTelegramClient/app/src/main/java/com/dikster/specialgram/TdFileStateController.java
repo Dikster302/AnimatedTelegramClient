@@ -78,6 +78,7 @@ public final class TdFileStateController {
                 listener.setProfile(copyAvatar(profile, avatarPath));
         }
 
+        // Keep avatar-download identity separate from message-download routing below.
         TdPair<Long,Long> videoMessage=videoFileToMessage.remove(file.id);
         TdPair<Long,Long> mediaMessage=mediaFileToMessage.remove(file.id);
         if(videoMessage!=null&&mediaMessage!=null
