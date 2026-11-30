@@ -298,7 +298,7 @@ public final class NativeStoryViewerView extends LinearLayout {
                                 .alpha(.35f).setDuration(180L)
                                 .setInterpolator(new android.view.animation.PathInterpolator(.22f,.72f,.18f,1f))
                                 .withLayer().withEndAction(this.listener::onDismiss).start();
-                    } else if (Math.abs(dx) > dp(55) && Math.abs(dx) > Math.abs(dy)) {
+                    } else if (Math.abs(dx) > dp(18) && Math.abs(dx) > Math.abs(dy)) {
                         float width=Math.max(1f,mediaFrame.getWidth());
                         boolean fling=(dx<0&&velocityX<=-850f)||(dx>0&&velocityX>=850f);
                         if(Math.abs(dx)>=width*.22f||(Math.abs(dx)>=width*.14f&&fling)){
