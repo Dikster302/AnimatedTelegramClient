@@ -124,7 +124,11 @@ public final class TdClientOperationsController {
     public void toggleChatMuted(long id, boolean muted) { chatActions.toggleMuted(id, muted); }
     public void openProfile(long chatId) { profile.openProfile(chatId); }
     public void searchProfileSection(long chatId,String tab,TdChatConversationController.ProfileSectionCallback callback) {
-        conversation.searchProfileSection(chatId,tab,callback);
+        searchProfileSection(chatId,tab,0L,callback);
+    }
+    public void searchProfileSection(long chatId,String tab,long fromMessageId,
+                                     TdChatConversationController.ProfileSectionCallback callback) {
+        conversation.searchProfileSection(chatId,tab,fromMessageId,callback);
     }
     public void loadAvailableGifts(TdUserActionsController.AvailableGiftsListener callback) {
         userActions.loadAvailableGifts(callback);
