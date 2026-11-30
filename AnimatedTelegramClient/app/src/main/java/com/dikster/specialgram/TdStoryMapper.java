@@ -39,8 +39,16 @@ public final class TdStoryMapper {
                 : Math.max(0, source.interactionInfo.viewCount);
         TgStory story = new TgStory(source.posterChatId, source.id,
                 ownerName == null || ownerName.isEmpty() ? "История" : ownerName,
-                source.date, caption, video, path, viewed, viewCount);
+                source.date, caption, video, path, viewed, viewCount, privacyMode(source.privacySettings));
         return new Result(story, file);
+    }
+    private static int privacyMode(TdApi.StoryPrivacySettings settings) {
+        if (settings instanceof TdApi.StoryPrivacySettingsEveryone) return 0;
+        if (settings instanceof TdApi.StoryPrivacySettingsContacts) return 1;
+        if (settings instanceof TdApi.StoryPrivacySettingsCloseFriends) return 2;
+        // Selected-user privacy is intentionally represented as unknown until the
+        // full selected-user editor is available; never mislabel it as Contacts.
+        return -1;
     }
     private static String safe(String value) { return value == null ? "" : value; }
 }
