@@ -121,7 +121,11 @@ public final class NativePhotoGalleryDialog {
             }
             if(action==MotionEvent.ACTION_UP){
                 float dx=event.getX()-start[0],dy=event.getY()-start[1];
-                if(dy>dp(context,80)&&dy>Math.abs(dx)*1.15f){dialog.dismiss();return true;}
+                if(dy>dp(context,80)&&dy>Math.abs(dx)*1.15f){
+                    root.animate().alpha(.25f).translationY(dp(context,120)).setDuration(150L)
+                            .withEndAction(dialog::dismiss).start();
+                    return true;
+                }
                 if(Math.abs(dx)>dp(context,42)&&Math.abs(dx)>Math.abs(dy)){
                     int next=index[0]+(dx<0?1:-1);
                     if(next<0||next>=paths.size()){
