@@ -9,7 +9,7 @@ public final class TdClientOperationsController {
     public interface Listener {
         Long myUserId();
         boolean isAuthorized();
-        void sendAuthorization(TdApi.Function<?> function);
+        void sendAuthorization(TdApi.Function<?> function, Runnable onFinished);
         void sendPushNotification(TdApi.Function<?> function);
         boolean isReactionChosen(long messageId, String emoji);
         void clearOperationError();
@@ -33,6 +33,7 @@ public final class TdClientOperationsController {
     private final TdAnimatedMessageSendController animatedMessages;
     private final TdOperationErrorController operationErrors;
     private final java.util.ArrayDeque<String> pendingPushPayloads = new java.util.ArrayDeque<>();
+    private final AtomicBoolean authorizationRequestInFlight = new AtomicBoolean(false);
 
     public TdClientOperationsController(Listener listener,
             TdPushRegistrationController push, TdChatListLoader chatList,
@@ -101,7 +102,13 @@ public final class TdClientOperationsController {
     }
 
     private void sendAuthorization(TdApi.Function<?> function) {
-        listener.sendAuthorization(function);
+        if (function == null || !authorizationRequestInFlight.compareAndSet(false, true)) return;
+        try {
+            listener.sendAuthorization(function, () -> authorizationRequestInFlight.set(false));
+        } catch (RuntimeException failure) {
+            authorizationRequestInFlight.set(false);
+            throw failure;
+        }
     }
 
     public void loadChats() {
