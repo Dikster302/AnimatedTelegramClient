@@ -49,6 +49,7 @@ public final class NativeChatFoldersView extends HorizontalScrollView {
             if(!folderNames.contains(title))folderNames.add(title);
         }
         String next=value==null||value.trim().isEmpty()||"Все".equals(value.trim())?"Все чаты":value.trim();
+        boolean selectionChanged=!selected.equals(next);
         if(selected.equals(next)&&textColor==text&&mutedColor==muted&&accentColor==accent
                 &&panelColor==panel&&previousFolders.equals(folderNames)){
             revealSelected();
@@ -116,6 +117,11 @@ public final class NativeChatFoldersView extends HorizontalScrollView {
                     distributeTabs?0:dp(96),dp(40),distributeTabs?1f:0f);
             itemParams.rightMargin=distributeTabs?0:dp(2);
             content.addView(item,itemParams);
+            if(active&&selectionChanged){
+                item.setAlpha(0f);item.setScaleX(.94f);item.setScaleY(.94f);
+                item.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(175L)
+                        .setInterpolator(new android.view.animation.DecelerateInterpolator(1.4f)).start();
+            }
         }
         revealSelected();
     }
