@@ -32,7 +32,6 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
 import java.util.List;
-import java.util.ArrayList;
 
 /** Native Java rendering for a single chat message bubble. */
 public final class NativeMessageBubbleView extends LinearLayout {
