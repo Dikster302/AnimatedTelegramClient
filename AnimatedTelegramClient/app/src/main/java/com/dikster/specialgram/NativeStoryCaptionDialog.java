@@ -78,13 +78,17 @@ public final class NativeStoryCaptionDialog {
         hint.setPadding(0, dp(context, 6), 0, dp(context, 12));
         sheet.addView(hint, new LinearLayout.LayoutParams(-1, -2));
 
+        final Bitmap[] previewBitmap = new Bitmap[1];
+        final ImageView[] previewView = new ImageView[1];
         if (previewPath != null && !previewPath.trim().isEmpty()) {
             ImageView preview = new ImageView(context);
+            previewView[0] = preview;
             preview.setScaleType(ImageView.ScaleType.CENTER_CROP);
             preview.setBackground(round(0xFF17191D, 0x557F8B99, dp(context, 12)));
             preview.setClipToOutline(true);
             Bitmap frame = decodePreview(previewPath, videoPreview);
             if (frame != null && !frame.isRecycled()) {
+                previewBitmap[0] = frame;
                 preview.setImageBitmap(frame);
                 LinearLayout.LayoutParams previewParams =
                         new LinearLayout.LayoutParams(-1, dp(context, 176));
@@ -215,6 +219,13 @@ public final class NativeStoryCaptionDialog {
         });
 
         dialog.setContentView(sheet);
+        dialog.setOnDismissListener(ignored -> {
+            if (previewView[0] != null) previewView[0].setImageDrawable(null);
+            if (previewBitmap[0] != null && !previewBitmap[0].isRecycled()) {
+                previewBitmap[0].recycle();
+                previewBitmap[0] = null;
+            }
+        });
         dialog.setCanceledOnTouchOutside(false);
         dialog.setOnCancelListener(ignored -> { if (onCancel != null) onCancel.run(); });
         Window window = dialog.getWindow();
