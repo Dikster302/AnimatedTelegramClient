@@ -122,9 +122,9 @@ public final class NativeMessageComposerView extends LinearLayout {
         LayoutParams recordParams=new LayoutParams(dp(48),dp(49));recordParams.leftMargin=dp(5);
         row.addView(record,recordParams);
         record.setBackground(SpecialgramUi.ripple(context,Color.luminance(text)>.5f?0x33FFFFFF:0x22000000,panelLight,24f));
-        record.setContentDescription("Нажмите, чтобы записать видеокружок; удерживайте, чтобы выбрать форму");
+        record.setContentDescription("Записать голосовое сообщение; удерживайте, чтобы выбрать форму видеокружка");
         record.setFocusable(true);
-        record.setOnClickListener(v->{if(this.listener!=null)this.listener.onRecordVideo();});
+        record.setOnClickListener(v->{if(this.listener!=null)this.listener.onRecordVoice();});
         record.setOnLongClickListener(v->{
             if(this.listener!=null)this.listener.onChooseVideoShape();
             return true;
@@ -398,6 +398,8 @@ public final class NativeMessageComposerView extends LinearLayout {
                 ()->{if(listener!=null)listener.onSendSticker();},dialog);
         addAttachmentOption(sheet,"▤","Файл или документ","Отправить файл без сжатия",
                 ()->{if(listener!=null)listener.onSendDocument();},dialog);
+        addAttachmentOption(sheet,"◉","Видеокружок","Записать и отправить видеосообщение кружком",
+                ()->{if(listener!=null)listener.onRecordVideo();},dialog);
         addAttachmentOption(sheet,"🎙","Голосовое сообщение","Записать голос и прослушать перед отправкой",
                 ()->{if(listener!=null)listener.onRecordVoice();},dialog);
         addAttachmentOption(sheet,"⌖","Местоположение","Отправить свою текущую геопозицию",
@@ -493,19 +495,14 @@ public final class NativeMessageComposerView extends LinearLayout {
             float cx=getWidth()/2f,cy=getHeight()/2f,d=getResources().getDisplayMetrics().density;
             glyphPaint.setColor(color);
             glyphPaint.setStyle(Paint.Style.STROKE);
-            glyphPaint.setStrokeWidth(1.8f*d);
+            glyphPaint.setStrokeWidth(2f*d);
             glyphPaint.setStrokeCap(Paint.Cap.ROUND);
             glyphPaint.setStrokeJoin(Paint.Join.ROUND);
-            RectF body=new RectF(cx-6*d,cy-4.5f*d,cx+3.5f*d,cy+4.5f*d);
-            canvas.drawRoundRect(body,2*d,2*d,glyphPaint);
-            Path lens=new Path();
-            lens.moveTo(cx+3.5f*d,cy-2.5f*d);
-            lens.lineTo(cx+7*d,cy-4.5f*d);
-            lens.lineTo(cx+7*d,cy+4.5f*d);
-            lens.lineTo(cx+3.5f*d,cy+2.5f*d);
-            lens.close();
-            canvas.drawPath(lens,glyphPaint);
-            glyphPaint.setStyle(Paint.Style.FILL);
+            RectF capsule=new RectF(cx-4*d,cy-9*d,cx+4*d,cy+3*d);
+            canvas.drawRoundRect(capsule,4*d,4*d,glyphPaint);
+            canvas.drawArc(cx-7*d,cy-4*d,cx+7*d,cy+10*d,0f,180f,false,glyphPaint);
+            canvas.drawLine(cx,cy+10*d,cx,cy+13*d,glyphPaint);
+            canvas.drawLine(cx-4*d,cy+13*d,cx+4*d,cy+13*d,glyphPaint);
         }
     }
 
