@@ -373,6 +373,14 @@ public final class TdCallController {
             if(devices.camera==null||devices.camera.isEmpty())
                 throw new IllegalStateException("Камера недоступна");
             DeviceInfo camera=devices.camera.get(0);
+            for(DeviceInfo candidate:devices.camera){
+                String cameraName=candidate==null||candidate.name==null?"":
+                        candidate.name.toLowerCase(java.util.Locale.ROOT);
+                if(cameraName.contains("front")||cameraName.contains("user")){
+                    camera=candidate;
+                    break;
+                }
+            }
             cameraSource=new VideoDescription(MediaSource.DEVICE,camera.metadata,false,480,480,15);
         }
         media.setStreamSources(userId,StreamMode.CAPTURE,
