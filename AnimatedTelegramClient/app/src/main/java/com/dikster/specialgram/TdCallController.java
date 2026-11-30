@@ -19,6 +19,7 @@ import io.github.pytgcalls.media.MediaDevices;
 import io.github.pytgcalls.media.MediaSource;
 import io.github.pytgcalls.media.StreamMode;
 import io.github.pytgcalls.media.StreamDevice;
+import io.github.pytgcalls.media.StreamStatus;
 import io.github.pytgcalls.media.VideoDescription;
 import io.github.pytgcalls.p2p.Protocol;
 import io.github.pytgcalls.p2p.RTCServer;
@@ -320,6 +321,16 @@ public final class TdCallController {
         if(media==null){
             media=new NTgCalls();
             engine=media;
+            media.setRemoteSourceChangeCallback((chatId,source)->{
+                if(closed.get()||source==null||source.device!=StreamDevice.CAMERA
+                        ||source.state==StreamStatus.ACTIVE)return;
+                main.post(()->{
+                    TgCallState latest=state;
+                    if(latest!=null&&latest.userId==chatId&&latest.video
+                            &&latest.remoteVideoFrame!=null)
+                        publish(latest.withVideoFrame(null,0));
+                });
+            });
             media.setFrameCallback((chatId,mode,device,frames)->{
                 if(closed.get()||hangupRequested||mode!=StreamMode.PLAYBACK
                         ||device!=StreamDevice.CAMERA||frames==null||frames.isEmpty())return;
