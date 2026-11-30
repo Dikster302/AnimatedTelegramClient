@@ -115,22 +115,26 @@ public final class TdStoryContentQueue implements AutoCloseable {
 
                 @Override public void onError(TdApi.Error error) {
                     long delay = REQUEST_GAP_MS;
-                    boolean retryable = error != null && (error.code == 429 || error.code == 420
-                            || error.code == 408 || error.code >= 500);
+                    boolean floodWait = error != null && (error.code == 429 || error.code == 420);
+                    boolean transientFailure = error != null && (error.code == 408 || error.code >= 500);
+                    boolean retryable = floodWait || transientFailure;
                     boolean unavailable = isUnavailableStory(error);
                     boolean exhausted = false;
                     synchronized (TdStoryContentQueue.this) {
                         if (closed) { inFlight = false; return; }
-                        if (retryable && ++item.retries <= MAX_RETRIES) {
-                            if (error.code == 429 || error.code == 420)
-                                TdStoryRateLimit.blockFromError(error.message);
+                        if (floodWait) {
+                            // Flood waits are server-directed pacing, not a finite failure.
+                            // Keep the story queued and retry only after the shared TDLib gate opens.
+                            TdStoryRateLimit.blockFromError(error.message);
+                            pending.addFirst(item);
+                            delay = Math.max(retryDelay(error.message, item.retries),
+                                    TdStoryRateLimit.remainingDelayMs());
+                        } else if (transientFailure && ++item.retries <= MAX_RETRIES) {
                             pending.addFirst(item);
                             delay = retryDelay(error.message, item.retries);
-                            if (error.code == 429 || error.code == 420)
-                                delay = Math.max(delay, TdStoryRateLimit.remainingDelayMs());
                         } else {
                             queued.remove(item.key());
-                            exhausted = retryable;
+                            exhausted = transientFailure;
                         }
                     }
                     // Stories can disappear or become private while the queue is loading.
