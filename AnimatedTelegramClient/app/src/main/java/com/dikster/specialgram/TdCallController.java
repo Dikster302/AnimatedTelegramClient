@@ -331,6 +331,7 @@ public final class TdCallController {
 
     private void discard(int callId,long userId){
         TgCallState current=state;
+        hangupRequested=true;
         if(closed.get()){
             requester.send(new TdApi.DiscardCall(callId,false,"",0,
                     current!=null&&current.video,0L),null,null);
