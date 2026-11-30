@@ -918,7 +918,12 @@ public final class MainActivity extends Activity {
                     return;
                 }
             }
-        }catch(Exception e){td.reportOperationError("Не удалось обработать файл: "+safeMessage(e));}
+        }catch(Exception e){
+            if(storyCaptureSource!=null){ //noinspection ResultOfMethodCallIgnored
+                storyCaptureSource.delete();
+            }
+            td.reportOperationError("Не удалось обработать файл: "+safeMessage(e));
+        }
         lastSnapshot=null;refreshNow();
     }
     private void sendPickedContact(long chatId,Uri contactUri){
