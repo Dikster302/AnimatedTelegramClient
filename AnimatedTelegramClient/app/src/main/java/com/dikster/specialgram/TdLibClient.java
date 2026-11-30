@@ -1047,6 +1047,23 @@ public final class TdLibClient implements AutoCloseable {
     public void setPhonePrivacy(String value) { operationsController.setPhonePrivacy(value); }
     public void setPhotoPrivacy(String value) { operationsController.setPhotoPrivacy(value); }
     public void closeProfile() { operationsController.closeProfile(); }
+    public void setStoryPrivacy(int storyId, int privacyMode) {
+        if (storyId <= 0) {
+            reportOperationError("Не удалось определить историю для изменения приватности");
+            return;
+        }
+        TdApi.StoryPrivacySettings privacy;
+        switch (privacyMode) {
+            case 0: privacy = new TdApi.StoryPrivacySettingsEveryone(new long[0]); break;
+            case 2: privacy = new TdApi.StoryPrivacySettingsCloseFriends(); break;
+            default: privacy = new TdApi.StoryPrivacySettingsContacts(new long[0]); break;
+        }
+        send(new TdApi.SetStoryPrivacySettings(storyId, privacy), result -> {
+            if (!(result instanceof TdApi.Ok))
+                reportOperationError("Telegram не подтвердил изменение приватности истории");
+        }, error -> reportOperationError(error == null || error.message == null
+                ? "Не удалось изменить приватность истории" : error.message), false);
+    }
     public void deleteStory(long chatId, int storyId) {
         if (chatId <= 0L || storyId <= 0) {
             reportOperationError("Не удалось определить историю для удаления");
