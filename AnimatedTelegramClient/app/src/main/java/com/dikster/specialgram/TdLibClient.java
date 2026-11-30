@@ -825,7 +825,8 @@ public final class TdLibClient implements AutoCloseable {
                     else if (item.mediaFile.local.path != null && !item.mediaFile.local.path.trim().isEmpty())
                         mapped.set(mapped.size() - 1, new TgStory(item.story.getChatId(), item.story.getStoryId(),
                                 item.story.getOwnerName(), item.story.getDate(), item.story.getCaption(),
-                                item.story.isVideo(), item.mediaFile.local.path, item.story.isViewed()));
+                                item.story.isVideo(), item.mediaFile.local.path, item.story.isViewed(),
+                                item.story.getViewCount()));
                 }
             }
             archivedStories.setValue(mapped);
