@@ -5,6 +5,11 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Matrix;
 import android.media.AudioManager;
+import android.media.AudioAttributes;
+import android.media.Ringtone;
+import android.media.RingtoneManager;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -77,6 +82,7 @@ public final class TdCallController {
     private volatile TgCallState state;
     private volatile long connectedAt;
     private volatile boolean hangupRequested;
+    private volatile Ringtone ringtone;
 
     public TdCallController(Context context,Requester requester,Listener listener){
         app=context.getApplicationContext();
@@ -91,6 +97,37 @@ public final class TdCallController {
     }
 
     public TgCallState getState(){return state;}
+
+    private void startRinging(){
+        main.post(()->{
+            TgCallState current=state;
+            if(closed.get()||current==null||current.outgoing||current.connected)return;
+            if(audioManager!=null&&audioManager.getRingerMode()!=AudioManager.RINGER_MODE_NORMAL)return;
+            Ringtone existing=ringtone;
+            if(existing!=null&&existing.isPlaying())return;
+            try{
+                Uri uri=RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
+                if(uri==null)uri=RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+                if(uri==null)return;
+                Ringtone next=RingtoneManager.getRingtone(app,uri);
+                if(next==null)return;
+                next.setAudioAttributes(new AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+                if(Build.VERSION.SDK_INT>=28)next.setLooping(true);
+                ringtone=next;
+                next.play();
+            }catch(RuntimeException ignored){ringtone=null;}
+        });
+    }
+
+    private void stopRinging(){
+        main.post(()->{
+            Ringtone current=ringtone;
+            ringtone=null;
+            if(current!=null)try{if(current.isPlaying())current.stop();}catch(RuntimeException ignored){ }
+        });
+    }
 
     private void onAudioFocusChanged(int focusChange){
         if(focusChange!=AudioManager.AUDIOFOCUS_LOSS
@@ -162,6 +199,7 @@ public final class TdCallController {
 
     public void accept(int callId){
         if(closed.get())return;
+        stopRinging();
         TdApi.Call call=activeCall;
         if(call==null||call.id!=callId||call.isOutgoing||!(call.state instanceof TdApi.CallStatePending))return;
         long userId=call.userId;
@@ -183,6 +221,7 @@ public final class TdCallController {
 
     public void decline(){
         if(closed.get())return;
+        stopRinging();
         TgCallState current=state;
         if(current==null)return;
         if(current.callId>0)discard(current.callId,current.userId);
@@ -191,6 +230,7 @@ public final class TdCallController {
 
     public void hangUp(){
         if(closed.get())return;
+        stopRinging();
         TgCallState current=state;
         if(current==null)return;
         if(current.callId<=0)cancelPendingCall(current);
@@ -337,16 +377,21 @@ public final class TdCallController {
         }
         if(call.state instanceof TdApi.CallStatePending){
             publish(copyState(call.isOutgoing?"Вызов…":"Входящий звонок",false,""));
+            if(!call.isOutgoing)startRinging();
         }else if(call.state instanceof TdApi.CallStateReady){
+            stopRinging();
             TdApi.CallStateReady ready=(TdApi.CallStateReady)call.state;
             publish(copyState("Соединение…",false,""));
             if(connectionStartedUsers.add(call.userId))
                 executeMedia(()->connectReady(call,ready));
         }else if(call.state instanceof TdApi.CallStateHangingUp){
+            stopRinging();
             publish(copyState("Завершение звонка…",false,""));
         }else if(call.state instanceof TdApi.CallStateDiscarded){
+            stopRinging();
             finish(call.userId);
         }else if(call.state instanceof TdApi.CallStateError){
+            stopRinging();
             TdApi.Error error=((TdApi.CallStateError)call.state).error;
             fail(call.userId,errorText(error));
         }
@@ -560,6 +605,7 @@ public final class TdCallController {
 
     private void fail(long userId,String reason){
         if(closed.get()||!failingUsers.add(userId))return;
+        stopRinging();
         executeMedia(()->stopMedia(userId));
         main.post(()->{
             TgCallState current=state;
@@ -593,6 +639,7 @@ public final class TdCallController {
 
     private void finish(long userId){
         if(closed.get())return;
+        stopRinging();
         executeMedia(()->stopMedia(userId));
         Integer callId=callIdByUser.remove(userId);
         if(callId!=null)userByCallId.remove(callId);
@@ -702,6 +749,7 @@ public final class TdCallController {
 
     public void close(){
         if(!closed.compareAndSet(false,true))return;
+        stopRinging();
         TgCallState current=state;
         if(current!=null&&current.callId>0){
             requester.send(new TdApi.DiscardCall(current.callId,false,"",0,current.video,0L),null,null);
