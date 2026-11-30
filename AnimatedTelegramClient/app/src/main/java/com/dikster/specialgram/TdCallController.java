@@ -173,10 +173,7 @@ public final class TdCallController {
                     });
                     return;
                 }
-                Protocol protocol=NTgCalls.getProtocol();
-                TdApi.CallProtocol tdProtocol=new TdApi.CallProtocol(
-                        protocol.udpP2P,protocol.udpReflector,protocol.minLayer,
-                        protocol.maxLayer,protocol.libraryVersions.toArray(new String[0]));
+                TdApi.CallProtocol tdProtocol=localProtocol();
                 requester.send(new TdApi.CreateCall(userId,tdProtocol,video),result->{
                     if(result instanceof TdApi.CallId){
                         int callId=((TdApi.CallId)result).id;
@@ -527,10 +524,18 @@ public final class TdCallController {
         }
     }
 
-    private TdApi.CallProtocol localProtocol(){
+    private Protocol nativeProtocol(){
         Protocol protocol=NTgCalls.getProtocol();
+        if(protocol==null)throw new IllegalStateException("VoIP-модуль не предоставил протокол");
+        return protocol;
+    }
+
+    private TdApi.CallProtocol localProtocol(){
+        Protocol protocol=nativeProtocol();
+        List<String> versions=protocol.libraryVersions==null
+                ?Collections.emptyList():protocol.libraryVersions;
         return new TdApi.CallProtocol(protocol.udpP2P,protocol.udpReflector,
-                protocol.minLayer,protocol.maxLayer,protocol.libraryVersions.toArray(new String[0]));
+                protocol.minLayer,protocol.maxLayer,versions.toArray(new String[0]));
     }
 
     private void connectReady(TdApi.Call call,TdApi.CallStateReady ready){
@@ -564,6 +569,11 @@ public final class TdCallController {
             if(servers.isEmpty())throw new IllegalStateException("Telegram не предоставил серверы звонка");
             List<String> versions=ready.protocol==null||ready.protocol.libraryVersions==null
                     ?Collections.emptyList():Arrays.asList(ready.protocol.libraryVersions);
+            if(versions.isEmpty()){
+                List<String> localVersions=nativeProtocol().libraryVersions;
+                if(localVersions!=null)versions=new ArrayList<>(localVersions);
+            }
+            if(versions.isEmpty())throw new IllegalStateException("Нет совместимых версий VoIP-протокола");
             media.connectP2P(call.userId,servers,versions,ready.allowP2p);
         }catch(Exception error){
             fail(call.userId,message(error));
