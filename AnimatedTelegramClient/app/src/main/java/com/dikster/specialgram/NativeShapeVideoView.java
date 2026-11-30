@@ -7,11 +7,18 @@ import android.graphics.Path;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.SurfaceTexture;
+import android.graphics.Bitmap;
+import android.media.MediaMetadataRetriever;
 import android.media.MediaPlayer;
 import android.view.Surface;
 import android.view.TextureView;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.TextView;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.Gravity;
 import android.animation.ValueAnimator;
 import android.graphics.drawable.GradientDrawable;
@@ -20,7 +27,10 @@ import java.io.IOException;
 /** Looping video surface clipped to Specialgram's custom message shapes. */
 public final class NativeShapeVideoView extends FrameLayout {
     private final TextureView texture;
+    private final ImageView poster;
     private final TextView muteIndicator;
+    private static final ExecutorService POSTER_LOADER=Executors.newFixedThreadPool(2);
+    private static final Handler MAIN=new Handler(Looper.getMainLooper());
     private final String path;
     private final String shape;
     private SurfaceTexture availableTexture;
@@ -41,6 +51,11 @@ public final class NativeShapeVideoView extends FrameLayout {
     public NativeShapeVideoView(Context context,String path,String shape){
         super(context);this.path=path==null?"":path;this.shape=shape==null?"circle":shape;
         loading=false;
+        poster=new ImageView(context);
+        poster.setScaleType("rect".equals(this.shape)?ImageView.ScaleType.FIT_CENTER:ImageView.ScaleType.CENTER_CROP);
+        poster.setBackgroundColor(0xFF151A20);
+        addView(poster,new LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.MATCH_PARENT));
+        loadPoster();
         texture=new TextureView(context);texture.setOpaque(false);texture.setAlpha(0f);
         texture.setSurfaceTextureListener(new TextureView.SurfaceTextureListener(){
             @Override public void onSurfaceTextureAvailable(SurfaceTexture value,int width,int height){availableTexture=value;}
@@ -82,6 +97,26 @@ public final class NativeShapeVideoView extends FrameLayout {
         loadingPaint.setStrokeCap(Paint.Cap.ROUND);
         loadingPaint.setColor(0xEEFFFFFF);
         setWillNotDraw(false);
+    }
+
+    private void loadPoster(){
+        if(path.isEmpty())return;
+        POSTER_LOADER.execute(()->{
+            Bitmap frame=null;
+            MediaMetadataRetriever retriever=new MediaMetadataRetriever();
+            try{
+                retriever.setDataSource(path);
+                frame=retriever.getFrameAtTime(0L,MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
+            }catch(RuntimeException|java.io.IOException ignored){
+            }finally{
+                try{retriever.release();}catch(RuntimeException ignored){}
+            }
+            final Bitmap result=frame;
+            if(result!=null)MAIN.post(()->{
+                if(!isAttachedToWindow()&&getWindowToken()==null)return;
+                poster.setImageBitmap(result);
+            });
+        });
     }
 
     public boolean isDownloaded(){return !path.isEmpty()&&new java.io.File(path).isFile();}
