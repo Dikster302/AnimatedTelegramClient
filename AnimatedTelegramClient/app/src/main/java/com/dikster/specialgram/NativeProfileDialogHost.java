@@ -80,6 +80,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
     private long nextSectionRequestToken=0L;
     private final Set<String> loadingTabs=new HashSet<>();
     private final Set<String> loadingMoreTabs=new HashSet<>();
+    private final Set<String> failedTabs=new HashSet<>();
     private ScrollView profileScroll;
     private int textColor,mutedColor,accentColor,panelColor;
     private String activeTab="Медиа";
@@ -145,7 +146,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
                 if(previousQr.isShowing())previousQr.dismiss();
             }
             sectionCache.clear();sectionCursors.clear();sectionHasMore.clear();
-            sectionRequestTokens.clear();loadingTabs.clear();loadingMoreTabs.clear();
+            sectionRequestTokens.clear();loadingTabs.clear();loadingMoreTabs.clear();failedTabs.clear();
         }
         boolean changed=currentChat==null||!currentChat.equals(chat)
                 ||!sameProfileContent(currentProfile,profile)
@@ -422,6 +423,21 @@ public final class NativeProfileDialogHost extends FrameLayout {
             TextView loading=label("Загружаем материалы…",mutedColor,13,false);
             loading.setGravity(Gravity.CENTER);loading.setPadding(dp(12),dp(22),dp(12),dp(22));
             contentCard.addView(loading,wrap());
+        }else if(failedTabs.contains(activeTab)){
+            TextView error=label("Не удалось загрузить этот раздел",mutedColor,13,false);
+            error.setGravity(Gravity.CENTER);error.setPadding(dp(12),dp(18),dp(12),dp(8));
+            contentCard.addView(error,wrap());
+            TextView retry=label("Повторить",accentColor,14,true);
+            retry.setGravity(Gravity.CENTER);retry.setPadding(dp(18),dp(10),dp(18),dp(10));
+            retry.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,panelLayer(accentColor,0x20),18f));
+            retry.setFocusable(true);retry.setClickable(true);
+            retry.setOnClickListener(v->{
+                String retryTab=activeTab;
+                failedTabs.remove(retryTab);sectionCache.remove(retryTab);
+                sectionCursors.remove(retryTab);sectionHasMore.remove(retryTab);
+                requestSection(retryTab);
+            });
+            contentCard.addView(retry,wrap());
         }else if("Подарки".equals(activeTab)&&currentProfile!=null&&!currentProfile.getGifts().isEmpty()){
             TextView hint=label("Подарки в профиле · "+currentProfile.getGiftCount(),mutedColor,11,false);
             LinearLayout.LayoutParams hintParams=wrap();hintParams.leftMargin=dp(14);hintParams.topMargin=dp(10);
@@ -990,8 +1006,10 @@ public final class NativeProfileDialogHost extends FrameLayout {
                 if(!dialog.isShowing()||currentChat==null
                         ||currentChat.getId()!=requestedChatId
                         ||!java.util.Objects.equals(sectionRequestTokens.get(tab),requestToken))return;
-                List<TgMessage> page=values==null?Collections.emptyList():new ArrayList<>(values);
+                boolean failed=values==null;
+                List<TgMessage> page=failed?Collections.emptyList():new ArrayList<>(values);
                 sectionCache.put(tab,page);
+                if(failed)failedTabs.add(tab);else failedTabs.remove(tab);
                 updateSectionCursor(tab,page,0L,nextFromMessageId);
                 loadingTabs.remove(tab);
                 if(tab.equals(activeTab))render();
@@ -1002,6 +1020,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
                     &&java.util.Objects.equals(sectionRequestTokens.get(tab),requestToken)){
                 loadingTabs.remove(tab);
                 sectionHasMore.put(tab,false);
+                failedTabs.add(tab);
                 if(tab.equals(activeTab))render();
             }
         }
