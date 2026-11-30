@@ -29,6 +29,7 @@ public final class NativeConversationScreenView extends FrameLayout {
         void onClearHistory(boolean forEveryone);
         void onEditMessage(TgMessage message,String text);
         void onReactToMessage(TgMessage message,String emoji);
+        default void onDownloadMessageMedia(TgMessage message) { }
         void onForwardMessage(TgMessage message,TgChat destination);
         void onPinMessage(TgMessage message);
         void onVideoNoteShape(String shape);
@@ -97,6 +98,9 @@ public final class NativeConversationScreenView extends FrameLayout {
     private final NativeMessageListView.Listener listListener=new NativeMessageListView.Listener(){
         @Override public void onLongPress(TgMessage message){showMessageActions(message);}
         @Override public void onReaction(TgMessage message,String emoji){if(listener!=null)listener.onReactToMessage(message,emoji);}
+        @Override public void onDownloadMedia(TgMessage message){
+            if(listener!=null)listener.onDownloadMessageMedia(message);
+        }
         @Override public void onSwipeReply(TgMessage message){
             replyingTo=message;
             persistedReplyMessageId=message==null?0L:message.getId();
