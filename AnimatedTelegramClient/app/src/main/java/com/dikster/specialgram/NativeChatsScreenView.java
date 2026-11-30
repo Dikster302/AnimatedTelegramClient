@@ -125,6 +125,7 @@ public final class NativeChatsScreenView extends FrameLayout {
     private boolean archivePeekVisible;
     private String previousFolder="Все чаты";
     private boolean archiveScreen,navSwipeActive,folderSwipeCandidate,folderSwipeActive;
+    private float navSwipeStartX;
     private boolean archivePullCandidate,archivePullActive;
     private float archivePullStartY,archivePullStartX;
     private int pendingFolderTransitionDirection;
