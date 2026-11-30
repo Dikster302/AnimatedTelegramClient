@@ -31,7 +31,7 @@ public final class NativeGifView extends View {
 
     public boolean isPlayable(){return movie!=null;}
 
-    public void stop(){running=false;movie=null;removeCallbacks(invalidateFrame);invalidate();}
+    public void stop(){running=false;movie=null;invalidate();}
 
     @Override public boolean performClick(){
         if(movie==null)return false;
@@ -40,7 +40,7 @@ public final class NativeGifView extends View {
             running=false;
             pausedAt=SystemClock.uptimeMillis();
             paused=true;
-            removeCallbacks(invalidateFrame);
+            invalidate();
         }else{
             if(paused)startedAt+=SystemClock.uptimeMillis()-pausedAt;
             running=true;
@@ -69,11 +69,8 @@ public final class NativeGifView extends View {
             paused=true;
             pausedAt=SystemClock.uptimeMillis();
         }
-        removeCallbacks(invalidateFrame);
         super.onDetachedFromWindow();
     }
-
-    private final Runnable invalidateFrame=()->{if(running&&movie!=null)invalidate();};
 
     @Override protected void onDraw(Canvas canvas){
         super.onDraw(canvas);
@@ -93,6 +90,6 @@ public final class NativeGifView extends View {
         canvas.scale(scale,scale);
         movie.draw(canvas,0,0,paint);
         canvas.restore();
-        if(running)postDelayed(invalidateFrame,16L);
+        if(running)postInvalidateOnAnimation();
     }
 }
