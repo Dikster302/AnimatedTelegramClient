@@ -629,6 +629,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
             w.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE|View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);}
         qrDialog.show();
         if(w!=null)w.setLayout(WindowManager.LayoutParams.MATCH_PARENT,WindowManager.LayoutParams.MATCH_PARENT);
+        com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(page);
     }
 
     private Bitmap makeQr(String value){
