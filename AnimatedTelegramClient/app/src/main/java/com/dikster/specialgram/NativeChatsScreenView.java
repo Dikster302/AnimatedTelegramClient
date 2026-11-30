@@ -267,7 +267,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         }else if(action==android.view.MotionEvent.ACTION_UP&&archivePullCandidate){
             archivePullCandidate=false;
             if(chatList!=null)chatList.animate().translationY(0f).setDuration(190L)
-                    .setInterpolator(new android.view.animation.OvershootInterpolator(.55f)).start();
+                    .setInterpolator(new android.view.animation.OvershootInterpolator(.55f)).withLayer().start();
         }else if(action==android.view.MotionEvent.ACTION_CANCEL){
             archivePullCandidate=false;archivePullActive=false;
             if(chatList!=null)chatList.animate().translationY(0f).setDuration(160L).start();
@@ -456,7 +456,7 @@ public final class NativeChatsScreenView extends FrameLayout {
                 searchParams.setMargins(dp(16),dp(2),dp(16),dp(8));
                 headerColumn.addView(chatSearch,searchParams);
                 chatSearch.setAlpha(0f);
-                chatSearch.animate().alpha(1f).setDuration(150L).start();
+                chatSearch.animate().alpha(1f).setDuration(150L).withLayer().start();
             }
         }else{
             searchExpanded=false;
@@ -527,7 +527,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         contentHost.addView(child,new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.MATCH_PARENT));
         child.animate().cancel();
         child.animate().alpha(1f).translationX(0f).translationY(0f).setDuration(230L)
-                .setInterpolator(new android.view.animation.PathInterpolator(.22f,.72f,.18f,1f)).start();
+                .setInterpolator(new android.view.animation.PathInterpolator(.22f,.72f,.18f,1f)).withLayer().start();
     }
 
     private NativeChatsHeaderView.Listener toolbarListener(){
@@ -731,7 +731,7 @@ public final class NativeChatsScreenView extends FrameLayout {
                 closing.animate().cancel();
                 closing.animate().alpha(0f).translationX(dp(18)).setDuration(155L)
                         .setInterpolator(new android.view.animation.DecelerateInterpolator())
-                        .withEndAction(()->{
+                        .withLayer().withEndAction(()->{
                             if(closing.getParent()==contentHost)contentHost.removeView(closing);
                         }).start();
             });
