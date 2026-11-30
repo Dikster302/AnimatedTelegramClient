@@ -28,9 +28,14 @@ import java.util.concurrent.Executors;
 public final class NativePhotoGalleryDialog {
     private static final ExecutorService IMAGE_LOADER=Executors.newFixedThreadPool(2);
     private static final Handler MAIN_HANDLER=new Handler(Looper.getMainLooper());
+    public interface OnMakeMainListener { void onMakeMain(String path); }
     private NativePhotoGalleryDialog(){ }
 
     public static void show(Context context,List<String> source,int initialIndex){
+        show(context,source,initialIndex,null);
+    }
+
+    public static void show(Context context,List<String> source,int initialIndex,OnMakeMainListener makeMainListener){
         List<String> paths=new ArrayList<>();
         if(source!=null)for(String path:source)
             if(path!=null&&!path.trim().isEmpty()&&new File(path).isFile())paths.add(path);
@@ -51,6 +56,20 @@ public final class NativePhotoGalleryDialog {
         TextView counter=new TextView(context);counter.setTextColor(Color.WHITE);
         counter.setTextSize(15);counter.setGravity(Gravity.CENTER);
         top.addView(counter,new LinearLayout.LayoutParams(0,dp(context,48),1f));
+        TextView makeMain=new TextView(context);
+        makeMain.setText("Сделать основной");makeMain.setTextColor(Color.WHITE);
+        makeMain.setTextSize(12);makeMain.setGravity(Gravity.CENTER);
+        makeMain.setContentDescription("Установить эту фотографию основной");
+        makeMain.setVisibility(makeMainListener==null?View.GONE:View.VISIBLE);
+        makeMain.setPadding(dp(context,8),0,dp(context,8),0);
+        makeMain.setBackground(SpecialgramUi.ripple(context,0x33FFFFFF,0x2233B5E5,18f));
+        top.addView(makeMain,new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT,dp(context,48)));
+        makeMain.setOnClickListener(v->{
+            if(makeMainListener!=null&&index[0]>=0&&index[0]<paths.size()){
+                makeMainListener.onMakeMain(paths.get(index[0]));
+                dialog.dismiss();
+            }
+        });
         root.addView(top,new FrameLayout.LayoutParams(-1,-2,Gravity.TOP));
         dialog.setContentView(root);
         Window window=dialog.getWindow();
