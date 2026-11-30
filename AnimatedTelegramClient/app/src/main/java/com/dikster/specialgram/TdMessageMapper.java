@@ -228,6 +228,8 @@ public final class TdMessageMapper {
 
     private static String formatCallDuration(int seconds){
         int safeSeconds=Math.max(0,seconds);
+        if(safeSeconds>=3600)return String.format(java.util.Locale.ROOT,"%d:%02d:%02d",
+                safeSeconds/3600,(safeSeconds/60)%60,safeSeconds%60);
         return String.format(java.util.Locale.ROOT,"%02d:%02d",
                 safeSeconds/60,safeSeconds%60);
     }
