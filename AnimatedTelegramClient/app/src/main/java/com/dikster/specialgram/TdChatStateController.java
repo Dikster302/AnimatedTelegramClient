@@ -94,11 +94,12 @@ public final class TdChatStateController {
         return result;
     }
 
-    /** TDLib order is descending: preserve its exact order among pinned chats. */
+    /** TDLib position.order is authoritative for both pinned and unpinned chats. */
     static void sortChats(List<TgChat> chats) {
-        chats.sort(Comparator.comparing(TgChat::isPinned).reversed()
-                .thenComparing(Comparator.comparingLong(TgChat::getPinnedOrder).reversed())
-                .thenComparing(Comparator.comparingInt(TgChat::getLastDate).reversed()));
+        chats.sort((first, second) -> {
+            int byPosition = Long.compare(second.getPinnedOrder(), first.getPinnedOrder());
+            return byPosition != 0 ? byPosition : Long.compare(second.getId(), first.getId());
+        });
     }
 
     private static TgChat copyChatWithPosition(TgChat c, boolean archived, boolean pinned, long order) {
@@ -106,7 +107,7 @@ public final class TdChatStateController {
                 c.getUnreadCount(), c.getAvatarPath(), c.getKind(), archived, c.getStatus(),
                 c.isOnline(), c.isPremium(), c.getLastReadOutboxMessageId(), c.getHasStory(),
                 c.getHasUnviewedStory(), pinned, c.isMarkedAsUnread(), c.isMuted(),
-                pinned ? order : 0L);
+                order);
     }
 
     public static List<TgChat> updateMarkedUnread(List<TgChat> source, long chatId, boolean unread) {
