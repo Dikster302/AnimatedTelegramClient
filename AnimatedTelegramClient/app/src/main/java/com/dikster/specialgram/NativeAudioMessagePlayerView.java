@@ -301,6 +301,7 @@ public final class NativeAudioMessagePlayerView extends LinearLayout {
         if (player != null) {
             try { player.setOnPreparedListener(null); } catch (RuntimeException ignored) { }
             try { player.setOnCompletionListener(null); } catch (RuntimeException ignored) { }
+            try { player.setOnErrorListener(null); } catch (RuntimeException ignored) { }
             try { player.release(); } catch (RuntimeException ignored) { }
             player = null;
         }
