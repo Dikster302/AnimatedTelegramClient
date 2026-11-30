@@ -611,6 +611,9 @@ public final class MainActivity extends Activity implements LifecycleOwner {
                 if(chat==null){if(callback!=null)callback.onResult(java.util.Collections.emptyList());return;}
                 td.searchProfileSection(chat.getId(),tab,callback::onResult);
             }
+            @Override public void onOpenProfileMedia(TgMessage message){
+                openProfileMedia(message);
+            }
             @Override public void onBack(){closeConversation();}
             @Override public void onDraftChanged(String value){td.sendTypingAction(chatId(),value!=null&&!value.trim().isEmpty());}
             @Override public void onSend(String value,boolean animated,Long replyId){
@@ -754,6 +757,40 @@ public final class MainActivity extends Activity implements LifecycleOwner {
             }
         };
     }
+
+
+    private void openProfileMedia(TgMessage message){
+        if(message==null)return;
+        String path=message.getMediaPath();
+        if(path==null||path.trim().isEmpty())path=message.getVideoPath();
+        File file=path==null?null:new File(path);
+        if(file==null||!file.isFile()||file.length()<=0L){
+            Toast.makeText(this,"Файл ещё не загружен",Toast.LENGTH_SHORT).show();
+            return;
+        }
+        try{
+            Uri uri=androidx.core.content.FileProvider.getUriForFile(
+                    this,getPackageName()+".fileprovider",file);
+            String mime=message.getMediaMimeType();
+            if(mime==null||mime.trim().isEmpty()||"*/*".equals(mime))
+                mime=getContentResolver().getType(uri);
+            if(mime==null||mime.trim().isEmpty())mime="*/*";
+            Intent view=new Intent(Intent.ACTION_VIEW);
+            view.setDataAndType(uri,mime);
+            view.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            if(view.resolveActivity(getPackageManager())==null){
+                view.setDataAndType(uri,"*/*");
+            }
+            if(view.resolveActivity(getPackageManager())==null){
+                Toast.makeText(this,"Не найдено приложение для открытия этого файла",Toast.LENGTH_LONG).show();
+                return;
+            }
+            startActivity(Intent.createChooser(view,"Открыть файл"));
+        }catch(android.content.ActivityNotFoundException|IllegalArgumentException error){
+            Toast.makeText(this,"Не удалось открыть файл",Toast.LENGTH_LONG).show();
+        }
+    }
+
 
     private void closeConversation(){
         if(selectedChat!=null)td.sendTypingAction(selectedChat.getId(),false);
