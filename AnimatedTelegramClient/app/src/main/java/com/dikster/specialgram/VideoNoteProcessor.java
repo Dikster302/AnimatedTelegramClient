@@ -100,7 +100,7 @@ public final class VideoNoteProcessor {
     }
     private static void releaseMetadata(MediaMetadataRetriever metadata) {
         try { metadata.release(); }
-        catch (java.io.IOException ignored) { }
+        catch (Exception ignored) { }
     }
 
     private static String normalizeShape(String shape) {
