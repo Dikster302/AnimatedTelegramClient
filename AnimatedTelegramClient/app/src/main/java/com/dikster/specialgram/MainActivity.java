@@ -933,6 +933,7 @@ public final class MainActivity extends Activity {
                                 NativeStoryCaptionDialog.show(MainActivity.this, "Подпись к истории",
                                         screenPanel(), screenText(), screenMuted(), accentColor(),
                                         td.getAccount().getValue() != null && td.getAccount().getValue().isPremium(),
+                                        td.getAccount().getValue() != null && td.getAccount().getValue().isPremium(),
                                         () -> { //noinspection ResultOfMethodCallIgnored
                                             file.delete();
                                         },
