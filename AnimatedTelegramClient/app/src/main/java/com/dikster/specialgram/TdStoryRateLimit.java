@@ -12,7 +12,6 @@ public final class TdStoryRateLimit {
     private static final Pattern RETRY_AFTER =
             Pattern.compile("(?:retry after\\s+|FLOOD_WAIT_)(\\d+)", Pattern.CASE_INSENSITIVE);
     private static final long DEFAULT_BACKOFF_MS = 60_000L;
-    private static final long MAX_BACKOFF_MS = 900_000L;
     private static final AtomicLong blockedUntil = new AtomicLong(0L);
     private static final AtomicLong nextRequestAt = new AtomicLong(0L);
     private static final long MIN_REQUEST_GAP_MS = 1_500L;
@@ -32,7 +31,9 @@ public final class TdStoryRateLimit {
             Matcher matcher = RETRY_AFTER.matcher(message);
             if (matcher.find()) {
                 try {
-                    delay = Long.parseLong(matcher.group(1)) * 1_000L;
+                    long seconds = Long.parseLong(matcher.group(1));
+                    delay = seconds > Long.MAX_VALUE / 1_000L
+                            ? Long.MAX_VALUE : seconds * 1_000L;
                 } catch (NumberFormatException ignored) { }
             }
         }
