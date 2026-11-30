@@ -97,7 +97,7 @@ public final class NativeAttachmentPickerDialog {
         }
         root.addView(tabs);
         FrameLayout content=new FrameLayout(activity);
-        grid=new GridView(activity);grid.setNumColumns(3);grid.setHorizontalSpacing(dp(5));
+        grid=new GridView(activity);grid.setNumColumns(selectedTab==TAB_PHOTOS||selectedTab==TAB_VIDEOS?3:1);grid.setHorizontalSpacing(dp(5));
         grid.setVerticalSpacing(dp(7));grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
         grid.setSelector(android.R.color.transparent);grid.setPadding(0,dp(4),0,dp(8));
         content.addView(grid,new FrameLayout.LayoutParams(-1,-1));
@@ -128,7 +128,7 @@ public final class NativeAttachmentPickerDialog {
         }catch(Exception error){empty.setText("Не удалось прочитать файлы");return;}
         if(!filterKind.isEmpty()){
             ArrayList<Item> filtered=new ArrayList<>();
-            for(Item item:items)if(filterKind.equals("sticker")?item.mime.toLowerCase(Locale.US).contains("webp"):filterKind.equals(item.kind))filtered.add(item);
+            for(Item item:items){String lower=item.mime.toLowerCase(Locale.US);\n                boolean match="sticker".equals(filterKind)?lower.contains("webp"):\n                        "gif".equals(filterKind)?lower.equals("image/gif"):\n                        filterKind.equals(item.kind);if(match)filtered.add(item);}
             items.clear();items.addAll(filtered);
         }
         if(items.isEmpty()){
@@ -162,7 +162,7 @@ public final class NativeAttachmentPickerDialog {
 
     private void queryDocuments(){
         Uri files=MediaStore.Files.getContentUri("external");
-        String selection=MediaStore.Files.FileColumns.MEDIA_TYPE+"=? AND "+
+        String selection=MediaStore.Files.FileColumns.MEDIA_TYPE+"=0 AND "+
                 MediaStore.MediaColumns.MIME_TYPE+" IS NOT NULL";
         queryCollection(files,"document",selection);
         if(Build.VERSION.SDK_INT>=QCompat.API_29){
