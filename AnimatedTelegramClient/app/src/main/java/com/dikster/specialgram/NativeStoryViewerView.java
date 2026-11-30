@@ -24,6 +24,12 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
+import androidx.media3.common.MediaItem;
+import androidx.media3.common.PlaybackException;
+import androidx.media3.common.Player;
+import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.ui.AspectRatioFrameLayout;
+import androidx.media3.ui.PlayerView;
 
 /** Native Java story viewer content hosted inside the platform dialog. */
 public final class NativeStoryViewerView extends LinearLayout {
@@ -47,7 +53,8 @@ public final class NativeStoryViewerView extends LinearLayout {
     private final Button send;
     private final ProgressBar loading;
     private final ImageView image;
-    private final VideoViewHolder videoHolder;
+    private final PlayerView videoView;
+    private ExoPlayer exoPlayer;
     private TgStory story;
     private int storyPosition;
     private int storyCount;
@@ -66,11 +73,6 @@ public final class NativeStoryViewerView extends LinearLayout {
         longPressTriggered = true;
         pausePlayback();
     };
-
-    private static final class VideoViewHolder {
-        final android.widget.VideoView view;
-        VideoViewHolder(Context context) { view = new android.widget.VideoView(context); }
-    }
 
     public NativeStoryViewerView(Context context, TgStory story, String ownerAvatarPath,
                                  int storyPosition, int storyCount, Listener listener) {
@@ -128,7 +130,10 @@ public final class NativeStoryViewerView extends LinearLayout {
         image.setScaleType(ImageView.ScaleType.FIT_CENTER);
         mediaFrame.addView(image, new FrameLayout.LayoutParams(
                 LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
-        videoHolder = new VideoViewHolder(context);
+        videoView = new PlayerView(context);
+        videoView.setUseController(false);
+        videoView.setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_FIT);
+        videoView.setShutterBackgroundColor(Color.BLACK);
         loading = new ProgressBar(context);
         FrameLayout.LayoutParams loadingParams = new FrameLayout.LayoutParams(dp(42), dp(42), Gravity.CENTER);
         mediaFrame.addView(loading, loadingParams);
@@ -193,7 +198,7 @@ public final class NativeStoryViewerView extends LinearLayout {
             return true;
         };
         mediaFrame.setOnTouchListener(storyTouchListener);
-        videoHolder.view.setOnTouchListener(storyTouchListener);
+        videoView.setOnTouchListener(storyTouchListener);
 
         caption = new TextView(context);
         caption.setTextColor(Color.WHITE);
@@ -295,8 +300,10 @@ public final class NativeStoryViewerView extends LinearLayout {
                 && !"unsupported".equals(value.getPath())) {
             if (value.isVideo()) {
                 long remaining=5000L;
-                try { remaining=Math.max(250L,videoHolder.view.getDuration()-videoHolder.view.getCurrentPosition()); }
-                catch (RuntimeException ignored) { }
+                try {
+                    if (exoPlayer != null && exoPlayer.getDuration() > 0L)
+                        remaining=Math.max(250L,exoPlayer.getDuration()-exoPlayer.getCurrentPosition());
+                } catch (RuntimeException ignored) { }
                 startProgress(remaining,false);
             } else {
                 startProgress(5000L,true);
@@ -377,25 +384,32 @@ public final class NativeStoryViewerView extends LinearLayout {
         } else if ("unsupported".equals(value.getPath())) {
             if (unsupported != null) unsupported.setVisibility(VISIBLE);
         } else if (value.isVideo()) {
-            videoHolder.view.setVideoPath(value.getPath());
-            videoHolder.view.setOnPreparedListener(player -> {
-                loading.setVisibility(GONE);
-                player.setLooping(false);
-                startProgress(player.getDuration(), false);
-                videoHolder.view.start();
+            releaseVideo();
+            exoPlayer = new ExoPlayer.Builder(getContext()).build();
+            videoView.setPlayer(exoPlayer);
+            exoPlayer.addListener(new Player.Listener() {
+                @Override public void onPlaybackStateChanged(int playbackState) {
+                    if (playbackState == Player.STATE_READY) {
+                        loading.setVisibility(GONE);
+                        startProgress(Math.max(1000L, exoPlayer.getDuration()), false);
+                        if (!storyPaused) exoPlayer.play();
+                    } else if (playbackState == Player.STATE_ENDED) {
+                        if (listener != null) listener.onNext();
+                    }
+                }
+                @Override public void onPlayerError(PlaybackException error) {
+                    loading.setVisibility(GONE);
+                    View fallback = mediaFrame.findViewWithTag("unsupported");
+                    if (fallback != null) fallback.setVisibility(VISIBLE);
+                }
             });
-            videoHolder.view.setOnCompletionListener(player -> {
-                if (listener != null) listener.onNext();
-            });
-            videoHolder.view.setOnErrorListener((player, what, extra) -> {
-                loading.setVisibility(GONE);
-                View fallback = mediaFrame.findViewWithTag("unsupported");
-                if (fallback != null) fallback.setVisibility(VISIBLE);
-                return true;
-            });
+            exoPlayer.setMediaItem(MediaItem.fromUri(android.net.Uri.fromFile(
+                    new java.io.File(value.getPath()))));
+            exoPlayer.prepare();
+            exoPlayer.setPlayWhenReady(!storyPaused);
             loading.setVisibility(VISIBLE);
-            videoHolder.view.setVisibility(VISIBLE);
-            mediaFrame.addView(videoHolder.view, 0, new FrameLayout.LayoutParams(
+            videoView.setVisibility(VISIBLE);
+            mediaFrame.addView(videoView, 0, new FrameLayout.LayoutParams(
                     LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
         } else {
             loading.setVisibility(VISIBLE);
@@ -453,7 +467,7 @@ public final class NativeStoryViewerView extends LinearLayout {
         storyPaused = true;
         if (currentProgressBar != null) currentProgressBar.animate().cancel();
         try {
-            if (videoHolder.view.isPlaying()) videoHolder.view.pause();
+            if (exoPlayer != null) exoPlayer.pause();
         } catch (RuntimeException ignored) { }
     }
 
@@ -461,23 +475,37 @@ public final class NativeStoryViewerView extends LinearLayout {
         if (!storyPaused) return;
         storyPaused = false;
         try {
-            if (story != null && story.isVideo() && videoHolder.view.getVisibility() == VISIBLE)
-                videoHolder.view.start();
+            if (story != null && story.isVideo() && exoPlayer != null)
+                exoPlayer.play();
         } catch (RuntimeException ignored) { }
         if (currentProgressBar != null) {
             long fullDuration = 5000L;
             if (story != null && story.isVideo()) {
-                try { fullDuration = Math.max(1000L, videoHolder.view.getDuration()); }
-                catch (RuntimeException ignored) { }
+                try {
+                    if (exoPlayer != null && exoPlayer.getDuration() > 0L)
+                        fullDuration = Math.max(1000L, exoPlayer.getDuration());
+                } catch (RuntimeException ignored) { }
             }
             startProgress(fullDuration, !story.isVideo());
         }
     }
 
     private void stopVideo() {
-        try { videoHolder.view.stopPlayback(); } catch (RuntimeException ignored) { }
-        videoHolder.view.setVisibility(GONE);
-        mediaFrame.removeView(videoHolder.view);
+        releaseVideo();
+        videoView.setVisibility(GONE);
+        mediaFrame.removeView(videoView);
+    }
+
+    private void releaseVideo() {
+        if (exoPlayer != null) {
+            try {
+                exoPlayer.stop();
+                exoPlayer.clearMediaItems();
+                exoPlayer.release();
+            } catch (RuntimeException ignored) { }
+            exoPlayer = null;
+        }
+        videoView.setPlayer(null);
     }
 
     private final class StorySendButton extends Button {
