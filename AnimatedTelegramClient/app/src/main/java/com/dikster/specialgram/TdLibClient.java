@@ -665,22 +665,49 @@ public final class TdLibClient implements AutoCloseable {
     }
 
     private void applyAnimatedTextProgress(long chatId, long messageId, String text) {
-        if (!Objects.equals(chatSession.getActiveChat(), chatId)) return;
-        List<TgMessage> current = messages.getValue();
-        List<TgMessage> updated = new ArrayList<>(current.size());
-        boolean found = false;
-        for (TgMessage item : current) {
-            if (item.getId() == messageId) {
-                updated.add(new TgMessage(item.getId(), text, item.getOutgoing(), item.getDate(),
-                        item.isRead(), item.getVideoShape(), item.getVideoPath(),
-                        item.getReplyToMessageId(), item.getReplyToText(), item.getReactions(),
-                        item.getPhotoPath(), item.getMediaKind(), item.getMediaPath(),
-                        item.getMediaName(), item.getMediaMimeType(), item.getMediaDuration(),
-                        item.getMediaSize(), item.isPinned()));
-                found = true;
-            } else updated.add(item);
+        if (chatId <= 0L || messageId <= 0L || text == null) return;
+        boolean active = Objects.equals(chatSession.getActiveChat(), chatId);
+        if (active) {
+            List<TgMessage> current = messages.getValue();
+            List<TgMessage> updated = new ArrayList<>(current.size() + 1);
+            boolean found = false;
+            for (TgMessage item : current) {
+                if (item.getId() == messageId) {
+                    updated.add(new TgMessage(item.getId(), text, item.getOutgoing(), item.getDate(),
+                            item.isRead(), item.getVideoShape(), item.getVideoPath(),
+                            item.getReplyToMessageId(), item.getReplyToText(), item.getReactions(),
+                            item.getPhotoPath(), item.getMediaKind(), item.getMediaPath(),
+                            item.getMediaName(), item.getMediaMimeType(), item.getMediaDuration(),
+                            item.getMediaSize(), item.isPinned()));
+                    found = true;
+                } else updated.add(item);
+            }
+            if (found) {
+                setActiveMessages(updated);
+                return;
+            }
         }
-        if (found) setActiveMessages(updated);
+        // TDLib can acknowledge the first SendMessage before its corresponding
+        // UpdateNewMessage reaches the UI queue. Never drop a successful text step
+        // just because the local message row has not been inserted yet.
+        send(new TdApi.GetMessage(chatId, messageId), result -> {
+            if (!(result instanceof TdApi.Message)) return;
+            TgMessage refreshed = mapping.map((TdApi.Message) result, 0L);
+            chatCacheRepository.upsertMessages(chatId, Collections.singletonList(refreshed));
+            if (!Objects.equals(chatSession.getActiveChat(), chatId)) return;
+            List<TgMessage> latest = new ArrayList<>(messages.getValue());
+            boolean replaced = false;
+            for (int i = 0; i < latest.size(); i++) {
+                if (latest.get(i).getId() == messageId) {
+                    latest.set(i, refreshed);
+                    replaced = true;
+                    break;
+                }
+            }
+            if (!replaced) latest.add(refreshed);
+            latest.sort((left, right) -> Integer.compare(left.getDate(), right.getDate()));
+            setActiveMessages(latest);
+        }, null, false);
     }
 
     private long readMarkerForChat(long chatId) {
