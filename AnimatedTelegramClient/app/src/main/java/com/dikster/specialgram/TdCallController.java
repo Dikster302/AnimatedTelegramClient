@@ -42,7 +42,7 @@ public final class TdCallController {
 
     private final Context app;
     private final AudioManager audioManager;
-    private final AudioManager.OnAudioFocusChangeListener audioFocusListener=focusChange->{};
+    private final AudioManager.OnAudioFocusChangeListener audioFocusListener=this::onAudioFocusChanged;
     private final Requester requester;
     private final Listener listener;
     private final Handler main=new Handler(Looper.getMainLooper());
@@ -70,6 +70,28 @@ public final class TdCallController {
     }
 
     public TgCallState getState(){return state;}
+
+    private void onAudioFocusChanged(int focusChange){
+        if(focusChange!=AudioManager.AUDIOFOCUS_LOSS
+                &&focusChange!=AudioManager.AUDIOFOCUS_LOSS_TRANSIENT
+                &&focusChange!=AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK)return;
+        TgCallState current=state;
+        if(closed.get()||current==null||!current.connected||current.muted)return;
+        try{
+            mediaExecutor.execute(()->{
+                try{
+                    NTgCalls media=engine;
+                    if(media==null)return;
+                    media.mute(current.userId);
+                    main.post(()->{
+                        TgCallState latest=state;
+                        if(latest!=null&&latest.userId==current.userId&&!latest.muted)
+                            publish(latest.withMuted(true));
+                    });
+                }catch(Exception error){notifyError(message(error));}
+            });
+        }catch(java.util.concurrent.RejectedExecutionException ignored){ }
+    }
 
     public void start(long userId,boolean video){
         if(userId<=0L||closed.get())return;
@@ -118,6 +140,7 @@ public final class TdCallController {
     }
 
     public void accept(int callId){
+        if(closed.get())return;
         TdApi.Call call=activeCall;
         if(call==null||call.id!=callId||call.isOutgoing||!(call.state instanceof TdApi.CallStatePending))return;
         if(call.isVideo){notifyError("Видеозвонки пока не поддерживаются");return;}
@@ -137,6 +160,7 @@ public final class TdCallController {
     }
 
     public void decline(){
+        if(closed.get())return;
         TgCallState current=state;
         if(current==null)return;
         if(current.callId>0)discard(current.callId,current.userId);
@@ -144,6 +168,7 @@ public final class TdCallController {
     }
 
     public void hangUp(){
+        if(closed.get())return;
         TgCallState current=state;
         if(current==null)return;
         if(current.callId<=0)cancelPendingCall(current);
@@ -151,6 +176,7 @@ public final class TdCallController {
     }
 
     private void cancelPendingCall(TgCallState current){
+        if(closed.get())return;
         hangupRequested=true;
         publish(copyState("Отмена звонка…",false,current.error));
         mediaExecutor.execute(()->{
@@ -164,6 +190,7 @@ public final class TdCallController {
     }
 
     public void toggleMute(){
+        if(closed.get())return;
         TgCallState current=state;
         if(current==null||!current.connected)return;
         boolean next=!current.muted;
@@ -181,6 +208,7 @@ public final class TdCallController {
     }
 
     public void setSpeaker(boolean enabled){
+        if(closed.get())return;
         TgCallState current=state;
         if(current==null)return;
         try{
