@@ -59,6 +59,8 @@ public final class MainActivity extends Activity implements LifecycleOwner {
     private NativeChatsScreenView chatsView;
     private NativeConversationScreenView conversationView;
     private TgChat selectedChat;
+    private NativeCallDialog callDialog;
+    private TgCallState callDialogState;
     private String phone="",code="",password="",email="",emailCode="",registrationName="",deviceLink="",query="",contactsQuery="";
     private String themeName="Telegram",accentName="По теме",wallpaperName="По теме",
             headerWallpaper=null,videoNoteShape="circle";
