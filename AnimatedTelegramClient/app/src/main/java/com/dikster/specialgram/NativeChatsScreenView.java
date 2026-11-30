@@ -132,7 +132,7 @@ public final class NativeChatsScreenView extends FrameLayout {
     private FrameLayout folderPagerOverlay;
     private View folderPagerNeighbor;
     private int folderPagerDirection;
-    private float folderPagerWidth,folderPagerTop;
+    private float folderPagerWidth;
     private String folderPagerTarget;
     private final int folderSwipeTouchSlop;
     private int bottomSystemInset;
@@ -392,7 +392,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         int left=listLocation[0]-hostLocation[0];
         int top=listLocation[1]-hostLocation[1];
         int width=chatList.getWidth(),height=chatList.getHeight();
-        folderPagerWidth=width;folderPagerTop=top;
+        folderPagerWidth=width;
         folderPagerOverlay=new FrameLayout(getContext());
         folderPagerOverlay.setClipChildren(false);
         folderPagerOverlay.setClipToPadding(false);
