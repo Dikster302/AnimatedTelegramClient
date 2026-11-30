@@ -279,7 +279,7 @@ public final class MainActivity extends Activity implements LifecycleOwner {
         screen.animate().cancel();
         screen.animate().alpha(1f).translationX(0f).setDuration(220L)
                 .setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f))
-                .start();
+                .withLayer().start();
     }
 
     private void syncSystemBars(){
