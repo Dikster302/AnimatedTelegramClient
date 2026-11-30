@@ -503,6 +503,9 @@ public final class NativeProfileDialogHost extends FrameLayout {
         if(next<0||next>=count)return;
         int target=next;
         if(photoViewerImage==null)return;
+        // Advance the logical index immediately so rapid consecutive swipes do not
+        // calculate from the previous photo while the 90 ms transition is running.
+        photoViewerIndex=target;
         // Invalidate an in-flight decode as soon as navigation starts, not after
         // the outgoing-image animation. Otherwise a stale photo can flash in
         // during the 90 ms transition when the user swipes quickly.
