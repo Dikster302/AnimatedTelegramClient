@@ -216,7 +216,8 @@ public final class NativeMessageBubbleView extends LinearLayout {
                 if (listener != null) listener.onLongPress();
                 return true;
             });
-            bubble.addView(player, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
+            int playerWidth = voiceNote ? dp(player.getPreferredBubbleWidthDp()) : LayoutParams.WRAP_CONTENT;
+            bubble.addView(player, new LayoutParams(playerWidth, LayoutParams.WRAP_CONTENT));
         } else if ("animation".equals(kind) && !empty(message.getMediaPath())) {
             String animationPath=message.getMediaPath();
             if(animationPath.toLowerCase(Locale.US).endsWith(".gif")
