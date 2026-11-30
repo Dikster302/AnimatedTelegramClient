@@ -1,5 +1,8 @@
 name: Build Android APK
 on:
+  push:
+    branches:
+      - feature/native-android-core
   workflow_dispatch:
 permissions:
   contents: read
