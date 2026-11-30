@@ -39,6 +39,7 @@ public final class ChatStoryRequestQueue implements AutoCloseable {
     private final ConcurrentHashMap<Long, Long> lastRequestedAt = new ConcurrentHashMap<>();
     private final AtomicBoolean scheduled = new AtomicBoolean(false);
     private final AtomicBoolean inFlight = new AtomicBoolean(false);
+    private final AtomicBoolean closed = new AtomicBoolean(false);
     private final AtomicLong backoffUntil = new AtomicLong(0L);
     private final ScheduledExecutorService executor = Executors.newSingleThreadScheduledExecutor(task -> {
         Thread thread = new Thread(task, "specialgram-story-queue");
@@ -52,7 +53,7 @@ public final class ChatStoryRequestQueue implements AutoCloseable {
     }
 
     public void enqueue(long chatId) {
-        if (chatId == 0L) return;
+        if (closed.get() || chatId == 0L) return;
         long now = System.currentTimeMillis();
         Long last = lastRequestedAt.get(chatId);
         if (last != null && now - last < CHAT_REFRESH_COOLDOWN_MS) return;
@@ -63,11 +64,11 @@ public final class ChatStoryRequestQueue implements AutoCloseable {
     }
 
     private void schedule(long delayMs) {
-        if (!scheduled.compareAndSet(false, true)) return;
+        if (closed.get() || !scheduled.compareAndSet(false, true)) return;
         try {
             executor.schedule(() -> {
                 scheduled.set(false);
-                dispatchNext();
+                if (!closed.get()) dispatchNext();
             }, Math.max(0L, delayMs), TimeUnit.MILLISECONDS);
         } catch (RuntimeException rejected) {
             scheduled.set(false);
@@ -75,7 +76,7 @@ public final class ChatStoryRequestQueue implements AutoCloseable {
     }
 
     private void dispatchNext() {
-        if (!inFlight.compareAndSet(false, true)) return;
+        if (closed.get() || !inFlight.compareAndSet(false, true)) return;
         Long chatId = queue.poll();
         if (chatId == null) {
             inFlight.set(false);
@@ -94,11 +95,13 @@ public final class ChatStoryRequestQueue implements AutoCloseable {
             lastRequestedAt.put(chatId, System.currentTimeMillis());
             requester.request(chatId, new Callback() {
                 @Override public void onResult(TdApi.Object result) {
+                    if (closed.get()) return;
                     pending.remove(chatId);
                     try { resultListener.onResult(result); }
                     finally { finish(NORMAL_DELAY_MS); }
                 }
                 @Override public void onError(TdApi.Error error) {
+                    if (closed.get()) return;
                     if (error != null && (error.code == 429 || error.code == 420)) {
                         long delay = parseBackoff(error.message);
                         long deadline = System.currentTimeMillis() + delay;
@@ -124,7 +127,7 @@ public final class ChatStoryRequestQueue implements AutoCloseable {
 
     private void finish(long delayMs) {
         inFlight.set(false);
-        schedule(delayMs);
+        if (!closed.get()) schedule(delayMs);
     }
 
     private static long parseBackoff(String message) {
@@ -140,6 +143,7 @@ public final class ChatStoryRequestQueue implements AutoCloseable {
     }
 
     @Override public void close() {
+        if (!closed.compareAndSet(false, true)) return;
         executor.shutdownNow();
         queue.clear();
         pending.clear();
