@@ -237,7 +237,7 @@ public final class NativeVideoNoteRecorderDialog {
                         gestureMoved=false;cancelArmed=false;
                         if(locked||previewMode)return true;
                         startRecording();
-                        holdButton.animate().scaleX(.90f).scaleY(.90f).setDuration(90L).start();
+                        holdButton.animate().scaleX(.90f).scaleY(.90f).setDuration(90L).withLayer().start();
                         return true;
                     case MotionEvent.ACTION_MOVE:
                         if(recording!=null&&!locked){
@@ -259,7 +259,7 @@ public final class NativeVideoNoteRecorderDialog {
                                 sendButton.setText("Готово");
                                 controls.setVisibility(View.VISIBLE);
                                 controls.setAlpha(0f);controls.setTranslationY(dp(12));
-                                controls.animate().alpha(1f).translationY(0f).setDuration(180L).start();
+                                controls.animate().alpha(1f).translationY(0f).setDuration(180L).withLayer().start();
                             }else{
                                 cancelArmed=false;
                                 if(gestureMoved){
@@ -271,7 +271,7 @@ public final class NativeVideoNoteRecorderDialog {
                         }
                         return true;
                     case MotionEvent.ACTION_UP:
-                        holdButton.animate().scaleX(1f).scaleY(1f).setDuration(100L).start();
+                        holdButton.animate().scaleX(1f).scaleY(1f).setDuration(100L).withLayer().start();
                         if(locked)return true;
                         float dx=event.getRawX()-gestureStartX;
                         if(dx < -dp(92)||cancelArmed){
@@ -279,7 +279,7 @@ public final class NativeVideoNoteRecorderDialog {
                         }else stopRecording(false);
                         return true;
                     case MotionEvent.ACTION_CANCEL:
-                        holdButton.animate().scaleX(1f).scaleY(1f).setDuration(100L).start();
+                        holdButton.animate().scaleX(1f).scaleY(1f).setDuration(100L).withLayer().start();
                         if(!locked)cancel();
                         return true;
                     default:return true;
@@ -460,7 +460,7 @@ public final class NativeVideoNoteRecorderDialog {
                         cameraSwitchAnimating=false;
                         switchCamera.setEnabled(cameraReady&&recording==null);
                     }).start();
-                    switchCamera.animate().rotationBy(180f).setDuration(360L).start();
+                    switchCamera.animate().rotationBy(180f).setDuration(360L).withLayer().start();
                 }catch(Exception error){
                     cameraSwitchAnimating=false;
                     fail("Не удалось переключить камеру: "+message(error));
