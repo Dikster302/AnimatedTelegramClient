@@ -81,7 +81,8 @@ public final class VideoNoteProcessor {
             Transformer transformer=new Transformer.Builder(context)
                     .addListener(new Transformer.Listener(){
                         @Override public void onCompleted(Composition composition,ExportResult result) {
-                            if(target.isFile()&&target.length()>0L){
+                            try{
+                                validateOutput(target);
                                 if(!appendShapeMetadata(target,shape)){
                                     //noinspection ResultOfMethodCallIgnored
                                     target.delete();
@@ -89,7 +90,11 @@ public final class VideoNoteProcessor {
                                     return;
                                 }
                                 if(callback!=null)callback.onReady(target,Math.min(60,duration));
-                            }else if(callback!=null)callback.onError("Не удалось подготовить видеокружок");
+                            }catch(Exception validationError){
+                                //noinspection ResultOfMethodCallIgnored
+                                target.delete();
+                                if(callback!=null)callback.onError("Получен некорректный файл видеокружка");
+                            }
                         }
                         @Override public void onError(Composition composition,ExportResult result,ExportException exception) {
                             //noinspection ResultOfMethodCallIgnored
@@ -107,6 +112,34 @@ public final class VideoNoteProcessor {
             if(callback!=null)callback.onError("Не удалось обработать видеокружок");
         }
     }
+    private static void validateOutput(File file) throws Exception {
+        if(file==null||!file.isFile()||file.length()<=0L)
+            throw new IllegalArgumentException("Пустой видеокружок");
+        android.media.MediaExtractor extractor=new android.media.MediaExtractor();
+        try{
+            extractor.setDataSource(file.getAbsolutePath());
+            boolean validVideo=false;
+            for(int i=0;i<extractor.getTrackCount();i++){
+                android.media.MediaFormat format=extractor.getTrackFormat(i);
+                String mime=format.getString(android.media.MediaFormat.KEY_MIME);
+                if(mime==null||!mime.startsWith("video/"))continue;
+                if(!"video/avc".equals(mime)
+                        ||format.getInteger(android.media.MediaFormat.KEY_WIDTH)!=512
+                        ||format.getInteger(android.media.MediaFormat.KEY_HEIGHT)!=512
+                        ||!format.containsKey(android.media.MediaFormat.KEY_DURATION))
+                    throw new IllegalArgumentException("Неверный формат видеокружка");
+                long durationUs=format.getLong(android.media.MediaFormat.KEY_DURATION);
+                if(durationUs<1_000_000L||durationUs>60_000_000L)
+                    throw new IllegalArgumentException("Неверная длительность видеокружка");
+                validVideo=true;
+                break;
+            }
+            if(!validVideo)throw new IllegalArgumentException("В видеокружке нет видеодорожки");
+        }finally{
+            extractor.release();
+        }
+    }
+
     private static void releaseMetadata(MediaMetadataRetriever metadata) {
         try { metadata.release(); }
         catch (Exception ignored) { }
