@@ -106,7 +106,7 @@ public final class NativeChatListView extends LinearLayout {
         private final TextView swipeHint;
         private final View divider;
         private float swipeStartX,swipeStartY;
-        private boolean swipeActive,archivePullCandidate,archivePullActive;
+        private boolean swipeActive,archivePullCandidate,archivePullActive,archiveRevealed;
         private final int touchSlop;
         ChatItemView(Context context,TgChat initial){
             super(context);setOrientation(VERTICAL);
@@ -119,6 +119,15 @@ public final class NativeChatListView extends LinearLayout {
                     android.graphics.Typeface.NORMAL));
             swipeHint.setGravity(Gravity.CENTER_VERTICAL);
             swipeHint.setVisibility(GONE);
+            swipeHint.setClickable(false);
+            swipeHint.setOnClickListener(v->{
+                TgChat current=(TgChat)getTag();
+                if(archiveRevealed&&current!=null&&listener!=null){
+                    archiveRevealed=false;
+                    listener.onArchive(current);
+                    closeSwipeAction();
+                }
+            });
             swipeFrame.addView(swipeHint,new FrameLayout.LayoutParams(
                     LayoutParams.MATCH_PARENT,LayoutParams.MATCH_PARENT));
             row=new NativeChatRowView(context,initial,compact,textColor,mutedColor,accentColor,panelColor,
@@ -179,33 +188,49 @@ public final class NativeChatListView extends LinearLayout {
             }
             if(event.getActionMasked()==MotionEvent.ACTION_UP&&swipeActive){
                 float dx=event.getX()-swipeStartX;
-                row.animate().translationX(0f).alpha(1f).setDuration(190L)
-                        .setInterpolator(new android.view.animation.OvershootInterpolator(0.65f)).withLayer().start();
-                swipeHint.animate().alpha(0f).setDuration(150L).withEndAction(()->{
-                    swipeHint.setVisibility(GONE);swipeHint.setAlpha(1f);
-                }).start();
-                if(Math.abs(dx)>=dp(72)&&listener!=null){
+                TgChat current=(TgChat)getTag();
+                if(dx<=-dp(72)&&current!=null&&listener!=null){
                     performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
-                    TgChat current=(TgChat)getTag();
-                    if(current!=null){
-                        if(dx<0)listener.onArchive(current);
-                        else listener.onToggleUnread(current);
-                    }
-                }
+                    archiveRevealed=false;
+                    listener.onArchive(current);
+                    closeSwipeAction();
+                }else if(dx<=-dp(30)&&current!=null){
+                    // Leave a clear, tappable "В архив" action exposed, like Telegram's
+                    // swipe-action affordance; a short swipe no longer silently snaps away.
+                    archiveRevealed=true;
+                    swipeHint.setText("▣  В архив");
+                    swipeHint.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+                    swipeHint.setPadding(0,0,dp(16),0);
+                    swipeHint.setClickable(true);
+                    row.animate().translationX(-dp(104)).alpha(1f).setDuration(180L)
+                            .setInterpolator(new android.view.animation.DecelerateInterpolator(1.4f)).withLayer().start();
+                    swipeHint.setVisibility(VISIBLE);
+                    swipeHint.setAlpha(1f);
+                }else if(dx>=dp(72)&&current!=null&&listener!=null){
+                    performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+                    listener.onToggleUnread(current);
+                    closeSwipeAction();
+                }else closeSwipeAction();
                 swipeActive=false;archivePullCandidate=false;return true;
             }
             if(event.getActionMasked()==MotionEvent.ACTION_CANCEL){
-                row.animate().translationX(0f).alpha(1f).setDuration(190L)
-                        .setInterpolator(new android.view.animation.DecelerateInterpolator()).withLayer().start();
-                swipeHint.animate().alpha(0f).setDuration(140L).withEndAction(()->{
-                    swipeHint.setVisibility(GONE);swipeHint.setAlpha(1f);
-                }).start();
+                if(!archiveRevealed)closeSwipeAction();
                 swipeActive=false;archivePullCandidate=false;return true;
             }
             return swipeActive||super.onTouchEvent(event);
         }
+        private void closeSwipeAction(){
+            archiveRevealed=false;
+            swipeHint.setClickable(false);
+            row.animate().translationX(0f).alpha(1f).setDuration(180L)
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator()).withLayer().start();
+            swipeHint.animate().alpha(0f).setDuration(140L).withEndAction(()->{
+                swipeHint.setVisibility(GONE);swipeHint.setAlpha(1f);
+            }).start();
+        }
         void update(TgChat chat){
             setTag(chat);
+            if(archiveRevealed){archiveRevealed=false;row.setTranslationX(0f);swipeHint.setVisibility(GONE);swipeHint.setClickable(false);}
             row.update(chat,compact,textColor,mutedColor,accentColor,panelColor,
                     ()->{if(listener!=null)listener.onOpen(chat);},
                     ()->{if(listener!=null)listener.onArchive(chat);},
