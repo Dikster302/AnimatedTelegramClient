@@ -129,9 +129,11 @@ public final class TdCallController {
 
     public void decline(){
         TgCallState current=state;
-        if(current!=null&&current.callId>0)discard(current.callId,current.userId);
+        if(current==null)return;
+        if(current.callId>0)discard(current.callId,current.userId);
         else{
             hangupRequested=true;
+            publish(copyState("Отмена звонка…",false,current.error));
             mediaExecutor.execute(()->stopMedia(current.userId));
         }
     }
@@ -441,7 +443,7 @@ public final class TdCallController {
             }
             if(audioManager!=null){
                 try{audioManager.setSpeakerphoneOn(false);audioManager.setMode(AudioManager.MODE_NORMAL);
-                    audioManager.abandonAudioFocus(null);}catch(RuntimeException ignored){ }
+                    audioManager.abandonAudioFocus(audioFocusListener);}catch(RuntimeException ignored){ }
             }
         });
         mediaExecutor.shutdown();
