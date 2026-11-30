@@ -246,12 +246,17 @@ public final class NativeStoryAlbumsDialog {
         TgStory story = albumPlaybackStories.get(albumPlaybackIndex);
         int position = albumPlaybackIndex + 1;
         if (albumViewer == null) {
-            albumViewer = new NativeStoryViewerDialogHost(context, story, "",
+            albumViewer = new NativeStoryViewerDialogHost(context, story, albumOwnerAvatarPath(),
                     position, albumPlaybackStories.size(), false, albumPlaybackListener());
         } else {
-            albumViewer.update(story, "", position, albumPlaybackStories.size(),
+            albumViewer.update(story, albumOwnerAvatarPath(), position, albumPlaybackStories.size(),
                     false, albumPlaybackListener());
         }
+    }
+
+    private String albumOwnerAvatarPath() {
+        TgAccount account = td.getAccount().getValue();
+        return account == null ? "" : account.getAvatarPath();
     }
 
     private NativeStoryViewerDialogHost.Listener albumPlaybackListener() {
