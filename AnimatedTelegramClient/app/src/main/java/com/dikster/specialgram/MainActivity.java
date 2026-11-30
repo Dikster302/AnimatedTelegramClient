@@ -396,6 +396,16 @@ public final class MainActivity extends Activity {
             @Override public void onOpenStory(TgStory story){td.openStory(story.getChatId(),story.getStoryId());}
             @Override public void onCloseStory(TgStory story){td.closeStory(story.getChatId(),story.getStoryId());}
             @Override public void onReactToStory(TgStory story){td.reactToStory(story.getChatId(),story.getStoryId(),"❤️");}
+            @Override public void onDeleteStory(TgStory story){
+                if(story==null)return;
+                new android.app.AlertDialog.Builder(MainActivity.this)
+                        .setTitle("Удалить историю?")
+                        .setMessage("Эта история будет удалена для всех.")
+                        .setNegativeButton("Отмена",null)
+                        .setPositiveButton("Удалить",(dialog,which)->td.deleteStory(
+                                story.getChatId(),story.getStoryId()))
+                        .show();
+            }
             @Override public void onPostStory(){NativeStoryComposerDialog.show(MainActivity.this,screenPanel(),screenPanelLight(),screenText(),screenMuted(),accentColor(),()->pick(PICK_STORY_PHOTO,"image/*"),()->pick(PICK_STORY_VIDEO,"video/*"));}
             @Override public void onPostVideoStory(){pick(PICK_STORY_VIDEO,"video/*");}
             @Override public void onReplyToStory(TgStory story,String text){td.replyToStory(story.getChatId(),story.getStoryId(),text);}
