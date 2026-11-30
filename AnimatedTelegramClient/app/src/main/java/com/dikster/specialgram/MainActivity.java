@@ -831,7 +831,7 @@ public final class MainActivity extends Activity {
     }
 
     private void captureStoryVideo(){
-        runWithPermissions(new String[]{android.Manifest.permission.CAMERA},
+        runWithPermissions(new String[]{android.Manifest.permission.CAMERA,android.Manifest.permission.RECORD_AUDIO},
                 ()->openBuiltInStoryCamera(true));
     }
 
