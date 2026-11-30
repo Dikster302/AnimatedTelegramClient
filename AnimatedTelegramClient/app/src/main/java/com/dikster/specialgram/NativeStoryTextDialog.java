@@ -22,14 +22,20 @@ public final class NativeStoryTextDialog {
         public final int background;
         public final int font;
         public final int privacyMode;
-        Result(String text,int background,int font,int privacyMode){
-            this.text=text;this.background=background;this.font=font;this.privacyMode=privacyMode;
+        public final int activePeriod;
+        Result(String text,int background,int font,int privacyMode,int activePeriod){
+            this.text=text;this.background=background;this.font=font;this.privacyMode=privacyMode;this.activePeriod=activePeriod;
         }
     }
     private NativeStoryTextDialog(){}
 
     public static void show(Context context,int panelColor,int textColor,int mutedColor,
                             int accentColor,java.util.function.Consumer<Result> onPublish){
+        show(context,panelColor,textColor,mutedColor,accentColor,false,onPublish);
+    }
+
+    public static void show(Context context,int panelColor,int textColor,int mutedColor,
+                            int accentColor,boolean premium,java.util.function.Consumer<Result> onPublish){
         Dialog dialog=new Dialog(context);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout sheet=new LinearLayout(context);
@@ -76,6 +82,17 @@ public final class NativeStoryTextDialog {
         privacy.setSelection(1);
         sheet.addView(privacy,new LinearLayout.LayoutParams(-1,dp(context,44)));
 
+        Spinner duration = null;
+        if(premium){
+            TextView durationLabel=label(context,"Срок хранения",textColor,14,true);
+            LinearLayout.LayoutParams durationLabelParams=new LinearLayout.LayoutParams(-1,-2);
+            durationLabelParams.topMargin=dp(context,10);sheet.addView(durationLabel,durationLabelParams);
+            duration=spinner(context,textColor,panelColor,new String[]{"6 часов","12 часов","24 часа","48 часов"});
+            duration.setSelection(2);
+            sheet.addView(duration,new LinearLayout.LayoutParams(-1,dp(context,44)));
+        }
+        final Spinner durationSpinner=duration;
+
         LinearLayout actions=new LinearLayout(context);
         actions.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams actionParams=new LinearLayout.LayoutParams(-1,dp(context,50));
@@ -94,7 +111,8 @@ public final class NativeStoryTextDialog {
                 input.setError("Введите текст истории");return;
             }
             if(onPublish!=null)onPublish.accept(new Result(value,backgrounds.getSelectedItemPosition(),
-                    fonts.getSelectedItemPosition(),privacy.getSelectedItemPosition()));
+                    fonts.getSelectedItemPosition(),privacy.getSelectedItemPosition(),
+                    durationSpinner==null?86400:new int[]{21600,43200,86400,172800}[durationSpinner.getSelectedItemPosition()]));
             dialog.dismiss();
         });
 
