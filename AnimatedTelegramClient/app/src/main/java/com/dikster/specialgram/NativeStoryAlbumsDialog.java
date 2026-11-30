@@ -420,6 +420,9 @@ public final class NativeStoryAlbumsDialog {
             dialog.getListView().setDividerHeight(dp(1));
             dialog.getListView().setBackgroundColor(panelColor);
         }
+        if (dialog.getWindow() != null)
+            com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(
+                    dialog.getWindow().getDecorView());
     }
 
     private boolean isCurrentInAlbum(int albumId) {
