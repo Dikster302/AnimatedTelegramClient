@@ -73,6 +73,7 @@ public final class TdCallController {
 
     public void start(long userId,boolean video){
         if(userId<=0L||closed.get())return;
+        if(video){notifyError("Видеозвонки пока не поддерживаются");return;}
         if(state!=null){
             notifyError("Завершите текущий звонок перед началом нового");
             return;
@@ -107,6 +108,7 @@ public final class TdCallController {
     public void accept(int callId){
         TdApi.Call call=activeCall;
         if(call==null||call.id!=callId||call.isOutgoing||!(call.state instanceof TdApi.CallStatePending))return;
+        if(call.isVideo){notifyError("Видеозвонки пока не поддерживаются");return;}
         long userId=call.userId;
         publish(copyState("Подготовка звонка…",false,""));
         mediaExecutor.execute(()->{
