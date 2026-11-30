@@ -44,11 +44,19 @@ public final class TdStoryMapper {
         return new Result(story, file);
     }
     private static int privacyMode(TdApi.StoryPrivacySettings settings) {
-        if (settings instanceof TdApi.StoryPrivacySettingsEveryone) return 0;
-        if (settings instanceof TdApi.StoryPrivacySettingsContacts) return 1;
+        if (settings instanceof TdApi.StoryPrivacySettingsEveryone) {
+            TdApi.StoryPrivacySettingsEveryone value =
+                    (TdApi.StoryPrivacySettingsEveryone) settings;
+            return value.exceptUserIds == null || value.exceptUserIds.length == 0 ? 0 : -1;
+        }
+        if (settings instanceof TdApi.StoryPrivacySettingsContacts) {
+            TdApi.StoryPrivacySettingsContacts value =
+                    (TdApi.StoryPrivacySettingsContacts) settings;
+            return value.exceptUserIds == null || value.exceptUserIds.length == 0 ? 1 : -1;
+        }
         if (settings instanceof TdApi.StoryPrivacySettingsCloseFriends) return 2;
-        // Selected-user privacy is intentionally represented as unknown until the
-        // full selected-user editor is available; never mislabel it as Contacts.
+        // Selected-user privacy and exclusion lists are represented as custom
+        // until their complete editors are available; never relabel them as public.
         return -1;
     }
     private static String safe(String value) { return value == null ? "" : value; }
