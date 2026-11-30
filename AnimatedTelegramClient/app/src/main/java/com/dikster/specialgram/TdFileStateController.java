@@ -81,7 +81,7 @@ public final class TdFileStateController {
         TdPair<Long, Long> videoMessage = videoFileToMessage.remove(file.id);
         if (videoMessage != null) {
             if (isActive(videoMessage.getFirst()))
-                updateMessage(videoMessage.getSecond(), file, false);
+                updateMessage(videoMessage.getFirst(), videoMessage.getSecond(), file, false);
             else
                 listener.refreshCachedMessage(videoMessage.getFirst(), videoMessage.getSecond());
         }
@@ -89,7 +89,7 @@ public final class TdFileStateController {
         TdPair<Long, Long> mediaMessage = mediaFileToMessage.remove(file.id);
         if (mediaMessage != null) {
             if (isActive(mediaMessage.getFirst()))
-                updateMessage(mediaMessage.getSecond(), file, true);
+                updateMessage(mediaMessage.getFirst(), mediaMessage.getSecond(), file, true);
             else
                 listener.refreshCachedMessage(mediaMessage.getFirst(), mediaMessage.getSecond());
         }
@@ -135,25 +135,29 @@ public final class TdFileStateController {
         return active != null && active == chatId;
     }
 
-    private void updateMessage(long messageId, TdApi.File file, boolean media) {
-        List<TgMessage> messages = new ArrayList<>(listener.messages().size());
-        for (TgMessage message : listener.messages()) {
-            if (message.getId() != messageId) {
+    private void updateMessage(long chatId,long messageId,TdApi.File file,boolean media){
+        List<TgMessage> current=listener.messages();
+        List<TgMessage> messages=new ArrayList<>(current.size());
+        boolean found=false;
+        for(TgMessage message:current){
+            if(message.getId()!=messageId){
                 messages.add(message);
                 continue;
             }
-            String mediaPath = media ? file.local.path : message.getMediaPath();
-            String photoPath = media && "photo".equals(message.getMediaKind())
-                    ? file.local.path : message.getPhotoPath();
-            long mediaSize = media ? file.size : message.getMediaSize();
-            String videoPath = media ? message.getVideoPath() : file.local.path;
-            messages.add(new TgMessage(message.getId(), message.getText(), message.getOutgoing(),
-                    message.getDate(), message.isRead(), message.getVideoShape(), videoPath,
-                    message.getReplyToMessageId(), message.getReplyToText(), message.getReactions(),
-                    photoPath, message.getMediaKind(), mediaPath, message.getMediaName(),
-                    message.getMediaMimeType(), message.getMediaDuration(), mediaSize, message.isPinned()));
+            found=true;
+            String mediaPath=media?file.local.path:message.getMediaPath();
+            String photoPath=media&&"photo".equals(message.getMediaKind())
+                    ?file.local.path:message.getPhotoPath();
+            long mediaSize=media?file.size:message.getMediaSize();
+            String videoPath=media?message.getVideoPath():file.local.path;
+            messages.add(new TgMessage(message.getId(),message.getText(),message.getOutgoing(),
+                    message.getDate(),message.isRead(),message.getVideoShape(),videoPath,
+                    message.getReplyToMessageId(),message.getReplyToText(),message.getReactions(),
+                    photoPath,message.getMediaKind(),mediaPath,message.getMediaName(),
+                    message.getMediaMimeType(),message.getMediaDuration(),mediaSize,message.isPinned()));
         }
-        listener.setMessages(messages);
+        if(found)listener.setMessages(messages);
+        else listener.refreshCachedMessage(chatId,messageId);
     }
 
     private static TgChat copyAvatar(TgChat chat, String path) {
