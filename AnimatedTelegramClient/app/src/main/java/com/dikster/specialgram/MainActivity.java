@@ -876,12 +876,14 @@ public final class MainActivity extends Activity implements LifecycleOwner {
         Runnable show=()->NativeAttachmentPickerDialog.show(this,screenPanel(),screenPanelLight(),screenText(),screenMuted(),accentColor(),initialKind,
                 (uri,kind,mime,name)->sendPickedChatAttachment(targetChatId,uri,kind,mime,name));
         if(Build.VERSION.SDK_INT>=33){
-            String[] permissions={
-                    android.Manifest.permission.READ_MEDIA_IMAGES,
-                    android.Manifest.permission.READ_MEDIA_VIDEO,
-                    android.Manifest.permission.READ_MEDIA_AUDIO,
-                    android.Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED
-            };
+            String[] permissions=Build.VERSION.SDK_INT>=34
+                    ?new String[]{android.Manifest.permission.READ_MEDIA_IMAGES,
+                            android.Manifest.permission.READ_MEDIA_VIDEO,
+                            android.Manifest.permission.READ_MEDIA_AUDIO,
+                            android.Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED}
+                    :new String[]{android.Manifest.permission.READ_MEDIA_IMAGES,
+                            android.Manifest.permission.READ_MEDIA_VIDEO,
+                            android.Manifest.permission.READ_MEDIA_AUDIO};
             boolean missing=false;
             for(String permission:permissions){
                 if(androidx.core.content.ContextCompat.checkSelfPermission(this,permission)
