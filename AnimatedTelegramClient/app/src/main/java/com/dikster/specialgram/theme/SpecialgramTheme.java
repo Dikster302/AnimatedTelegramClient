@@ -13,6 +13,7 @@ public final class SpecialgramTheme {
 
     public static final int BACKGROUND = Color.rgb(15, 17, 21);       // #0F1115
     public static final int SURFACE = Color.rgb(22, 24, 29);          // #16181D
+    public static final int SURFACE_ELEVATED = Color.rgb(32, 35, 41); // #202329
     public static final int ACCENT = Color.rgb(51, 144, 236);         // #3390EC
     public static final int OUTGOING_BUBBLE = Color.rgb(43, 82, 120); // #2B5278
     public static final int INCOMING_BUBBLE = Color.rgb(44, 44, 53);  // #2C2C35
