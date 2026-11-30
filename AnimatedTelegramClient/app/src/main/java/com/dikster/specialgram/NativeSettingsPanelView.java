@@ -317,6 +317,7 @@ public final class NativeSettingsPanelView extends LinearLayout {
         addPrivacyExtra(TdPrivacyController.PEER_TO_PEER_CALLS,"Кому разрешены P2P-соединения во время звонков",false);
         divider();
         addPrivacyExtra(TdPrivacyController.FIND_BY_PHONE,"Кто может найти меня по номеру телефона",true);
+        paragraph("Эта настройка действует, только если собеседник ещё не знает ваш номер телефона.");
         divider();
         addPrivacyExtra(TdPrivacyController.PRIVATE_VOICE_VIDEO_NOTES,"Кто может отправлять мне голосовые и видеосообщения",false);
         divider();
