@@ -285,6 +285,17 @@ public final class MainActivity extends Activity implements LifecycleOwner {
             target.setBottomInset(Math.max(navigationBottom,imeBottom));
             return insets;
         });
+        ViewCompat.setWindowInsetsAnimationCallback(target,
+                new WindowInsetsAnimationCompat.Callback(
+                        WindowInsetsAnimationCompat.Callback.DISPATCH_MODE_CONTINUE_ON_SUBTREE) {
+                    @Override public WindowInsetsCompat onProgress(WindowInsetsCompat insets,
+                            List<WindowInsetsAnimationCompat> runningAnimations) {
+                        int navigationBottom=insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom;
+                        int imeBottom=insets.getInsets(WindowInsetsCompat.Type.ime()).bottom;
+                        target.setBottomInset(Math.max(navigationBottom,imeBottom));
+                        return insets;
+                    }
+                });
         ViewCompat.requestApplyInsets(target);
     }
 
