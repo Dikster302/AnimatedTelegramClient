@@ -201,7 +201,7 @@ public final class NativeSettingsPanelView extends LinearLayout {
             scroll.setAlpha(0f);scroll.setTranslationX(dp(10));
             scroll.animate().cancel();
             scroll.animate().alpha(1f).translationX(0f).setDuration(170L)
-                    .setInterpolator(new android.view.animation.DecelerateInterpolator(1.4f)).start();
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator(1.4f)).withLayer().start();
         }
     }
 
