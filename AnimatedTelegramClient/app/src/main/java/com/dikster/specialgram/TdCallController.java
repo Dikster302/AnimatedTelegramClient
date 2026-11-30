@@ -514,7 +514,14 @@ public final class TdCallController {
         int duration=connectedAt<=0L?0:(int)Math.min(Integer.MAX_VALUE,
                 Math.max(0L,(SystemClock.elapsedRealtime()-connectedAt)/1000L));
         boolean video=current!=null&&current.video;
-        requester.send(new TdApi.DiscardCall(callId,false,"",duration,video,0L),result->{},error->{});
+        requester.send(new TdApi.DiscardCall(callId,false,"",duration,video,0L),result->{},error->main.post(()->{
+            TgCallState latest=state;
+            if(latest==null||latest.callId!=callId||!latest.status.startsWith("Завершение"))return;
+            publish(new TgCallState(latest.callId,latest.userId,latest.outgoing,latest.video,
+                    false,latest.muted,latest.speaker,"Не удалось завершить звонок",
+                    errorText(error),latest.remoteVideoFrame,latest.remoteVideoRotation,
+                    latest.connectedAtElapsedRealtime));
+        }));
         executeMedia(()->stopMedia(userId));
         main.postDelayed(()->{
             TgCallState latest=state;
