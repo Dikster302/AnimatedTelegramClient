@@ -118,10 +118,17 @@ public final class TdMessageStateController {
             TdApi.UpdateMessageSendSucceeded value = (TdApi.UpdateMessageSendSucceeded) update;
             long oldId = value.oldMessageId;
             long newId = value.message.id;
-            confirmedIds.put(oldId, newId);
+            List<String> characters;
+            synchronized (confirmedIds) {
+                // Keep the old->new id only until the initial SendMessage callback
+                // consumes it. If that callback already stored pending edits, consume
+                // them here and do not retain an unnecessary id mapping.
+                confirmedIds.put(oldId, newId);
+                characters = pendingEdits.remove(oldId);
+                if (characters != null) confirmedIds.remove(oldId);
+            }
             listener.replaceCachedMessage(value.message.chatId, oldId,
                     listener.mapMessage(value.message, readMarker(value.message.chatId)));
-            List<String> characters = pendingEdits.remove(oldId);
             if (characters != null)
                 animatedMessages.schedule(value.message.chatId, newId, characters);
             return true;
