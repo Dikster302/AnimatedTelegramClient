@@ -75,6 +75,7 @@ public final class NativeShapeVideoView extends FrameLayout {
         actionButton.setClickable(true);actionButton.setFocusable(true);
         actionButton.setContentDescription(isDownloaded()?"Воспроизвести видео":"Загрузить видео");
         actionButton.setOnClickListener(v->performDownloadClick());
+        actionButton.setOnLongClickListener(v->{performLongClick();return true;});
         addView(actionButton,new LayoutParams(Math.round(dp(54)),Math.round(dp(54)),Gravity.CENTER));
         loadingPaint.setStyle(Paint.Style.STROKE);
         loadingPaint.setStrokeWidth(dp(3));
@@ -166,8 +167,7 @@ public final class NativeShapeVideoView extends FrameLayout {
         muteIndicator.setVisibility(VISIBLE);
         muteIndicator.setText(muted?"🔇":"🔊");
         muteIndicator.setContentDescription(muted?"Включить звук видеокружка":"Выключить звук видеокружка");
-        muteIndicator.setAlpha(0f);
-        if(muted)muteIndicator.animate().alpha(1f).setDuration(140L).start();
+        muteIndicator.setAlpha(1f);
         setContentDescription(muted?"Видеокружок без звука":"Видеокружок со звуком");
         performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
     }
