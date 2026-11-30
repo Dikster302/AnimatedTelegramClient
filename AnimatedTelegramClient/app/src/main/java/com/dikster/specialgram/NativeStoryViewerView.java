@@ -744,6 +744,8 @@ public final class NativeStoryViewerView extends LinearLayout {
     @Override protected void onDetachedFromWindow() {
         stopVideo();
         if(storyVelocityTracker!=null){storyVelocityTracker.recycle();storyVelocityTracker=null;}
+        longPressTriggered=false;storyPaused=false;
+        mediaFrame.animate().cancel();mediaFrame.setTranslationX(0f);mediaFrame.setTranslationY(0f);mediaFrame.setAlpha(1f);
         image.setImageDrawable(null);
         if (bitmap != null && !bitmap.isRecycled()) bitmap.recycle();
         bitmap = null;
