@@ -88,6 +88,11 @@ public final class TdClientOperationsController {
     public void phone(String value) { sendAuthorization(TdAuthorizationController.setPhoneNumber(value)); }
     public void code(String value) { sendAuthorization(TdAuthorizationController.checkCode(value)); }
     public void password(String value) { sendAuthorization(TdAuthorizationController.checkPassword(value)); }
+    public void email(String value) { sendAuthorization(TdAuthorizationController.setEmailAddress(value)); }
+    public void emailCode(String value) { sendAuthorization(TdAuthorizationController.checkEmailCode(value)); }
+    public void register(String firstName, String lastName) {
+        sendAuthorization(TdAuthorizationController.registerUser(firstName, lastName));
+    }
 
     private void sendAuthorization(TdApi.Function<?> function) {
         listener.sendAuthorization(function);
