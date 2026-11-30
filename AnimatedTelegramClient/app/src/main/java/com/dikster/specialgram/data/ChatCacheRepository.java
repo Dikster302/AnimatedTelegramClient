@@ -50,6 +50,7 @@ public final class ChatCacheRepository implements AutoCloseable {
     private final AtomicReference<List<ChatEntity>> pendingSnapshot = new AtomicReference<>();
     private final AtomicBoolean writeScheduled = new AtomicBoolean(false);
     private final AtomicBoolean closed = new AtomicBoolean(false);
+    private final Object lifecycleLock = new Object();
 
     public ChatCacheRepository(Context context) {
         database = Room.databaseBuilder(context.getApplicationContext(),
@@ -137,48 +138,82 @@ public final class ChatCacheRepository implements AutoCloseable {
 
     /** Заменяет полный снимок списка чатов; быстрые обновления объединяются. */
     public void replaceAll(List<TgChat> chats) {
-        if (closed.get()) return;
         List<ChatEntity> snapshot = new ArrayList<>();
         if (chats != null) for (TgChat chat : chats)
             if (chat != null) snapshot.add(ChatEntity.from(chat));
-        pendingSnapshot.set(Collections.unmodifiableList(snapshot));
-        scheduleWrite();
+        synchronized (lifecycleLock) {
+            if (closed.get()) return;
+            pendingSnapshot.set(Collections.unmodifiableList(snapshot));
+            scheduleWriteLocked();
+        }
     }
 
     private void execute(Runnable task) {
-        if (closed.get()) return;
-        try { io.execute(() -> { if (!closed.get()) task.run(); }); }
-        catch (RuntimeException ignored) { }
+        if (task == null) return;
+        synchronized (lifecycleLock) {
+            if (closed.get()) return;
+            try { io.execute(task); }
+            catch (RuntimeException ignored) { }
+        }
     }
 
     private void scheduleWrite() {
-        if (closed.get() || !writeScheduled.compareAndSet(false, true)) return;
+        synchronized (lifecycleLock) {
+            if (!closed.get()) scheduleWriteLocked();
+        }
+    }
+
+    /** Must be called while holding lifecycleLock so close() is queued after this writer. */
+    private void scheduleWriteLocked() {
+        if (!writeScheduled.compareAndSet(false, true)) return;
         try {
-            io.execute(() -> {
-                while (!closed.get()) {
-                    List<ChatEntity> snapshot = pendingSnapshot.getAndSet(null);
-                    if (snapshot != null) {
-                        database.runInTransaction(() -> {
-                            database.chatDao().deleteAll();
-                            if (!snapshot.isEmpty()) database.chatDao().insertAll(snapshot);
-                        });
-                    }
-                    writeScheduled.set(false);
-                    if (pendingSnapshot.get() == null
-                            || !writeScheduled.compareAndSet(false, true)) return;
-                }
-                writeScheduled.set(false);
-            });
+            io.execute(this::drainPendingSnapshots);
         } catch (RuntimeException rejected) {
             writeScheduled.set(false);
         }
     }
 
-    @Override public void close() {
-        if (!closed.compareAndSet(false, true)) return;
-        pendingSnapshot.set(null);
-        try { io.execute(database::close); }
-        catch (RuntimeException ignored) { database.close(); }
-        io.shutdown();
+    private void drainPendingSnapshots() {
+        while (true) {
+            List<ChatEntity> snapshot = pendingSnapshot.getAndSet(null);
+            if (snapshot != null) {
+                try {
+                    database.runInTransaction(() -> {
+                        database.chatDao().deleteAll();
+                        if (!snapshot.isEmpty()) database.chatDao().insertAll(snapshot);
+                    });
+                } catch (RuntimeException ignored) { }
+            }
+            writeScheduled.set(false);
+            if (pendingSnapshot.get() == null
+                    || !writeScheduled.compareAndSet(false, true)) return;
+        }
     }
-}
+
+    @Override public void close() {
+        synchronized (lifecycleLock) {
+            if (!closed.compareAndSet(false, true)) return;
+            // All previously submitted writes are ahead of this task on the single-thread
+            // executor. Flush the last coalesced snapshot before closing Room.
+            try {
+                io.execute(() -> {
+                    List<ChatEntity> snapshot = pendingSnapshot.getAndSet(null);
+                    try {
+                        if (snapshot != null) {
+                            database.runInTransaction(() -> {
+                                database.chatDao().deleteAll();
+                                if (!snapshot.isEmpty()) database.chatDao().insertAll(snapshot);
+                            });
+                        }
+                    } catch (RuntimeException ignored) {
+                    } finally {
+                        try { database.close(); } catch (RuntimeException ignored) { }
+                    }
+                });
+                io.shutdown();
+            } catch (RuntimeException rejected) {
+                try { database.close(); } catch (RuntimeException ignored) { }
+                io.shutdownNow();
+            }
+        }
+    }
