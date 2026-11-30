@@ -225,7 +225,13 @@ public final class TdCallController {
                     }else fail(userId,errorText(error));
                 });
             }catch(Exception error){
-                fail(userId,message(error));
+                creatingUsers.remove(userId);
+                if(hangupRequested){
+                    main.post(()->{
+                        TgCallState latest=state;
+                        if(latest!=null&&latest.userId==userId)finish(userId);
+                    });
+                }else fail(userId,message(error));
             }
         });
     }
@@ -654,6 +660,7 @@ public final class TdCallController {
 
     private void fail(long userId,String reason){
         if(closed.get()||!failingUsers.add(userId))return;
+        creatingUsers.remove(userId);
         stopRinging();
         executeMedia(()->stopMedia(userId));
         main.post(()->{
