@@ -53,6 +53,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         void onOpenStory(TgStory story);
         void onCloseStory(TgStory story);
         void onReactToStory(TgStory story,String emoji);
+        void onOpenStoryViewers(TgStory story);
         void onDeleteStory(TgStory story);
         void onSetStoryPrivacy(TgStory story,int privacyMode);
         void onPostStory();
@@ -1379,6 +1380,7 @@ public final class NativeChatsScreenView extends FrameLayout {
             @Override public void onPrevious(){moveStory(-1);}
             @Override public void onNext(){moveStory(1);}
             @Override public void onReact(String emoji){if(listener!=null&&viewingStory!=null)listener.onReactToStory(viewingStory,emoji);}
+            @Override public void onViewers(){if(listener!=null&&viewingStory!=null&&isOwnStory(viewingStory))listener.onOpenStoryViewers(viewingStory);}
             @Override public void onDelete(){if(listener!=null&&viewingStory!=null&&isOwnStory(viewingStory))
                 listener.onDeleteStory(viewingStory);}
             @Override public void onSetPrivacy(int privacyMode){
