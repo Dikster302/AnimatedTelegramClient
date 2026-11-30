@@ -27,6 +27,7 @@ public final class TdAnimatedMessageController implements AutoCloseable {
         default void onTextProgressError(long chatId, long messageId, TdApi.Error error) { }
     }
 
+    // User-requested typing cadence: one complete grapheme every 40 ms.
     private static final long STEP_DELAY_MS = 40L;
     private static final long MAX_RETRY_DELAY_MS = 900_000L;
     private static final int MAX_RETRIES = 5;
