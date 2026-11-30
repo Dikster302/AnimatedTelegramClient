@@ -282,8 +282,11 @@ public final class NativeMessageComposerView extends LinearLayout {
 
     private void setSendActionVisible(boolean hasText){
         if(sendActionVisible==hasText){
-            record.setVisibility(hasText?GONE:VISIBLE);
-            send.setVisibility(hasText?VISIBLE:GONE);
+            View active=hasText?send:record;
+            View inactive=hasText?record:send;
+            active.animate().cancel();inactive.animate().cancel();
+            active.setVisibility(VISIBLE);active.setScaleX(1f);active.setScaleY(1f);
+            inactive.setVisibility(GONE);inactive.setScaleX(1f);inactive.setScaleY(1f);
             return;
         }
         sendActionVisible=hasText;
