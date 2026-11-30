@@ -45,6 +45,8 @@ public final class NativeMessageBubbleView extends LinearLayout {
     private boolean hasBeenAttached;
     private ImageView mediaImage;
     private String mediaImagePath="";
+    private TextView plainTextBody;
+    private LinearLayout bubbleContainer;
     private static final ExecutorService MESSAGE_IMAGE_LOADER=Executors.newFixedThreadPool(2);
     private static final Handler MAIN_HANDLER=new Handler(Looper.getMainLooper());
 
@@ -61,28 +63,65 @@ public final class NativeMessageBubbleView extends LinearLayout {
                        int outgoing, int panel, float bubbleRadius, boolean groupedPrevious,
                        boolean groupedNext, Listener callback) {
         this.listener = callback;
-        boolean changed = message == null || !message.equals(value) || textColor != text
-                || mutedColor != muted || accentColor != accent || incomingColor != incoming
-                || outgoingColor != outgoing || panelColor != panel || radius != bubbleRadius
-                || groupedPrevious != previousGrouped || groupedNext != nextGrouped;
+        boolean visualStyleChanged = textColor != text || mutedColor != muted || accentColor != accent
+                || incomingColor != incoming || outgoingColor != outgoing || panelColor != panel
+                || radius != bubbleRadius || groupedPrevious != previousGrouped
+                || groupedNext != previousGrouped;
+        boolean changed = message == null || !message.equals(value) || visualStyleChanged;
         this.textColor = text; this.mutedColor = muted; this.accentColor = accent;
         this.incomingColor = incoming; this.outgoingColor = outgoing;
         this.panelColor = panel; this.radius = bubbleRadius;
         this.previousGrouped = groupedPrevious; this.nextGrouped = groupedNext;
         if (changed) {
-            this.message = value;
-            render();
+            if (!visualStyleChanged && isPlainTextOnlyChange(message,value)
+                    && plainTextBody != null && bubbleContainer != null) {
+                message=value;
+                plainTextBody.setText(value.getText());
+                bubbleContainer.setContentDescription((value.getOutgoing()?"Ваше сообщение: ":"Сообщение: ")
+                        + (empty(value.getText())?"Медиафайл":value.getText()) + ". Удерживайте для действий");
+            } else {
+                this.message = value;
+                render();
+            }
         }
     }
 
     private boolean previousGrouped, nextGrouped;
 
+    private boolean isPlainTextOnlyChange(TgMessage oldValue,TgMessage newValue){
+        if(oldValue==null||newValue==null||oldValue.getText().equals(newValue.getText()))return false;
+        return oldValue.getId()==newValue.getId()
+                &&oldValue.isOutgoing()==newValue.isOutgoing()
+                &&oldValue.getDate()==newValue.getDate()
+                &&oldValue.isRead()==newValue.isRead()
+                &&oldValue.getReplyToMessageId()==newValue.getReplyToMessageId()
+                &&oldValue.getReplyToText().equals(newValue.getReplyToText())
+                &&oldValue.getReactions().equals(newValue.getReactions())
+                &&oldValue.getVideoShape().equals(newValue.getVideoShape())
+                &&oldValue.getVideoPath().equals(newValue.getVideoPath())
+                &&oldValue.getPhotoPath().equals(newValue.getPhotoPath())
+                &&oldValue.getMediaKind().equals(newValue.getMediaKind())
+                &&oldValue.getMediaPath().equals(newValue.getMediaPath())
+                &&oldValue.getMediaName().equals(newValue.getMediaName())
+                &&oldValue.getMediaMimeType().equals(newValue.getMediaMimeType())
+                &&oldValue.getMediaDuration()==newValue.getMediaDuration()
+                &&oldValue.getMediaSize()==newValue.getMediaSize()
+                &&oldValue.isPinned()==newValue.isPinned()
+                &&java.util.Arrays.equals(oldValue.getMediaWaveform(),newValue.getMediaWaveform())
+                &&empty(oldValue.getMediaKind())&&empty(newValue.getMediaKind())
+                &&empty(oldValue.getPhotoPath())&&empty(newValue.getPhotoPath())
+                &&empty(oldValue.getVideoPath())&&empty(newValue.getVideoPath());
+    }
+
     private void render() {
         stopMedia();
+        plainTextBody=null;
+        bubbleContainer=null;
         removeAllViews();
         setOrientation(HORIZONTAL);
         setGravity(message.getOutgoing() ? Gravity.END : Gravity.START);
         LinearLayout bubble = new LinearLayout(getContext());
+        bubbleContainer=bubble;
         bubble.setOrientation(VERTICAL);
         boolean videoNoteMessage="videoNote".equals(message.getMediaKind());
         boolean stickerMessage="sticker".equals(message.getMediaKind());
@@ -188,6 +227,7 @@ public final class NativeMessageBubbleView extends LinearLayout {
         } else {
             TextView body = text(message.getText(), textColor, 16, false);
             body.setLineSpacing(dp(2), 1f);
+            plainTextBody=body;
             bubble.addView(body);
         }
 
