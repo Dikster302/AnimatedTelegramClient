@@ -78,20 +78,25 @@ public final class TdFileStateController {
                 listener.setProfile(copyAvatar(profile, avatarPath));
         }
 
-        TdPair<Long, Long> videoMessage = videoFileToMessage.remove(file.id);
-        if (videoMessage != null) {
-            if (isActive(videoMessage.getFirst()))
-                updateMessage(videoMessage.getFirst(), videoMessage.getSecond(), file, false);
-            else
-                listener.refreshCachedMessage(videoMessage.getFirst(), videoMessage.getSecond());
-        }
-
-        TdPair<Long, Long> mediaMessage = mediaFileToMessage.remove(file.id);
-        if (mediaMessage != null) {
-            if (isActive(mediaMessage.getFirst()))
-                updateMessage(mediaMessage.getFirst(), mediaMessage.getSecond(), file, true);
-            else
-                listener.refreshCachedMessage(mediaMessage.getFirst(), mediaMessage.getSecond());
+        TdPair<Long,Long> videoMessage=videoFileToMessage.remove(file.id);
+        TdPair<Long,Long> mediaMessage=mediaFileToMessage.remove(file.id);
+        if(videoMessage!=null&&mediaMessage!=null
+                &&videoMessage.getFirst().equals(mediaMessage.getFirst())
+                &&videoMessage.getSecond().equals(mediaMessage.getSecond())){
+            long chatId=videoMessage.getFirst(),messageId=videoMessage.getSecond();
+            if(isActive(chatId))updateMessage(chatId,messageId,file,true,true);
+            else listener.refreshCachedMessage(chatId,messageId);
+        }else{
+            if(videoMessage!=null){
+                long chatId=videoMessage.getFirst(),messageId=videoMessage.getSecond();
+                if(isActive(chatId))updateMessage(chatId,messageId,file,false,true);
+                else listener.refreshCachedMessage(chatId,messageId);
+            }
+            if(mediaMessage!=null){
+                long chatId=mediaMessage.getFirst(),messageId=mediaMessage.getSecond();
+                if(isActive(chatId))updateMessage(chatId,messageId,file,true,false);
+                else listener.refreshCachedMessage(chatId,messageId);
+            }
         }
 
         TdPair<Long,Integer> profilePhoto=profilePhotoFileToIndex.remove(file.id);
@@ -135,7 +140,8 @@ public final class TdFileStateController {
         return active != null && active == chatId;
     }
 
-    private void updateMessage(long chatId,long messageId,TdApi.File file,boolean media){
+    private void updateMessage(long chatId,long messageId,TdApi.File file,
+                               boolean media,boolean video){
         List<TgMessage> current=listener.messages();
         List<TgMessage> messages=new ArrayList<>(current.size());
         boolean found=false;
@@ -149,7 +155,7 @@ public final class TdFileStateController {
             String photoPath=media&&"photo".equals(message.getMediaKind())
                     ?file.local.path:message.getPhotoPath();
             long mediaSize=media?file.size:message.getMediaSize();
-            String videoPath=media?message.getVideoPath():file.local.path;
+            String videoPath=video?file.local.path:message.getVideoPath();
             messages.add(new TgMessage(message.getId(),message.getText(),message.getOutgoing(),
                     message.getDate(),message.isRead(),message.getVideoShape(),videoPath,
                     message.getReplyToMessageId(),message.getReplyToText(),message.getReactions(),
