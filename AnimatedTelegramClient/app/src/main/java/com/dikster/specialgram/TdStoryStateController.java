@@ -92,6 +92,11 @@ public final class TdStoryStateController {
         }
     }
 
+    /** Removes a story whose server-side record disappeared while it was loading. */
+    public void removeUnavailableStory(long chatId, int storyId) {
+        deleteStory(chatId, storyId);
+    }
+
     public void deleteStory(long chatId, int storyId) {
         List<TgStory> stories = new ArrayList<>();
         for (TgStory story : listener.stories()) {
