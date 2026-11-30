@@ -36,6 +36,8 @@ public final class NativeShapeVideoView extends FrameLayout {
     private final String shape;
     private SurfaceTexture availableTexture;
     private TextView actionButton;
+    private TextView optionsButton;
+    private Runnable optionsClick;
     private Runnable downloadClick;
     private boolean downloading;
     private final Paint progressPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -96,6 +98,21 @@ public final class NativeShapeVideoView extends FrameLayout {
         actionButton.setOnClickListener(v->performDownloadClick());
         actionButton.setOnLongClickListener(v->{performLongClick();return true;});
         addView(actionButton,new LayoutParams(Math.round(dp(54)),Math.round(dp(54)),Gravity.CENTER));
+        optionsButton=new TextView(context);
+        optionsButton.setText("⋮");
+        optionsButton.setTextColor(Color.WHITE);
+        optionsButton.setTextSize(23);
+        optionsButton.setGravity(Gravity.CENTER);
+        optionsButton.setIncludeFontPadding(false);
+        optionsButton.setBackground(SpecialgramUi.ripple(context,0x44FFFFFF,0xB9000000,24f));
+        optionsButton.setClickable(true);
+        optionsButton.setFocusable(true);
+        optionsButton.setVisibility(GONE);
+        optionsButton.setContentDescription("Действия с видео");
+        optionsButton.setOnClickListener(v->{if(optionsClick!=null)optionsClick.run();});
+        LayoutParams optionsLp=new LayoutParams(Math.round(dp(36)),Math.round(dp(36)),Gravity.TOP|Gravity.END);
+        optionsLp.setMargins(0,Math.round(dp(8)),Math.round(dp(8)),0);
+        addView(optionsButton,optionsLp);
         loadingPaint.setStyle(Paint.Style.STROKE);
         loadingPaint.setStrokeWidth(dp(3));
         loadingPaint.setStrokeCap(Paint.Cap.ROUND);
@@ -167,6 +184,10 @@ public final class NativeShapeVideoView extends FrameLayout {
         invalidate();
     }
     public void setOnDownloadClickListener(Runnable callback){downloadClick=callback;}
+    public void setOnOptionsClickListener(Runnable callback){
+        optionsClick=callback;
+        if(optionsButton!=null)optionsButton.setVisibility(callback==null?GONE:VISIBLE);
+    }
     public void performDownloadClick(){
         if(!isDownloaded()){
             if(!downloading&&downloadClick!=null)downloadClick.run();
