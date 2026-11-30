@@ -477,13 +477,16 @@ public final class NativeProfileDialogHost extends FrameLayout {
         if(next<0||next>=count)return;
         int target=next;
         if(photoViewerImage==null)return;
+        // Invalidate an in-flight decode as soon as navigation starts, not after
+        // the outgoing-image animation. Otherwise a stale photo can flash in
+        // during the 90 ms transition when the user swipes quickly.
+        int token=++photoLoadToken;
         photoViewerImage.animate().cancel();
         photoViewerImage.animate().translationX(direction*dp(24)).alpha(.35f).setDuration(90L)
                 .withEndAction(()->{
-                    if(photoViewer==null)return;
+                    if(photoViewer==null||token!=photoLoadToken)return;
                     photoViewerIndex=target;
                     String path=photoViewerPaths.get(target);
-                    int token=++photoLoadToken;
                     photoViewerImage.setImageDrawable(null);
                     if(photoViewerBitmap!=null&&!photoViewerBitmap.isRecycled())photoViewerBitmap.recycle();
                     photoViewerBitmap=null;
