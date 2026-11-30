@@ -546,7 +546,7 @@ public final class TdCallController {
             publish(new TgCallState(latest.callId,latest.userId,latest.outgoing,latest.video,
                     false,latest.muted,latest.speaker,"Не удалось завершить звонок",
                     errorText(error),latest.remoteVideoFrame,latest.remoteVideoRotation,
-                    latest.connectedAtElapsedRealtime));
+                    latest.localVideoFrame,latest.localVideoRotation,latest.connectedAtElapsedRealtime));
         }));
         executeMedia(()->stopMedia(userId));
         main.postDelayed(()->{
