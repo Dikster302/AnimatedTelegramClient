@@ -75,7 +75,15 @@ public final class TdRequestDispatcher {
     private static boolean isExpectedTerminalError(TdApi.Function<?> function, TdApi.Error error) {
         if (error == null) return false;
         if (function instanceof TdApi.LoadChats && error.code == 404) return true;
+        if (error.code == 404 && (function instanceof TdApi.GetMessage
+                || function instanceof TdApi.GetStory)) return true;
         String message=error.message==null?"":error.message.toLowerCase(java.util.Locale.ROOT);
+        if ((function instanceof TdApi.GetChatArchivedStories
+                || function instanceof TdApi.GetChatActiveStories)
+                && (error.code == 400 || error.code == 404)
+                && (message.contains("chat not found") || message.contains("not found")
+                || message.contains("cant access the chat") || message.contains("can't access the chat")))
+            return true;
         if(function instanceof TdApi.ProcessPushNotification&&error.code==406
                 &&(message.contains("unknown chat")
                 ||message.contains("reaction notifications are unsupported")
