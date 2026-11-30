@@ -139,7 +139,7 @@ public final class NativePhotoGalleryDialog {
                 if(Math.abs(dx)>dp(context,42)&&Math.abs(dx)>Math.abs(dy)){
                     int next=index[0]+(dx<0?1:-1);
                     if(next<0||next>=paths.size()){
-                        image.animate().translationX(0f).translationY(0f).alpha(1f).setDuration(170L).start();
+                        image.animate().translationX(0f).translationY(0f).alpha(1f).setDuration(170L).withLayer().start();
                         return true;
                     }
                     final int targetIndex=next;
@@ -164,7 +164,7 @@ public final class NativePhotoGalleryDialog {
                     image.setTranslationX(0f);image.setTranslationY(0f);image.setAlpha(1f);
                     return true;
                 }
-                image.animate().translationX(0f).translationY(0f).alpha(1f).setDuration(170L).start();
+                image.animate().translationX(0f).translationY(0f).alpha(1f).setDuration(170L).withLayer().start();
                 return true;
             }
             return true;
