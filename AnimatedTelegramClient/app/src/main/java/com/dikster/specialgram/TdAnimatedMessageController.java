@@ -81,25 +81,31 @@ public final class TdAnimatedMessageController implements AutoCloseable {
 
                 TdApi.InputMessageText content = new TdApi.InputMessageText(
                         new TdApi.FormattedText(value, null), null, true);
-                requester.send(new TdApi.EditMessageText(chatId, messageId, null, content),
-                        new ResultCallback() {
-                            @Override public void onResult(TdApi.Object result) {
-                                if (result instanceof TdApi.Error) {
-                                    retryOrStop(chatId, messageId, characters, index, attempt,
-                                            (TdApi.Error) result);
-                                    return;
+                try {
+                    requester.send(new TdApi.EditMessageText(chatId, messageId, null, content),
+                            new ResultCallback() {
+                                @Override public void onResult(TdApi.Object result) {
+                                    if (result instanceof TdApi.Error) {
+                                        retryOrStop(chatId, messageId, characters, index, attempt,
+                                                (TdApi.Error) result);
+                                        return;
+                                    }
+                                    if (progressListener != null)
+                                        progressListener.onTextProgress(chatId, messageId, value);
+                                    if (index + 1 < characters.size())
+                                        scheduleStep(chatId, messageId, characters, index + 1,
+                                                0, STEP_DELAY_MS);
                                 }
-                                if (progressListener != null)
-                                    progressListener.onTextProgress(chatId, messageId, value);
-                                if (index + 1 < characters.size())
-                                    scheduleStep(chatId, messageId, characters, index + 1,
-                                            0, STEP_DELAY_MS);
-                            }
 
-                            @Override public void onError(TdApi.Error error) {
-                                retryOrStop(chatId, messageId, characters, index, attempt, error);
-                            }
-                        }, false);
+                                @Override public void onError(TdApi.Error error) {
+                                    retryOrStop(chatId, messageId, characters, index, attempt, error);
+                                }
+                            }, false);
+                } catch (RuntimeException rejected) {
+                    retryOrStop(chatId, messageId, characters, index, attempt,
+                            new TdApi.Error(500, rejected.getMessage() == null
+                                    ? "Не удалось обновить текст сообщения" : rejected.getMessage()));
+                }
             }, Math.max(0L, delayMs), TimeUnit.MILLISECONDS);
         } catch (RuntimeException rejected) {
             // The queue is shutting down; do not crash the UI thread.
@@ -205,8 +211,11 @@ public final class TdAnimatedMessageController implements AutoCloseable {
             if (matcher.find()) {
                 try {
                     long seconds = Long.parseLong(matcher.group(1));
-                    if (seconds >= MAX_RETRY_DELAY_MS / 1_000L) return MAX_RETRY_DELAY_MS;
-                    return Math.max(1_000L, seconds * 1_000L);
+                    // Explicit Telegram flood waits are authoritative; only locally
+                    // calculated exponential delays use MAX_RETRY_DELAY_MS.
+                    long serverDelay = seconds > Long.MAX_VALUE / 1_000L
+                            ? Long.MAX_VALUE : seconds * 1_000L;
+                    return Math.max(1_000L, serverDelay);
                 } catch (NumberFormatException ignored) { }
             }
         }
