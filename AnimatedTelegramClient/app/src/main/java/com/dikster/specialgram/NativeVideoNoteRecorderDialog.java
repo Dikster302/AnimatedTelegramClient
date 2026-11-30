@@ -617,6 +617,7 @@ public final class NativeVideoNoteRecorderDialog {
                 player.setLooping(true);
                 player.setVolume(previewMuted?0f:1f,previewMuted?0f:1f);
                 videoPreview.start();
+                progressRing.postOnAnimation(previewTick);
             });
             videoPreview.setOnErrorListener((player,what,extra)->{
                 hint.setText("Предпросмотр недоступен, но кружок можно отправить");
