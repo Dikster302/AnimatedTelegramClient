@@ -1993,6 +1993,10 @@ public final class TdLibClient implements AutoCloseable {
     public void sendAnimated(long id, String text, Long reply) { operationsController.sendAnimated(id, text, reply); }
 
     @Override public void close() {
+        app.stopService(new Intent(app,SpecialgramCallService.class));
+        SpecialgramIncomingCallNotification.cancel(app);
+        callServiceRunning=false;
+        incomingCallNotificationVisible=false;
         lifecycleController.close();
         chatCacheRepository.close();
     }
