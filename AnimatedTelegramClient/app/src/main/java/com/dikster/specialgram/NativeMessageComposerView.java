@@ -400,25 +400,25 @@ public final class NativeMessageComposerView extends LinearLayout {
         sheet.addView(optionScroll,new LayoutParams(LayoutParams.MATCH_PARENT,scrollHeight));
         addAttachmentOption(optionList,"▧","Фото","Галерея Specialgram",
                 ()->{if(listener!=null)listener.onSendPhoto();},dialog);
-        addAttachmentOption(sheet,"▶","Видео","Выбрать видео из памяти устройства",
+        addAttachmentOption(optionList,"▶","Видео","Выбрать видео из памяти устройства",
                 ()->{if(listener!=null)listener.onSendVideo();},dialog);
-        addAttachmentOption(sheet,"♫","Музыка","Выбрать аудиофайл или музыкальную запись",
+        addAttachmentOption(optionList,"♫","Музыка","Выбрать аудиофайл или музыкальную запись",
                 ()->{if(listener!=null)listener.onSendMusic();},dialog);
-        addAttachmentOption(sheet,"GIF","GIF-анимация","Отправить анимированное GIF-изображение",
+        addAttachmentOption(optionList,"GIF","GIF-анимация","Отправить анимированное GIF-изображение",
                 ()->{if(listener!=null)listener.onSendGif();},dialog);
-        addAttachmentOption(sheet,"✦","Стикеры","Наборы, поиск, избранное и недавние стикеры",
+        addAttachmentOption(optionList,"✦","Стикеры","Наборы, поиск, избранное и недавние стикеры",
                 ()->{if(listener!=null)listener.onSendSticker();},dialog);
-        addAttachmentOption(sheet,"▤","Файл или документ","Отправить файл без сжатия",
+        addAttachmentOption(optionList,"▤","Файл или документ","Отправить файл без сжатия",
                 ()->{if(listener!=null)listener.onSendDocument();},dialog);
-        addAttachmentOption(sheet,"◉","Видеокружок","Записать и отправить видеосообщение кружком",
+        addAttachmentOption(optionList,"◉","Видеокружок","Записать и отправить видеосообщение кружком",
                 ()->{if(listener!=null)listener.onRecordVideo();},dialog);
-        addAttachmentOption(sheet,"▣","Внешний вид видеокружка","Выбрать форму отображения видеосообщений",
+        addAttachmentOption(optionList,"▣","Внешний вид видеокружка","Выбрать форму отображения видеосообщений",
                 ()->{if(listener!=null)listener.onChooseVideoShape();},dialog);
-        addAttachmentOption(sheet,"🎙","Голосовое сообщение","Записать голос и прослушать перед отправкой",
+        addAttachmentOption(optionList,"🎙","Голосовое сообщение","Записать голос и прослушать перед отправкой",
                 ()->{if(listener!=null)listener.onRecordVoice();},dialog);
-        addAttachmentOption(sheet,"⌖","Местоположение","Отправить свою текущую геопозицию",
+        addAttachmentOption(optionList,"⌖","Местоположение","Отправить свою текущую геопозицию",
                 ()->{if(listener!=null)listener.onSendLocation();},dialog);
-        addAttachmentOption(sheet,"♙","Контакт","Поделиться номером телефона из адресной книги",
+        addAttachmentOption(optionList,"♙","Контакт","Поделиться номером телефона из адресной книги",
                 ()->{if(listener!=null)listener.onSendContact();},dialog);
         dialog.setContentView(sheet);dialog.setCancelable(true);
         Window window=dialog.getWindow();
