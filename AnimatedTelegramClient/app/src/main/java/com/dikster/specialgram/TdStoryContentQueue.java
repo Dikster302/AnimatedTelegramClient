@@ -102,10 +102,13 @@ public final class TdStoryContentQueue implements AutoCloseable {
                             }
                         }
                     }
-                    if (result instanceof TdApi.Story) listener.onStory((TdApi.Story) result, item.viewed);
-                    else listener.onError(new TdApi.Error(500,
-                            "Telegram вернул некорректные данные истории"));
-                    finish(REQUEST_GAP_MS);
+                    try {
+                        if (result instanceof TdApi.Story) listener.onStory((TdApi.Story) result, item.viewed);
+                        else listener.onError(new TdApi.Error(500,
+                                "Telegram вернул некорректные данные истории"));
+                    } finally {
+                        finish(REQUEST_GAP_MS);
+                    }
                 }
 
                 @Override public void onError(TdApi.Error error) {
@@ -130,17 +133,23 @@ public final class TdStoryContentQueue implements AutoCloseable {
                     }
                     // Stories can disappear or become private while the queue is loading.
                     // This is a stale item, not an app-wide connection failure.
-                    if (!unavailable && (!retryable || exhausted))
-                        listener.onError(error == null
-                                ? new TdApi.Error(500, "Не удалось загрузить историю") : error);
-                    finish(delay);
+                    try {
+                        if (!unavailable && (!retryable || exhausted))
+                            listener.onError(error == null
+                                    ? new TdApi.Error(500, "Не удалось загрузить историю") : error);
+                    } finally {
+                        finish(delay);
+                    }
                 }
             });
         } catch (RuntimeException failure) {
             synchronized (this) { queued.remove(item.key()); }
-            listener.onError(new TdApi.Error(500, failure.getMessage() == null
-                    ? "Не удалось отправить запрос истории" : failure.getMessage()));
-            finish(REQUEST_GAP_MS);
+            try {
+                listener.onError(new TdApi.Error(500, failure.getMessage() == null
+                        ? "Не удалось отправить запрос истории" : failure.getMessage()));
+            } finally {
+                finish(REQUEST_GAP_MS);
+            }
         }
     }
 
