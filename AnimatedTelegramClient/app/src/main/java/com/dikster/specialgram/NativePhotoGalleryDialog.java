@@ -102,7 +102,7 @@ public final class NativePhotoGalleryDialog {
             if(closing[0])return;
             closing[0]=true;
             root.animate().alpha(.22f).translationY(dp(context,110)).setDuration(145L)
-                    .withEndAction(dialog::dismiss).start();
+                    .withLayer().withEndAction(dialog::dismiss).start();
         };
         back.setOnClickListener(v->closeGallery.run());
         float[] start={0f,0f};
@@ -127,7 +127,7 @@ public final class NativePhotoGalleryDialog {
                 return true;
             }
             if(action==MotionEvent.ACTION_CANCEL){
-                image.animate().translationX(0f).translationY(0f).alpha(1f).setDuration(170L).start();
+                image.animate().translationX(0f).translationY(0f).alpha(1f).setDuration(170L).withLayer().start();
                 return true;
             }
             if(action==MotionEvent.ACTION_UP){
@@ -145,12 +145,12 @@ public final class NativePhotoGalleryDialog {
                     final int targetIndex=next;
                     index[0]=targetIndex;
                     image.animate().translationX(dx<0?-dp(context,34):dp(context,34)).alpha(.35f)
-                            .setDuration(90L).withEndAction(()->{
+                            .setDuration(90L).withLayer().withEndAction(()->{
                                 index[0]=targetIndex;render[0].run();
                                 image.setTranslationX(dx<0?dp(context,34):-dp(context,34));
                                 image.setTranslationY(0f);
                                 image.animate().translationX(0f).translationY(0f).alpha(1f).setDuration(190L)
-                                        .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+                                        .setInterpolator(new android.view.animation.DecelerateInterpolator()).withLayer().start();
                             }).start();
                     return true;
                 }
