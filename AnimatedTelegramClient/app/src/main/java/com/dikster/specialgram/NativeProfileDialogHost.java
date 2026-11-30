@@ -818,7 +818,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
         decor.animate().cancel();
         decor.animate().alpha(0f).translationY(dp(12)).scaleX(.99f).scaleY(.99f)
                 .setDuration(145L).setInterpolator(new android.view.animation.DecelerateInterpolator())
-                .withLayer().withEndAction(dialog::dismiss).start();
+                .withEndAction(dialog::dismiss).start();
     }
 
     @Override protected void onDetachedFromWindow(){
