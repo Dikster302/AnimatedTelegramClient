@@ -41,6 +41,10 @@ public final class TdAuthorizationController {
         return new TdApi.ResendAuthenticationCode(null);
     }
 
+    public static TdApi.RequestQrCodeAuthentication requestQrCodeAuthentication() {
+        return new TdApi.RequestQrCodeAuthentication(new long[0]);
+    }
+
     public static TdApi.ProcessPushNotification processPushNotification(String payload) {
         return new TdApi.ProcessPushNotification(payload == null ? "" : payload);
     }
