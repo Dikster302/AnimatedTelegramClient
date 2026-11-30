@@ -1165,6 +1165,91 @@ public final class TdLibClient implements AutoCloseable {
         TdApi.ChatAction action = typing ? new TdApi.ChatActionTyping() : new TdApi.ChatActionCancel();
         send(new TdApi.SendChatAction(chatId, null, null, action), null, null, false);
     }
+
+    public interface StoryViewersCallback {
+        void onResult(List<String> viewers);
+        void onError(String message);
+    }
+
+    /** Loads the real Telegram viewer/reaction list for an owned story. */
+    public void loadStoryViewers(int storyId, StoryViewersCallback callback) {
+        if (storyId <= 0 || callback == null) return;
+        send(new TdApi.GetStoryInteractions(storyId, "", false, false, false, "", 100), result -> {
+            if (!(result instanceof TdApi.StoryInteractions)) {
+                callback.onError("Telegram не вернул список просмотров");
+                return;
+            }
+            TdApi.StoryInteraction[] interactions=((TdApi.StoryInteractions)result).interactions;
+            if(interactions==null||interactions.length==0){
+                callback.onResult(java.util.Collections.emptyList());
+                return;
+            }
+            java.util.List<String> rows=java.util.Collections.synchronizedList(
+                    new java.util.ArrayList<>(java.util.Collections.nCopies(interactions.length,"")));
+            java.util.concurrent.atomic.AtomicInteger remaining=new java.util.concurrent.atomic.AtomicInteger(interactions.length);
+            for(int i=0;i<interactions.length;i++){
+                final int index=i;
+                TdApi.StoryInteraction interaction=interactions[i];
+                String suffix=storyInteractionSuffix(interaction);
+                String date=interaction==null?"":formatStoryInteractionDate(interaction.interactionDate);
+                TdApi.MessageSender sender=interaction==null?null:interaction.actorId;
+                if(sender instanceof TdApi.MessageSenderUser){
+                    long id=((TdApi.MessageSenderUser)sender).userId;
+                    send(new TdApi.GetUser(id),userResult->{
+                        String name="Пользователь "+id;
+                        if(userResult instanceof TdApi.User){
+                            TdApi.User user=(TdApi.User)userResult;
+                            String first=user.firstName==null?"":user.firstName.trim();
+                            String last=user.lastName==null?"":user.lastName.trim();
+                            String joined=(first+" "+last).trim();
+                            if(!joined.isEmpty())name=joined;
+                            else if(user.usernames!=null&&user.usernames.activeUsernames!=null
+                                    &&user.usernames.activeUsernames.length>0)
+                                name="@"+user.usernames.activeUsernames[0];
+                        }
+                        rows.set(index,name+suffix+date);
+                        if(remaining.decrementAndGet()==0)callback.onResult(new java.util.ArrayList<>(rows));
+                    },error->{
+                        rows.set(index,"Пользователь "+id+suffix+date);
+                        if(remaining.decrementAndGet()==0)callback.onResult(new java.util.ArrayList<>(rows));
+                    },false);
+                }else if(sender instanceof TdApi.MessageSenderChat){
+                    long id=((TdApi.MessageSenderChat)sender).chatId;
+                    send(new TdApi.GetChat(id),chatResult->{
+                        String name=chatResult instanceof TdApi.Chat?((TdApi.Chat)chatResult).title:"Чат "+id;
+                        rows.set(index,name+suffix+date);
+                        if(remaining.decrementAndGet()==0)callback.onResult(new java.util.ArrayList<>(rows));
+                    },error->{
+                        rows.set(index,"Чат "+id+suffix+date);
+                        if(remaining.decrementAndGet()==0)callback.onResult(new java.util.ArrayList<>(rows));
+                    },false);
+                }else{
+                    rows.set(index,"Просмотр"+suffix+date);
+                    if(remaining.decrementAndGet()==0)callback.onResult(new java.util.ArrayList<>(rows));
+                }
+            }
+        },error->callback.onError(error==null||error.message==null
+                ?"Не удалось загрузить просмотры истории":error.message),false);
+    }
+
+    private static String storyInteractionSuffix(TdApi.StoryInteraction interaction){
+        if(interaction==null||interaction.type==null)return "";
+        if(interaction.type instanceof TdApi.StoryInteractionTypeForward)return "  ·  ↗ Переслал";
+        if(interaction.type instanceof TdApi.StoryInteractionTypeRepost)return "  ·  ↗ Репост";
+        if(interaction.type instanceof TdApi.StoryInteractionTypeView){
+            TdApi.ReactionType reaction=((TdApi.StoryInteractionTypeView)interaction.type).chosenReactionType;
+            if(reaction instanceof TdApi.ReactionTypeEmoji)
+                return "  ·  "+((TdApi.ReactionTypeEmoji)reaction).emoji;
+        }
+        return "";
+    }
+
+    private static String formatStoryInteractionDate(int timestamp){
+        if(timestamp<=0)return "";
+        return "  ·  "+new java.text.SimpleDateFormat("HH:mm",java.util.Locale.getDefault())
+                .format(new java.util.Date(timestamp*1000L));
+    }
+
     public void replyToStory(long chatId, int storyId, String text) { operationsController.replyToStory(chatId, storyId, text); }
     public void sendAnimated(long id, String text, Long reply) { operationsController.sendAnimated(id, text, reply); }
 
