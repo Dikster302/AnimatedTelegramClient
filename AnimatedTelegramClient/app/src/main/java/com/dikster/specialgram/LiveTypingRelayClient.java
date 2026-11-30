@@ -51,12 +51,12 @@ public final class LiveTypingRelayClient {
     /** Opens an authenticated WSS connection. Only HTTPS/WSS endpoints are accepted. */
     public synchronized boolean connect(String endpoint, String shortLivedToken, Listener callback) {
         closeInternal(false);
+        listener = callback;
         if (endpoint == null || !endpoint.startsWith("wss://")
                 || shortLivedToken == null || shortLivedToken.trim().isEmpty()) {
             postError(callback, "Для Live Typing нужен защищённый WSS-адрес и токен доступа");
             return false;
         }
-        listener = callback;
         closed = false;
         connected = false;
         lastSentAt = 0L;
@@ -74,6 +74,7 @@ public final class LiveTypingRelayClient {
                     connected = true;
                 }
                 postConnection(true);
+                synchronized (LiveTypingRelayClient.this) { scheduleFlush(); }
             }
 
             @Override public void onMessage(WebSocket webSocket, String text) {
