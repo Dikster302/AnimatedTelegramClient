@@ -220,8 +220,18 @@ public final class NativeAttachmentPickerDialog {
                 image.setTag(item.uri.toString());
                 THUMBNAILS.execute(()->{
                     Bitmap bitmap=null;
-                    try{if(Build.VERSION.SDK_INT>=29)bitmap=activity.getContentResolver().loadThumbnail(item.uri,new android.util.Size(dp(180),dp(180)),null);}
-                    catch(Exception ignored){}
+                    try{
+                        if(Build.VERSION.SDK_INT>=29){
+                            bitmap=activity.getContentResolver().loadThumbnail(item.uri,new android.util.Size(dp(180),dp(180)),null);
+                        }else{
+                            long mediaId=ContentUris.parseId(item.uri);
+                            if(selectedTab==TAB_VIDEOS){
+                                bitmap=MediaStore.Video.Thumbnails.getThumbnail(activity.getContentResolver(),mediaId,MediaStore.Video.Thumbnails.MINI_KIND,null);
+                            }else{
+                                bitmap=MediaStore.Images.Thumbnails.getThumbnail(activity.getContentResolver(),mediaId,MediaStore.Images.Thumbnails.MINI_KIND,null);
+                            }
+                        }
+                    }catch(Exception ignored){}
                     final Bitmap result=bitmap;
                     activity.runOnUiThread(()->{
                         if(!activity.isFinishing()&&item.uri.toString().equals(image.getTag())&&result!=null)image.setImageBitmap(result);
