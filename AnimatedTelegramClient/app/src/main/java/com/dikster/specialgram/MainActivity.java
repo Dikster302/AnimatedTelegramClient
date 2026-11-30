@@ -234,7 +234,8 @@ public final class MainActivity extends Activity implements LifecycleOwner {
             NativeChatsScreenView.State state=new NativeChatsScreenView.State(chats,contacts,stories,archivedStories,profileMusic,
                     query,contactsQuery,sortNewest,compactChats,account,error,privacyLast,privacyPhone,
                     privacyPhoto,themeName,glass,fontScale,accentName,bubbleRadius,wallpaperName,
-                    headerWallpaper,screenBg,screenPanel,screenText(),screenMuted(),accentColor(),screenPanelLight,folders);
+                    headerWallpaper,screenBg,screenPanel,screenText(),screenMuted(),accentColor(),screenPanelLight,
+                    folders,td.getMyUserId()==null?0L:td.getMyUserId());
             if(chatsView==null){
                 chatsView=new NativeChatsScreenView(this,state,chatListener());
                 setScreenWithTransition(chatsView, false);
