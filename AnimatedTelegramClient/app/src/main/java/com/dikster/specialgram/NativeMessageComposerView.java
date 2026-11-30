@@ -308,14 +308,14 @@ public final class NativeMessageComposerView extends LinearLayout {
         appearing.setVisibility(VISIBLE);
         appearing.setScaleX(.78f);appearing.setScaleY(.78f);
         disappearing.animate().scaleX(.78f).scaleY(.78f).setDuration(105L)
-                .withEndAction(()->{
+                .withLayer().withEndAction(()->{
                     if(sendActionVisible==hasText){
                         disappearing.setVisibility(GONE);
                         disappearing.setScaleX(1f);disappearing.setScaleY(1f);
                     }
                 }).start();
         appearing.animate().scaleX(1f).scaleY(1f).setDuration(155L)
-                .setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f)).start();
+                .setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f)).withLayer().start();
     }
 
     private void setReplyVisible(boolean visible){
@@ -327,10 +327,10 @@ public final class NativeMessageComposerView extends LinearLayout {
             replyBox.setAlpha(0f);
             replyBox.setTranslationY(dp(7));
             replyBox.animate().alpha(1f).translationY(0f).setDuration(165L)
-                    .setInterpolator(new android.view.animation.DecelerateInterpolator(1.4f)).start();
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator(1.4f)).withLayer().start();
         }else{
             replyBox.animate().alpha(0f).translationY(dp(6)).setDuration(125L)
-                    .setInterpolator(new android.view.animation.DecelerateInterpolator())
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator()).withLayer()
                     .withEndAction(()->{
                         if(!replyVisible){
                             replyBox.setVisibility(GONE);
