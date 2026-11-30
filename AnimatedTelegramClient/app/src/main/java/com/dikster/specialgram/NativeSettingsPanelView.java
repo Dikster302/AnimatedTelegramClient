@@ -629,20 +629,112 @@ public final class NativeSettingsPanelView extends LinearLayout {
     }
 
     private void renderStorage(){
-        heading("Данные и память");
-        paragraph("Локальное хранилище TDLib и временные файлы приложения.");
-        long media=MediaPreparation.directoryBytes(new java.io.File(getContext().getFilesDir(),"tdlib-files"));
-        long cache=MediaPreparation.directoryBytes(getContext().getCacheDir());
-        body.addView(NativeSettingsRows.setting(getContext(),"Медиа и файлы Telegram",
-                MediaPreparation.formatFileSize(media),textColor,mutedColor));
-        body.addView(NativeSettingsRows.setting(getContext(),"Временные файлы",
-                MediaPreparation.formatFileSize(cache),textColor,mutedColor));
-        navigation("Открыть хранилище Android","Просмотр размера и очистка данных приложения",()->{
+        heading("Использование памяти");
+        paragraph("Размер загруженных медиафайлов в кэше Telegram. Очистка удаляет только локальные копии файлов: переписки, сообщения и аккаунт остаются на месте.");
+        SpecialgramApp app=(SpecialgramApp)getContext().getApplicationContext();
+        TdLibClient client=app==null?null:app.getTd();
+        TextView total=text("Загрузка статистики…",textColor,22,true);
+        total.setPadding(0,dp(8),0,dp(12));
+        body.addView(total,match());
+        LinearLayout categories=vertical();
+        body.addView(categories,match());
+        Runnable refresh=()->{
+            total.setText("Обновление…");
+            categories.removeAllViews();
+            if(client==null){total.setText("Хранилище недоступно");return;}
+            client.getStorageStatistics(new TdLibClient.StorageStatisticsCallback(){
+                @Override public void onResult(TdApi.StorageStatistics statistics){
+                    post(()->{
+                        if(!isAttachedToWindow())return;
+                        total.setText(MediaPreparation.formatFileSize(statistics==null?0:statistics.size));
+                        categories.removeAllViews();
+                        java.util.LinkedHashMap<Integer,long[]> totals=new java.util.LinkedHashMap<>();
+                        if(statistics!=null&&statistics.byChat!=null){
+                            for(TdApi.StorageStatisticsByChat chat:statistics.byChat){
+                                if(chat==null||chat.byFileType==null)continue;
+                                for(TdApi.StorageStatisticsByFileType item:chat.byFileType){
+                                    if(item==null||item.fileType==null)continue;
+                                    int type=item.fileType.getConstructor();
+                                    long[] values=totals.computeIfAbsent(type,k->new long[2]);
+                                    values[0]+=Math.max(0L,item.size);values[1]+=Math.max(0,item.count);
+                                }
+                            }
+                        }
+                        if(totals.isEmpty()){
+                            TextView empty=text("Кэш пуст или статистика пока недоступна.",mutedColor,13,false);
+                            categories.addView(empty,match());
+                        }else{
+                            for(java.util.Map.Entry<Integer,long[]> entry:totals.entrySet()){
+                                String label=storageTypeName(entry.getKey());
+                                if(label==null)continue;
+                                categories.addView(NativeSettingsRows.setting(getContext(),label,
+                                        MediaPreparation.formatFileSize(entry.getValue()[0]),textColor,mutedColor));
+                            }
+                        }
+                    });
+                }
+                @Override public void onError(TdApi.Error error){
+                    post(()->{if(isAttachedToWindow())total.setText("Не удалось получить статистику");});
+                }
+            });
+        };
+        refresh.run();
+        body.addView(button("Обновить статистику",refresh),match());
+        LinearLayout.LayoutParams clearParams=new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT);
+        clearParams.topMargin=dp(8);
+        body.addView(button("Очистить кэш",()->showStorageClearDialog(client,refresh)),clearParams);
+        section("Автоматическая очистка");
+        paragraph("Срок хранения кэша и автоматическое удаление по расписанию пока не подключены к TDLib. Сейчас доступна ручная очистка выбранных типов файлов.");
+        navigation("Настройки хранилища Android","Размер приложения и системные данные",()->{
             try{getContext().startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                     Uri.parse("package:"+getContext().getPackageName())));}
             catch(RuntimeException e){toast("Не удалось открыть настройки Android");}
         });
-        paragraph("Очистка данных Android удалит локальную базу и может потребовать повторного входа. Не очищай данные приложения, если не хочешь заново авторизоваться.");
+    }
+
+    private String storageTypeName(int constructor){
+        if(constructor==new TdApi.FileTypePhoto().getConstructor())return "Фотографии";
+        if(constructor==new TdApi.FileTypeVideo().getConstructor())return "Видео";
+        if(constructor==new TdApi.FileTypeDocument().getConstructor())return "Файлы и документы";
+        if(constructor==new TdApi.FileTypeAudio().getConstructor())return "Музыка и аудио";
+        if(constructor==new TdApi.FileTypeVoiceNote().getConstructor())return "Голосовые сообщения";
+        if(constructor==new TdApi.FileTypeVideoNote().getConstructor())return "Видеосообщения";
+        if(constructor==new TdApi.FileTypeAnimation().getConstructor())return "GIF и анимации";
+        if(constructor==new TdApi.FileTypeSticker().getConstructor())return "Стикеры";
+        return null;
+    }
+
+    private void showStorageClearDialog(TdLibClient client,Runnable refresh){
+        if(client==null){toast("Хранилище недоступно");return;}
+        String[] labels={"Фотографии","Видео","Файлы и документы","Музыка и аудио",
+                "Голосовые сообщения","Видеосообщения","GIF и анимации","Стикеры"};
+        boolean[] checked={true,true,true,true,true,true,true,false};
+        new android.app.AlertDialog.Builder(getContext())
+                .setTitle("Очистить кэш")
+                .setMultiChoiceItems(labels,checked,(dialog,which,isChecked)->checked[which]=isChecked)
+                .setNegativeButton("Отмена",null)
+                .setPositiveButton("Удалить",(dialog,which)->{
+                    java.util.ArrayList<TdApi.FileType> selected=new java.util.ArrayList<>();
+                    if(checked[0])selected.add(new TdApi.FileTypePhoto());
+                    if(checked[1])selected.add(new TdApi.FileTypeVideo());
+                    if(checked[2])selected.add(new TdApi.FileTypeDocument());
+                    if(checked[3])selected.add(new TdApi.FileTypeAudio());
+                    if(checked[4])selected.add(new TdApi.FileTypeVoiceNote());
+                    if(checked[5])selected.add(new TdApi.FileTypeVideoNote());
+                    if(checked[6])selected.add(new TdApi.FileTypeAnimation());
+                    if(checked[7])selected.add(new TdApi.FileTypeSticker());
+                    if(selected.isEmpty()){toast("Выбери хотя бы одну категорию");return;}
+                    toast("Очистка кэша…");
+                    client.clearStorageCache(selected.toArray(new TdApi.FileType[0]),
+                            new TdLibClient.StorageStatisticsCallback(){
+                        @Override public void onResult(TdApi.StorageStatistics statistics){
+                            post(()->{if(isAttachedToWindow()){toast("Кэш выбранных категорий очищен");refresh.run();}});
+                        }
+                        @Override public void onError(TdApi.Error error){
+                            post(()->{if(isAttachedToWindow())toast(error==null?"Не удалось очистить кэш":error.message);});
+                        }
+                    });
+                }).show();
     }
 
     private void renderDiagnostics(){
