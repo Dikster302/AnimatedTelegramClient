@@ -14,7 +14,7 @@ import androidx.core.app.NotificationManagerCompat;
 /** High-priority tap-to-open notification for incoming private calls while the app is backgrounded. */
 public final class SpecialgramIncomingCallNotification {
     private static final String CHANNEL_ID="specialgram_incoming_calls";
-    private static final int NOTIFICATION_ID=7315;
+    private static final int NOTIFICATION_ID=0x7F003315;
 
     private SpecialgramIncomingCallNotification(){}
 
