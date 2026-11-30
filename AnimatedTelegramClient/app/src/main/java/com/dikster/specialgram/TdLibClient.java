@@ -1049,7 +1049,7 @@ public final class TdLibClient implements AutoCloseable {
         String activatedAtKey = "auto_delete_incoming_since_" + key;
         android.content.SharedPreferences.Editor editor = preferences.edit();
         if (enabled) {
-            if (!stored.contains(key))
+            if (!stored.contains(key) || preferences.getLong(activatedAtKey, 0L) <= 0L)
                 editor.putLong(activatedAtKey, System.currentTimeMillis() / 1000L);
             stored.add(key);
         } else {
