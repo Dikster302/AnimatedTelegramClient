@@ -17,6 +17,14 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ListView;
+import android.widget.ArrayAdapter;
+import android.app.AlertDialog;
+import android.widget.Toast;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Locale;
+import com.google.i18n.phonenumbers.PhoneNumberUtil;
 import android.widget.ScrollView;
 import android.widget.TextView;
 
@@ -35,6 +43,12 @@ public final class NativeEntryPanel extends LinearLayout {
     private Bitmap qrBitmap;
     private final Button submit;
     private final TextView footer;
+    private final TextView countryPicker;
+    private final TextView languagePicker;
+    private String selectedRegion = "RU";
+    private String selectedCallingCode = "7";
+    private boolean english;
+    private final PhoneNumberUtil phoneUtil = PhoneNumberUtil.getInstance();
     private Consumer<String> valueListener;
     private Runnable submitListener;
     private boolean changingText;
@@ -100,6 +114,32 @@ public final class NativeEntryPanel extends LinearLayout {
         subtitleParams.topMargin = dp(10);
         subtitleParams.bottomMargin = dp(26);
         content.addView(subtitleView, subtitleParams);
+        LinearLayout options = new LinearLayout(context);
+        options.setOrientation(HORIZONTAL);
+        options.setGravity(Gravity.CENTER);
+        LayoutParams optionsParams = new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT);
+        optionsParams.bottomMargin = dp(12);
+        content.addView(options, optionsParams);
+        countryPicker = new TextView(context);
+        countryPicker.setTextSize(15);
+        countryPicker.setGravity(Gravity.CENTER);
+        countryPicker.setPadding(dp(12), dp(12), dp(12), dp(12));
+        countryPicker.setBackground(fieldBackground(textColor, mutedColor));
+        countryPicker.setOnClickListener(v -> showCountryPicker(textColor, mutedColor));
+        options.addView(countryPicker, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
+        languagePicker = new TextView(context);
+        languagePicker.setTextSize(13);
+        languagePicker.setGravity(Gravity.CENTER);
+        languagePicker.setPadding(dp(12), dp(12), dp(12), dp(12));
+        languagePicker.setOnClickListener(v -> {
+            english = !english;
+            getContext().getSharedPreferences("auth_preferences", Context.MODE_PRIVATE)
+                    .edit().putString("language", english ? "en" : "ru").apply();
+            languagePicker.setText(english ? "🇬🇧 English" : "🇷🇺 Русский");
+        });
+        LayoutParams langParams = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
+        langParams.leftMargin = dp(8);
+        options.addView(languagePicker, langParams);
 
         qrView = new ImageView(context);
         qrView.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -153,6 +193,11 @@ public final class NativeEntryPanel extends LinearLayout {
         footer = new TextView(context);
         footer.setText("Продолжая, вы подтверждаете, что номер телефона принадлежит вам.");
         footer.setTextColor(mutedColor);
+        boolean phoneMode = title != null && title.toLowerCase(Locale.ROOT).contains("номер");
+        countryPicker.setVisibility(phoneMode ? VISIBLE : GONE);
+        languagePicker.setText(english ? "🇬🇧 English" : "🇷🇺 Русский");
+        languagePicker.setTextColor(textColor);
+        updateCountryLabel(english);
         footer.setTextSize(12);
         footer.setGravity(Gravity.CENTER);
         footer.setLineSpacing(dp(2), 1f);
@@ -160,6 +205,7 @@ public final class NativeEntryPanel extends LinearLayout {
         footerParams.topMargin = dp(20);
         content.addView(footer, footerParams);
 
+        english = "en".equals(context.getSharedPreferences("auth_preferences", Context.MODE_PRIVATE).getString("language", "ru"));
         valueListener = onValue;
         submitListener = onSubmit;
         input.addTextChangedListener(new TextWatcher() {
@@ -289,6 +335,14 @@ public final class NativeEntryPanel extends LinearLayout {
 
     private void submit() {
         String value = input.getText() == null ? "" : input.getText().toString().trim();
+        if (modeTitle.toLowerCase(Locale.ROOT).contains("номер")) {
+            value = normalizePhone(value);
+            if (value.replaceAll("\\\\D", "").length() < 7) {
+                Toast.makeText(getContext(), english ? "Enter a valid phone number" : "Введите корректный номер телефона", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            if (valueListener != null) valueListener.accept(value);
+        }
         if (value.isEmpty() || submitting || submitListener == null) return;
         submitting = true;
         updateSubmitState();
@@ -323,12 +377,74 @@ public final class NativeEntryPanel extends LinearLayout {
     private String resolveHint(String title, boolean secret) {
         if (secret) return "Пароль";
         String normalized = title == null ? "" : title.toLowerCase(java.util.Locale.ROOT);
-        if (normalized.contains("номер")) return "+7 700 000 00 00";
+        if (normalized.contains("номер")) return "700 000 00 00";
         if (normalized.contains("почта") || normalized.contains("электронная")) return "name@example.com";
         if (normalized.contains("код")) return "Код подтверждения";
         if (normalized.contains("создание аккаунта")) return "Имя Фамилия";
         if (normalized.contains("подтверждение на другом")) return "Ссылка Telegram";
         return "Введите данные";
+    }
+
+    private String normalizePhone(String raw) {
+        String value = raw == null ? "" : raw.trim();
+        if (value.startsWith("+")) return value.replaceAll("[^+0-9]", "");
+        String digits = value.replaceAll("\\D", "");
+        if (digits.startsWith("0")) digits = digits.substring(1);
+        return "+" + selectedCallingCode + digits;
+    }
+    private String flag(String region) {
+        return new String(Character.toChars(0x1F1E6 + region.charAt(0) - 'A'))
+                + new String(Character.toChars(0x1F1E6 + region.charAt(1) - 'A'));
+    }
+    private void updateCountryLabel(boolean englishMode) {
+        Locale locale = englishMode ? Locale.ENGLISH : new Locale("ru");
+        countryPicker.setText(flag(selectedRegion) + "  +" + selectedCallingCode + "  "
+                + new Locale("", selectedRegion).getDisplayCountry(locale));
+    }
+    private void showCountryPicker(int textColor, int mutedColor) {
+        ArrayList<String> regions = new ArrayList<>(phoneUtil.getSupportedRegions());
+        Collections.sort(regions, (a, b) -> new Locale("", a).getDisplayCountry(
+                english ? Locale.ENGLISH : new Locale("ru")).compareToIgnoreCase(
+                new Locale("", b).getDisplayCountry(english ? Locale.ENGLISH : new Locale("ru"))));
+        ArrayList<String> labels = new ArrayList<>();
+        for (String region : regions) labels.add(flag(region) + "  "
+                + new Locale("", region).getDisplayCountry(english ? Locale.ENGLISH : new Locale("ru"))
+                + "  +" + phoneUtil.getCountryCodeForRegion(region));
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(getContext(), android.R.layout.simple_list_item_1, labels);
+        ListView list = new ListView(getContext());
+        list.setAdapter(adapter);
+        EditText search = new EditText(getContext());
+        search.setSingleLine(true);
+        search.setHint(english ? "Search country" : "Поиск страны");
+        LinearLayout content = new LinearLayout(getContext());
+        content.setOrientation(VERTICAL);
+        content.setPadding(dp(16), dp(8), dp(16), dp(8));
+        content.addView(search, new LayoutParams(LayoutParams.MATCH_PARENT, dp(48)));
+        content.addView(list, new LayoutParams(LayoutParams.MATCH_PARENT, dp(400)));
+        search.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) { adapter.getFilter().filter(s); }
+            @Override public void afterTextChanged(Editable e) {}
+        });
+        AlertDialog dialog = new AlertDialog.Builder(getContext()).setTitle(english ? "Select country" : "Выберите страну")
+                .setView(content).setNegativeButton(english ? "Cancel" : "Отмена", null).create();
+        list.setOnItemClickListener((parent, view, position, id) -> {
+            String label = adapter.getItem(position);
+            for (String region : regions) {
+                String candidate = flag(region) + "  "
+                        + new Locale("", region).getDisplayCountry(english ? Locale.ENGLISH : new Locale("ru"))
+                        + "  +" + phoneUtil.getCountryCodeForRegion(region);
+                if (candidate.equals(label)) {
+                    selectedRegion = region;
+                    selectedCallingCode = String.valueOf(phoneUtil.getCountryCodeForRegion(region));
+                    updateCountryLabel(english);
+                    if (!input.getText().toString().startsWith("+")) input.setText("");
+                    break;
+                }
+            }
+            dialog.dismiss();
+        });
+        dialog.show();
     }
 
     private GradientDrawable fieldBackground(int textColor,int strokeColor) {
