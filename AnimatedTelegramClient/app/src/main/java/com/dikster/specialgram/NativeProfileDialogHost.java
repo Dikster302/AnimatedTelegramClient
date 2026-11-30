@@ -59,6 +59,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
         void onLoadProfileSection(TgChat chat,String tab,SectionCallback callback);
     }
     private final Dialog dialog;
+    private Dialog qrDialog;
     private final Listener listener;
     /** Prevents duplicate close animations while the dialog is being dismissed. */
     private boolean dismissing;
@@ -93,6 +94,10 @@ public final class NativeProfileDialogHost extends FrameLayout {
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         dialog.setContentView(this);
         dialog.setOnDismissListener(d->{
+            // Close the nested QR page together with its owning profile.
+            Dialog activeQr=qrDialog;
+            qrDialog=null;
+            if(activeQr!=null&&activeQr.isShowing())activeQr.dismiss();
             // A dismissed profile must not retain decoded full-screen photos or accept
             // late image-loader callbacks into a dead dialog hierarchy.
             photoLoadToken++;
@@ -667,12 +672,17 @@ public final class NativeProfileDialogHost extends FrameLayout {
                         :"tg://openmessage?chat_id="+currentChat.getId();
         Bitmap bitmap=makeQr(address);
         if(bitmap==null){Toast.makeText(getContext(),"Не удалось создать QR-код",Toast.LENGTH_SHORT).show();return;}
-        Dialog qrDialog=new Dialog(getContext());
-        qrDialog.setOnDismissListener(d->{if(!bitmap.isRecycled())bitmap.recycle();});
+        if(qrDialog!=null&&qrDialog.isShowing())return;
+        Dialog activeQrDialog=new Dialog(getContext());
+        qrDialog=activeQrDialog;
+        activeQrDialog.setOnDismissListener(d->{
+            if(qrDialog==activeQrDialog)qrDialog=null;
+            if(!bitmap.isRecycled())bitmap.recycle();
+        });
         LinearLayout page=new LinearLayout(getContext());page.setOrientation(LinearLayout.VERTICAL);
         page.setPadding(dp(18),dp(14)+statusBarHeight(),dp(18),dp(18));
         page.setBackground(round(panelLayer(isLightColor(panelColor)?0xFFF4F6F8:0xFF171C22,0xE8),dp(0)));
-        qrDialog.setContentView(page);
+        activeQrDialog.setContentView(page);
         LinearLayout top=new LinearLayout(getContext());top.setGravity(Gravity.CENTER_VERTICAL);
         TextView scan=label("QR-код профиля",mutedColor,14,true);
         scan.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
@@ -681,7 +691,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
         top.addView(close,new LinearLayout.LayoutParams(dp(42),dp(48)));
         close.setContentDescription("Закрыть QR-код");
         close.setBackground(SpecialgramUi.ripple(getContext(),isLightColor(textColor)?0x18000000:0x33FFFFFF,Color.TRANSPARENT,22f));
-        close.setOnClickListener(v->qrDialog.dismiss());page.addView(top);
+        close.setOnClickListener(v->activeQrDialog.dismiss());page.addView(top);
 
         page.addView(new View(getContext()),new LinearLayout.LayoutParams(-1,0,1f));
         ImageView image=new ImageView(getContext());image.setImageBitmap(bitmap);
@@ -710,7 +720,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
             w.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
             w.setStatusBarColor(Color.TRANSPARENT);w.setNavigationBarColor(panelLayer(isLightColor(panelColor)?0xFFF4F6F8:0xFF171C22,0xE8));
             w.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE|View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);}
-        qrDialog.show();
+        activeQrDialog.show();
         if(w!=null)w.setLayout(WindowManager.LayoutParams.MATCH_PARENT,WindowManager.LayoutParams.MATCH_PARENT);
         com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(page);
     }
