@@ -270,7 +270,7 @@ public final class NativeChatsScreenView extends FrameLayout {
                     .setInterpolator(new android.view.animation.OvershootInterpolator(.55f)).withLayer().start();
         }else if(action==android.view.MotionEvent.ACTION_CANCEL){
             archivePullCandidate=false;archivePullActive=false;
-            if(chatList!=null)chatList.animate().translationY(0f).setDuration(160L).start();
+            if(chatList!=null)chatList.animate().translationY(0f).setDuration(160L).withLayer().start();
         }
         if(archivePullActive)return true;
         if(action==android.view.MotionEvent.ACTION_DOWN
@@ -584,7 +584,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         if(archivePreview!=null){
             archivePreview.setVisibility(View.VISIBLE);
             archivePreview.setAlpha(0f);
-            archivePreview.animate().alpha(1f).setDuration(180L).start();
+            archivePreview.animate().alpha(1f).setDuration(180L).withLayer().start();
         }
     }
 
@@ -669,7 +669,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         content.setTranslationX(direction*dp(24));
         content.setAlpha(.78f);
         content.animate().translationX(0f).alpha(1f).setDuration(210L)
-                .setInterpolator(new android.view.animation.PathInterpolator(.22f,.72f,.18f,1f)).start();
+                .setInterpolator(new android.view.animation.PathInterpolator(.22f,.72f,.18f,1f)).withLayer().start();
     }
     /** Floating compose action opens the contact picker, like Telegram's new-message flow. */
     private void renderComposeButton(){
