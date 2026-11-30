@@ -525,37 +525,38 @@ public final class TdCallController {
     }
 
     private Bitmap decodeI420(Frame frame){
-        if(frame==null||frame.data==null||frame.frameData==null)return null;
-        int width=frame.frameData.width;
-        int height=frame.frameData.height;
-        if(width<=0||height<=0||(width&1)!=0||(height&1)!=0
-                ||(long)width*height>1_500_000L)return null;
-        int ySize=width*height;
-        int chromaWidth=width/2;
-        int chromaHeight=height/2;
-        int chromaSize=chromaWidth*chromaHeight;
-        byte[] data=frame.data;
-        if(data.length<ySize+chromaSize*2)return null;
-        int uOffset=ySize;
-        int vOffset=ySize+chromaSize;
-        int[] pixels=new int[ySize];
-        for(int y=0;y<height;y++){
-            int yRow=y*width;
-            int uvRow=(y>>1)*chromaWidth;
-            for(int x=0;x<width;x++){
-                int yy=(data[yRow+x]&0xff)-16;
-                int uv=uvRow+(x>>1);
-                int u=(data[uOffset+uv]&0xff)-128;
-                int v=(data[vOffset+uv]&0xff)-128;
-                int luma=Math.max(0,yy);
-                int red=clampColor((298*luma+409*v+128)>>8);
-                int green=clampColor((298*luma-100*u-208*v+128)>>8);
-                int blue=clampColor((298*luma+516*u+128)>>8);
-                pixels[yRow+x]=0xff000000|(red<<16)|(green<<8)|blue;
+        try{
+            if(frame==null||frame.data==null||frame.frameData==null)return null;
+            int width=frame.frameData.width;
+            int height=frame.frameData.height;
+            if(width<=0||height<=0||(width&1)!=0||(height&1)!=0
+                    ||(long)width*height>1_500_000L)return null;
+            int ySize=width*height;
+            int chromaWidth=width/2;
+            int chromaHeight=height/2;
+            int chromaSize=chromaWidth*chromaHeight;
+            byte[] data=frame.data;
+            if(data.length<ySize+chromaSize*2)return null;
+            int uOffset=ySize;
+            int vOffset=ySize+chromaSize;
+            int[] pixels=new int[ySize];
+            for(int y=0;y<height;y++){
+                int yRow=y*width;
+                int uvRow=(y>>1)*chromaWidth;
+                for(int x=0;x<width;x++){
+                    int yy=(data[yRow+x]&0xff)-16;
+                    int uv=uvRow+(x>>1);
+                    int u=(data[uOffset+uv]&0xff)-128;
+                    int v=(data[vOffset+uv]&0xff)-128;
+                    int luma=Math.max(0,yy);
+                    int red=clampColor((298*luma+409*v+128)>>8);
+                    int green=clampColor((298*luma-100*u-208*v+128)>>8);
+                    int blue=clampColor((298*luma+516*u+128)>>8);
+                    pixels[yRow+x]=0xff000000|(red<<16)|(green<<8)|blue;
+                }
             }
-        }
-        try{return Bitmap.createBitmap(pixels,width,height,Bitmap.Config.ARGB_8888);}
-        catch(OutOfMemoryError ignored){return null;}
+            return Bitmap.createBitmap(pixels,width,height,Bitmap.Config.ARGB_8888);
+        }catch(OutOfMemoryError ignored){return null;}
     }
 
     private static int clampColor(int value){return Math.max(0,Math.min(255,value));}
