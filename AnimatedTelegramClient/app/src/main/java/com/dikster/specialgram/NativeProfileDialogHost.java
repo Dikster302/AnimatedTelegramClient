@@ -694,6 +694,10 @@ public final class NativeProfileDialogHost extends FrameLayout {
 
     private void requestSection(String tab){
         if("Подарки".equals(tab)||listener==null||currentChat==null)return;
+        // Sections are immutable snapshots for the currently opened profile.
+        // Reuse loaded data and avoid duplicate TDLib searches when the user
+        // switches back and forth between profile tabs.
+        if(sectionCache.containsKey(tab)||loadingTabs.contains(tab))return;
         final long requestedChatId=currentChat.getId();
         final int requestToken=sectionRequestTokens.containsKey(tab)
                 ?sectionRequestTokens.get(tab)+1:1;
