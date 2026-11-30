@@ -37,7 +37,7 @@ public final class NativeStoryViewerView extends LinearLayout {
         void onDismiss();
         void onPrevious();
         void onNext();
-        void onReact();
+        void onReact(String emoji);
         void onDelete();
         void onSetPrivacy(int privacyMode);
         void onReply(String text);
@@ -267,7 +267,16 @@ public final class NativeStoryViewerView extends LinearLayout {
         react.setContentDescription("Поставить реакцию на историю");
         react.setTextSize(20);
         react.setBackground(SpecialgramUi.ripple(context,0x33FFFFFF,0xFF27313D,24f));
-        react.setOnClickListener(view -> { if (this.listener != null) this.listener.onReact(); });
+        react.setOnClickListener(view -> {
+            android.widget.PopupMenu menu=new android.widget.PopupMenu(getContext(),react);
+            String[] reactions={"❤️","👍","😂","😮","😢","🔥","🎉"};
+            for(int i=0;i<reactions.length;i++)menu.getMenu().add(0,i,i,reactions[i]);
+            menu.setOnMenuItemClickListener(item->{
+                if(this.listener!=null)this.listener.onReact(item.getTitle().toString());
+                return true;
+            });
+            menu.show();
+        });
 
         LinearLayout replyRow = new LinearLayout(context);
         replyRow.setGravity(Gravity.CENTER_VERTICAL);
