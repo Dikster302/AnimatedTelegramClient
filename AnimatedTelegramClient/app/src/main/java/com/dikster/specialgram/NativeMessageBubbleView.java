@@ -137,10 +137,15 @@ public final class NativeMessageBubbleView extends LinearLayout {
                 && !safe(message.getPhotoPath()).isEmpty();
         // Telegram photo messages are media-first: don't wrap the image in a large
         // colored text capsule. Keep the image dimensions and all typography intact.
-        bubble.setPadding(videoNoteMessage||stickerMessage||outgoingPhoto?0:dp(11),
-                videoNoteMessage||stickerMessage||outgoingPhoto?0:dp(7),
-                videoNoteMessage||stickerMessage||outgoingPhoto?0:dp(11),
-                videoNoteMessage||stickerMessage||outgoingPhoto?0:dp(7));
+        boolean photoMessage="photo".equals(message.getMediaKind())&&!empty(message.getPhotoPath());
+        boolean regularVideoMessage="video".equals(message.getMediaKind())&&!empty(message.getVideoPath())
+                ||(!empty(message.getVideoPath())&&!videoNoteMessage);
+        boolean mediaMessage=photoMessage||regularVideoMessage;
+        int mediaPadding=mediaMessage?dp(3):0;
+        bubble.setPadding(videoNoteMessage||stickerMessage?0:mediaMessage?mediaPadding:dp(11),
+                videoNoteMessage||stickerMessage?0:mediaMessage?mediaPadding:dp(7),
+                videoNoteMessage||stickerMessage?0:mediaMessage?mediaPadding:dp(11),
+                videoNoteMessage||stickerMessage?0:mediaMessage?mediaPadding:dp(7));
         float r = dp(Math.max(radius, 26f));
         float join = dp(Math.max(11f, Math.min(14f, radius * 0.72f)));
         float topLeft = !message.getOutgoing() && previousGrouped ? join : r;
@@ -148,8 +153,11 @@ public final class NativeMessageBubbleView extends LinearLayout {
         float bottomLeft = !message.getOutgoing() && nextGrouped ? join : r;
         float bottomRight = message.getOutgoing() && nextGrouped ? join : r;
         GradientDrawable shape;
-        if (videoNoteMessage || stickerMessage || outgoingPhoto) {
+        if (videoNoteMessage || stickerMessage) {
             shape = new GradientDrawable(); shape.setColor(Color.TRANSPARENT);
+        } else if(mediaMessage){
+            shape = new GradientDrawable();
+            shape.setColor(withAlpha(message.getOutgoing()?outgoingColor:incomingColor,0.12f));
         } else if (message.getOutgoing()) {
             shape = outgoingGradient(outgoingColor);
         } else {
@@ -176,7 +184,7 @@ public final class NativeMessageBubbleView extends LinearLayout {
 
         String kind = safe(message.getMediaKind());
         if (!safe(message.getPhotoPath()).isEmpty() && "photo".equals(kind)) {
-            addImage(bubble, message.getPhotoPath(), 240, 300, true);
+            addImage(bubble, message.getPhotoPath(), mediaMaxWidthDp(), 420, true);
             if (!empty(message.getText()) && !"📷 Фото".equals(message.getText()))
                 bubble.addView(text(message.getText(), textColor, 15, false));
         } else if ("sticker".equals(kind)) {
@@ -228,6 +236,8 @@ public final class NativeMessageBubbleView extends LinearLayout {
             addVideo(bubble,message.getVideoPath(),true);
         } else if ("video".equals(kind)) {
             addVideo(bubble,message.getVideoPath(),false);
+            if(!empty(message.getText())&&!"🎥 Видео".equals(message.getText()))
+                bubble.addView(text(message.getText(),textColor,15,false));
         } else if (!empty(message.getVideoPath())) {
             // A generic video attachment must never inherit the circular video-note
             // renderer. Only TDLib MessageVideoNote uses the custom video-note shape.
@@ -420,6 +430,12 @@ public final class NativeMessageBubbleView extends LinearLayout {
         return holder;
     }
 
+    private int mediaMaxWidthDp(){
+        int screenWidth=getResources().getDisplayMetrics().widthPixels;
+        float density=getResources().getDisplayMetrics().density;
+        return Math.max(1,Math.min(Math.round(screenWidth*0.78f/density),520));
+    }
+
     private void addImage(LinearLayout parent, String path, int width, int maxHeight, boolean open) {
         ImageView image = new ImageView(getContext());
         mediaImage=image;
@@ -509,7 +525,7 @@ public final class NativeMessageBubbleView extends LinearLayout {
             });
             // Width is bounded by the message bubble; height is measured from the
             // source video's own dimensions (portrait, landscape, or square).
-            parent.addView(shapeVideo,new LayoutParams(dp(230),LayoutParams.WRAP_CONTENT));
+            parent.addView(shapeVideo,new LayoutParams(LayoutParams.WRAP_CONTENT,LayoutParams.WRAP_CONTENT));
         }
     }
 
