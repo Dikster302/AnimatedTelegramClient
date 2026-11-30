@@ -848,6 +848,42 @@ public final class TdLibClient implements AutoCloseable {
         requestGateway.send(function, result, error, reportError);
     }
 
+    public interface StorageStatisticsCallback {
+        void onResult(TdApi.StorageStatistics statistics);
+        void onError(TdApi.Error error);
+    }
+
+    /** Returns TDLib's authoritative cache statistics, grouped by media type. */
+    public void getStorageStatistics(StorageStatisticsCallback callback) {
+        send(new TdApi.GetStorageStatistics(0), result -> {
+            if (callback == null) return;
+            if (result instanceof TdApi.StorageStatistics)
+                callback.onResult((TdApi.StorageStatistics) result);
+            else if (result instanceof TdApi.Error)
+                callback.onError((TdApi.Error) result);
+        }, error -> { if (callback != null) callback.onError(error); }, false);
+    }
+
+    /** Removes selected downloaded media from TDLib's cache without deleting messages or account data. */
+    public void clearStorageCache(TdApi.FileType[] fileTypes, StorageStatisticsCallback callback) {
+        TdApi.OptimizeStorage optimize = new TdApi.OptimizeStorage();
+        optimize.size = 0L;
+        optimize.ttl = 0;
+        optimize.count = 0;
+        optimize.immunityDelay = 0;
+        optimize.fileTypes = fileTypes == null ? new TdApi.FileType[0] : fileTypes;
+        optimize.chatIds = new long[0];
+        optimize.excludeChatIds = new long[0];
+        optimize.chatLimit = 0;
+        send(optimize, result -> {
+            if (callback == null) return;
+            if (result instanceof TdApi.StorageStatistics)
+                callback.onResult((TdApi.StorageStatistics) result);
+            else if (result instanceof TdApi.Error)
+                callback.onError((TdApi.Error) result);
+        }, error -> { if (callback != null) callback.onError(error); }, false);
+    }
+
     public Long getMyUserId() { return myUserId; }
     public TdLibClientState<Auth> getAuth() { return auth; }
     public TdLibClientState<List<TgChat>> getChats() { return chats; }
