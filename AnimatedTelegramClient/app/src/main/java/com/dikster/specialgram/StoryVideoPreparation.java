@@ -55,7 +55,6 @@ public final class StoryVideoPreparation {
         try {
             DefaultEncoderFactory encoderFactory = new DefaultEncoderFactory.Builder(
                     context.getApplicationContext())
-                    .setEnableFormatFallback(false)
                     .setRequestedVideoEncoderSettings(new VideoEncoderSettings.Builder()
                             .setBitrate(2_500_000)
                             .build())
