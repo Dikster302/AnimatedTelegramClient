@@ -242,17 +242,24 @@ public final class NativeMessageActionsDialog {
 
     private static String mediaMime(TgMessage message,String path){
         String mime=message.getMediaMimeType();
-        if(mime!=null&&!mime.trim().isEmpty())return mime;
+        if(mime!=null&&!mime.trim().isEmpty()
+                &&!"application/octet-stream".equalsIgnoreCase(mime.trim()))return mime;
         String lower=path.toLowerCase(java.util.Locale.US);
         if(lower.endsWith(".ogg")||lower.endsWith(".opus"))return "audio/ogg";
         if(lower.endsWith(".mp3"))return "audio/mpeg";
         if(lower.endsWith(".m4a"))return "audio/mp4";
+        if(lower.endsWith(".wav"))return "audio/wav";
+        if(lower.endsWith(".flac"))return "audio/flac";
         if(lower.endsWith(".webm"))return "video/webm";
         if(lower.endsWith(".mp4"))return "video/mp4";
+        if(lower.endsWith(".m4v"))return "video/x-m4v";
+        if(lower.endsWith(".mov"))return "video/quicktime";
+        if(lower.endsWith(".mkv"))return "video/x-matroska";
         if(lower.endsWith(".jpg")||lower.endsWith(".jpeg"))return "image/jpeg";
         if(lower.endsWith(".png"))return "image/png";
         if(lower.endsWith(".webp"))return "image/webp";
         if(lower.endsWith(".gif"))return "image/gif";
+        if(lower.endsWith(".heic")||lower.endsWith(".heif"))return "image/heic";
         return "application/octet-stream";
     }
 
