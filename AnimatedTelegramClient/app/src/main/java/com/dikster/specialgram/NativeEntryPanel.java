@@ -2,6 +2,7 @@ package com.dikster.specialgram;
 
 import android.content.Context;
 import android.graphics.Color;
+import android.graphics.Bitmap;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.text.Editable;
@@ -20,6 +21,9 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import java.util.function.Consumer;
+import com.google.zxing.BarcodeFormat;
+import com.google.zxing.MultiFormatWriter;
+import com.google.zxing.common.BitMatrix;
 
 /** Telegram-inspired native authorization screen with explicit submit and error feedback. */
 public final class NativeEntryPanel extends LinearLayout {
@@ -27,6 +31,8 @@ public final class NativeEntryPanel extends LinearLayout {
     private final TextView subtitleView;
     private final TextView errorView;
     private final EditText input;
+    private final ImageView qrView;
+    private Bitmap qrBitmap;
     private final Button submit;
     private final TextView footer;
     private Consumer<String> valueListener;
@@ -94,6 +100,18 @@ public final class NativeEntryPanel extends LinearLayout {
         subtitleParams.topMargin = dp(10);
         subtitleParams.bottomMargin = dp(26);
         content.addView(subtitleView, subtitleParams);
+
+        qrView = new ImageView(context);
+        qrView.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        qrView.setPadding(dp(10), dp(10), dp(10), dp(10));
+        GradientDrawable qrBackground = new GradientDrawable();
+        qrBackground.setColor(Color.WHITE);
+        qrBackground.setCornerRadius(dp(18));
+        qrView.setBackground(qrBackground);
+        qrView.setVisibility(GONE);
+        LayoutParams qrParams = new LayoutParams(dp(216), dp(216));
+        qrParams.bottomMargin = dp(18);
+        content.addView(qrView, qrParams);
 
         input = new EditText(context);
         input.setSingleLine(true);
@@ -179,6 +197,14 @@ public final class NativeEntryPanel extends LinearLayout {
         titleView.setText(title);
         titleView.setTextColor(textColor);
         subtitleView.setText(subtitle);
+        boolean deviceConfirmation = title != null
+                && title.toLowerCase(java.util.Locale.ROOT).contains("подтверждение на другом");
+        qrView.setVisibility(deviceConfirmation ? VISIBLE : GONE);
+        input.setVisibility(deviceConfirmation ? GONE : VISIBLE);
+        footer.setVisibility(deviceConfirmation ? GONE : VISIBLE);
+        submit.setVisibility(deviceConfirmation || buttonText == null || buttonText.trim().isEmpty()
+                ? GONE : VISIBLE);
+        if (deviceConfirmation) renderAuthorizationQr(value);
         subtitleView.setTextColor(mutedColor);
         input.setTextColor(textColor);
         input.setHintTextColor(mutedColor);
@@ -212,6 +238,39 @@ public final class NativeEntryPanel extends LinearLayout {
         }
         submitting = false;
         updateSubmitState();
+    }
+
+    private void renderAuthorizationQr(String value) {
+        if (qrBitmap != null && !qrBitmap.isRecycled()) {
+            qrBitmap.recycle();
+            qrBitmap = null;
+        }
+        qrView.setImageDrawable(null);
+        if (value == null || value.trim().isEmpty()) return;
+        try {
+            int size = dp(196);
+            BitMatrix matrix = new MultiFormatWriter().encode(
+                    value.trim(), BarcodeFormat.QR_CODE, size, size);
+            qrBitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+            for (int y = 0; y < size; y++) {
+                for (int x = 0; x < size; x++) {
+                    qrBitmap.setPixel(x, y, matrix.get(x, y) ? Color.BLACK : Color.WHITE);
+                }
+            }
+            qrView.setImageBitmap(qrBitmap);
+        } catch (Exception error) {
+            qrView.setVisibility(GONE);
+            errorView.setText("Не удалось сформировать QR-код. Подождите обновления ссылки.");
+            errorView.setVisibility(VISIBLE);
+        }
+    }
+
+    @Override protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        if (qrBitmap != null && !qrBitmap.isRecycled()) {
+            qrBitmap.recycle();
+            qrBitmap = null;
+        }
     }
 
     public void resetSubmitState() {
