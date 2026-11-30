@@ -55,6 +55,7 @@ public final class TdCallController {
     private final Map<Integer,Long> userByCallId=new ConcurrentHashMap<>();
     private final Set<Long> preparedUsers=ConcurrentHashMap.newKeySet();
     private final Set<Long> connectionStartedUsers=ConcurrentHashMap.newKeySet();
+    private final Set<Long> failingUsers=ConcurrentHashMap.newKeySet();
     private final AtomicBoolean closed=new AtomicBoolean(false);
     private volatile NTgCalls engine;
     private volatile TdApi.Call activeCall;
@@ -418,11 +419,14 @@ public final class TdCallController {
     }
 
     private void fail(long userId,String reason){
-        if(closed.get())return;
+        if(closed.get()||!failingUsers.add(userId))return;
         executeMedia(()->stopMedia(userId));
         main.post(()->{
             TgCallState current=state;
-            if(current==null||current.userId!=userId)return;
+            if(current==null||current.userId!=userId){
+                failingUsers.remove(userId);
+                return;
+            }
             TdApi.Call call=activeCall;
             if(!hangupRequested&&current.callId>0&&call!=null&&call.id==current.callId
                     &&!(call.state instanceof TdApi.CallStateError)
@@ -440,6 +444,7 @@ public final class TdCallController {
             main.postDelayed(()->{
                 TgCallState latest=state;
                 if(latest!=null&&latest.userId==userId&&!latest.connected)finish(userId);
+                failingUsers.remove(userId);
             },3500L);
         });
     }
@@ -449,6 +454,7 @@ public final class TdCallController {
         executeMedia(()->stopMedia(userId));
         Integer callId=callIdByUser.remove(userId);
         if(callId!=null)userByCallId.remove(callId);
+        failingUsers.remove(userId);
         activeCall=null;
         connectedAt=0L;
         hangupRequested=false;
@@ -509,6 +515,7 @@ public final class TdCallController {
                 engine=null;
             }
             connectionStartedUsers.clear();
+            failingUsers.clear();
             callIdByUser.clear();
             userByCallId.clear();
             activeCall=null;
