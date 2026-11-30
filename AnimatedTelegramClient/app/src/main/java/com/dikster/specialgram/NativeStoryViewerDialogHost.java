@@ -8,6 +8,9 @@ import android.view.Gravity;
 import android.view.Window;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
+import androidx.lifecycle.Lifecycle;
+import androidx.lifecycle.LifecycleEventObserver;
+import androidx.lifecycle.LifecycleOwner;
 
 /** Native dialog host for the full-screen Telegram-style story viewer. */
 public final class NativeStoryViewerDialogHost extends FrameLayout {
@@ -27,6 +30,8 @@ public final class NativeStoryViewerDialogHost extends FrameLayout {
     private final Dialog dialog;
     private final NativeStoryViewerView viewer;
     private Listener listener;
+    private LifecycleOwner lifecycleOwner;
+    private LifecycleEventObserver lifecycleObserver;
 
     public NativeStoryViewerDialogHost(Context context,TgStory story,String ownerAvatarPath,
             int position,int count,boolean ownStory,Listener listener){
@@ -34,7 +39,19 @@ public final class NativeStoryViewerDialogHost extends FrameLayout {
         viewer=new NativeStoryViewerView(context,story,ownerAvatarPath,position,count,ownStory,bridge());
         dialog=new Dialog(context,android.R.style.Theme_Black_NoTitleBar_Fullscreen);
         dialog.setContentView(viewer);
-        dialog.setOnDismissListener(d->{if(this.listener!=null)this.listener.onDismiss();});
+        if(context instanceof LifecycleOwner){
+            lifecycleOwner=(LifecycleOwner)context;
+            lifecycleObserver=(source,event)->{
+                if(event==Lifecycle.Event.ON_PAUSE)viewer.onHostPause();
+                else if(event==Lifecycle.Event.ON_RESUME)viewer.onHostResume();
+                else if(event==Lifecycle.Event.ON_DESTROY)dismiss();
+            };
+            lifecycleOwner.getLifecycle().addObserver(lifecycleObserver);
+        }
+        dialog.setOnDismissListener(d->{
+            removeLifecycleObserver();
+            if(this.listener!=null)this.listener.onDismiss();
+        });
         dialog.setCanceledOnTouchOutside(false);
         dialog.show();
         Window window=dialog.getWindow();
@@ -59,6 +76,15 @@ public final class NativeStoryViewerDialogHost extends FrameLayout {
 
     public void dismiss(){
         if(dialog.isShowing())dialog.dismiss();
+        else removeLifecycleObserver();
+    }
+
+    private void removeLifecycleObserver(){
+        if(lifecycleOwner!=null&&lifecycleObserver!=null){
+            lifecycleOwner.getLifecycle().removeObserver(lifecycleObserver);
+            lifecycleObserver=null;
+            lifecycleOwner=null;
+        }
     }
 
     private NativeStoryViewerView.Listener bridge(){
@@ -86,7 +112,7 @@ public final class NativeStoryViewerDialogHost extends FrameLayout {
     }
 
     @Override protected void onDetachedFromWindow(){
-        if(dialog.isShowing())dialog.dismiss();
+        dismiss();
         super.onDetachedFromWindow();
     }
     private int dp(int value){return Math.round(value*getResources().getDisplayMetrics().density);}
