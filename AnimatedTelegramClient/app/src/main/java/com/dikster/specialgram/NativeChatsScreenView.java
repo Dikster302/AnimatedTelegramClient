@@ -936,7 +936,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         albumTools.setOrientation(LinearLayout.HORIZONTAL);
         albumTools.setGravity(Gravity.CENTER_VERTICAL);
         albumTools.setPadding(dp(16),dp(13),dp(16),dp(13));
-        albumTools.setBackground(SpecialgramUi.ripple(getContext(),state.panel,0xFF293747,18f));
+        albumTools.setBackground(SpecialgramUi.ripple(getContext(),0x22FFFFFF,state.panel,18f));
         albumTools.setContentDescription("Управление альбомами историй");
         LinearLayout albumLabels=new LinearLayout(getContext());
         albumLabels.setOrientation(LinearLayout.VERTICAL);
