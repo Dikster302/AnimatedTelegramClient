@@ -1203,9 +1203,6 @@ public final class TdLibClient implements AutoCloseable {
                             String last=user.lastName==null?"":user.lastName.trim();
                             String joined=(first+" "+last).trim();
                             if(!joined.isEmpty())name=joined;
-                            else if(user.usernames!=null&&user.usernames.activeUsernames!=null
-                                    &&user.usernames.activeUsernames.length>0)
-                                name="@"+user.usernames.activeUsernames[0];
                         }
                         rows.set(index,name+suffix+date);
                         if(remaining.decrementAndGet()==0)callback.onResult(new java.util.ArrayList<>(rows));
