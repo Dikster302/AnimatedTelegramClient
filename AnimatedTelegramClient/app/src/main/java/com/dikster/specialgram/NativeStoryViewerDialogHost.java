@@ -24,9 +24,9 @@ public final class NativeStoryViewerDialogHost extends FrameLayout {
     private Listener listener;
 
     public NativeStoryViewerDialogHost(Context context,TgStory story,String ownerAvatarPath,
-            int position,int count,Listener listener){
+            int position,int count,boolean ownStory,Listener listener){
         super(context);this.listener=listener;setVisibility(INVISIBLE);
-        viewer=new NativeStoryViewerView(context,story,ownerAvatarPath,position,count,bridge());
+        viewer=new NativeStoryViewerView(context,story,ownerAvatarPath,position,count,ownStory,bridge());
         dialog=new Dialog(context,android.R.style.Theme_Black_NoTitleBar_Fullscreen);
         dialog.setContentView(viewer);
         dialog.setOnDismissListener(d->{if(this.listener!=null)this.listener.onDismiss();});
@@ -46,9 +46,10 @@ public final class NativeStoryViewerDialogHost extends FrameLayout {
         }
     }
 
-    public void update(TgStory story,String ownerAvatarPath,int position,int count,Listener callback){
+    public void update(TgStory story,String ownerAvatarPath,int position,int count,
+                       boolean ownStory,Listener callback){
         listener=callback;
-        viewer.update(story,ownerAvatarPath,position,count,bridge());
+        viewer.update(story,ownerAvatarPath,position,count,ownStory,bridge());
     }
 
     private NativeStoryViewerView.Listener bridge(){
@@ -57,6 +58,7 @@ public final class NativeStoryViewerDialogHost extends FrameLayout {
             @Override public void onPrevious(){if(listener!=null)listener.onPrevious();}
             @Override public void onNext(){if(listener!=null)listener.onNext();}
             @Override public void onReact(){if(listener!=null)listener.onReact();}
+            @Override public void onDelete(){if(listener!=null)listener.onDelete();}
             @Override public void onReply(String text){if(listener!=null)listener.onReply(text);}
         };
     }
