@@ -592,7 +592,7 @@ public final class TdLibClient implements AutoCloseable {
                 });
 
         if (BuildConfig.TELEGRAM_API_ID.isBlank() || BuildConfig.TELEGRAM_API_HASH.isBlank())
-            auth.setValue(new Auth.Error("Set TELEGRAM_API_ID and TELEGRAM_API_HASH in GitHub Actions secrets."));
+            auth.setValue(new Auth.Error("Не настроены Telegram API ID/HASH. Добавьте TELEGRAM_API_ID и TELEGRAM_API_HASH в секреты GitHub Actions и создайте новую сборку."));
 
         authorizationStateRouter = new TdAuthorizationStateRouter(app, BuildConfig.TELEGRAM_API_ID,
                 BuildConfig.TELEGRAM_API_HASH, new TdAuthorizationStateRouter.Listener() {
