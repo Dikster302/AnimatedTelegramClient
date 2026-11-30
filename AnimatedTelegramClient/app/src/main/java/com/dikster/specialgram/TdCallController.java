@@ -370,6 +370,7 @@ public final class TdCallController {
             media.setFrameCallback((chatId,mode,device,frames)->{
                 if(closed.get()||hangupRequested||device!=StreamDevice.CAMERA
                         ||frames==null||frames.isEmpty())return;
+                final long frameSession=callSessionToken.get();
                 TgCallState current=state;
                 if(current==null||!current.video||current.userId!=chatId)return;
                 long now=SystemClock.elapsedRealtime();
@@ -397,7 +398,6 @@ public final class TdCallController {
                 final Bitmap frameBitmap=output;
                 final int frameRotation=rotation;
                 final boolean localFrame=mode==StreamMode.CAPTURE;
-                final long frameSession=callSessionToken.get();
                 main.post(()->{
                     TgCallState latest=state;
                     if(closed.get()||hangupRequested||frameSession!=callSessionToken.get()
