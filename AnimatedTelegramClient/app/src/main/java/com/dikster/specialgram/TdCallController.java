@@ -54,6 +54,7 @@ public final class TdCallController {
     private final Map<Long,Integer> callIdByUser=new ConcurrentHashMap<>();
     private final Map<Integer,Long> userByCallId=new ConcurrentHashMap<>();
     private final Set<Long> preparedUsers=ConcurrentHashMap.newKeySet();
+    private final Set<Long> connectionStartedUsers=ConcurrentHashMap.newKeySet();
     private final AtomicBoolean closed=new AtomicBoolean(false);
     private volatile NTgCalls engine;
     private volatile TdApi.Call activeCall;
@@ -257,7 +258,8 @@ public final class TdCallController {
         }else if(call.state instanceof TdApi.CallStateReady){
             TdApi.CallStateReady ready=(TdApi.CallStateReady)call.state;
             publish(copyState("Соединение…",false,""));
-            mediaExecutor.execute(()->connectReady(call,ready));
+            if(connectionStartedUsers.add(call.userId))
+                mediaExecutor.execute(()->connectReady(call,ready));
         }else if(call.state instanceof TdApi.CallStateHangingUp){
             publish(copyState("Завершение звонка…",false,""));
         }else if(call.state instanceof TdApi.CallStateDiscarded){
@@ -316,7 +318,9 @@ public final class TdCallController {
 
     private void connectReady(TdApi.Call call,TdApi.CallStateReady ready){
         try{
+            if(closed.get()||hangupRequested){stopMedia(call.userId);return;}
             prepareMedia(call.userId);
+            if(closed.get()||hangupRequested){stopMedia(call.userId);return;}
             NTgCalls media=engine;
             if(media==null)throw new IllegalStateException("VoIP-модуль не запущен");
             media.skipExchange(call.userId,ready.encryptionKey,call.isOutgoing);
@@ -349,7 +353,7 @@ public final class TdCallController {
 
     private void markConnected(long userId){
         TgCallState current=state;
-        if(current==null||current.userId!=userId)return;
+        if(hangupRequested||current==null||current.userId!=userId)return;
         connectedAt=SystemClock.elapsedRealtime();
         publish(current.withStatus("В разговоре",true));
     }
@@ -421,6 +425,7 @@ public final class TdCallController {
     }
 
     private void stopMedia(long userId){
+        connectionStartedUsers.remove(userId);
         NTgCalls media=engine;
         if(media==null||!preparedUsers.remove(userId))return;
         try{media.stop(userId);}catch(Exception ignored){ }
@@ -463,7 +468,9 @@ public final class TdCallController {
         mediaExecutor.execute(()->{
             if(engine!=null){
                 for(Long userId:new ArrayList<>(preparedUsers))stopMedia(userId);
+                engine=null;
             }
+            connectionStartedUsers.clear();
             if(audioManager!=null){
                 try{audioManager.setSpeakerphoneOn(false);audioManager.setMode(AudioManager.MODE_NORMAL);
                     audioManager.abandonAudioFocus(audioFocusListener);}catch(RuntimeException ignored){ }
