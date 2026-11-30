@@ -39,7 +39,8 @@ public final class TdStoryMapper {
                 : Math.max(0, source.interactionInfo.viewCount);
         TgStory story = new TgStory(source.posterChatId, source.id,
                 ownerName == null || ownerName.isEmpty() ? "История" : ownerName,
-                source.date, caption, video, path, viewed, viewCount, privacyMode(source.privacySettings));
+                source.date, caption, video, path, viewed, viewCount, privacyMode(source.privacySettings), source.isPostedToChatPage,
+                source.canToggleIsPostedToChatPage);
         return new Result(story, file);
     }
     private static int privacyMode(TdApi.StoryPrivacySettings settings) {
