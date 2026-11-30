@@ -40,6 +40,7 @@ public final class NativeMessageComposerView extends LinearLayout {
 
     private final LinearLayout replyBox, replyLabels;
     private final TextView replyTitle, replyText, clearReply;
+    private boolean replyVisible;
     private final TextView emojiButton, send;
     private final RecordGlyph record;
     private final AttachmentGlyph attachment;
@@ -74,6 +75,7 @@ public final class NativeMessageComposerView extends LinearLayout {
         clearReply.setContentDescription("Убрать ответ");
         clearReply.setOnClickListener(v->{if(this.listener!=null)this.listener.onClearReply();});
         addView(replyBox,new LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
+        replyBox.setVisibility(GONE);
 
         LinearLayout row=new LinearLayout(context);row.setGravity(Gravity.CENTER_VERTICAL);
         LayoutParams rowParams=new LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT);
@@ -166,7 +168,7 @@ public final class NativeMessageComposerView extends LinearLayout {
         replyBox.setBackground(replyBg);replyTitle.setTextColor(accentColor);
         replyText.setTextColor(textColor);clearReply.setTextColor(mutedColor);
         boolean hasReply=replyingTo!=null;
-        replyBox.setVisibility(hasReply?VISIBLE:GONE);
+        setReplyVisible(hasReply);
         if(hasReply){
             replyTitle.setText(replyingTo.getOutgoing()?"Ответ на ваше сообщение":"Ответ на сообщение "+chatTitle);
             replyText.setText(replyingTo.getText());
@@ -277,6 +279,29 @@ public final class NativeMessageComposerView extends LinearLayout {
             window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,WindowManager.LayoutParams.WRAP_CONTENT);
         }
         com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(sheet);
+    }
+
+    private void setReplyVisible(boolean visible){
+        if(replyVisible==visible)return;
+        replyVisible=visible;
+        replyBox.animate().cancel();
+        if(visible){
+            replyBox.setVisibility(VISIBLE);
+            replyBox.setAlpha(0f);
+            replyBox.setTranslationY(dp(7));
+            replyBox.animate().alpha(1f).translationY(0f).setDuration(165L)
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator(1.4f)).start();
+        }else{
+            replyBox.animate().alpha(0f).translationY(dp(6)).setDuration(125L)
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator())
+                    .withEndAction(()->{
+                        if(!replyVisible){
+                            replyBox.setVisibility(GONE);
+                            replyBox.setAlpha(1f);
+                            replyBox.setTranslationY(0f);
+                        }
+                    }).start();
+        }
     }
 
     private void renderEmojiGrid(LinearLayout grid,String[] emojis,Dialog dialog){
