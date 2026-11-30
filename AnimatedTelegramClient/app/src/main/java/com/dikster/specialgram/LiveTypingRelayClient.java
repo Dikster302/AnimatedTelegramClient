@@ -36,6 +36,20 @@ public final class LiveTypingRelayClient {
     private Listener listener;
     private long lastSentAt;
     private boolean closed = true;
+    private String pendingDraft;
+    private final Runnable flushPendingDraft = () -> {
+        synchronized (LiveTypingRelayClient.this) {
+            if (closed || socket == null || pendingDraft == null) return;
+            long elapsed = android.os.SystemClock.elapsedRealtime() - lastSentAt;
+            if (elapsed < MIN_SEND_INTERVAL_MS) {
+                main.postDelayed(flushPendingDraft, MIN_SEND_INTERVAL_MS - elapsed);
+                return;
+            }
+            String value = pendingDraft;
+            pendingDraft = null;
+            sendNow(value);
+        }
+    };
 
     public synchronized void connect(String endpoint, String shortLivedToken, Listener callback) {
         closeInternal(false);
@@ -85,23 +99,32 @@ public final class LiveTypingRelayClient {
         });
     }
 
+    /** Keeps only the newest in-memory draft and guarantees the final edit is sent. */
     public synchronized void sendDraft(String value) {
         if (closed || socket == null) return;
         String text = value == null ? "" : value;
         if (text.isEmpty()) { clear(); return; }
         if (text.length() > MAX_TEXT_LENGTH) text = text.substring(0, MAX_TEXT_LENGTH);
-        long now = android.os.SystemClock.elapsedRealtime();
-        if (now - lastSentAt < MIN_SEND_INTERVAL_MS) return;
-        lastSentAt = now;
+        pendingDraft = text;
+        long elapsed = android.os.SystemClock.elapsedRealtime() - lastSentAt;
+        main.removeCallbacks(flushPendingDraft);
+        if (elapsed >= MIN_SEND_INTERVAL_MS) flushPendingDraft.run();
+        else main.postDelayed(flushPendingDraft, MIN_SEND_INTERVAL_MS - elapsed);
+    }
+
+    private void sendNow(String text) {
+        if (closed || socket == null || text == null || text.isEmpty()) return;
         try {
             JSONObject packet = new JSONObject();
             packet.put("type", "draft");
             packet.put("text", text);
-            socket.send(packet.toString());
+            if (socket.send(packet.toString())) lastSentAt = android.os.SystemClock.elapsedRealtime();
         } catch (Exception ignored) { }
     }
 
     public synchronized void clear() {
+        pendingDraft = null;
+        main.removeCallbacks(flushPendingDraft);
         if (socket == null || closed) return;
         try {
             JSONObject packet = new JSONObject();
@@ -117,6 +140,8 @@ public final class LiveTypingRelayClient {
 
     private synchronized void closeInternal(boolean notify) {
         closed = true;
+        pendingDraft = null;
+        main.removeCallbacks(flushPendingDraft);
         WebSocket old = socket;
         socket = null;
         if (old != null) old.close(1000, "chat closed");
