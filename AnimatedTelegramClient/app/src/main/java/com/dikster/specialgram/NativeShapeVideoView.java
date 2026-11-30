@@ -195,7 +195,7 @@ public final class NativeShapeVideoView extends FrameLayout {
             progressBounds.set(cx-ring,cy-ring,cx+ring,cy+ring);
             float angle=(android.os.SystemClock.uptimeMillis()%1000L)*.36f;
             canvas.drawArc(progressBounds,angle,105f,false,loadingPaint);
-            postInvalidateDelayed(40L);
+            postInvalidateOnAnimation();
         }
         if(loading){
             float cx=getWidth()/2f,cy=getHeight()/2f;
@@ -208,7 +208,7 @@ public final class NativeShapeVideoView extends FrameLayout {
             progressBounds.set(cx-spinnerRadius,cy-spinnerRadius,cx+spinnerRadius,cy+spinnerRadius);
             float angle=(android.os.SystemClock.uptimeMillis()%1000L)*.36f;
             canvas.drawArc(progressBounds,angle,105f,false,loadingPaint);
-            postInvalidateDelayed(40L);
+            postInvalidateOnAnimation();
         }else if(failed){
             progressPaint.setStyle(Paint.Style.FILL);
             progressPaint.setColor(0xDD202A35);
@@ -225,7 +225,7 @@ public final class NativeShapeVideoView extends FrameLayout {
                     progressPaint.setColor(0xEEFFFFFF);
                     canvas.drawArc(progressBounds,-90f,360f*position/duration,false,progressPaint);
                 }
-                if(player.isPlaying())postInvalidateDelayed(100L);
+                if(player.isPlaying())postInvalidateOnAnimation();
             }catch(IllegalStateException ignored){}
         }
         if(pauseOverlayAlpha>0f){
