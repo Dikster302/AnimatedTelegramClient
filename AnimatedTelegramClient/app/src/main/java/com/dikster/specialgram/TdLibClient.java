@@ -1050,9 +1050,15 @@ public final class TdLibClient implements AutoCloseable {
     public void closeStory(long chatId, int storyId) { operationsController.closeStory(chatId, storyId); }
     public void reactToStory(long chatId, int storyId, String emoji) { operationsController.reactToStory(chatId, storyId, emoji); }
     public void postPhotoStory(String path, String caption) { operationsController.postPhotoStory(path, caption); }
+    public void postPhotoStory(String path, String caption, int privacyMode) {
+        operationsController.postPhotoStory(path, caption, privacyMode);
+    }
     public void postVideoStory(String path, double duration) { operationsController.postVideoStory(path, duration); }
     public void postVideoStory(String path, double duration, String caption) {
         operationsController.postVideoStory(path, duration, caption);
+    }
+    public void postVideoStory(String path, double duration, String caption, int privacyMode) {
+        operationsController.postVideoStory(path, duration, caption, privacyMode);
     }
     public void openChat(long id) { operationsController.openChat(id); }
     public void closeChat() { operationsController.closeChat(); }
