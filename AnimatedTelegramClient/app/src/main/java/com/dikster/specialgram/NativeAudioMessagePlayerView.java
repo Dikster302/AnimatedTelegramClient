@@ -127,16 +127,14 @@ public final class NativeAudioMessagePlayerView extends LinearLayout {
      * Voice bubbles grow with recording duration, while staying inside the
      * normal message column. Short notes keep a compact minimum width.
      */
-    private void updateVoiceBubbleWidth() {
-        if (!voiceNote) return;
+    public int getPreferredBubbleWidthDp() {
+        if (!voiceNote) return 210;
         float density = getResources().getDisplayMetrics().density;
         int screenWidthDp = Math.round(getResources().getDisplayMetrics().widthPixels / density);
         int maxWidthDp = Math.max(176, Math.min(360, Math.round(screenWidthDp * .78f)));
         int durationWidthDp = 176 + (int) Math.ceil(Math.min(240, duration) * .60f);
         int widthDp = Math.max(176, Math.min(maxWidthDp, durationWidthDp));
-        setMinimumWidth(dp(widthDp));
-        setLayoutParams(new LayoutParams(dp(widthDp), LayoutParams.WRAP_CONTENT));
-        requestLayout();
+        return widthDp;
     }
 
     public void update(String newPath, String newTitle, int newDuration,
@@ -146,7 +144,7 @@ public final class NativeAudioMessagePlayerView extends LinearLayout {
         path = safePath;
         title = newTitle == null ? "" : newTitle;
         duration = Math.max(0,newDuration);
-        updateVoiceBubbleWidth();
+        if (voiceNote) setMinimumWidth(dp(getPreferredBubbleWidthDp()));
         textColor = newTextColor;
         mutedColor = newMutedColor;
         accentColor = newAccentColor;
