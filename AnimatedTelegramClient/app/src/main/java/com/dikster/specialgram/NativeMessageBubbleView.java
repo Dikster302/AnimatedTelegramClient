@@ -507,7 +507,9 @@ public final class NativeMessageBubbleView extends LinearLayout {
                 if(shapeVideo.isDownloaded())shapeVideo.togglePlayback();
                 else shapeVideo.performDownloadClick();
             });
-            parent.addView(shapeVideo,new LayoutParams(dp(230),dp(150)));
+            // Width is bounded by the message bubble; height is measured from the
+            // source video's own dimensions (portrait, landscape, or square).
+            parent.addView(shapeVideo,new LayoutParams(dp(230),LayoutParams.WRAP_CONTENT));
         }
     }
 
