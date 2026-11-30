@@ -190,6 +190,7 @@ public final class NativeCallDialog extends Dialog {
         boolean hasRemote=value.video&&value.remoteVideoFrame!=null;
         boolean hasLocal=value.video&&value.localVideoFrame!=null;
         boolean showVideo=hasRemote||hasLocal;
+        remoteVideo.setContentDescription(hasRemote?"Видео собеседника":"Ваше видео");
         videoContainer.setVisibility(showVideo?View.VISIBLE:View.GONE);
         remoteVideo.setVisibility(showVideo?View.VISIBLE:View.GONE);
         localVideo.setVisibility(hasRemote&&hasLocal?View.VISIBLE:View.GONE);
