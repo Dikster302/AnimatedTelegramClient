@@ -593,12 +593,23 @@ public final class NativeStoryViewerView extends LinearLayout {
                     if(bounds.outWidth>0&&bounds.outHeight>0){
                         int sample=1;
                         while(bounds.outWidth/(sample*2)>=targetWidth
-                                ||bounds.outHeight/(sample*2)>=targetHeight)sample*=2;
-                        BitmapFactory.Options options=new BitmapFactory.Options();
-                        options.inSampleSize=sample;
-                        decoded=BitmapFactory.decodeFile(path,options);
+                                ||bounds.outHeight/(sample*2)>=targetHeight){
+                            if(sample>=(1<<29))break;
+                            sample*=2;
+                        }
+                        while(sample>0){
+                            BitmapFactory.Options options=new BitmapFactory.Options();
+                            options.inSampleSize=sample;
+                            try{
+                                decoded=BitmapFactory.decodeFile(path,options);
+                                break;
+                            }catch(OutOfMemoryError exhausted){
+                                if(sample>=(1<<29))break;
+                                sample*=2;
+                            }
+                        }
                     }
-                }catch(RuntimeException ignored){decoded=null;}
+                }catch(RuntimeException|OutOfMemoryError ignored){decoded=null;}
                 final Bitmap result=decoded;
                 MAIN_HANDLER.post(()->{
                     if(requestedKey.equals(mediaKey)){
