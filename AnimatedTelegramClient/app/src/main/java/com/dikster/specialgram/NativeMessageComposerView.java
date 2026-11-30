@@ -291,16 +291,15 @@ public final class NativeMessageComposerView extends LinearLayout {
         View disappearing=hasText?record:send;
         appearing.animate().cancel();disappearing.animate().cancel();
         appearing.setVisibility(VISIBLE);
-        appearing.setAlpha(0f);appearing.setScaleX(.78f);appearing.setScaleY(.78f);
-        disappearing.animate().alpha(0f).scaleX(.78f).scaleY(.78f).setDuration(105L)
+        appearing.setScaleX(.78f);appearing.setScaleY(.78f);
+        disappearing.animate().scaleX(.78f).scaleY(.78f).setDuration(105L)
                 .withEndAction(()->{
                     if(sendActionVisible==hasText){
                         disappearing.setVisibility(GONE);
-                        disappearing.setAlpha(1f);
                         disappearing.setScaleX(1f);disappearing.setScaleY(1f);
                     }
                 }).start();
-        appearing.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(155L)
+        appearing.animate().scaleX(1f).scaleY(1f).setDuration(155L)
                 .setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f)).start();
     }
 
