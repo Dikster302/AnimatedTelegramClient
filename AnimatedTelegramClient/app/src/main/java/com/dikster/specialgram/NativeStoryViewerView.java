@@ -324,7 +324,10 @@ public final class NativeStoryViewerView extends LinearLayout {
         if (newStory) reply.setText("");
         owner.setText(value.getOwnerName());
         ownerAvatar.update(ownerAvatarPath,first(value.getOwnerName()),value.getChatId(),36,false,false,false,Color.BLACK);
-        ownerDate.setText(formatStoryDate(value.getDate()));
+        String dateLabel=formatStoryDate(value.getDate());
+        if(ownStory&&value.getViewCount()>0)
+            dateLabel+="  ·  👁 "+value.getViewCount();
+        ownerDate.setText(dateLabel);
         caption.setText(value.getCaption());
         caption.setVisibility(value.getCaption().isEmpty() ? GONE : VISIBLE);
         if (progressChanged) updateProgressBars();
