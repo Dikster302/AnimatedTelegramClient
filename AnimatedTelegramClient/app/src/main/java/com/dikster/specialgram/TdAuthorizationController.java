@@ -62,12 +62,25 @@ public final class TdAuthorizationController {
         parameters.useChatInfoDatabase = true;
         parameters.useMessageDatabase = true;
         parameters.useSecretChats = true;
-        parameters.apiId = Integer.parseInt(apiId);
-        parameters.apiHash = apiHash;
+        String normalizedApiId = apiId == null ? "" : apiId.trim();
+        String normalizedApiHash = apiHash == null ? "" : apiHash.trim();
+        if (normalizedApiId.isEmpty() || normalizedApiHash.isEmpty()) {
+            throw new IllegalStateException("Не заданы TELEGRAM_API_ID и TELEGRAM_API_HASH. "
+                    + "Добавьте оба секрета в настройки GitHub Actions и создайте новую сборку.");
+        }
+        try {
+            parameters.apiId = Integer.parseInt(normalizedApiId);
+        } catch (NumberFormatException invalidId) {
+            throw new IllegalStateException("TELEGRAM_API_ID должен быть положительным числом.");
+        }
+        if (parameters.apiId <= 0 || normalizedApiHash.length() != 32) {
+            throw new IllegalStateException("Некорректные Telegram API credentials: проверьте API ID и API HASH.");
+        }
+        parameters.apiHash = normalizedApiHash;
         parameters.systemLanguageCode = "ru";
         parameters.deviceModel = Build.MANUFACTURER + " " + Build.MODEL;
         parameters.systemVersion = Build.VERSION.RELEASE;
-        parameters.applicationVersion = "1.0.0";
+        parameters.applicationVersion = BuildConfig.VERSION_NAME;
         return parameters;
     }
 }
