@@ -714,7 +714,7 @@ public final class TdLibClient implements AutoCloseable {
             if (!replaced) latest.add(refreshed);
             latest.sort((left, right) -> Integer.compare(left.getDate(), right.getDate()));
             setActiveMessages(latest);
-        }, null, false);
+        }, error -> animatedMessageFetches.remove(messageId), false);
     }
 
     private static TgMessage copyWithText(TgMessage item, String text) {
