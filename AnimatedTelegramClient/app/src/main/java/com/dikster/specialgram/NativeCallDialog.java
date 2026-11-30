@@ -155,6 +155,11 @@ public final class NativeCallDialog extends Dialog {
             remoteVideo.setRotation(value.remoteVideoRotation);
             lastVideoFrame=value.remoteVideoFrame;
             if(previous!=null&&!previous.isRecycled())previous.recycle();
+        }else if(value.video&&value.remoteVideoFrame==null&&lastVideoFrame!=null){
+            remoteVideo.setImageDrawable(null);
+            Bitmap previous=lastVideoFrame;
+            lastVideoFrame=null;
+            if(!previous.isRecycled())previous.recycle();
         }
     }
 
