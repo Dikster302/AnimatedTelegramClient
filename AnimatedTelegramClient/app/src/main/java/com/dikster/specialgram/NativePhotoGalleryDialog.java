@@ -90,10 +90,10 @@ public final class NativePhotoGalleryDialog {
         };
         dialog.setOnDismissListener(ignored->{
             requestToken[0]++;
+            image.setImageDrawable(null);
             if(displayedBitmap[0]!=null&&!displayedBitmap[0].isRecycled())
                 displayedBitmap[0].recycle();
             displayedBitmap[0]=null;
-            image.setImageDrawable(null);
         });
         back.setOnClickListener(v->dialog.dismiss());
         float[] start={0f,0f};
