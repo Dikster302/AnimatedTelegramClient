@@ -65,6 +65,9 @@ public final class MainActivity extends Activity implements LifecycleOwner {
     private Object[] lastSnapshot;
     private int statusBarInset,bottomSystemInset;
     private boolean keyboardVisible;
+    private boolean edgeBackCandidate,edgeBackActive;
+    private float edgeBackStartX,edgeBackStartY;
+    private int edgeBackTouchSlop;
     private File pendingStoryCaptureFile;
 
     private final Runnable refreshTask=new Runnable(){
@@ -93,6 +96,7 @@ public final class MainActivity extends Activity implements LifecycleOwner {
         WindowCompat.getInsetsController(window,window.getDecorView()).setAppearanceLightStatusBars(false);
         window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         loadPreferences();
+        edgeBackTouchSlop=android.view.ViewConfiguration.get(this).getScaledTouchSlop();
         syncSystemBars();
         pendingNotificationChatId=getIntent().getLongExtra("specialgram_notification_chat_id",0L);
         root=new FrameLayout(this);
@@ -1316,6 +1320,89 @@ public final class MainActivity extends Activity implements LifecycleOwner {
         td.getPrivacyPhone().setChangeListener(changed);
         td.getPrivacyPhoto().setChangeListener(changed);
         td.getOperationError().setChangeListener(changed);
+    }
+
+    /**
+     * Telegram-style interactive edge-back: the open chat follows the finger while
+     * the chat list is revealed underneath. Vertical scrolling and IME gestures pass through.
+     */
+    @Override public boolean dispatchTouchEvent(android.view.MotionEvent event){
+        int action=event.getActionMasked();
+        if(action==android.view.MotionEvent.ACTION_DOWN){
+            edgeBackCandidate=selectedChat!=null&&conversationView!=null&&chatsView!=null
+                    &&!keyboardVisible&&conversationView.canSwipeBackToChatList()
+                    &&event.getX()<=dp(26);
+            edgeBackActive=false;
+            edgeBackStartX=event.getX();edgeBackStartY=event.getY();
+        }else if(action==android.view.MotionEvent.ACTION_MOVE&&edgeBackCandidate&&!edgeBackActive){
+            float dx=event.getX()-edgeBackStartX,dy=event.getY()-edgeBackStartY;
+            if(dx>edgeBackTouchSlop&&dx>Math.abs(dy)*1.25f){
+                edgeBackActive=true;edgeBackCandidate=false;
+                if(chatsView.getParent()!=null)((android.view.ViewGroup)chatsView.getParent()).removeView(chatsView);
+                root.addView(chatsView,0,new FrameLayout.LayoutParams(-1,-1));
+                chatsView.setTranslationX(-root.getWidth()*.22f);
+                chatsView.setAlpha(1f);
+                conversationView.bringToFront();
+                updateEdgeBackProgress(dx);
+                return true;
+            }
+            if(Math.abs(dy)>edgeBackTouchSlop*1.5f){edgeBackCandidate=false;}
+        }else if(action==android.view.MotionEvent.ACTION_MOVE&&edgeBackActive){
+            updateEdgeBackProgress(event.getX()-edgeBackStartX);
+            return true;
+        }else if(action==android.view.MotionEvent.ACTION_UP&&edgeBackActive){
+            finishEdgeBack(false);
+            return true;
+        }else if(action==android.view.MotionEvent.ACTION_CANCEL&&edgeBackActive){
+            finishEdgeBack(true);
+            return true;
+        }
+        if(action==android.view.MotionEvent.ACTION_UP||action==android.view.MotionEvent.ACTION_CANCEL)
+            edgeBackCandidate=false;
+        return super.dispatchTouchEvent(event);
+    }
+
+    private int dp(float value){
+        return (int)(value*getResources().getDisplayMetrics().density+.5f);
+    }
+
+    private void updateEdgeBackProgress(float rawDx){
+        if(root==null||conversationView==null||chatsView==null)return;
+        float width=Math.max(1f,root.getWidth());
+        float dx=Math.max(0f,Math.min(width,rawDx));
+        conversationView.setTranslationX(dx);
+        chatsView.setTranslationX(-width*.22f+dx*.22f);
+    }
+
+    private void finishEdgeBack(boolean cancelled){
+        if(root==null||conversationView==null||chatsView==null)return;
+        float width=Math.max(1f,root.getWidth());
+        float current=conversationView.getTranslationX();
+        boolean commit=!cancelled&&current>=width*.30f;
+        long duration=Math.max(100L,Math.min(240L,(long)(210L*
+                (Math.abs((commit?width:0f)-current)/width))));
+        android.view.animation.Interpolator curve=
+                new android.view.animation.PathInterpolator(.22f,.72f,.18f,1f);
+        conversationView.animate().cancel();chatsView.animate().cancel();
+        if(commit){
+            conversationView.animate().translationX(width).setDuration(duration)
+                    .setInterpolator(curve).withLayer().withEndAction(()->{
+                        if(conversationView!=null&&conversationView.getParent()==root)
+                            root.removeView(conversationView);
+                        chatsView.setTranslationX(0f);
+                        closeConversation();
+                    }).start();
+            chatsView.animate().translationX(0f).setDuration(duration).setInterpolator(curve).withLayer().start();
+        }else{
+            conversationView.animate().translationX(0f).setDuration(duration)
+                    .setInterpolator(curve).withLayer().start();
+            chatsView.animate().translationX(-width*.22f).setDuration(duration)
+                    .setInterpolator(curve).withLayer().withEndAction(()->{
+                        if(chatsView!=null&&chatsView.getParent()==root)root.removeView(chatsView);
+                        if(chatsView!=null)chatsView.setTranslationX(0f);
+                    }).start();
+        }
+        edgeBackActive=false;
     }
 
     private void refreshNow(){lastSnapshot=null;handler.removeCallbacks(refreshTask);handler.post(refreshTask);}
