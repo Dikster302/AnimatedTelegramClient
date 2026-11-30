@@ -108,15 +108,20 @@ public final class NativePhotoGalleryDialog {
         };
         back.setOnClickListener(v->closeGallery.run());
         float[] start={0f,0f};
+        final android.view.VelocityTracker[] gestureVelocity={null};
         root.setOnTouchListener((v,event)->{
             int action=event.getActionMasked();
             if(action==MotionEvent.ACTION_DOWN){
+                if(gestureVelocity[0]!=null)gestureVelocity[0].recycle();
+                gestureVelocity[0]=android.view.VelocityTracker.obtain();
+                gestureVelocity[0].addMovement(event);
                 start[0]=event.getX();start[1]=event.getY();
                 image.animate().cancel();
                 if(renderedIndex[0]!=index[0])render[0].run();
                 image.setTranslationX(0f);image.setTranslationY(0f);image.setAlpha(1f);
                 return true;
             }
+            if(gestureVelocity[0]!=null&&action!=MotionEvent.ACTION_DOWN)gestureVelocity[0].addMovement(event);
             if(action==MotionEvent.ACTION_MOVE){
                 float dx=event.getX()-start[0],dy=event.getY()-start[1];
                 if(dy>dp(context,10)&&dy>Math.abs(dx)*1.15f){
@@ -130,19 +135,27 @@ public final class NativePhotoGalleryDialog {
                 return true;
             }
             if(action==MotionEvent.ACTION_CANCEL){
+                if(gestureVelocity[0]!=null){gestureVelocity[0].recycle();gestureVelocity[0]=null;}
                 image.animate().translationX(0f).translationY(0f).alpha(1f).setDuration(170L).withLayer().start();
                 return true;
             }
             if(action==MotionEvent.ACTION_UP){
+                float velocityX=0f,velocityY=0f;
+                if(gestureVelocity[0]!=null){
+                    gestureVelocity[0].computeCurrentVelocity(1000);
+                    velocityX=gestureVelocity[0].getXVelocity();velocityY=gestureVelocity[0].getYVelocity();
+                    gestureVelocity[0].recycle();gestureVelocity[0]=null;
+                }
                 float dx=event.getX()-start[0],dy=event.getY()-start[1];
-                if(dy>dp(context,80)&&dy>Math.abs(dx)*1.15f){
+                if((dy>dp(context,80)||(dy>dp(context,42)&&velocityY>=850f))&&dy>Math.abs(dx)*1.15f){
                     closeGallery.run();
                     return true;
                 }
                 if(Math.abs(dx)>dp(context,42)&&Math.abs(dx)>Math.abs(dy)){
                     int next=index[0]+(dx<0?1:-1);
                     float width=Math.max(1f,root.getWidth());
-                    if(next<0||next>=paths.size()||Math.abs(dx)<width*.22f){
+                    boolean fling=(dx<0&&velocityX<=-850f)||(dx>0&&velocityX>=850f);
+                    if(next<0||next>=paths.size()||(Math.abs(dx)<width*.22f&&!(Math.abs(dx)>=width*.14f&&fling))){
                         image.animate().translationX(0f).translationY(0f).alpha(1f).setDuration(180L)
                                 .setInterpolator(new android.view.animation.PathInterpolator(.22f,.72f,.18f,1f)).withLayer().start();
                         return true;
