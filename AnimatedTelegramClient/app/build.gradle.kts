@@ -33,6 +33,9 @@ android {
             isMinifyEnabled = false
         }
     }
+    packaging {
+        jniLibs { pickFirsts += "**/libc++_shared.so" }
+    }
     buildFeatures { buildConfig = true }
     externalNativeBuild { cmake { path = file("CMakeLists.txt"); version = "3.22.1" } }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
