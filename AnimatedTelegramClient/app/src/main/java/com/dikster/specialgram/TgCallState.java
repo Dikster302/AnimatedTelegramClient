@@ -1,6 +1,8 @@
 package com.dikster.specialgram;
 
-/** Immutable snapshot of the active one-to-one Telegram voice call. */
+import android.graphics.Bitmap;
+
+/** Immutable snapshot of the active one-to-one Telegram voice or video call. */
 public final class TgCallState {
     public final int callId;
     public final long userId;
@@ -11,9 +13,17 @@ public final class TgCallState {
     public final boolean speaker;
     public final String status;
     public final String error;
+    public final Bitmap remoteVideoFrame;
+    public final int remoteVideoRotation;
 
     public TgCallState(int callId,long userId,boolean outgoing,boolean video,
                        boolean connected,boolean muted,boolean speaker,String status,String error){
+        this(callId,userId,outgoing,video,connected,muted,speaker,status,error,null,0);
+    }
+
+    public TgCallState(int callId,long userId,boolean outgoing,boolean video,
+                       boolean connected,boolean muted,boolean speaker,String status,String error,
+                       Bitmap remoteVideoFrame,int remoteVideoRotation){
         this.callId=callId;
         this.userId=userId;
         this.outgoing=outgoing;
@@ -23,18 +33,29 @@ public final class TgCallState {
         this.speaker=speaker;
         this.status=status==null?"":status;
         this.error=error==null?"":error;
+        this.remoteVideoFrame=remoteVideoFrame;
+        this.remoteVideoRotation=remoteVideoRotation;
     }
 
     public TgCallState withStatus(String value,boolean isConnected){
-        return new TgCallState(callId,userId,outgoing,video,isConnected,muted,speaker,value,error);
+        return copy(isConnected,muted,speaker,value,error,remoteVideoFrame,remoteVideoRotation);
     }
     public TgCallState withMuted(boolean value){
-        return new TgCallState(callId,userId,outgoing,video,connected,value,speaker,status,error);
+        return copy(connected,value,speaker,status,error,remoteVideoFrame,remoteVideoRotation);
     }
     public TgCallState withSpeaker(boolean value){
-        return new TgCallState(callId,userId,outgoing,video,connected,muted,value,status,error);
+        return copy(connected,muted,value,status,error,remoteVideoFrame,remoteVideoRotation);
     }
     public TgCallState withError(String value){
-        return new TgCallState(callId,userId,outgoing,video,connected,muted,speaker,status,value);
+        return copy(connected,muted,speaker,status,value,remoteVideoFrame,remoteVideoRotation);
+    }
+    public TgCallState withVideoFrame(Bitmap frame,int rotation){
+        return copy(connected,muted,speaker,status,error,frame,rotation);
+    }
+
+    private TgCallState copy(boolean isConnected,boolean isMuted,boolean isSpeaker,
+                             String nextStatus,String nextError,Bitmap frame,int rotation){
+        return new TgCallState(callId,userId,outgoing,video,isConnected,isMuted,isSpeaker,
+                nextStatus,nextError,frame,rotation);
     }
 }
