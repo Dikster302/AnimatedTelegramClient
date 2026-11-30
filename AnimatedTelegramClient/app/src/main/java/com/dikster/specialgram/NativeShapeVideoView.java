@@ -139,11 +139,21 @@ public final class NativeShapeVideoView extends FrameLayout {
     }
 
     @Override protected void onMeasure(int widthMeasureSpec,int heightMeasureSpec){
-        if("rect".equals(shape)&&sourceWidth>0&&sourceHeight>0&&MeasureSpec.getMode(widthMeasureSpec)==MeasureSpec.EXACTLY){
-            int width=MeasureSpec.getSize(widthMeasureSpec);
+        if("rect".equals(shape)&&sourceWidth>0&&sourceHeight>0){
+            int widthMode=MeasureSpec.getMode(widthMeasureSpec);
+            int availableWidth=widthMode==MeasureSpec.UNSPECIFIED
+                    ?Math.round(520f*getResources().getDisplayMetrics().density)
+                    :MeasureSpec.getSize(widthMeasureSpec);
+            int maxWidth=Math.min(availableWidth,Math.round(520f*getResources().getDisplayMetrics().density));
+            int width=Math.max(1,maxWidth);
             int height=Math.max(1,Math.round(width/sourceAspect));
-            if(MeasureSpec.getMode(heightMeasureSpec)==MeasureSpec.AT_MOST)height=Math.min(height,MeasureSpec.getSize(heightMeasureSpec));
-            else if(MeasureSpec.getMode(heightMeasureSpec)==MeasureSpec.EXACTLY)height=MeasureSpec.getSize(heightMeasureSpec);
+            int maxHeight=Math.round(420f*getResources().getDisplayMetrics().density);
+            if(height>maxHeight){height=maxHeight;width=Math.max(1,Math.round(height*sourceAspect));}
+            int heightMode=MeasureSpec.getMode(heightMeasureSpec);
+            if(heightMode==MeasureSpec.AT_MOST&&height>MeasureSpec.getSize(heightMeasureSpec)){
+                height=MeasureSpec.getSize(heightMeasureSpec);
+                width=Math.max(1,Math.round(height*sourceAspect));
+            }else if(heightMode==MeasureSpec.EXACTLY)height=MeasureSpec.getSize(heightMeasureSpec);
             setMeasuredDimension(width,height);
             return;
         }
