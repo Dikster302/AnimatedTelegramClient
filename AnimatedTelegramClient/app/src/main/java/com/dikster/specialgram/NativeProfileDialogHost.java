@@ -58,6 +58,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
     }
     private final Dialog dialog;
     private final Listener listener;
+    private boolean dismissing;
     private TgChat currentChat;
     private TgProfile currentProfile;
     private List<TgMessage> currentMessages=Collections.emptyList();
