@@ -44,6 +44,7 @@ public final class NativeSettingsPanelView extends LinearLayout {
         void onPrivacyLastSeen(String value);
         void onPrivacyPhone(String value);
         void onPrivacyPhoto(String value);
+        default void onPrivacyExtra(int type,String value) { }
         void onTheme(String value);
         void onGlass(float value);
         void onFontScale(float value);
@@ -70,6 +71,7 @@ public final class NativeSettingsPanelView extends LinearLayout {
     private Listener listener;
     private TgAccount account;
     private String operationError,privacyLastSeen,privacyPhone,privacyPhoto;
+    private java.util.Map<Integer,String> privacyExtra=java.util.Collections.emptyMap();
     private String themeName,accentName,wallpaperName,headerWallpaper;
     private float glass,fontScale,bubbleRadius;
     private boolean compactChats;
@@ -78,7 +80,7 @@ public final class NativeSettingsPanelView extends LinearLayout {
     private Runnable editorCloseAction;
 
     public NativeSettingsPanelView(Context context,TgAccount account,String operationError,
-            String privacyLastSeen,String privacyPhone,String privacyPhoto,String themeName,
+            String privacyLastSeen,String privacyPhone,String privacyPhoto,java.util.Map<Integer,String> extraPrivacy,String themeName,
             float glass,float fontScale,String accentName,float bubbleRadius,String wallpaperName,
             boolean compactChats,String headerWallpaper,int background,int panel,int text,int muted,
             int accent,int panelLight,Listener listener){
@@ -94,17 +96,18 @@ public final class NativeSettingsPanelView extends LinearLayout {
         };
         Activity activity=activity(context);
         hostActivity=activity instanceof ComponentActivity?(ComponentActivity)activity:null;
-        update(account,operationError,privacyLastSeen,privacyPhone,privacyPhoto,themeName,
+        update(account,operationError,privacyLastSeen,privacyPhone,privacyPhoto,extraPrivacy,themeName,
                 glass,fontScale,accentName,bubbleRadius,wallpaperName,compactChats,
                 headerWallpaper,background,panel,text,muted,accent,panelLight,listener);
     }
 
     public void update(TgAccount account,String error,String lastSeen,String phonePrivacy,
-            String photoPrivacy,String theme,float glass,float fontScale,String accentName,
+            String photoPrivacy,java.util.Map<Integer,String> extraPrivacy,String theme,float glass,float fontScale,String accentName,
             float radius,String wallpaper,boolean compact,String headerWallpaper,int background,
             int panel,int text,int muted,int accent,int panelLight,Listener callback){
         listener=callback;this.account=account;operationError=error;
         privacyLastSeen=lastSeen;privacyPhone=phonePrivacy;privacyPhoto=photoPrivacy;
+        privacyExtra=extraPrivacy==null?java.util.Collections.emptyMap():new java.util.HashMap<>(extraPrivacy);
         themeName=theme;this.glass=glass;this.fontScale=fontScale;this.accentName=accentName;
         bubbleRadius=radius;wallpaperName=wallpaper;compactChats=compact;
         this.headerWallpaper=headerWallpaper;backgroundColor=background;panelColor=panel;
@@ -300,8 +303,36 @@ public final class NativeSettingsPanelView extends LinearLayout {
         divider();
         body.addView(NativeSettingsRows.privacy(getContext(),"Кто видит мою фотографию профиля",
                 privacyPhoto,textColor,mutedColor,value->{if(listener!=null)listener.onPrivacyPhoto(value);}));
+        divider();
+        addPrivacyExtra(TdPrivacyController.BIO,"Кто видит моё описание",false);
+        divider();
+        addPrivacyExtra(TdPrivacyController.BIRTHDATE,"Кто видит мой день рождения",false);
+        divider();
+        addPrivacyExtra(TdPrivacyController.FORWARDED_LINK,"Кто видит ссылку на мой аккаунт в пересланных сообщениях",false);
+        divider();
+        addPrivacyExtra(TdPrivacyController.CHAT_INVITES,"Кто может добавлять меня в группы и каналы",false);
+        divider();
+        addPrivacyExtra(TdPrivacyController.CALLS,"Кто может звонить мне",false);
+        divider();
+        addPrivacyExtra(TdPrivacyController.PEER_TO_PEER_CALLS,"Кому разрешены P2P-соединения во время звонков",false);
+        divider();
+        addPrivacyExtra(TdPrivacyController.FIND_BY_PHONE,"Кто может найти меня по номеру телефона",true);
+        divider();
+        addPrivacyExtra(TdPrivacyController.PRIVATE_VOICE_VIDEO_NOTES,"Кто может отправлять мне голосовые и видеосообщения",false);
         paragraph("Индивидуальные исключения Telegram сохраняются при смене общего правила. Если для отдельных людей заданы особые условия, настройка будет обозначена как «Особые настройки».");
     }
+
+
+    private void addPrivacyExtra(int type,String title,boolean contactsOnly){
+        String current=privacyExtra.getOrDefault(type,"Загружаем…");
+        String[] choices=contactsOnly?new String[]{"Все","Мои контакты"}
+                :new String[]{"Все","Мои контакты","Никто"};
+        body.addView(NativeSettingsRows.privacy(getContext(),title,current,
+                textColor,mutedColor,choices,value->{
+                    if(listener!=null)listener.onPrivacyExtra(type,value);
+                }));
+    }
+
 
     private void renderAccount(){
         final boolean loaded=account!=null;
