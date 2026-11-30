@@ -168,6 +168,13 @@ public final class NativeStoryCameraDialog {
             window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         }
         dialog.setOnCancelListener(d -> release());
+        dialog.setOnKeyListener((d,key,event)->{
+            if(key==android.view.KeyEvent.KEYCODE_BACK){
+                if(event.getAction()==android.view.KeyEvent.ACTION_UP)cancel();
+                return true;
+            }
+            return false;
+        });
         dialog.setOnDismissListener(d -> release());
         installGestures();
     }
