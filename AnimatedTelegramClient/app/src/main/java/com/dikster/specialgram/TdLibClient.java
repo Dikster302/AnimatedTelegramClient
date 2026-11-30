@@ -650,7 +650,10 @@ public final class TdLibClient implements AutoCloseable {
         operationsController = new TdClientOperationsController(new TdClientOperationsController.Listener() {
             @Override public Long myUserId() { return myUserId; }
             @Override public boolean isAuthorized() { return auth.getValue() == Auth.Ready; }
-            @Override public void sendAuthorization(TdApi.Function<?> function) { send(function); }
+            @Override public void sendAuthorization(TdApi.Function<?> function, Runnable onFinished) {
+                send(function, result -> { if (onFinished != null) onFinished.run(); },
+                        error -> { if (onFinished != null) onFinished.run(); }, false);
+            }
             @Override public void sendPushNotification(TdApi.Function<?> function) {
                 send(function, null, error -> {
                     if (error == null) return;
@@ -974,7 +977,11 @@ public final class TdLibClient implements AutoCloseable {
     public void loadMyArchivedStories() {
         Long userId = myUserId;
         if (userId == null || userId <= 0L || !archivedStoriesRequested.compareAndSet(false, true)) return;
-        send(new TdApi.GetChatArchivedStories(userId, 0, 100), result -> {
+        // GetChatArchivedStories expects a chat identifier, not a bare user identifier.
+        send(new TdApi.CreatePrivateChat(userId, false), chatResult -> {
+            if (!(chatResult instanceof TdApi.Chat)) { archivedStoriesRequested.set(false); return; }
+            long archiveChatId = ((TdApi.Chat) chatResult).id;
+            send(new TdApi.GetChatArchivedStories(archiveChatId, 0, 100), result -> {
             if (!(result instanceof TdApi.Stories)) { archivedStoriesRequested.set(false); return; }
             TdApi.Story[] values = ((TdApi.Stories) result).stories;
             List<TgStory> mapped = new ArrayList<>();
@@ -995,6 +1002,7 @@ public final class TdLibClient implements AutoCloseable {
                 }
             }
             archivedStories.setValue(mapped);
+            }, error -> archivedStoriesRequested.set(false), false);
         }, error -> archivedStoriesRequested.set(false), false);
     }
     public TdLibClientState<List<TgContact>> getContacts() { return contacts; }
