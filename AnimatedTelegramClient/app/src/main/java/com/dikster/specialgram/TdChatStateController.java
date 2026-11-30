@@ -71,7 +71,7 @@ public final class TdChatStateController {
     public static List<TgChat> updatePinned(List<TgChat> source, long chatId, TdApi.ChatPosition position) {
         if (!(position.list instanceof TdApi.ChatListMain)
                 && !(position.list instanceof TdApi.ChatListArchive)) return source;
-        prunePendingListRemovals(System.currentTimeMillis());
+        prunePendingListRemovals((System.nanoTime() / 1_000_000L));
         boolean positionIsArchive = position.list instanceof TdApi.ChatListArchive;
         List<TgChat> result = new ArrayList<>(source.size() + 1);
         TgChat current = null;
@@ -82,7 +82,7 @@ public final class TdChatStateController {
         if (position.order > 0L) {
             // Positive position is authoritative for the target list. It may also
             // complete a move whose old-list removal arrived first.
-            if (current == null) current = takePendingListRemoval(chatId, System.currentTimeMillis());
+            if (current == null) current = takePendingListRemoval(chatId, (System.nanoTime() / 1_000_000L));
             else PENDING_LIST_REMOVALS.remove(chatId);
             if (current != null)
                 result.add(copyChatWithPosition(current, positionIsArchive,
@@ -92,7 +92,7 @@ public final class TdChatStateController {
             // represented in the opposite list, this is just the old half of a move.
             if (current.getArchived() == positionIsArchive) {
                 PENDING_LIST_REMOVALS.put(chatId,
-                        new PendingListRemoval(current, System.currentTimeMillis()));
+                        new PendingListRemoval(current, (System.nanoTime() / 1_000_000L)));
             } else {
                 result.add(current);
                 PENDING_LIST_REMOVALS.remove(chatId);
