@@ -321,8 +321,8 @@ public final class TdCallController {
             media=new NTgCalls();
             engine=media;
             media.setFrameCallback((chatId,mode,device,frames)->{
-                if(closed.get()||mode!=StreamMode.PLAYBACK||device!=StreamDevice.CAMERA
-                        ||frames==null||frames.isEmpty())return;
+                if(closed.get()||hangupRequested||mode!=StreamMode.PLAYBACK
+                        ||device!=StreamDevice.CAMERA||frames==null||frames.isEmpty())return;
                 TgCallState current=state;
                 if(current==null||!current.video||current.userId!=chatId)return;
                 long now=SystemClock.elapsedRealtime();
@@ -334,7 +334,8 @@ public final class TdCallController {
                 int rotation=frame.frameData==null?0:frame.frameData.rotation;
                 main.post(()->{
                     TgCallState latest=state;
-                    if(closed.get()||latest==null||latest.userId!=chatId||!latest.video){
+                    if(closed.get()||hangupRequested||latest==null
+                            ||latest.userId!=chatId||!latest.video){
                         if(!bitmap.isRecycled())bitmap.recycle();
                         return;
                     }
