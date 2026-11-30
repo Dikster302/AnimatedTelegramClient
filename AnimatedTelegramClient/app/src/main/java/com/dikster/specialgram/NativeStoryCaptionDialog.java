@@ -21,9 +21,11 @@ public final class NativeStoryCaptionDialog {
         public final String caption;
         /** 0 = everyone, 1 = contacts, 2 = close friends. */
         public final int privacyMode;
-        Result(String caption, int privacyMode) {
+        public final int activePeriod;
+        Result(String caption, int privacyMode, int activePeriod) {
             this.caption = caption == null ? "" : caption;
             this.privacyMode = privacyMode;
+            this.activePeriod = activePeriod;
         }
     }
 
@@ -31,6 +33,12 @@ public final class NativeStoryCaptionDialog {
 
     public static void show(Context context, String title, int panelColor, int textColor,
                             int mutedColor, int accentColor, Runnable onCancel,
+                            java.util.function.Consumer<Result> onPublish) {
+        show(context, title, panelColor, textColor, mutedColor, accentColor, false, onCancel, onPublish);
+    }
+
+    public static void show(Context context, String title, int panelColor, int textColor,
+                            int mutedColor, int accentColor, boolean premium, Runnable onCancel,
                             java.util.function.Consumer<Result> onPublish) {
         Dialog dialog = new Dialog(context);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -100,6 +108,24 @@ public final class NativeStoryCaptionDialog {
         privacy.setBackground(privacyBackground);
         sheet.addView(privacy, new LinearLayout.LayoutParams(-1, dp(context, 44)));
 
+        Spinner duration = null;
+        if (premium) {
+            TextView durationLabel = new TextView(context);
+            durationLabel.setText("Срок хранения истории");
+            durationLabel.setTextColor(textColor);
+            durationLabel.setTextSize(14);
+            durationLabel.setPadding(0, dp(context, 14), 0, dp(context, 6));
+            sheet.addView(durationLabel, new LinearLayout.LayoutParams(-1, -2));
+            duration = new Spinner(context);
+            String[] durations = {"6 часов", "12 часов", "24 часа", "48 часов"};
+            ArrayAdapter<String> durationAdapter = new ArrayAdapter<>(context, android.R.layout.simple_spinner_item, durations);
+            durationAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+            duration.setAdapter(durationAdapter);
+            duration.setSelection(2);
+            sheet.addView(duration, new LinearLayout.LayoutParams(-1, dp(context, 44)));
+        }
+        final Spinner durationSpinner = duration;
+
         EditText caption = new EditText(context);
         caption.setTextColor(textColor);
         caption.setHintTextColor(mutedColor);
@@ -137,7 +163,10 @@ public final class NativeStoryCaptionDialog {
             String value = caption.getText() == null ? "" : caption.getText().toString().trim();
             int privacyMode = privacy.getSelectedItemPosition();
             dialog.dismiss();
-            if (onPublish != null) onPublish.accept(new Result(value, privacyMode));
+            int[] periods = {21600, 43200, 86400, 172800};
+            int activePeriod = durationSpinner == null ? 86400
+                    : periods[Math.max(0, Math.min(periods.length - 1, durationSpinner.getSelectedItemPosition()))];
+            if (onPublish != null) onPublish.accept(new Result(value, privacyMode, activePeriod));
         });
 
         dialog.setContentView(sheet);
