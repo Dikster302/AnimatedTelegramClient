@@ -198,7 +198,7 @@ public final class NativeAttachmentPickerDialog {
         Uri files=MediaStore.Files.getContentUri("external");
         String selection=MediaStore.Files.FileColumns.MEDIA_TYPE+"=0 AND "+
                 MediaStore.MediaColumns.MIME_TYPE+" IS NOT NULL";
-        queryCollection(destination,files,"document",selection);
+        try{queryCollection(destination,files,"document",selection);}catch(SecurityException ignored){}
         if(Build.VERSION.SDK_INT>=QCompat.API_29){
             Uri downloads=MediaStore.Downloads.EXTERNAL_CONTENT_URI;
             try{queryCollection(destination,downloads,"document",null);}catch(Exception ignored){}
