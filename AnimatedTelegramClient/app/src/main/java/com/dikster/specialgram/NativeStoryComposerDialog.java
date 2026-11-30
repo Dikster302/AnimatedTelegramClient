@@ -89,7 +89,7 @@ public final class NativeStoryComposerDialog {
         if(window!=null)window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,WindowManager.LayoutParams.WRAP_CONTENT);
         sheet.setAlpha(0f);sheet.setTranslationY(dp(context,24));
         sheet.animate().alpha(1f).translationY(0f).setDuration(210L)
-                .setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f)).start();
+                .setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f)).withLayer().start();
     }
 
     private static void addChoice(Context context,LinearLayout parent,int surfaceColor,int textColor,
