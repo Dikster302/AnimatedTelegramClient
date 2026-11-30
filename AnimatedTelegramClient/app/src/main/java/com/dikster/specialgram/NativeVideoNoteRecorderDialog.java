@@ -497,7 +497,6 @@ public final class NativeVideoNoteRecorderDialog {
                 recording=pending.start(ContextCompat.getMainExecutor(activity),event->{
                     if(event instanceof VideoRecordEvent.Start){
                         recordingStarted=true;
-                        if(startImmediately)lockRecordingControls();
                         Window recordingWindow=dialog.getWindow();
                         if(recordingWindow!=null)recordingWindow.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                         startedAt=android.os.SystemClock.elapsedRealtime();
@@ -505,14 +504,18 @@ public final class NativeVideoNoteRecorderDialog {
                         holdButton.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
                         progressRing.setProgress(0f);progressRing.setVisibility(View.VISIBLE);
                         switchCamera.setEnabled(false);switchCamera.setAlpha(.45f);
-                        hint.setText("Идёт запись · ← отмена · ↑ закрепить");
-                        holdButton.setVisibility(View.VISIBLE);
                         holdButton.setText("■");
                         holdButton.setBackground(round(0xFFE53935,dp(40)));
-                        holdButton.animate().scaleX(1.08f).scaleY(1.08f).setDuration(180L).withEndAction(()->{
-                            if(recording!=null)holdButton.animate().scaleX(1f).scaleY(1f)
-                                    .setDuration(180L).start();
-                        }).start();
+                        if(startImmediately){
+                            lockRecordingControls();
+                        }else{
+                            hint.setText("Идёт запись · ← отмена · ↑ закрепить");
+                            holdButton.setVisibility(View.VISIBLE);
+                            holdButton.animate().scaleX(1.08f).scaleY(1.08f).setDuration(180L).withEndAction(()->{
+                                if(recording!=null)holdButton.animate().scaleX(1f).scaleY(1f)
+                                        .setDuration(180L).start();
+                            }).start();
+                        }
                         progressRing.postOnAnimation(tick);
                     }else if(event instanceof VideoRecordEvent.Finalize){
                         progressRing.removeCallbacks(tick);
