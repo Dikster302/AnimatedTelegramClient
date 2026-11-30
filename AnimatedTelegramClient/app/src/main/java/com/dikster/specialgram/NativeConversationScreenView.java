@@ -97,6 +97,12 @@ public final class NativeConversationScreenView extends FrameLayout {
     private final NativeMessageListView.Listener listListener=new NativeMessageListView.Listener(){
         @Override public void onLongPress(TgMessage message){showMessageActions(message);}
         @Override public void onReaction(TgMessage message,String emoji){if(listener!=null)listener.onReactToMessage(message,emoji);}
+        @Override public void onSwipeReply(TgMessage message){
+            replyingTo=message;
+            persistedReplyMessageId=message==null?0L:message.getId();
+            persistDraftState();
+            render();
+        }
         @Override public void onLoadOlder(){if(listener!=null)listener.onLoadOlderMessages();}
     };
     private final NativeMessageComposerView.Listener composerListener=new NativeMessageComposerView.Listener(){
