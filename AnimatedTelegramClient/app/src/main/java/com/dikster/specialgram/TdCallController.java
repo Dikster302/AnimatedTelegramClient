@@ -331,6 +331,11 @@ public final class TdCallController {
 
     private void discard(int callId,long userId){
         TgCallState current=state;
+        if(closed.get()){
+            requester.send(new TdApi.DiscardCall(callId,false,"",0,
+                    current!=null&&current.video,0L),null,null);
+            return;
+        }
         if(current!=null)publish(copyState("Завершение звонка…",false,current.error));
         int duration=connectedAt<=0L?0:(int)Math.min(Integer.MAX_VALUE,
                 Math.max(0L,(SystemClock.elapsedRealtime()-connectedAt)/1000L));
@@ -415,6 +420,8 @@ public final class TdCallController {
         TgCallState current=state;
         if(current!=null&&current.callId>0){
             requester.send(new TdApi.DiscardCall(current.callId,false,"",0,current.video,0L),null,null);
+        }else if(current!=null){
+            hangupRequested=true;
         }
         mediaExecutor.execute(()->{
             if(engine!=null){
