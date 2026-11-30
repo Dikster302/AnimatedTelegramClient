@@ -455,17 +455,39 @@ public final class NativeProfileDialogHost extends FrameLayout {
         photoViewer.addView(top,new FrameLayout.LayoutParams(-1,LayoutParams.WRAP_CONTENT,Gravity.TOP));
         photoViewer.setOnTouchListener(new View.OnTouchListener(){
             float startX,startY;
+            boolean draggingDown;
             @Override public boolean onTouch(View view,android.view.MotionEvent event){
-                if(event.getActionMasked()==android.view.MotionEvent.ACTION_DOWN){
-                    startX=event.getX();startY=event.getY();return true;
+                int action=event.getActionMasked();
+                if(action==android.view.MotionEvent.ACTION_DOWN){
+                    startX=event.getX();startY=event.getY();draggingDown=false;return true;
                 }
-                if(event.getActionMasked()==android.view.MotionEvent.ACTION_UP){
+                if(action==android.view.MotionEvent.ACTION_MOVE){
                     float dx=event.getX()-startX,dy=event.getY()-startY;
-                    if(dy>dp(80)){closePhotoViewer();return true;}
-                    if(Math.abs(dx)>dp(42))showPhotoAt(photoViewerIndex+(dx<0?1:-1),dx<0?1:-1);
-                    else if(startX<getWidth()*.28f)showPhotoAt(photoViewerIndex-1,-1);
-                    else if(startX>getWidth()*.72f)showPhotoAt(photoViewerIndex+1,1);
+                    if(dy>dp(8)&&dy>Math.abs(dx)*1.1f)draggingDown=true;
+                    if(draggingDown&&photoViewerImage!=null){
+                        float offset=Math.max(0f,dy);
+                        photoViewerImage.setTranslationY(offset*.62f);
+                        photoViewerImage.setAlpha(Math.max(.58f,1f-offset/Math.max(1f,getHeight()*1.5f)));
+                    }
                     return true;
+                }
+                if(action==android.view.MotionEvent.ACTION_UP){
+                    float dx=event.getX()-startX,dy=event.getY()-startY;
+                    if(draggingDown){
+                        if(dy>dp(100))closePhotoViewer();
+                        else if(photoViewerImage!=null)photoViewerImage.animate().translationY(0f).alpha(1f)
+                                .setDuration(190L).setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+                        draggingDown=false;return true;
+                    }
+                    if(Math.abs(dx)>dp(42)&&Math.abs(dx)>Math.abs(dy))showPhotoAt(photoViewerIndex+(dx<0?1:-1),dx<0?1:-1);
+                    else if(Math.abs(dx)<dp(24)&&Math.abs(dy)<dp(24)&&startX<getWidth()*.28f)showPhotoAt(photoViewerIndex-1,-1);
+                    else if(Math.abs(dx)<dp(24)&&Math.abs(dy)<dp(24)&&startX>getWidth()*.72f)showPhotoAt(photoViewerIndex+1,1);
+                    return true;
+                }
+                if(action==android.view.MotionEvent.ACTION_CANCEL){
+                    if(draggingDown&&photoViewerImage!=null)photoViewerImage.animate().translationY(0f).alpha(1f)
+                            .setDuration(160L).start();
+                    draggingDown=false;return true;
                 }
                 return true;
             }
