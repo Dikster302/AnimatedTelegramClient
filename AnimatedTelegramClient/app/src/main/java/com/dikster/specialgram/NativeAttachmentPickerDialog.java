@@ -250,6 +250,7 @@ public final class NativeAttachmentPickerDialog {
                 check.setTextColor(Color.WHITE);
                 check.setBackground(round(chosen?accent:0x66000000,dp(13)));
                 image.setTag(item.uri.toString());
+                final boolean videoTile=selectedTab==TAB_VIDEOS;
                 THUMBNAILS.execute(()->{
                     Bitmap bitmap=null;
                     try{
@@ -257,7 +258,7 @@ public final class NativeAttachmentPickerDialog {
                             bitmap=activity.getContentResolver().loadThumbnail(item.uri,new android.util.Size(dp(180),dp(180)),null);
                         }else{
                             long mediaId=ContentUris.parseId(item.uri);
-                            if(selectedTab==TAB_VIDEOS){
+                            if(videoTile){
                                 bitmap=MediaStore.Video.Thumbnails.getThumbnail(activity.getContentResolver(),mediaId,MediaStore.Video.Thumbnails.MINI_KIND,null);
                             }else{
                                 bitmap=MediaStore.Images.Thumbnails.getThumbnail(activity.getContentResolver(),mediaId,MediaStore.Images.Thumbnails.MINI_KIND,null);
