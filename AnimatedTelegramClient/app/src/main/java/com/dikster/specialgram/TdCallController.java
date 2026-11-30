@@ -448,7 +448,7 @@ public final class TdCallController {
         TgCallState current=state;
         if(hangupRequested||current==null||current.userId!=userId)return;
         connectedAt=SystemClock.elapsedRealtime();
-        publish(current.withStatus("В разговоре",true));
+        publish(current.withStatus("В разговоре",true).withConnectedAt(connectedAt));
     }
 
     private void discard(int callId,long userId){
@@ -495,7 +495,7 @@ public final class TdCallController {
             String detail=reason==null||reason.trim().isEmpty()?"Ошибка звонка":reason;
             publish(new TgCallState(current.callId,current.userId,current.outgoing,current.video,
                     false,current.muted,current.speaker,"Не удалось установить звонок",detail,
-                    current.remoteVideoFrame,current.remoteVideoRotation));
+                    current.remoteVideoFrame,current.remoteVideoRotation,current.connectedAtElapsedRealtime));
             main.postDelayed(()->{
                 TgCallState latest=state;
                 if(latest!=null&&latest.userId==userId&&!latest.connected)finish(userId);
@@ -570,9 +570,10 @@ public final class TdCallController {
     private TgCallState copyState(String status,boolean connected,String error){
         TgCallState current=state;
         if(current==null)return null;
+        long durationStart=connected&&connectedAt>0L?connectedAt:current.connectedAtElapsedRealtime;
         return new TgCallState(current.callId,current.userId,current.outgoing,current.video,
                 connected,current.muted,current.speaker,status,error,
-                current.remoteVideoFrame,current.remoteVideoRotation);
+                current.remoteVideoFrame,current.remoteVideoRotation,durationStart);
     }
 
     private void publish(TgCallState value){
