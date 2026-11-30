@@ -808,6 +808,7 @@ public final class MainActivity extends Activity {
             pendingMediaChatId=0L;
         }
         boolean storyCapture=request==CAPTURE_STORY_PHOTO||request==CAPTURE_STORY_VIDEO;
+        File storyCaptureSource=null;
         if(resultCode!=RESULT_OK){
             if(storyCapture&&pendingStoryCaptureFile!=null){ //noinspection ResultOfMethodCallIgnored
                 pendingStoryCaptureFile.delete();pendingStoryCaptureFile=null;
@@ -818,15 +819,19 @@ public final class MainActivity extends Activity {
         if(storyCapture){
             File captured=pendingStoryCaptureFile;
             pendingStoryCaptureFile=null;
-            if(captured==null||!captured.isFile()||captured.length()<=0L){
+            if(captured!=null&&captured.isFile()&&captured.length()>0L){
+                storyCaptureSource=captured;
+                uri=androidx.core.content.FileProvider.getUriForFile(
+                        this,getPackageName()+".fileprovider",captured);
+            }else if(uri==null){
                 if(captured!=null){ //noinspection ResultOfMethodCallIgnored
                     captured.delete();
                 }
                 td.reportOperationError("Камера не сохранила файл истории");
                 return;
+            }else if(captured!=null){ //noinspection ResultOfMethodCallIgnored
+                captured.delete();
             }
-            uri=androidx.core.content.FileProvider.getUriForFile(
-                    this,getPackageName()+".fileprovider",captured);
         }
         if(uri==null)return;
         if(!storyCapture&&data!=null){
@@ -845,8 +850,12 @@ public final class MainActivity extends Activity {
                             MediaPreparation.prepareOutgoingSticker(this,uri).getAbsolutePath());break;
                 case PICK_DOCUMENT:
                     if(mediaChatId>0L)td.sendDocument(mediaChatId,MediaPreparation.prepareOutgoingMedia(this,uri,"specialgram_document",50L*1024L*1024L).getAbsolutePath(),"");break;
-                case PICK_STORY_PHOTO: {
+                case PICK_STORY_PHOTO:
+                case CAPTURE_STORY_PHOTO: {
                     File storyPhoto = MediaPreparation.prepareStoryPhoto(this, uri);
+                    if(storyCaptureSource!=null){ //noinspection ResultOfMethodCallIgnored
+                        storyCaptureSource.delete();
+                    }
                     NativeStoryCaptionDialog.show(this, "Подпись к истории", screenPanel(),
                             screenText(), screenMuted(), accentColor(),
                             () -> { //noinspection ResultOfMethodCallIgnored
@@ -864,12 +873,17 @@ public final class MainActivity extends Activity {
                             });
                     return;
                 }
-                case PICK_STORY_VIDEO: {
+                case PICK_STORY_VIDEO:
+                case CAPTURE_STORY_VIDEO: {
+                    final File originalCapture=storyCaptureSource;
                     final android.app.Dialog processingDialog = NativeStoryProcessingDialog.show(
                             this, screenPanel(), screenText(), screenMuted());
                     StoryVideoPreparation.prepare(this, uri, new StoryVideoPreparation.Callback() {
                         @Override public void onPrepared(File file, double durationSeconds) {
                             if (processingDialog.isShowing()) processingDialog.dismiss();
+                            if(originalCapture!=null){ //noinspection ResultOfMethodCallIgnored
+                                originalCapture.delete();
+                            }
                             if (td != null && !isFinishing()) {
                                 NativeStoryCaptionDialog.show(MainActivity.this, "Подпись к истории",
                                         screenPanel(), screenText(), screenMuted(), accentColor(),
@@ -892,6 +906,9 @@ public final class MainActivity extends Activity {
                         }
                         @Override public void onError(String message) {
                             if (processingDialog.isShowing()) processingDialog.dismiss();
+                            if(originalCapture!=null){ //noinspection ResultOfMethodCallIgnored
+                                originalCapture.delete();
+                            }
                             if (td != null && !isFinishing()) {
                                 td.reportOperationError("Не удалось подготовить видеоисторию: " + message);
                                 refreshNow();
