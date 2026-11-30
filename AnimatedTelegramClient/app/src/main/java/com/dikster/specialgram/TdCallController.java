@@ -8,7 +8,7 @@ import android.os.SystemClock;
 
 import org.drinkless.tdlib.TdApi;
 
-import io.github.pytgcalls.ConnectionInfo;
+import io.github.pytgcalls.NetworkInfo;
 import io.github.pytgcalls.NTgCalls;
 import io.github.pytgcalls.media.AudioDescription;
 import io.github.pytgcalls.media.MediaDescription;
@@ -268,10 +268,10 @@ public final class TdCallController {
             });
             media.setConnectionChangeCallback((chatId,info)->{
                 if(info==null)return;
-                if(info.state==ConnectionInfo.State.CONNECTED){
+                if(info.state==NetworkInfo.State.CONNECTED){
                     main.post(()->markConnected(chatId));
-                }else if(info.state==ConnectionInfo.State.FAILED
-                        ||info.state==ConnectionInfo.State.TIMEOUT){
+                }else if(info.state==NetworkInfo.State.FAILED
+                        ||info.state==NetworkInfo.State.TIMEOUT){
                     fail(chatId,"Не удалось установить соединение");
                 }
             });
@@ -285,7 +285,7 @@ public final class TdCallController {
         var microphone=devices.microphone.get(0);
         media.setStreamSources(userId,StreamMode.CAPTURE,
                 new MediaDescription(new AudioDescription(MediaSource.DEVICE,
-                        microphone.metadata,false,48000,2),null,null,null));
+                        microphone.metadata,48000,2),null,null,null));
         if(audioManager!=null){
             audioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
             audioManager.setSpeakerphoneOn(false);
@@ -327,7 +327,7 @@ public final class TdCallController {
             if(servers.isEmpty())throw new IllegalStateException("Telegram не предоставил серверы звонка");
             List<String> versions=ready.protocol==null||ready.protocol.libraryVersions==null
                     ?Collections.emptyList():Arrays.asList(ready.protocol.libraryVersions);
-            media.connectP2P(call.userId,servers,versions,ready.allowP2p,ready.customParameters);
+            media.connectP2P(call.userId,servers,versions,ready.allowP2p);
         }catch(Exception error){
             fail(call.userId,message(error));
         }
