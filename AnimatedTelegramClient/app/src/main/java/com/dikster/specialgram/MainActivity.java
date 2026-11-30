@@ -24,6 +24,7 @@ import android.widget.Toast;
 import org.drinkless.tdlib.TdApi;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsAnimationCompat;
 import androidx.core.view.ViewCompat;
 import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.LifecycleOwner;
@@ -107,6 +108,20 @@ public final class MainActivity extends Activity implements LifecycleOwner {
             keyboardVisible=imeVisible;
             return insets;
         });
+        // Keep the composer attached to the keyboard throughout the IME animation,
+        // not only after Android dispatches the final inset.
+        ViewCompat.setWindowInsetsAnimationCallback(root,
+                new WindowInsetsAnimationCompat.Callback(
+                        WindowInsetsAnimationCompat.Callback.DISPATCH_MODE_CONTINUE_ON_SUBTREE) {
+                    @Override public WindowInsetsCompat onProgress(WindowInsetsCompat insets,
+                            List<WindowInsetsAnimationCompat> runningAnimations) {
+                        int navigationBottom=insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom;
+                        int imeBottom=insets.getInsets(WindowInsetsCompat.Type.ime()).bottom;
+                        bottomSystemInset=Math.max(navigationBottom,imeBottom);
+                        applyRootInsets();
+                        return insets;
+                    }
+                });
         setContentView(root);
         if(Build.VERSION.SDK_INT>=33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
                 !=android.content.pm.PackageManager.PERMISSION_GRANTED)
