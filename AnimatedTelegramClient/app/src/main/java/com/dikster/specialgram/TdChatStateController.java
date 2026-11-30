@@ -17,6 +17,7 @@ public final class TdChatStateController {
         }
     }
 
+    private static final int MAX_PRE_ACTIVITY_STATUS = 512;
     private static final ConcurrentMap<Long, String> PRE_ACTIVITY_STATUS = new ConcurrentHashMap<>();
     // A chat can leave one list before TDLib announces its position in the other list.
     // Keep the model briefly available so the following positive position can restore it.
@@ -151,6 +152,17 @@ public final class TdChatStateController {
         return result;
     }
 
+    private static void rememberPreActivityStatus(long chatId, String status) {
+        if (status == null || status.isEmpty()) return;
+        PRE_ACTIVITY_STATUS.putIfAbsent(chatId, status);
+        if (PRE_ACTIVITY_STATUS.size() > MAX_PRE_ACTIVITY_STATUS) {
+            for (Long id : PRE_ACTIVITY_STATUS.keySet()) {
+                if (PRE_ACTIVITY_STATUS.size() <= MAX_PRE_ACTIVITY_STATUS) break;
+                PRE_ACTIVITY_STATUS.remove(id);
+            }
+        }
+    }
+
     public static List<TgChat> updateActivity(List<TgChat> source, long chatId, String activity) {
         List<TgChat> result = new ArrayList<>(source.size());
         for (TgChat c : source) {
@@ -160,7 +172,7 @@ public final class TdChatStateController {
                 else {
                     if (!c.getStatus().startsWith("печатает") && !c.getStatus().startsWith("записывает")
                             && !c.getStatus().startsWith("отправляет") && !c.getStatus().startsWith("выбирает"))
-                        PRE_ACTIVITY_STATUS.putIfAbsent(chatId, c.getStatus());
+                        rememberPreActivityStatus(chatId, c.getStatus());
                     status = activity;
                 }
                 if (status == null) status = "";
