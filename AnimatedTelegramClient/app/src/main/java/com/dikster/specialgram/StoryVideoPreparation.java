@@ -43,7 +43,7 @@ public final class StoryVideoPreparation {
         File output = null;
         try {
             output = new File(context.getCacheDir(),
-                    "specialgram_story_hevc_" + System.currentTimeMillis() + ".mp4");
+                    "specialgram_story_hevc_" + java.util.UUID.randomUUID() + ".mp4");
             final File target = output;
             MediaItem mediaItem = MediaItem.fromUri(input);
             Effect framing = Presentation.createForWidthAndHeight(
@@ -71,14 +71,17 @@ public final class StoryVideoPreparation {
                         @Override public void onCompleted(
                                 androidx.media3.transformer.Composition composition,
                                 ExportResult result) {
+                            final double duration;
                             try {
-                                double duration = validateOutput(target);
-                                callback.onPrepared(target, duration);
+                                duration = validateOutput(target);
                             } catch (Exception failure) {
                                 //noinspection ResultOfMethodCallIgnored
                                 target.delete();
                                 callback.onError(message(failure));
+                                return;
                             }
+                            // Keep application callback failures separate from media validation.
+                            callback.onPrepared(target, duration);
                         }
 
                         @Override public void onError(
