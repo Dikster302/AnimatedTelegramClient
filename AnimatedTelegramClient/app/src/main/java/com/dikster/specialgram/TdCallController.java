@@ -11,7 +11,6 @@ import org.drinkless.tdlib.TdApi;
 import io.github.pytgcalls.ConnectionInfo;
 import io.github.pytgcalls.NTgCalls;
 import io.github.pytgcalls.media.AudioDescription;
-import io.github.pytgcalls.media.DeviceInfo;
 import io.github.pytgcalls.media.MediaDescription;
 import io.github.pytgcalls.media.MediaDevices;
 import io.github.pytgcalls.media.MediaSource;
@@ -264,7 +263,7 @@ public final class TdCallController {
         MediaDevices devices=NTgCalls.getMediaDevices();
         if(devices==null||devices.microphone==null||devices.microphone.isEmpty())
             throw new IllegalStateException("Не найден микрофон");
-        DeviceInfo microphone=devices.microphone.get(0);
+        var microphone=devices.microphone.get(0);
         media.setStreamSources(userId,StreamMode.CAPTURE,
                 new MediaDescription(new AudioDescription(MediaSource.DEVICE,
                         microphone.metadata,false,48000,2),null,null,null));
