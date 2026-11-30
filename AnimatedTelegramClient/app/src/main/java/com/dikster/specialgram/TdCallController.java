@@ -43,6 +43,7 @@ public final class TdCallController {
 
     private final Context app;
     private final AudioManager audioManager;
+    private final AudioManager.OnAudioFocusChangeListener audioFocusListener=focusChange->{};
     private final Requester requester;
     private final Listener listener;
     private final Handler main=new Handler(Looper.getMainLooper());
@@ -165,6 +166,7 @@ public final class TdCallController {
     }
 
     public boolean handle(TdApi.Object update){
+        if(closed.get())return true;
         if(update instanceof TdApi.UpdateCall){
             onCall(((TdApi.UpdateCall)update).call);
             return true;
@@ -253,7 +255,7 @@ public final class TdCallController {
         if(audioManager!=null){
             audioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
             audioManager.setSpeakerphoneOn(false);
-            audioManager.requestAudioFocus(null,AudioManager.STREAM_VOICE_CALL,
+            audioManager.requestAudioFocus(audioFocusListener,AudioManager.STREAM_VOICE_CALL,
                     AudioManager.AUDIOFOCUS_GAIN_TRANSIENT);
         }
     }
@@ -340,7 +342,7 @@ public final class TdCallController {
             try{
                 audioManager.setSpeakerphoneOn(false);
                 audioManager.setMode(AudioManager.MODE_NORMAL);
-                audioManager.abandonAudioFocus(null);
+                audioManager.abandonAudioFocus(audioFocusListener);
             }catch(RuntimeException ignored){ }
         }
         publish(null);
