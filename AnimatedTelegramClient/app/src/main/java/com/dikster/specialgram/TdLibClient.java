@@ -559,6 +559,7 @@ public final class TdLibClient implements AutoCloseable {
                             case TdPrivacyController.PEER_TO_PEER_CALLS:setting="P2P-звонков";break;
                             case TdPrivacyController.FIND_BY_PHONE:setting="поиска по номеру";break;
                             case TdPrivacyController.PRIVATE_VOICE_VIDEO_NOTES:setting="голосовых и видеосообщений";break;
+                            case TdPrivacyController.PROFILE_AUDIO:setting="музыки в профиле";break;
                             default:setting="конфиденциальности";
                         }
                         operationError.setValue("Не удалось обновить настройки " + setting + ": " + message);
