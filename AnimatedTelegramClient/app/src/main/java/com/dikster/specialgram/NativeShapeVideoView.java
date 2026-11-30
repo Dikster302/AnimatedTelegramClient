@@ -46,13 +46,18 @@ public final class NativeShapeVideoView extends FrameLayout {
         });
         addView(texture,new LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.MATCH_PARENT));
         muteIndicator=new TextView(context);
-        muteIndicator.setText("🔇");muteIndicator.setTextSize(13);
+        muteIndicator.setText("🔊");muteIndicator.setTextSize(13);
         muteIndicator.setGravity(Gravity.CENTER);
         muteIndicator.setPadding(Math.round(dp(6)),Math.round(dp(4)),Math.round(dp(6)),Math.round(dp(4)));
         GradientDrawable muteBg=new GradientDrawable();
         muteBg.setColor(0xAA111820);muteBg.setShape(GradientDrawable.OVAL);
         muteIndicator.setBackground(muteBg);
-        muteIndicator.setVisibility(GONE);
+        muteIndicator.setVisibility(VISIBLE);
+        muteIndicator.setClickable(true);
+        muteIndicator.setFocusable(true);
+        muteIndicator.setContentDescription("Выключить звук видеокружка");
+        muteIndicator.setBackground(SpecialgramUi.ripple(context,0x33FFFFFF,0xAA111820,20f));
+        muteIndicator.setOnClickListener(v->toggleMute());
         LayoutParams muteLp=new LayoutParams(LayoutParams.WRAP_CONTENT,Math.round(dp(30)),Gravity.TOP|Gravity.END);
         muteLp.setMargins(0,Math.round(dp(9)),Math.round(dp(9)),0);
         addView(muteIndicator,muteLp);
@@ -120,7 +125,9 @@ public final class NativeShapeVideoView extends FrameLayout {
     public void toggleMute(){
         muted=!muted;
         if(player!=null)try{player.setVolume(muted?0f:1f,muted?0f:1f);}catch(IllegalStateException ignored){}
-        muteIndicator.setVisibility(muted?VISIBLE:GONE);
+        muteIndicator.setVisibility(VISIBLE);
+        muteIndicator.setText(muted?"🔇":"🔊");
+        muteIndicator.setContentDescription(muted?"Включить звук видеокружка":"Выключить звук видеокружка");
         muteIndicator.setAlpha(0f);
         if(muted)muteIndicator.animate().alpha(1f).setDuration(140L).start();
         setContentDescription(muted?"Видеокружок без звука":"Видеокружок со звуком");
