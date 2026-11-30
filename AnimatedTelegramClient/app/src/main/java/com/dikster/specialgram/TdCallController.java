@@ -435,7 +435,9 @@ public final class TdCallController {
         MediaDevices devices=NTgCalls.getMediaDevices();
         if(devices==null||devices.microphone==null||devices.microphone.isEmpty())
             throw new IllegalStateException("Не найден микрофон");
-        var microphone=devices.microphone.get(0);
+        DeviceInfo microphone=devices.microphone.get(0);
+        if(microphone==null||microphone.metadata==null||microphone.metadata.isEmpty())
+            throw new IllegalStateException("Микрофон недоступен");
         VideoDescription cameraSource=null;
         if(video){
             if(devices.camera==null||devices.camera.isEmpty())
@@ -451,7 +453,8 @@ public final class TdCallController {
                     break;
                 }
             }
-            if(camera==null)throw new IllegalStateException("Камера недоступна");
+            if(camera==null||camera.metadata==null||camera.metadata.isEmpty())
+                throw new IllegalStateException("Камера недоступна");
             cameraSource=new VideoDescription(MediaSource.DEVICE,camera.metadata,false,640,480,15);
             camerasByUser.put(userId,new ArrayList<>(devices.camera));
             cameraIndexByUser.put(userId,devices.camera.indexOf(camera));
