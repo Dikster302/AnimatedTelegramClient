@@ -725,8 +725,15 @@ public final class NativeChatsScreenView extends FrameLayout {
                     state.headerWallpaper,state.background,state.panel,state.text,state.muted,state.accent,
                     state.panelLight,settingsListener());
             profileEditorPanel.setEditorCloseAction(()->{
-                if(profileEditorPanel!=null)contentHost.removeView(profileEditorPanel);
+                NativeSettingsPanelView closing=profileEditorPanel;
                 profileEditorPanel=null;
+                if(closing==null)return;
+                closing.animate().cancel();
+                closing.animate().alpha(0f).translationX(dp(18)).setDuration(155L)
+                        .setInterpolator(new android.view.animation.DecelerateInterpolator())
+                        .withEndAction(()->{
+                            if(closing.getParent()==contentHost)contentHost.removeView(closing);
+                        }).start();
             });
         }
         profileEditorPanel.openAccountEditPage();
