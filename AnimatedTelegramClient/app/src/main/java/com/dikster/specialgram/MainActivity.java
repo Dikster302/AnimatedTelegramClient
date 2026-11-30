@@ -49,6 +49,7 @@ public final class MainActivity extends Activity implements LifecycleOwner {
             INCOMING=0xFF30312C, OUTGOING=0xFF46513F;
 
     private final Handler handler=new Handler(Looper.getMainLooper());
+    private final java.util.concurrent.ExecutorService attachmentPreparationExecutor=java.util.concurrent.Executors.newSingleThreadExecutor();
     private SpecialgramApp app;
     private TdLibClient td;
     private FrameLayout root;
@@ -918,46 +919,65 @@ public final class MainActivity extends Activity implements LifecycleOwner {
 
     private void sendPickedChatAttachment(long targetChatId,Uri uri,String kind,String mime,String displayName){
         if(uri==null||td==null||targetChatId<=0L)return;
-        File prepared=null;
-        try{
-            String lower=(mime==null?"":mime).toLowerCase(java.util.Locale.US);
-            if("sticker".equals(kind)){
-                prepared=MediaPreparation.prepareOutgoingSticker(this,uri);
-                td.sendSticker(targetChatId,prepared.getAbsolutePath());
-            }else if("gif".equals(kind)||"image/gif".equals(lower)){
-                prepared=MediaPreparation.prepareOutgoingGif(this,uri);
-                td.sendAnimation(targetChatId,prepared.getAbsolutePath(),"");
-            }else if("image".equals(kind)||lower.startsWith("image/")){
-                prepared=MediaPreparation.prepareOutgoingMedia(this,uri,"specialgram_photo",20L*1024L*1024L);
-                td.sendPhoto(targetChatId,prepared.getAbsolutePath(),"");
-            }else if("video".equals(kind)||lower.startsWith("video/")){
-                prepared=MediaPreparation.prepareOutgoingMedia(this,uri,"specialgram_video",50L*1024L*1024L);
-                if(isInlineVideoSupported(prepared))td.sendVideo(targetChatId,prepared.getAbsolutePath(),"rect");
-                else td.sendDocument(targetChatId,prepared.getAbsolutePath(),"");
-            }else if("audio".equals(kind)||lower.startsWith("audio/")){
-                prepared=MediaPreparation.prepareOutgoingMedia(this,uri,"specialgram_audio",50L*1024L*1024L);
-                String audioName=prepared.getName().toLowerCase(java.util.Locale.US);
-                int duration=0;
-                android.media.MediaMetadataRetriever retriever=new android.media.MediaMetadataRetriever();
-                try{
-                    retriever.setDataSource(prepared.getAbsolutePath());
-                    String value=retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION);
-                    if(value!=null)duration=Math.max(0,Math.round(Long.parseLong(value)/1000f));
-                }catch(Exception ignored){
-                    duration=0;
-                }finally{try{retriever.release();}catch(Exception ignored){}}
-                if((audioName.endsWith(".mp3")||audioName.endsWith(".m4a"))&&duration>0&&duration<=86400)
-                    td.sendAudioFile(targetChatId,prepared.getAbsolutePath(),duration);
-                else td.sendDocument(targetChatId,prepared.getAbsolutePath(),"");
-            }else{
-                prepared=MediaPreparation.prepareOutgoingMedia(this,uri,"specialgram_document",50L*1024L*1024L);
-                td.sendDocument(targetChatId,prepared.getAbsolutePath(),"");
+        attachmentPreparationExecutor.execute(()->{
+            File prepared=null;
+            String outputKind="document";
+            int audioDuration=0;
+            try{
+                String lower=(mime==null?"":mime).toLowerCase(java.util.Locale.US);
+                if("sticker".equals(kind)){
+                    prepared=MediaPreparation.prepareOutgoingSticker(this,uri);
+                    outputKind="sticker";
+                }else if("gif".equals(kind)||"image/gif".equals(lower)){
+                    prepared=MediaPreparation.prepareOutgoingGif(this,uri);
+                    outputKind="gif";
+                }else if("image".equals(kind)||lower.startsWith("image/")){
+                    prepared=MediaPreparation.prepareOutgoingMedia(this,uri,"specialgram_photo",20L*1024L*1024L);
+                    outputKind="photo";
+                }else if("video".equals(kind)||lower.startsWith("video/")){
+                    prepared=MediaPreparation.prepareOutgoingMedia(this,uri,"specialgram_video",50L*1024L*1024L);
+                    outputKind=isInlineVideoSupported(prepared)?"video":"document";
+                }else if("audio".equals(kind)||lower.startsWith("audio/")){
+                    prepared=MediaPreparation.prepareOutgoingMedia(this,uri,"specialgram_audio",50L*1024L*1024L);
+                    String audioName=prepared.getName().toLowerCase(java.util.Locale.US);
+                    android.media.MediaMetadataRetriever retriever=new android.media.MediaMetadataRetriever();
+                    try{
+                        retriever.setDataSource(prepared.getAbsolutePath());
+                        String value=retriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION);
+                        if(value!=null)audioDuration=Math.max(0,Math.round(Long.parseLong(value)/1000f));
+                    }catch(Exception ignored){
+                        audioDuration=0;
+                    }finally{try{retriever.release();}catch(Exception ignored){}}
+                    outputKind=(audioName.endsWith(".mp3")||audioName.endsWith(".m4a"))
+                            &&audioDuration>0&&audioDuration<=86400?"audio":"document";
+                }else{
+                    prepared=MediaPreparation.prepareOutgoingMedia(this,uri,"specialgram_document",50L*1024L*1024L);
+                    outputKind="document";
+                }
+                final File ready=prepared;
+                final String readyKind=outputKind;
+                final int readyDuration=audioDuration;
+                handler.post(()->{
+                    if(td==null||isFinishing()||isDestroyed()){
+                        if(ready.exists())ready.delete();
+                        return;
+                    }
+                    switch(readyKind){
+                        case "sticker":td.sendSticker(targetChatId,ready.getAbsolutePath());break;
+                        case "gif":td.sendAnimation(targetChatId,ready.getAbsolutePath(),"");break;
+                        case "photo":td.sendPhoto(targetChatId,ready.getAbsolutePath(),"");break;
+                        case "video":td.sendVideo(targetChatId,ready.getAbsolutePath(),"rect");break;
+                        case "audio":td.sendAudioFile(targetChatId,ready.getAbsolutePath(),readyDuration);break;
+                        default:td.sendDocument(targetChatId,ready.getAbsolutePath(),"");break;
+                    }
+                    refreshNow();
+                });
+            }catch(Exception error){
+                if(prepared!=null&&prepared.exists())prepared.delete();
+                String message=safeMessage(error);
+                handler.post(()->{if(td!=null)td.reportOperationError("Не удалось подготовить вложение: "+message);});
             }
-            refreshNow();
-        }catch(Exception error){
-            if(prepared!=null&&prepared.exists())prepared.delete();
-            if(td!=null)td.reportOperationError("Не удалось подготовить вложение: "+safeMessage(error));
-        }
+        });
     }
 
     private boolean isInlineVideoSupported(File file){
