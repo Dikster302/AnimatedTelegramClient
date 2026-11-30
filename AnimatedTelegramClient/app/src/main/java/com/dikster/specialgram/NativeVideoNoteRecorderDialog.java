@@ -580,7 +580,16 @@ public final class NativeVideoNoteRecorderDialog {
             stopping=true;progressRing.removeCallbacks(tick);
             if(locked){sendButton.setEnabled(false);sendButton.setAlpha(.65f);sendButton.setText("Готово…");}
             pauseButton.setEnabled(false);
-            try{recording.stop();}catch(Exception error){if(!cancelled)fail("Не удалось завершить запись: "+message(error));}
+            try{recording.stop();}catch(Exception error){
+                recording=null;
+                recordingStarted=false;
+                cancelled=true;
+                deleteOutput();
+                dialog.dismiss();
+                shutdown();
+                if(listener!=null)listener.onError("Не удалось завершить запись: "+message(error));
+                return;
+            }
             hint.setText(cancelled?"Запись отменена":"Обрабатываем кружок…");
             holdButton.setBackground(round(accent,dp(40)));
             holdButton.setText("●");
