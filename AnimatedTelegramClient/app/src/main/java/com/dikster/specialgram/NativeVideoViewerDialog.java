@@ -10,6 +10,7 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.MediaController;
 import android.widget.TextView;
+import android.widget.Toast;
 import android.widget.VideoView;
 
 /** Full-screen in-app video viewer with native playback controls. */
@@ -63,16 +64,27 @@ public final class NativeVideoViewerDialog {
         MediaController controls = new MediaController(context);
         controls.setAnchorView(root);
         video.setMediaController(controls);
+        video.setOnPreparedListener(player -> {
+            player.setScreenOnWhilePlaying(true);
+            video.start();
+        });
+        video.setOnErrorListener((player, what, extra) -> {
+            Toast.makeText(context, "Не удалось воспроизвести это видео", Toast.LENGTH_LONG).show();
+            return true;
+        });
         video.setVideoPath(path);
-        video.setOnPreparedListener(player -> video.start());
         dialog.setOnDismissListener(ignored -> {
             try { video.stopPlayback(); } catch (RuntimeException ignoredError) { }
+            Window activeWindow = dialog.getWindow();
+            if (activeWindow != null)
+                activeWindow.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         });
         dialog.setOnCancelListener(ignored -> {
             try { video.stopPlayback(); } catch (RuntimeException ignoredError) { }
         });
         dialog.show();
         if (window != null) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,
                     WindowManager.LayoutParams.MATCH_PARENT);
         }
