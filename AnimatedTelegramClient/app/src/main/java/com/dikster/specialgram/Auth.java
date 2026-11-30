@@ -8,8 +8,18 @@ public class Auth {
     public static final Auth Password=new Auth();
     public static final Auth Email=new Auth();
     public static final Auth EmailCode=new Auth();
-    public static final Auth Registration=new Auth();
     public static final Auth Ready=new Auth();
+
+    public static final class Registration extends Auth {
+        private final String termsText;
+        private final int minimumAge;
+        public Registration(String termsText, int minimumAge) {
+            this.termsText = termsText == null ? "" : termsText;
+            this.minimumAge = Math.max(0, minimumAge);
+        }
+        public String getTermsText() { return termsText; }
+        public int getMinimumAge() { return minimumAge; }
+    }
 
     public static final class DeviceConfirmation extends Auth {
         private final String link;
