@@ -179,6 +179,6 @@ public final class TdFileStateController {
 
     private static TgStory copyPath(TgStory story, String path) {
         return new TgStory(story.getChatId(), story.getStoryId(), story.getOwnerName(), story.getDate(),
-                story.getCaption(), story.isVideo(), path, story.isViewed());
+                story.getCaption(), story.isVideo(), path, story.isViewed(), story.getViewCount());
     }
 }
