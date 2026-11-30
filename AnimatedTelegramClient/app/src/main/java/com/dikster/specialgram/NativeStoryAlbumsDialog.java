@@ -125,19 +125,20 @@ public final class NativeStoryAlbumsDialog {
                     String name = input.getText().toString().trim();
                     int[] ids = currentStory != null && currentStory.canBeAddedToAlbum()
                             ? new int[]{currentStory.getStoryId()} : new int[0];
-                    TdLibClient.StoryAlbumActionCallback callback = actionCallback("Альбом создан");
-                    td.createStoryAlbum(name, ids, new TdLibClient.StoryAlbumActionCallback() {
-                        @Override public void onComplete() {
-                            if (currentStory != null && ids.length > 0) {
-                                main.post(() -> {
-                                    if (!alive()) return;
-                                    toast("Альбом создан");
-                                    if (onChanged != null) onChanged.run();
-                                    loadAlbums(true);
-                                });
-                            } else callback.onComplete();
+                    td.createStoryAlbumWithResult(name, ids, new TdLibClient.StoryAlbumCreatedCallback() {
+                        @Override public void onCreated(TgStoryAlbum album) {
+                            main.post(() -> {
+                                if (!alive()) return;
+                                if (currentStory != null && ids.length > 0 && album != null)
+                                    locallyAdded.add(album.getId());
+                                toast("Альбом создан");
+                                if (onChanged != null) onChanged.run();
+                                loadAlbums(true);
+                            });
                         }
-                        @Override public void onError(String message) { callback.onError(message); }
+                        @Override public void onError(String message) {
+                            main.post(() -> { if (alive()) toast(message); });
+                        }
                     });
                 }).create();
         dialog.show();
