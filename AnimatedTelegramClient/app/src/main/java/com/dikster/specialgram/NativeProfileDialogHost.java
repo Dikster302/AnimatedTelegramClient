@@ -747,21 +747,39 @@ public final class NativeProfileDialogHost extends FrameLayout {
         return (color&0x00FFFFFF)|(alpha<<24);
     }
     private void saveQr(Bitmap bitmap){
+        if(Build.VERSION.SDK_INT<29){
+            Toast.makeText(getContext(),"Сохранение в галерею доступно на Android 10 и новее",Toast.LENGTH_LONG).show();
+            return;
+        }
+        Uri savedUri=null;
         try{
-            if(Build.VERSION.SDK_INT>=29){
-                ContentValues values=new ContentValues();
-                values.put(MediaStore.Images.Media.DISPLAY_NAME,"specialgram_qr_"+currentChat.getId()+".png");
-                values.put(MediaStore.Images.Media.MIME_TYPE,"image/png");
-                values.put(MediaStore.Images.Media.RELATIVE_PATH,"Pictures/Specialgram");
-                Uri uri=getContext().getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI,values);
-                if(uri==null)throw new IllegalStateException("MediaStore unavailable");
-                try(OutputStream out=getContext().getContentResolver().openOutputStream(uri)){
-                    if(out==null)throw new IllegalStateException("Output unavailable");
-                    bitmap.compress(Bitmap.CompressFormat.PNG,100,out);
-                }
-                Toast.makeText(getContext(),"QR-код сохранён в галерею",Toast.LENGTH_SHORT).show();
-            }else Toast.makeText(getContext(),"Сохранение в галерею доступно на Android 10 и новее",Toast.LENGTH_LONG).show();
-        }catch(Exception e){Toast.makeText(getContext(),"Не удалось сохранить QR-код",Toast.LENGTH_SHORT).show();}
+            ContentValues values=new ContentValues();
+            values.put(MediaStore.Images.Media.DISPLAY_NAME,
+                    "specialgram_qr_"+currentChat.getId()+"_"+System.currentTimeMillis()+".png");
+            values.put(MediaStore.Images.Media.MIME_TYPE,"image/png");
+            values.put(MediaStore.Images.Media.RELATIVE_PATH,"Pictures/Specialgram");
+            values.put(MediaStore.Images.Media.IS_PENDING,1);
+            savedUri=getContext().getContentResolver().insert(
+                    MediaStore.Images.Media.EXTERNAL_CONTENT_URI,values);
+            if(savedUri==null)throw new IllegalStateException("MediaStore unavailable");
+            try(OutputStream out=getContext().getContentResolver().openOutputStream(savedUri,"w")){
+                if(out==null)throw new IllegalStateException("Output unavailable");
+                if(!bitmap.compress(Bitmap.CompressFormat.PNG,100,out))
+                    throw new IllegalStateException("PNG encode failed");
+                out.flush();
+            }
+            ContentValues publish=new ContentValues();
+            publish.put(MediaStore.Images.Media.IS_PENDING,0);
+            if(getContext().getContentResolver().update(savedUri,publish,null,null)<=0)
+                throw new IllegalStateException("Could not publish QR image");
+            Toast.makeText(getContext(),"QR-код сохранён в галерею",Toast.LENGTH_SHORT).show();
+        }catch(Exception error){
+            if(savedUri!=null){
+                try{getContext().getContentResolver().delete(savedUri,null,null);}
+                catch(RuntimeException ignored){}
+            }
+            Toast.makeText(getContext(),"Не удалось сохранить QR-код",Toast.LENGTH_SHORT).show();
+        }
     }
 
     private void requestSection(String tab){
