@@ -110,20 +110,27 @@ public final class TdStoryContentQueue implements AutoCloseable {
 
                 @Override public void onError(TdApi.Error error) {
                     long delay = REQUEST_GAP_MS;
+                    boolean retryable = error != null && (error.code == 429 || error.code == 420
+                            || error.code == 408 || error.code >= 500);
+                    boolean unavailable = isUnavailableStory(error);
+                    boolean exhausted = false;
                     synchronized (TdStoryContentQueue.this) {
                         if (closed) { inFlight = false; return; }
-                        if (error != null && (error.code == 429 || error.code == 420)
-                                && ++item.retries <= MAX_RETRIES) {
-                            TdStoryRateLimit.blockFromError(error.message);
+                        if (retryable && ++item.retries <= MAX_RETRIES) {
+                            if (error.code == 429 || error.code == 420)
+                                TdStoryRateLimit.blockFromError(error.message);
                             pending.addFirst(item);
-                            delay = Math.max(retryDelay(error.message, item.retries),
-                                    TdStoryRateLimit.remainingDelayMs());
+                            delay = retryDelay(error.message, item.retries);
+                            if (error.code == 429 || error.code == 420)
+                                delay = Math.max(delay, TdStoryRateLimit.remainingDelayMs());
                         } else {
                             queued.remove(item.key());
+                            exhausted = retryable;
                         }
                     }
-                    if (error == null || item.retries > MAX_RETRIES
-                            || (error.code != 429 && error.code != 420))
+                    // Stories can disappear or become private while the queue is loading.
+                    // This is a stale item, not an app-wide connection failure.
+                    if (!unavailable && (!retryable || exhausted))
                         listener.onError(error == null
                                 ? new TdApi.Error(500, "Не удалось загрузить историю") : error);
                     finish(delay);
@@ -147,6 +154,17 @@ public final class TdStoryContentQueue implements AutoCloseable {
                 pending.clear();
             }
         }
+    }
+
+    private boolean isUnavailableStory(TdApi.Error error) {
+        if (error == null || error.code != 400 && error.code != 404) return false;
+        String message = error.message == null ? "" : error.message.toLowerCase(java.util.Locale.ROOT);
+        return message.contains("cant access the chat")
+                || message.contains("can't access the chat")
+                || message.contains("story not found")
+                || message.contains("story is not found")
+                || message.contains("can't access the story")
+                || message.contains("cant access the story");
     }
 
     private long retryDelay(String message, int attempt) {
