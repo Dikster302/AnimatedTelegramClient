@@ -629,7 +629,7 @@ public final class MainActivity extends Activity implements LifecycleOwner {
                         @Override public void onError(TdApi.Error error){
                             runOnUiThread(()->Toast.makeText(MainActivity.this,
                                     error==null||error.message==null
-                                            ?"Не удалось изменить блокировку собеседника":error.message,
+                                            ?"Не удалось включить автоудаление входящих сообщений":error.message,
                                     Toast.LENGTH_LONG).show());
                         }
                     });
