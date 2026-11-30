@@ -389,7 +389,11 @@ public final class NativeProfileDialogHost extends FrameLayout {
                 BitmapFactory.decodeFile(path,bounds);
                 if(bounds.outWidth>0&&bounds.outHeight>0){
                     BitmapFactory.Options options=new BitmapFactory.Options();
-                    options.inSampleSize=Math.max(1,Math.min(bounds.outWidth,bounds.outHeight)/dp(116));
+                    int sample=1;
+                    int targetSize=dp(116);
+                    while(bounds.outWidth/(sample*2)>=targetSize
+                            ||bounds.outHeight/(sample*2)>=targetSize)sample*=2;
+                    options.inSampleSize=sample;
                     bitmap=BitmapFactory.decodeFile(path,options);
                 }
             }catch(RuntimeException ignored){bitmap=null;}
