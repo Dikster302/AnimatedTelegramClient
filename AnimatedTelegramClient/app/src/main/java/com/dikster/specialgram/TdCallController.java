@@ -287,7 +287,7 @@ public final class TdCallController {
         var microphone=devices.microphone.get(0);
         media.setStreamSources(userId,StreamMode.CAPTURE,
                 new MediaDescription(new AudioDescription(MediaSource.DEVICE,
-                        microphone.metadata,48000,2),null,null,null));
+                        microphone.metadata,false,48000,2),null,null,null));
         if(audioManager!=null){
             audioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
             audioManager.setSpeakerphoneOn(false);
