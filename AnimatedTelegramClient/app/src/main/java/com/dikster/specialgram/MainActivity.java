@@ -426,6 +426,10 @@ public final class MainActivity extends Activity implements LifecycleOwner {
         if(value==null||value.trim().isEmpty())return;
         try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(value.trim())));}
         catch(android.content.ActivityNotFoundException error){Toast.makeText(this,"Не найдено приложение для подтверждения входа. Откройте Telegram на другом устройстве и подтвердите запрос.",Toast.LENGTH_LONG).show();}
+        finally{
+            if(root!=null&&root.getChildCount()>0&&root.getChildAt(0) instanceof NativeEntryPanel)
+                ((NativeEntryPanel)root.getChildAt(0)).resetSubmitState();
+        }
     }
 
     private void showAuth(String title,String subtitle,String value,String button,boolean secret,
