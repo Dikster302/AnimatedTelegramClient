@@ -197,6 +197,10 @@ public final class TdChatConversationController {
     public interface ProfileSectionCallback { void onResult(List<TgMessage> messages); }
 
     public void searchProfileSection(long chatId,String tab,ProfileSectionCallback callback) {
+        searchProfileSection(chatId,tab,0L,callback);
+    }
+
+    public void searchProfileSection(long chatId,String tab,long fromMessageId,ProfileSectionCallback callback) {
         if(callback==null)return;
         if(!isActive(chatId)){
             // Always finish the UI request; otherwise the profile tab can stay
@@ -205,7 +209,7 @@ public final class TdChatConversationController {
             return;
         }
         final int generation=session.getSessionGeneration();
-        history.searchProfileSection(chatId,tab,new TdChatHistoryController.Callback(){
+        history.searchProfileSection(chatId,tab,fromMessageId,new TdChatHistoryController.Callback(){
             @Override public void onResult(TdApi.Object result){
                 if(!isCurrent(chatId,generation))return;
                 if(!(result instanceof TdApi.FoundChatMessages)){
