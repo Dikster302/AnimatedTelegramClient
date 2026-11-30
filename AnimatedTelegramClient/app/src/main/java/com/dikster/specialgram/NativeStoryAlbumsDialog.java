@@ -1,0 +1,296 @@
+package com.dikster.specialgram;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.InputFilter;
+import android.view.Gravity;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.List;
+import java.util.Locale;
+
+/** Telegram-cloud story album manager. All mutations are sent to TDLib. */
+public final class NativeStoryAlbumsDialog {
+    private final Context context;
+    private final TdLibClient td;
+    private final TgStory currentStory;
+    private final int panelColor, textColor, mutedColor, accentColor;
+    private final Runnable onChanged;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private List<TgStoryAlbum> albums = new ArrayList<>();
+
+    private NativeStoryAlbumsDialog(Context context, TdLibClient td, TgStory story,
+                                    int panelColor, int textColor, int mutedColor,
+                                    int accentColor, Runnable onChanged) {
+        this.context = context;
+        this.td = td;
+        this.currentStory = story;
+        this.panelColor = panelColor;
+        this.textColor = textColor;
+        this.mutedColor = mutedColor;
+        this.accentColor = accentColor;
+        this.onChanged = onChanged;
+    }
+
+    public static void show(Context context, TdLibClient td, TgStory story,
+                            int panelColor, int textColor, int mutedColor,
+                            int accentColor, Runnable onChanged) {
+        if (context == null || td == null) return;
+        new NativeStoryAlbumsDialog(context, td, story, panelColor, textColor,
+                mutedColor, accentColor, onChanged).loadAlbums(true);
+    }
+
+    private void loadAlbums(boolean showAfterLoad) {
+        td.loadMyStoryAlbums(new TdLibClient.StoryAlbumsCallback() {
+            @Override public void onResult(List<TgStoryAlbum> values) {
+                main.post(() -> {
+                    if (!alive()) return;
+                    albums = values == null ? new ArrayList<>() : new ArrayList<>(values);
+                    if (showAfterLoad) showAlbums();
+                });
+            }
+            @Override public void onError(String message) {
+                main.post(() -> {
+                    if (!alive()) return;
+                    toast(message);
+                    if (showAfterLoad) showAlbums();
+                });
+            }
+        });
+    }
+
+    private void showAlbums() {
+        String[] labels = new String[albums.size()];
+        for (int i = 0; i < albums.size(); i++) {
+            TgStoryAlbum album = albums.get(i);
+            labels[i] = "▣  " + album.getName();
+        }
+        AlertDialog dialog = builder().setTitle("Альбомы историй")
+                .setItems(labels, (d, which) -> {
+                    if (which >= 0 && which < albums.size()) showAlbumActions(albums.get(which));
+                })
+                .setNeutralButton("＋ Создать альбом", (d, which) -> createAlbumPrompt())
+                .setNegativeButton("Закрыть", null).create();
+        dialog.show();
+        style(dialog);
+        if (albums.isEmpty()) toast("Пока нет альбомов историй");
+    }
+
+    private void showAlbumActions(TgStoryAlbum album) {
+        boolean containsCurrent = currentStory != null && currentStory.isInAlbum(album.getId());
+        boolean canAddCurrent = currentStory != null && currentStory.canBeAddedToAlbum() && !containsCurrent;
+        List<String> options = new ArrayList<>();
+        List<Integer> actions = new ArrayList<>();
+        options.add("Открыть истории"); actions.add(0);
+        if (canAddCurrent) { options.add("Добавить текущую историю"); actions.add(1); }
+        if (containsCurrent) { options.add("Убрать текущую историю"); actions.add(2); }
+        options.add("Переименовать"); actions.add(3);
+        options.add("Удалить альбом"); actions.add(4);
+        int index = albums.indexOf(album);
+        if (index > 0) { options.add("Переместить выше"); actions.add(5); }
+        if (index >= 0 && index < albums.size() - 1) { options.add("Переместить ниже"); actions.add(6); }
+        AlertDialog dialog = builder().setTitle(album.getName())
+                .setItems(options.toArray(new String[0]), (d, which) -> {
+                    if (which < 0 || which >= actions.size()) return;
+                    switch (actions.get(which)) {
+                        case 0: openAlbum(album); break;
+                        case 1: changeStory(album, true); break;
+                        case 2: changeStory(album, false); break;
+                        case 3: renameAlbumPrompt(album); break;
+                        case 4: confirmDeleteAlbum(album); break;
+                        case 5: moveAlbum(album, -1); break;
+                        case 6: moveAlbum(album, 1); break;
+                    }
+                }).setNegativeButton("Назад", (d, w) -> showAlbums()).create();
+        dialog.show();
+        style(dialog);
+    }
+
+    private void createAlbumPrompt() {
+        EditText input = edit("Название альбома");
+        AlertDialog dialog = builder().setTitle("Новый альбом")
+                .setView(input)
+                .setNegativeButton("Отмена", null)
+                .setPositiveButton("Создать", (d, w) -> {
+                    String name = input.getText().toString().trim();
+                    int[] ids = currentStory != null && currentStory.canBeAddedToAlbum()
+                            ? new int[]{currentStory.getStoryId()} : new int[0];
+                    td.createStoryAlbum(name, ids, actionCallback("Альбом создан"));
+                }).create();
+        dialog.show();
+        style(dialog);
+    }
+
+    private void renameAlbumPrompt(TgStoryAlbum album) {
+        EditText input = edit("Название альбома");
+        input.setText(album.getName());
+        input.setSelection(input.length());
+        AlertDialog dialog = builder().setTitle("Переименовать альбом")
+                .setView(input)
+                .setNegativeButton("Отмена", null)
+                .setPositiveButton("Сохранить", (d, w) -> td.renameStoryAlbum(
+                        album.getId(), input.getText().toString(), actionCallback("Название изменено")))
+                .create();
+        dialog.show();
+        style(dialog);
+    }
+
+    private void confirmDeleteAlbum(TgStoryAlbum album) {
+        AlertDialog dialog = builder().setTitle("Удалить альбом?")
+                .setMessage("Истории не удалятся из Telegram — будет удалена только их группировка.")
+                .setNegativeButton("Отмена", null)
+                .setPositiveButton("Удалить", (d, w) ->
+                        td.deleteStoryAlbum(album.getId(), actionCallback("Альбом удалён")))
+                .create();
+        dialog.show();
+        style(dialog);
+    }
+
+    private void changeStory(TgStoryAlbum album, boolean add) {
+        if (currentStory == null) return;
+        int[] ids = {currentStory.getStoryId()};
+        TdLibClient.StoryAlbumActionCallback callback = actionCallback(
+                add ? "История добавлена в альбом" : "История убрана из альбома");
+        if (add) td.addStoriesToAlbum(album.getId(), ids, callback);
+        else td.removeStoriesFromAlbum(album.getId(), ids, callback);
+    }
+
+    private void openAlbum(TgStoryAlbum album) {
+        td.loadStoryAlbumStories(album.getId(), new TdLibClient.StoryAlbumStoriesCallback() {
+            @Override public void onResult(List<TgStory> stories) {
+                main.post(() -> {
+                    if (!alive()) return;
+                    showAlbumStories(album, stories == null ? new ArrayList<>() : stories);
+                });
+            }
+            @Override public void onError(String message) {
+                main.post(() -> { if (alive()) toast(message); });
+            }
+        });
+    }
+
+    private void showAlbumStories(TgStoryAlbum album, List<TgStory> stories) {
+        String[] labels = new String[stories.size()];
+        for (int i = 0; i < stories.size(); i++) {
+            TgStory story = stories.get(i);
+            String caption = story.getCaption().trim();
+            if (caption.isEmpty()) caption = story.isVideo() ? "Видеоистория" : "Фотография";
+            String date = new SimpleDateFormat("dd.MM.yyyy", Locale.getDefault())
+                    .format(new Date(story.getDate() * 1000L));
+            labels[i] = (story.isVideo() ? "▶  " : "▧  ") + caption + "  ·  " + date;
+        }
+        AlertDialog dialog = builder().setTitle(album.getName() + " · " + stories.size())
+                .setItems(labels, (d, which) -> {
+                    if (which >= 0 && which < stories.size())
+                        showStoryActions(album, stories, which);
+                })
+                .setNegativeButton("Назад", (d, w) -> showAlbumActions(album)).create();
+        dialog.show();
+        style(dialog);
+        if (stories.isEmpty()) toast("В этом альбоме пока нет историй");
+    }
+
+    private void showStoryActions(TgStoryAlbum album, List<TgStory> stories, int selectedIndex) {
+        TgStory selected = stories.get(selectedIndex);
+        String[] actions = {"Убрать из альбома", "Переместить в начало"};
+        AlertDialog dialog = builder().setTitle(selected.getCaption().isEmpty()
+                        ? "История" : selected.getCaption())
+                .setItems(actions, (d, which) -> {
+                    if (which == 0) {
+                        td.removeStoriesFromAlbum(album.getId(),
+                                new int[]{selected.getStoryId()}, actionCallback("История убрана"));
+                    } else if (which == 1) {
+                        int[] order = new int[stories.size()];
+                        order[0] = selected.getStoryId();
+                        int out = 1;
+                        for (int i = 0; i < stories.size(); i++)
+                            if (i != selectedIndex) order[out++] = stories.get(i).getStoryId();
+                        td.reorderStoryAlbumStories(album.getId(), order,
+                                actionCallback("Порядок историй изменён"));
+                    }
+                }).setNegativeButton("Назад", (d, w) -> showAlbumStories(album, stories)).create();
+        dialog.show();
+        style(dialog);
+    }
+
+    private void moveAlbum(TgStoryAlbum album, int direction) {
+        int index = albums.indexOf(album);
+        int target = index + direction;
+        if (index < 0 || target < 0 || target >= albums.size()) return;
+        List<TgStoryAlbum> reordered = new ArrayList<>(albums);
+        TgStoryAlbum swap = reordered.get(index);
+        reordered.set(index, reordered.get(target));
+        reordered.set(target, swap);
+        int[] ids = new int[reordered.size()];
+        for (int i = 0; i < reordered.size(); i++) ids[i] = reordered.get(i).getId();
+        td.reorderStoryAlbums(ids, actionCallback("Порядок альбомов изменён"));
+    }
+
+    private TdLibClient.StoryAlbumActionCallback actionCallback(String success) {
+        return new TdLibClient.StoryAlbumActionCallback() {
+            @Override public void onComplete() {
+                main.post(() -> {
+                    if (!alive()) return;
+                    toast(success);
+                    if (onChanged != null) onChanged.run();
+                    loadAlbums(true);
+                });
+            }
+            @Override public void onError(String message) {
+                main.post(() -> { if (alive()) toast(message); });
+            }
+        };
+    }
+
+    private EditText edit(String hint) {
+        EditText input = new EditText(context);
+        input.setSingleLine(true);
+        input.setHint(hint);
+        input.setTextColor(textColor);
+        input.setHintTextColor(mutedColor);
+        input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(12)});
+        input.setPadding(dp(18), dp(10), dp(18), dp(10));
+        return input;
+    }
+
+    private AlertDialog.Builder builder() {
+        return new AlertDialog.Builder(context, android.R.style.Theme_Material_Dialog_Alert);
+    }
+
+    private void style(AlertDialog dialog) {
+        if (dialog.getWindow() != null) dialog.getWindow().setBackgroundDrawableResource(
+                android.R.drawable.dialog_holo_dark_frame);
+        dialog.setOnShowListener(v -> {
+            int color = textColor;
+            if (dialog.getButton(AlertDialog.BUTTON_POSITIVE) != null)
+                dialog.getButton(AlertDialog.BUTTON_POSITIVE).setTextColor(accentColor);
+            if (dialog.getButton(AlertDialog.BUTTON_NEGATIVE) != null)
+                dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(mutedColor);
+            if (dialog.getButton(AlertDialog.BUTTON_NEUTRAL) != null)
+                dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setTextColor(accentColor);
+            if (dialog.getListView() != null) dialog.getListView().setDividerHeight(dp(1));
+        });
+    }
+
+    private boolean alive() {
+        return !(context instanceof Activity)
+                || (!((Activity) context).isFinishing() && !((Activity) context).isDestroyed());
+    }
+
+    private void toast(String message) {
+        if (message != null && !message.trim().isEmpty())
+            Toast.makeText(context, message, Toast.LENGTH_SHORT).show();
+    }
+
+    private int dp(int value) {
+        return Math.round(value * context.getResources().getDisplayMetrics().density);
+    }
+}
