@@ -130,7 +130,10 @@ public final class TdCallController {
     public void decline(){
         TgCallState current=state;
         if(current!=null&&current.callId>0)discard(current.callId,current.userId);
-        else hangupRequested=true;
+        else{
+            hangupRequested=true;
+            mediaExecutor.execute(()->stopMedia(current.userId));
+        }
     }
 
     public void hangUp(){
@@ -139,6 +142,7 @@ public final class TdCallController {
         if(current.callId<=0){
             hangupRequested=true;
             publish(copyState("Отмена звонка…",false,current.error));
+            mediaExecutor.execute(()->stopMedia(current.userId));
             return;
         }
         discard(current.callId,current.userId);
