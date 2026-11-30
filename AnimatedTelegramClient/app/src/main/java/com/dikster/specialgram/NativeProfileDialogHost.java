@@ -129,7 +129,14 @@ public final class NativeProfileDialogHost extends FrameLayout {
     public void update(TgChat chat,TgProfile profile,List<TgMessage> messages,int text,int muted,int accent,int panel){
         List<TgMessage> nextMessages=messages==null?Collections.emptyList():new ArrayList<>(messages);
         boolean chatChanged=currentChat==null||currentChat.getId()!=chat.getId();
-        if(chatChanged){sectionCache.clear();sectionRequestTokens.clear();loadingTabs.clear();}
+        if(chatChanged){
+            if(qrDialog!=null){
+                Dialog previousQr=qrDialog;
+                qrDialog=null;
+                if(previousQr.isShowing())previousQr.dismiss();
+            }
+            sectionCache.clear();sectionRequestTokens.clear();loadingTabs.clear();
+        }
         boolean changed=currentChat==null||!currentChat.equals(chat)
                 ||!sameProfileContent(currentProfile,profile)
                 ||!currentMessages.equals(nextMessages)
