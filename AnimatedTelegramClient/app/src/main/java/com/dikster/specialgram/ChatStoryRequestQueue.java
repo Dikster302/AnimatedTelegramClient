@@ -37,6 +37,7 @@ public final class ChatStoryRequestQueue implements AutoCloseable {
     private final ConcurrentLinkedQueue<Long> queue = new ConcurrentLinkedQueue<>();
     private final java.util.Set<Long> pending = ConcurrentHashMap.newKeySet();
     private final ConcurrentHashMap<Long, Long> lastRequestedAt = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<Long, Integer> transientRetries = new ConcurrentHashMap<>();
     private final AtomicBoolean scheduled = new AtomicBoolean(false);
     private final AtomicBoolean inFlight = new AtomicBoolean(false);
     private final AtomicBoolean closed = new AtomicBoolean(false);
@@ -97,6 +98,7 @@ public final class ChatStoryRequestQueue implements AutoCloseable {
                 @Override public void onResult(TdApi.Object result) {
                     if (closed.get()) return;
                     pending.remove(chatId);
+                    transientRetries.remove(chatId);
                     try { resultListener.onResult(result); }
                     catch (RuntimeException ignored) { }
                     finally { finish(NORMAL_DELAY_MS); }
@@ -111,10 +113,23 @@ public final class ChatStoryRequestQueue implements AutoCloseable {
                         TdStoryRateLimit.blockFor(delay);
                         queue.offer(chatId);
                         finish(Math.max(delay, TdStoryRateLimit.remainingDelayMs()));
+                    } else if (error != null && (error.code == 408 || error.code >= 500)) {
+                        int attempt = transientRetries.merge(chatId, 1, Integer::sum);
+                        if (attempt <= 5) {
+                            queue.offer(chatId);
+                            long retryDelay = Math.min(MAX_BACKOFF_MS,
+                                    1_000L << Math.min(attempt, 10));
+                            finish(retryDelay);
+                        } else {
+                            transientRetries.remove(chatId);
+                            pending.remove(chatId);
+                            finish(NORMAL_DELAY_MS);
+                        }
                     } else {
                         // Access-denied / unavailable chats should not be retried on every
                         // subsequent chat-list update. Keep the cooldown timestamp so the
                         // same inaccessible peer is checked at most once per cooldown window.
+                        transientRetries.remove(chatId);
                         pending.remove(chatId);
                         finish(NORMAL_DELAY_MS);
                     }
@@ -123,6 +138,7 @@ public final class ChatStoryRequestQueue implements AutoCloseable {
         } catch (RuntimeException failure) {
             pending.remove(chatId);
             lastRequestedAt.remove(chatId);
+            transientRetries.remove(chatId);
             finish(NORMAL_DELAY_MS);
         }
     }
@@ -154,5 +170,6 @@ public final class ChatStoryRequestQueue implements AutoCloseable {
         queue.clear();
         pending.clear();
         lastRequestedAt.clear();
+        transientRetries.clear();
     }
 }
