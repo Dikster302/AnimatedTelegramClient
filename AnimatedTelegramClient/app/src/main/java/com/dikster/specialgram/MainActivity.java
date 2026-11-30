@@ -828,6 +828,11 @@ public final class MainActivity extends Activity implements LifecycleOwner {
             boolean granted=false;
             if(grantResults!=null)for(int result:grantResults)
                 granted|=result==android.content.pm.PackageManager.PERMISSION_GRANTED;
+            granted=granted
+                    ||androidx.core.content.ContextCompat.checkSelfPermission(this,android.Manifest.permission.READ_MEDIA_IMAGES)==android.content.pm.PackageManager.PERMISSION_GRANTED
+                    ||androidx.core.content.ContextCompat.checkSelfPermission(this,android.Manifest.permission.READ_MEDIA_VIDEO)==android.content.pm.PackageManager.PERMISSION_GRANTED
+                    ||androidx.core.content.ContextCompat.checkSelfPermission(this,android.Manifest.permission.READ_MEDIA_AUDIO)==android.content.pm.PackageManager.PERMISSION_GRANTED
+                    ||(Build.VERSION.SDK_INT>=34&&androidx.core.content.ContextCompat.checkSelfPermission(this,android.Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)==android.content.pm.PackageManager.PERMISSION_GRANTED);
             long chatId=pendingAttachmentChatId;
             String kind=pendingAttachmentKind;
             pendingAttachmentChatId=0L;
