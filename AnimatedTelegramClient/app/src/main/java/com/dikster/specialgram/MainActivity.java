@@ -270,7 +270,7 @@ public final class MainActivity extends Activity implements LifecycleOwner {
                     bubbleRadius,conversationListener());
             conversationView.setBottomInset(bottomSystemInset);
         }
-        updateCallDialog(activeCall);
+        if(appVisible)updateCallDialog(activeCall);
     }
 
     /**
