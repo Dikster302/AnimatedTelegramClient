@@ -126,7 +126,8 @@ public final class NativeChatsScreenView extends FrameLayout {
     private String previousFolder="Все чаты";
     private boolean archiveScreen,navSwipeActive,folderSwipeCandidate,folderSwipeActive;
     private boolean archivePullCandidate,archivePullActive;
-    private float archivePullStartY;
+    private float archivePullStartY,archivePullStartX;
+    private int pendingFolderTransitionDirection;
     private float folderSwipeStartX,folderSwipeStartY;
     private final int folderSwipeTouchSlop;
     private int bottomSystemInset;
@@ -243,9 +244,10 @@ public final class NativeChatsScreenView extends FrameLayout {
                     &&event.getY()>=contentHost.getTop()&&event.getY()<=contentHost.getBottom();
             archivePullActive=false;
             archivePullStartY=event.getY();
+            archivePullStartX=event.getX();
         }else if(action==android.view.MotionEvent.ACTION_MOVE&&archivePullCandidate){
             float dy=event.getY()-archivePullStartY;
-            float dx=event.getX()-folderSwipeStartX;
+            float dx=event.getX()-archivePullStartX;
             if(dy>folderSwipeTouchSlop*1.5f&&dy>Math.abs(dx)*1.25f){
                 archivePullActive=true;archivePullCandidate=false;
                 performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
@@ -277,8 +279,7 @@ public final class NativeChatsScreenView extends FrameLayout {
             return true;
         }
         if(action==android.view.MotionEvent.ACTION_DOWN){
-            folderSwipeCandidate=selectedTab==0&&!archiveScreen
-                    &&event.getY()>=contentHost.getTop()&&event.getY()<=contentHost.getBottom();
+            folderSwipeCandidate=selectedTab==0&&!archiveScreen&&isWithinFolderTabs(event);
             folderSwipeActive=false;
             folderSwipeStartX=event.getX();folderSwipeStartY=event.getY();
         }else if(action==android.view.MotionEvent.ACTION_MOVE&&folderSwipeCandidate){
@@ -301,6 +302,19 @@ public final class NativeChatsScreenView extends FrameLayout {
         return super.dispatchTouchEvent(event);
     }
 
+    private int folderIndex(String value){
+        if(value==null)return -1;
+        if("Все чаты".equals(value)||"Все".equals(value))return 0;
+        int index=1;
+        if(state!=null&&state.folders!=null)for(TgChatFolder item:state.folders){
+            if(item==null||item.getTitle()==null||item.getTitle().trim().isEmpty())continue;
+            String name=item.getTitle().trim();
+            if(name.equals(value))return index;
+            index++;
+        }
+        return -1;
+    }
+
     private void selectAdjacentFolder(float swipeDx){
         if(state==null||archiveScreen||selectedTab!=0)return;
         List<String> names=new ArrayList<>();
@@ -315,7 +329,17 @@ public final class NativeChatsScreenView extends FrameLayout {
         int target=current+(swipeDx<0?1:-1);
         if(target<0||target>=names.size())return;
         folder=names.get(target);
+        pendingFolderTransitionDirection=swipeDx<0?1:-1;
         update(state,listener);
+    }
+
+    private boolean isWithinFolderTabs(android.view.MotionEvent event){
+        if(folders==null||folders.getVisibility()!=View.VISIBLE||folders.getWidth()<=0)return false;
+        int[] location=new int[2];
+        folders.getLocationOnScreen(location);
+        float x=event.getRawX(),y=event.getRawY();
+        return x>=location[0]&&x<=location[0]+folders.getWidth()
+                &&y>=location[1]&&y<=location[1]+folders.getHeight();
     }
 
     private void openArchiveScreen(){
@@ -473,11 +497,14 @@ public final class NativeChatsScreenView extends FrameLayout {
     }
 
     private void addContentWithTransition(View child){
+        int direction=pendingFolderTransitionDirection;
+        pendingFolderTransitionDirection=0;
         child.setAlpha(0f);
-        child.setTranslationY(dp(5));
+        child.setTranslationX(direction==0?0f:direction*dp(28));
+        child.setTranslationY(direction==0?dp(5):0f);
         contentHost.addView(child,new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.MATCH_PARENT));
         child.animate().cancel();
-        child.animate().alpha(1f).translationY(0f).setDuration(280L)
+        child.animate().alpha(1f).translationX(0f).translationY(0f).setDuration(direction==0?230L:210L)
                 .setInterpolator(new android.view.animation.PathInterpolator(.22f,.72f,.18f,1f)).start();
     }
 
@@ -547,7 +574,14 @@ public final class NativeChatsScreenView extends FrameLayout {
         if(!archiveScreen){
             if(folders==null){
                 folders=new NativeChatFoldersView(getContext(),folder,state.folders,state.text,state.muted,state.accent,state.panel,
-                        value->{folder=value;update(state,listener);});
+                        value->{
+                            if(!folder.equals(value)){
+                                int oldIndex=folderIndex(folder),newIndex=folderIndex(value);
+                                pendingFolderTransitionDirection=newIndex>=0&&oldIndex>=0&&newIndex>oldIndex?1:-1;
+                                folder=value;
+                                update(state,listener);
+                            }
+                        });
                 listColumn.addView(folders,new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,dp(48)));
             }else{
                 if(folders.getParent()!=listColumn){
