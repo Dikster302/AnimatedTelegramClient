@@ -321,8 +321,18 @@ public final class NativeMessageListView extends LinearLayout {
         }
         void update(int position){
             TgMessage message=messages.get(position);
+            boolean rebound=boundMessage!=null&&boundMessage.getId()!=message.getId();
+            if(rebound||swipeActive||bubble.getTranslationX()!=0f){
+                // Recycled message rows must not carry a reply drag, velocity history,
+                // or an unfinished spring animation into a different message.
+                recycleSwipeVelocity();
+                swipeActive=false;
+                bubble.animate().cancel();
+                replyHint.animate().cancel();
+                bubble.setTranslationX(0f);bubble.setAlpha(1f);
+                replyHint.setTranslationX(0f);replyHint.setAlpha(0f);
+            }
             boundMessage=message;
-            bubble.setTranslationX(0f);bubble.setAlpha(1f);replyHint.setAlpha(0f);
             replyHint.setTextColor(accentColor);
             TgMessage previous=position>0?messages.get(position-1):null;
             TgMessage next=position+1<messages.size()?messages.get(position+1):null;
