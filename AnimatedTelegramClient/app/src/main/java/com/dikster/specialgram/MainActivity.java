@@ -853,6 +853,12 @@ public final class MainActivity extends Activity implements LifecycleOwner {
 
     private void updateCallDialog(TgCallState value){
         callDialogState=value;
+        boolean incoming=value!=null&&!value.outgoing&&!value.connected
+                &&"Входящий звонок".equals(value.status)&&value.error.isEmpty();
+        if(android.os.Build.VERSION.SDK_INT>=27){
+            setShowWhenLocked(incoming);
+            setTurnScreenOn(incoming);
+        }
         if(value==null){
             if(callDialog!=null){
                 try{if(callDialog.isShowing())callDialog.dismiss();}catch(RuntimeException ignored){ }
