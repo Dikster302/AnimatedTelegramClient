@@ -555,7 +555,7 @@ public final class TdCallController {
                     TdApi.CallServerTypeTelegramReflector reflector=
                             (TdApi.CallServerTypeTelegramReflector)server.type;
                     tcp=reflector.isTcp;peerTag=reflector.peerTag;
-                }
+                }else continue;
                 servers.add(new RTCServer(server.id,server.ipAddress,server.ipv6Address,
                         server.port,username,password,turn,stun,tcp,peerTag));
             }
