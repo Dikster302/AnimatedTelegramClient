@@ -889,7 +889,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
             android.net.Uri uri=android.net.Uri.parse(candidate);
             String scheme=uri.getScheme();
             return ("http".equalsIgnoreCase(scheme)||"https".equalsIgnoreCase(scheme))
-                    &&!empty(uri.getHost())?uri.toString():"";
+                    &&uri.getHost()!=null&&!uri.getHost().trim().isEmpty()?uri.toString():"";
         }catch(RuntimeException invalid){return "";}
     }
 
