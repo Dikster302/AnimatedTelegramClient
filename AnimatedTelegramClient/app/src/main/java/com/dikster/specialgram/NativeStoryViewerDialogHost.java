@@ -69,7 +69,7 @@ public final class NativeStoryViewerDialogHost extends FrameLayout {
             android.view.View decor=window.getDecorView();
             decor.setAlpha(0f);decor.setScaleX(.985f);decor.setScaleY(.985f);
             decor.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(190L)
-                    .setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f)).start();
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f)).withLayer().start();
         }
     }
 
