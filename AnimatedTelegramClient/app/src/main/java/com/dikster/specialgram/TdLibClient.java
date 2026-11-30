@@ -307,6 +307,7 @@ public final class TdLibClient implements AutoCloseable {
             @Override public void setLastSeenPrivacy(String value) { privacyLastSeen.setValue(value); }
             @Override public void setPhonePrivacy(String value) { privacyPhone.setValue(value); }
             @Override public void setPhotoPrivacy(String value) { privacyPhoto.setValue(value); }
+            @Override public void setPrivacyExtra(int type,String value){setPrivacyExtraValue(type,value);}
         }, userToChat, profileController, accountStateController);
         userUpdateRouter = new TdUserUpdateRouter(userUpdateStateController);
 
@@ -539,11 +540,7 @@ public final class TdLibClient implements AutoCloseable {
                         if(type==TdPrivacyController.STATUS)privacyLastSeen.setValue(value);
                         else if(type==TdPrivacyController.PHONE)privacyPhone.setValue(value);
                         else if(type==TdPrivacyController.PHOTO)privacyPhoto.setValue(value);
-                        else{
-                            Map<Integer,String> updated=new java.util.HashMap<>(privacyExtra.getValue());
-                            updated.put(type,value);
-                            privacyExtra.setValue(Collections.unmodifiableMap(updated));
-                        }
+                        else setPrivacyExtraValue(type,value);
                     }
                     @Override public void onError(int type, String message) {
                         String setting;
@@ -1294,6 +1291,12 @@ public final class TdLibClient implements AutoCloseable {
     public void setPhonePrivacy(String value) { operationsController.setPhonePrivacy(value); }
     public void setPhotoPrivacy(String value) { operationsController.setPhotoPrivacy(value); }
     public void setPrivacyExtra(int type,String value){privacyController.set(type,value);}
+
+    private void setPrivacyExtraValue(int type,String value){
+        Map<Integer,String> updated=new java.util.HashMap<>(privacyExtra.getValue());
+        updated.put(type,value);
+        privacyExtra.setValue(Collections.unmodifiableMap(updated));
+    }
     public void closeProfile() { operationsController.closeProfile(); }
     public void setStoryPrivacy(int storyId, int privacyMode) {
         if (storyId <= 0) {
