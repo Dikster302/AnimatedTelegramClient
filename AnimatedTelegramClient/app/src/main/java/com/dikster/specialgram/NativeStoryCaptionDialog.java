@@ -122,7 +122,8 @@ public final class NativeStoryCaptionDialog {
         sheet.addView(privacyLabel, new LinearLayout.LayoutParams(-1, -2));
 
         Spinner privacy = new Spinner(context);
-        String[] privacyOptions = {"Все", "Мои контакты", "Близкие друзья"};
+        String[] privacyOptions = {"Все", "Мои контакты", "Близкие друзья",
+                "Выбранные пользователи", "Все, кроме…", "Мои контакты, кроме…"};
         ArrayAdapter<String> privacyAdapter = new ArrayAdapter<String>(context,
                 android.R.layout.simple_spinner_item, privacyOptions) {
             private TextView styled(String value, boolean dropdown) {
@@ -153,6 +154,58 @@ public final class NativeStoryCaptionDialog {
         privacyBackground.setStroke(dp(context, 1), 0x557F8B99);
         privacy.setBackground(privacyBackground);
         sheet.addView(privacy, new LinearLayout.LayoutParams(-1, dp(context, 44)));
+
+        List<TgContact> audienceContacts = contacts == null
+                ? java.util.Collections.emptyList() : new ArrayList<>(contacts);
+        LinkedHashSet<Long> selectedIds = new LinkedHashSet<>();
+        LinkedHashSet<Long> excludedIds = new LinkedHashSet<>();
+        TextView audienceButton = action(context, "Выбрать пользователей", accentColor);
+        LinearLayout.LayoutParams audienceParams = new LinearLayout.LayoutParams(-1, dp(context, 42));
+        audienceParams.topMargin = dp(context, 6);
+        sheet.addView(audienceButton, audienceParams);
+        Runnable updateAudienceLabel = () -> {
+            int mode = privacy.getSelectedItemPosition();
+            audienceButton.setVisibility(mode >= 3 ? View.VISIBLE : View.GONE);
+            LinkedHashSet<Long> active = mode == 3 ? selectedIds : excludedIds;
+            audienceButton.setText(mode == 3 ? "Выбрать пользователей (" + active.size() + ")"
+                    : "Исключения (" + active.size() + ")");
+        };
+        privacy.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(android.widget.AdapterView<?> parent, View view,
+                                                  int position, long id) {
+                updateAudienceLabel.run();
+            }
+            @Override public void onNothingSelected(android.widget.AdapterView<?> parent) { }
+        });
+        audienceButton.setOnClickListener(v -> {
+            if (audienceContacts.isEmpty()) {
+                android.widget.Toast.makeText(context, "Список контактов пока пуст или не загружен",
+                        android.widget.Toast.LENGTH_LONG).show();
+                return;
+            }
+            int mode = privacy.getSelectedItemPosition();
+            LinkedHashSet<Long> target = mode == 3 ? selectedIds : excludedIds;
+            String[] names = new String[audienceContacts.size()];
+            boolean[] checked = new boolean[audienceContacts.size()];
+            for (int i = 0; i < audienceContacts.size(); i++) {
+                TgContact contact = audienceContacts.get(i);
+                names[i] = contact.getName().isEmpty() ? contact.getPhone() : contact.getName();
+                if (contact.getUsername() != null && !contact.getUsername().isEmpty())
+                    names[i] += "  @" + contact.getUsername();
+                checked[i] = target.contains(contact.getId());
+            }
+            new android.app.AlertDialog.Builder(context)
+                    .setTitle(mode == 3 ? "Кто увидит историю" : "Кого исключить")
+                    .setMultiChoiceItems(names, checked, (d, which, value) -> {
+                        long userId = audienceContacts.get(which).getId();
+                        if (value) target.add(userId); else target.remove(userId);
+                        updateAudienceLabel.run();
+                    })
+                    .setNegativeButton("Отмена", null)
+                    .setPositiveButton("Готово", (d, which) -> updateAudienceLabel.run())
+                    .show();
+        });
+        updateAudienceLabel.run();
 
         Spinner duration = null;
         if (premium) {
