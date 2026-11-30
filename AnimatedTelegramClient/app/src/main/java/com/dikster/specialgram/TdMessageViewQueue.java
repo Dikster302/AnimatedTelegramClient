@@ -20,7 +20,7 @@ public final class TdMessageViewQueue implements AutoCloseable {
 
     private static final int BATCH_SIZE=100,MAX_SEEN_PER_CHAT=2048,MAX_RETRIES=5;
     private static final long COALESCE_MS=180L,REQUEST_GAP_MS=300L,MAX_BACKOFF_MS=900_000L;
-    private static final Pattern RETRY_AFTER=Pattern.compile("retry after\\s+(\\d+)",Pattern.CASE_INSENSITIVE);
+    private static final Pattern RETRY_AFTER=Pattern.compile("(?:retry after\\s+|FLOOD_WAIT_)(\\d+)",Pattern.CASE_INSENSITIVE);
     private final Requester requester;
     private final ScheduledExecutorService scheduler=Executors.newSingleThreadScheduledExecutor(r->{
         Thread thread=new Thread(r,"specialgram-message-views");thread.setDaemon(true);return thread;
@@ -130,7 +130,10 @@ public final class TdMessageViewQueue implements AutoCloseable {
         if(message!=null){
             Matcher matcher=RETRY_AFTER.matcher(message);
             if(matcher.find())try{
-                return Math.min(MAX_BACKOFF_MS,Math.max(1_000L,Long.parseLong(matcher.group(1))*1_000L));
+                long seconds=Long.parseLong(matcher.group(1));
+                long serverDelay=seconds>Long.MAX_VALUE/1_000L
+                        ?Long.MAX_VALUE:seconds*1_000L;
+                return Math.max(1_000L,serverDelay);
             }catch(NumberFormatException ignored){}
         }
         return 2_000L;
