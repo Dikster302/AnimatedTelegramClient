@@ -309,7 +309,9 @@ public final class TdCallController {
             if(pending==null)publish(new TgCallState(call.id,call.userId,call.isOutgoing,call.isVideo,false,
                     false,false,call.isOutgoing?"Вызов…":"Входящий звонок",""));
             else publish(new TgCallState(call.id,call.userId,call.isOutgoing,call.isVideo,
-                    pending.connected,pending.muted,pending.speaker,pending.status,pending.error));
+                    pending.connected,pending.muted,pending.speaker,pending.status,pending.error,
+                    pending.remoteVideoFrame,pending.remoteVideoRotation,
+                    pending.localVideoFrame,pending.localVideoRotation,pending.connectedAtElapsedRealtime));
         }else if(previous.id!=call.id){
             if(call.state instanceof TdApi.CallStatePending)
                 requester.send(new TdApi.DiscardCall(call.id,false,"",0,call.isVideo,0L),null,null);
