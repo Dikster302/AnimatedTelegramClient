@@ -123,6 +123,10 @@ public final class TdStoryActionsController {
     }
 
     public void postPhoto(long userId, String path, String caption, int privacyMode) {
+        postPhoto(userId, path, caption, privacyMode, 86400);
+    }
+
+    public void postPhoto(long userId, String path, String caption, int privacyMode, int activePeriod) {
         if (userId <= 0 || path == null || path.trim().isEmpty()
                 || !new java.io.File(path).isFile()) {
             listener.onValidationError("Фотография для истории не найдена");
@@ -132,7 +136,7 @@ public final class TdStoryActionsController {
                 new TdApi.InputStoryContentPhoto(new TdApi.InputFileLocal(path), new int[0]);
         String value = caption == null ? "" : caption.trim();
         TdApi.FormattedText text = value.isEmpty() ? null : new TdApi.FormattedText(value, null);
-        post(userId, content, text, path, privacyMode);
+        post(userId, content, text, path, privacyMode, activePeriod);
     }
 
     public void postVideo(long userId, String path, double duration) {
@@ -144,6 +148,10 @@ public final class TdStoryActionsController {
     }
 
     public void postVideo(long userId, String path, double duration, String caption, int privacyMode) {
+        postVideo(userId, path, duration, caption, privacyMode, 86400);
+    }
+
+    public void postVideo(long userId, String path, double duration, String caption, int privacyMode, int activePeriod) {
         if (userId <= 0 || path == null || path.trim().isEmpty()
                 || !new java.io.File(path).isFile()) {
             listener.onValidationError("Видео для истории не найдено");
@@ -158,7 +166,7 @@ public final class TdStoryActionsController {
                         new int[0], duration, 0.0, false);
         String value = caption == null ? "" : caption.trim();
         TdApi.FormattedText text = value.isEmpty() ? null : new TdApi.FormattedText(value, null);
-        post(userId, content, text, path, privacyMode);
+        post(userId, content, text, path, privacyMode, activePeriod);
     }
 
     private void postPhoto(long userId, TdApi.InputStoryContent content,
@@ -167,7 +175,13 @@ public final class TdStoryActionsController {
     }
 
     private void post(long userId, TdApi.InputStoryContent content, TdApi.FormattedText caption,
-                      String temporaryPath, int privacyMode) {
+                      String temporaryPath, int privacyMode, int activePeriod) {
+        if (activePeriod != 21600 && activePeriod != 43200
+                && activePeriod != 86400 && activePeriod != 172800) {
+            listener.onValidationError("Недопустимый срок хранения истории");
+            deleteTemporaryFile(temporaryPath);
+            return;
+        }
         TdApi.StoryPrivacySettings privacy;
         switch (privacyMode) {
             case 0: privacy = new TdApi.StoryPrivacySettingsEveryone(new long[0]); break;
@@ -175,7 +189,7 @@ public final class TdStoryActionsController {
             default: privacy = new TdApi.StoryPrivacySettingsContacts(new long[0]); break;
         }
         safeSend(new TdApi.PostStory(userId, content, null, caption, null,
-                privacy, new int[0], 86400, null, false, false), new Callback() {
+                privacy, new int[0], activePeriod, null, false, false), new Callback() {
             @Override public void onResult(TdApi.Object result) {
                 deleteTemporaryFile(temporaryPath);
                 if (result instanceof TdApi.Story) listener.onStoryPosted((TdApi.Story) result);
