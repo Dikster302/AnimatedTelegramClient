@@ -445,6 +445,18 @@ public final class NativeChatsScreenView extends FrameLayout {
         if(folderSwipeVelocity!=null){folderSwipeVelocity.recycle();folderSwipeVelocity=null;}
     }
 
+    @Override protected void onDetachedFromWindow(){
+        recycleFolderSwipeVelocity();
+        folderSwipeCandidate=false;folderSwipeActive=false;
+        archivePullCandidate=false;archivePullActive=false;navSwipeActive=false;
+        if(chatList!=null){
+            chatList.animate().cancel();
+            chatList.setTranslationY(0f);
+        }
+        clearFolderPager();
+        super.onDetachedFromWindow();
+    }
+
     private void finishFolderPager(boolean cancelled,float velocityX){
         if(folderPagerOverlay==null||chatList==null){
             clearFolderPager();
