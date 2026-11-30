@@ -213,7 +213,10 @@ public final class NativeAttachmentPickerDialog {
         String selection=MediaStore.Files.FileColumns.MEDIA_TYPE+"=0 AND "+
                 MediaStore.MediaColumns.MIME_TYPE+" IS NOT NULL";
         try{queryCollection(destination,files,"document",selection);}catch(SecurityException ignored){}
-        if(Build.VERSION.SDK_INT>=QCompat.API_29){
+        // The Downloads collection is a fallback for devices where the Files view
+        // does not expose downloadable items; querying both unconditionally can
+        // show the same physical file twice under different content URIs.
+        if(destination.isEmpty()&&Build.VERSION.SDK_INT>=QCompat.API_29){
             Uri downloads=MediaStore.Downloads.EXTERNAL_CONTENT_URI;
             try{queryCollection(destination,downloads,"document",null);}catch(Exception ignored){}
         }
