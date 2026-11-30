@@ -825,41 +825,32 @@ public final class MainActivity extends Activity {
         });
     }
 
-    private void captureStoryPhoto(){ launchStoryCapture(CAPTURE_STORY_PHOTO); }
-    private void captureStoryVideo(){ launchStoryCapture(CAPTURE_STORY_VIDEO); }
+    private void captureStoryPhoto(){
+        runWithPermissions(new String[]{android.Manifest.permission.CAMERA},
+                ()->openBuiltInStoryCamera(false));
+    }
 
-    private void launchStoryCapture(int request){
-        File output=null;
-        try{
-            output=File.createTempFile("specialgram_story_capture_",request==CAPTURE_STORY_PHOTO?".jpg":".mp4",getCacheDir());
-            android.net.Uri outputUri=androidx.core.content.FileProvider.getUriForFile(
-                    this,getPackageName()+".fileprovider",output);
-            String action=request==CAPTURE_STORY_PHOTO
-                    ?android.provider.MediaStore.ACTION_IMAGE_CAPTURE
-                    :android.provider.MediaStore.ACTION_VIDEO_CAPTURE;
-            Intent intent=new Intent(action);
-            intent.putExtra(android.provider.MediaStore.EXTRA_OUTPUT,outputUri);
-            if(request==CAPTURE_STORY_VIDEO){
-                intent.putExtra(android.provider.MediaStore.EXTRA_DURATION_LIMIT,60);
-                intent.putExtra(android.provider.MediaStore.EXTRA_VIDEO_QUALITY,1);
+    private void captureStoryVideo(){
+        runWithPermissions(new String[]{android.Manifest.permission.CAMERA},
+                ()->openBuiltInStoryCamera(true));
+    }
+
+    private void openBuiltInStoryCamera(boolean video){
+        if(isFinishing()||isDestroyed())return;
+        NativeStoryCameraDialog.show(this,video,accentColor(),new NativeStoryCameraDialog.Callback(){
+            @Override public void onCaptured(File file,boolean isVideo){
+                if(file==null||!file.isFile()||file.length()<=0L){
+                    if(file!=null)file.delete();
+                    td.reportOperationError("Камера не сохранила файл истории");
+                    return;
+                }
+                pendingStoryCaptureFile=file;
+                onActivityResult(isVideo?CAPTURE_STORY_VIDEO:CAPTURE_STORY_PHOTO,RESULT_OK,null);
             }
-            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-            intent.setClipData(android.content.ClipData.newRawUri("story_capture",outputUri));
-            if(intent.resolveActivity(getPackageManager())==null){
-                //noinspection ResultOfMethodCallIgnored
-                output.delete();
-                td.reportOperationError("На устройстве не найдено приложение камеры");
-                return;
+            @Override public void onError(String message){
+                if(td!=null)td.reportOperationError(message);
             }
-            pendingStoryCaptureFile=output;
-            startActivityForResult(intent,request);
-        }catch(Exception error){
-            if(output!=null){ //noinspection ResultOfMethodCallIgnored
-                output.delete();
-            }
-            pendingStoryCaptureFile=null;
-            td.reportOperationError("Не удалось открыть камеру: "+safeMessage(error));
-        }
+        });
     }
 
     @Override protected void onActivityResult(int request,int resultCode,Intent data){
