@@ -190,6 +190,7 @@ public final class NativeConversationScreenView extends FrameLayout {
         this.listener=callback;
         long nextChatId=chat==null?0L:chat.getId();
         if(nextChatId!=draftPreferenceChatId){
+            setLiveTypingPreview("");
             if(draftPreferenceChatId>0L)persistDraftState();
             draftPreferenceChatId=nextChatId;
             loadDraftState(nextChatId);
@@ -330,7 +331,7 @@ public final class NativeConversationScreenView extends FrameLayout {
             LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(
                     LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT);
             params.setMargins(dp(10),dp(3),dp(10),dp(3));
-            column.addView(liveTypingPreview,params);
+            column.addView(liveTypingPreview,Math.max(0,column.getChildCount()-1),params);
         }
         liveTypingPreview.setText("✎  Собеседник набирает: "+text);
         liveTypingPreview.setTextColor(textColor);
