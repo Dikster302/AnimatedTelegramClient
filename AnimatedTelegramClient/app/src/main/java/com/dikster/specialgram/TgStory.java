@@ -40,6 +40,10 @@ public final class TgStory {
         this.canEdit=canEdit;this.canBeAddedToAlbum=canBeAddedToAlbum;
         this.albumIds=albumIds==null?new int[0]:albumIds.clone();
     }
+    public TgStory withAlbumMetadata(boolean canAdd,int[] ids){
+        return new TgStory(chatId,storyId,ownerName,date,caption,video,path,viewed,viewCount,
+                privacyMode,postedToProfile,canTogglePostedToProfile,canEdit,canAdd,ids);
+    }
     public long getChatId(){return chatId;} public int getStoryId(){return storyId;}
     public String getOwnerName(){return ownerName;} public int getDate(){return date;}
     public String getCaption(){return caption;} public boolean isVideo(){return video;}
