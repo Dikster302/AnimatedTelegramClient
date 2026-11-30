@@ -43,6 +43,10 @@ public final class TdChatHistoryController {
     }
 
     public void searchProfileSection(long chatId,String tab,Callback callback) {
+        searchProfileSection(chatId,tab,0L,callback);
+    }
+
+    public void searchProfileSection(long chatId,String tab,long fromMessageId,Callback callback) {
         TdApi.SearchMessagesFilter filter;
         switch(tab){
             case "Медиа": filter=new TdApi.SearchMessagesFilterPhotoAndVideo();break;
@@ -55,7 +59,7 @@ public final class TdChatHistoryController {
             case "Закреплённые": filter=new TdApi.SearchMessagesFilterPinned();break;
             default: filter=new TdApi.SearchMessagesFilterEmpty();break;
         }
-        send(chatId != 0 ? new TdApi.SearchChatMessages(chatId,null,"",null,0L,0,50,filter) : null,callback);
+        send(chatId != 0 ? new TdApi.SearchChatMessages(chatId,null,"",null,fromMessageId,0,50,filter) : null,callback);
     }
 
     public void loadOlder(long chatId, long oldestMessageId, Callback callback) {
