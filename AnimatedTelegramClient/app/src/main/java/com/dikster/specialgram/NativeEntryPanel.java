@@ -358,11 +358,20 @@ public final class NativeEntryPanel extends LinearLayout {
         submitListener.run();
     }
 
+    private String translatedButtonLabel() {
+        if (!english) return buttonLabel;
+        if ("Продолжить".equals(buttonLabel)) return "Continue";
+        if ("Подтвердить".equals(buttonLabel)) return "Confirm";
+        if ("Войти".equals(buttonLabel)) return "Log in";
+        if ("Принимаю и создать аккаунт".equals(buttonLabel)) return "Accept and create account";
+        return buttonLabel;
+    }
+
     private void updateSubmitState() {
         boolean valid = input.getText() != null && input.getText().toString().trim().length() > 0;
         submit.setEnabled(valid && !submitting);
         submit.setAlpha(valid && !submitting ? 1f : .55f);
-        submit.setText(submitting ? "Отправляем…" : buttonLabel);
+        submit.setText(submitting ? (english ? "Sending…" : "Отправляем…") : translatedButtonLabel());
     }
 
     private int resolveInputType(String title, boolean secret) {
