@@ -20,7 +20,7 @@ public final class TdStoryRateLimit {
 
     public static void blockFor(long delayMs) {
         long delay = Math.max(1_000L, delayMs);
-        long now = System.currentTimeMillis();
+        long now = (System.nanoTime() / 1_000_000L);
         long deadline = delay > Long.MAX_VALUE - now ? Long.MAX_VALUE : now + delay;
         blockedUntil.accumulateAndGet(deadline, Math::max);
     }
@@ -41,11 +41,11 @@ public final class TdStoryRateLimit {
     }
 
     public static long remainingDelayMs() {
-        return Math.max(0L, blockedUntil.get() - System.currentTimeMillis());
+        return Math.max(0L, blockedUntil.get() - (System.nanoTime() / 1_000_000L));
     }
 
     public static synchronized long reserveRequestSlot() {
-        long now = System.currentTimeMillis();
+        long now = (System.nanoTime() / 1_000_000L);
         long waitUntil = Math.max(blockedUntil.get(), nextRequestAt.get());
         if (waitUntil > now) return waitUntil - now;
         nextRequestAt.set(now + MIN_REQUEST_GAP_MS);
