@@ -1,0 +1,399 @@
+package com.dikster.specialgram;
+
+import android.content.Context;
+import android.media.AudioManager;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+
+import org.drinkless.tdlib.TdApi;
+
+import io.github.pytgcalls.ConnectionInfo;
+import io.github.pytgcalls.NTgCalls;
+import io.github.pytgcalls.media.AudioDescription;
+import io.github.pytgcalls.media.DeviceInfo;
+import io.github.pytgcalls.media.MediaDescription;
+import io.github.pytgcalls.media.MediaDevices;
+import io.github.pytgcalls.media.MediaSource;
+import io.github.pytgcalls.media.StreamMode;
+import io.github.pytgcalls.p2p.Protocol;
+import io.github.pytgcalls.p2p.RTCServer;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Consumer;
+
+/** Bridges TDLib call signaling to the native NTgCalls media transport. */
+public final class TdCallController {
+    public interface Requester {
+        void send(TdApi.Function<?> function,Consumer<TdApi.Object> result,Consumer<TdApi.Error> error);
+    }
+    public interface Listener {
+        void onState(TgCallState state);
+        void onError(String message);
+    }
+
+    private final Context app;
+    private final AudioManager audioManager;
+    private final Requester requester;
+    private final Listener listener;
+    private final Handler main=new Handler(Looper.getMainLooper());
+    private final ExecutorService mediaExecutor=Executors.newSingleThreadExecutor(r->{
+        Thread thread=new Thread(r,"specialgram-voip");
+        thread.setDaemon(true);
+        return thread;
+    });
+    private final Map<Long,Integer> callIdByUser=new ConcurrentHashMap<>();
+    private final Map<Integer,Long> userByCallId=new ConcurrentHashMap<>();
+    private final Set<Long> preparedUsers=ConcurrentHashMap.newKeySet();
+    private final AtomicBoolean closed=new AtomicBoolean(false);
+    private volatile NTgCalls engine;
+    private volatile TdApi.Call activeCall;
+    private volatile TgCallState state;
+    private volatile long connectedAt;
+    private volatile boolean hangupRequested;
+
+    public TdCallController(Context context,Requester requester,Listener listener){
+        app=context.getApplicationContext();
+        audioManager=(AudioManager)app.getSystemService(Context.AUDIO_SERVICE);
+        this.requester=requester;
+        this.listener=listener;
+    }
+
+    public TgCallState getState(){return state;}
+
+    public void start(long userId,boolean video){
+        if(userId<=0L||closed.get())return;
+        if(state!=null){
+            notifyError("Завершите текущий звонок перед началом нового");
+            return;
+        }
+        hangupRequested=false;
+        connectedAt=0L;
+        publish(new TgCallState(-1,userId,true,video,false,false,false,
+                "Подготовка звонка…",""));
+        mediaExecutor.execute(()->{
+            try{
+                prepareMedia(userId);
+                Protocol protocol=NTgCalls.getProtocol();
+                TdApi.CallProtocol tdProtocol=new TdApi.CallProtocol(
+                        protocol.udpP2P,protocol.udpReflector,protocol.minLayer,
+                        protocol.maxLayer,protocol.libraryVersions.toArray(new String[0]));
+                requester.send(new TdApi.CreateCall(userId,tdProtocol,video),result->{
+                    if(result instanceof TdApi.CallId){
+                        int callId=((TdApi.CallId)result).id;
+                        callIdByUser.put(userId,callId);
+                        userByCallId.put(callId,userId);
+                        if(hangupRequested)discard(callId,userId);
+                        else publish(new TgCallState(callId,userId,true,video,false,false,false,
+                                "Вызов…",""));
+                    }else fail(userId,"Telegram не вернул идентификатор звонка");
+                },error->fail(userId,errorText(error)));
+            }catch(Exception error){
+                fail(userId,message(error));
+            }
+        });
+    }
+
+    public void accept(int callId){
+        TdApi.Call call=activeCall;
+        if(call==null||call.id!=callId||call.isOutgoing||!(call.state instanceof TdApi.CallStatePending))return;
+        long userId=call.userId;
+        publish(copyState("Подготовка звонка…",false,""));
+        mediaExecutor.execute(()->{
+            try{
+                prepareMedia(userId);
+                TdApi.CallProtocol protocol=localProtocol();
+                requester.send(new TdApi.AcceptCall(callId,protocol),result->{
+                    if(result instanceof TdApi.Error)fail(userId,errorText((TdApi.Error)result));
+                },error->fail(userId,errorText(error)));
+            }catch(Exception error){
+                fail(userId,message(error));
+            }
+        });
+    }
+
+    public void decline(){
+        TgCallState current=state;
+        if(current!=null&&current.callId>0)discard(current.callId,current.userId);
+        else hangupRequested=true;
+    }
+
+    public void hangUp(){
+        TgCallState current=state;
+        if(current==null)return;
+        if(current.callId<=0){
+            hangupRequested=true;
+            publish(copyState("Отмена звонка…",false,current.error));
+            return;
+        }
+        discard(current.callId,current.userId);
+    }
+
+    public void toggleMute(){
+        TgCallState current=state;
+        if(current==null||!current.connected)return;
+        boolean next=!current.muted;
+        mediaExecutor.execute(()->{
+            try{
+                NTgCalls media=engine;
+                if(media==null)return;
+                if(next)media.mute(current.userId);else media.unmute(current.userId);
+                main.post(()->{
+                    TgCallState latest=state;
+                    if(latest!=null&&latest.userId==current.userId)publish(latest.withMuted(next));
+                });
+            }catch(Exception error){notifyError(message(error));}
+        });
+    }
+
+    public void setSpeaker(boolean enabled){
+        TgCallState current=state;
+        if(current==null)return;
+        try{
+            if(audioManager!=null)audioManager.setSpeakerphoneOn(enabled);
+            publish(current.withSpeaker(enabled));
+        }catch(RuntimeException error){notifyError(message(error));}
+    }
+
+    public boolean handle(TdApi.Object update){
+        if(update instanceof TdApi.UpdateCall){
+            onCall(((TdApi.UpdateCall)update).call);
+            return true;
+        }
+        if(update instanceof TdApi.UpdateNewCallSignalingData){
+            TdApi.UpdateNewCallSignalingData signaling=(TdApi.UpdateNewCallSignalingData)update;
+            Long userId=userByCallId.get(signaling.callId);
+            if(userId!=null){
+                byte[] data=signaling.data;
+                mediaExecutor.execute(()->{
+                    try{
+                        NTgCalls media=engine;
+                        if(media!=null)media.sendSignalingData(userId,data);
+                    }catch(Exception error){notifyError(message(error));}
+                });
+            }
+            return true;
+        }
+        return false;
+    }
+
+    private void onCall(TdApi.Call call){
+        if(call==null)return;
+        TdApi.Call previous=activeCall;
+        if(previous==null){
+            if(!(call.state instanceof TdApi.CallStatePending))return;
+            activeCall=call;
+            callIdByUser.put(call.userId,call.id);
+            userByCallId.put(call.id,call.userId);
+            publish(new TgCallState(call.id,call.userId,call.isOutgoing,call.isVideo,false,
+                    false,false,call.isOutgoing?"Вызов…":"Входящий звонок",""));
+        }else if(previous.id!=call.id){
+            return;
+        }
+        activeCall=call;
+        callIdByUser.put(call.userId,call.id);
+        userByCallId.put(call.id,call.userId);
+        if(call.state instanceof TdApi.CallStatePending){
+            publish(copyState(call.isOutgoing?"Вызов…":"Входящий звонок",false,""));
+        }else if(call.state instanceof TdApi.CallStateReady){
+            TdApi.CallStateReady ready=(TdApi.CallStateReady)call.state;
+            publish(copyState("Соединение…",false,""));
+            mediaExecutor.execute(()->connectReady(call,ready));
+        }else if(call.state instanceof TdApi.CallStateHangingUp){
+            publish(copyState("Завершение звонка…",false,""));
+        }else if(call.state instanceof TdApi.CallStateDiscarded){
+            finish(call.userId);
+        }else if(call.state instanceof TdApi.CallStateError){
+            TdApi.Error error=((TdApi.CallStateError)call.state).error;
+            fail(call.userId,errorText(error));
+        }
+    }
+
+    private void prepareMedia(long userId) throws Exception{
+        NTgCalls media=engine;
+        if(media==null){
+            media=new NTgCalls();
+            engine=media;
+            media.setSignalingDataCallback((chatId,data)->{
+                Integer callId=callIdByUser.get(chatId);
+                if(callId!=null){
+                    byte[] copy=data==null?new byte[0]:data.clone();
+                    requester.send(new TdApi.SendCallSignalingData(callId,copy),null,error->notifyError(errorText(error)));
+                }
+            });
+            media.setConnectionChangeCallback((chatId,info)->{
+                if(info==null)return;
+                if(info.state==ConnectionInfo.State.CONNECTED){
+                    main.post(()->markConnected(chatId));
+                }else if(info.state==ConnectionInfo.State.FAILED
+                        ||info.state==ConnectionInfo.State.TIMEOUT){
+                    fail(chatId,"Не удалось установить соединение");
+                }
+            });
+        }
+        if(preparedUsers.contains(userId))return;
+        media.createP2PCall(userId);
+        MediaDevices devices=NTgCalls.getMediaDevices();
+        if(devices==null||devices.microphone==null||devices.microphone.isEmpty())
+            throw new IllegalStateException("Не найден микрофон");
+        DeviceInfo microphone=devices.microphone.get(0);
+        media.setStreamSources(userId,StreamMode.CAPTURE,
+                new MediaDescription(new AudioDescription(MediaSource.DEVICE,
+                        microphone.metadata,false,48000,2),null,null,null));
+        preparedUsers.add(userId);
+        if(audioManager!=null){
+            audioManager.setMode(AudioManager.MODE_IN_COMMUNICATION);
+            audioManager.setSpeakerphoneOn(false);
+            audioManager.requestAudioFocus(null,AudioManager.STREAM_VOICE_CALL,
+                    AudioManager.AUDIOFOCUS_GAIN_TRANSIENT);
+        }
+    }
+
+    private TdApi.CallProtocol localProtocol(){
+        Protocol protocol=NTgCalls.getProtocol();
+        return new TdApi.CallProtocol(protocol.udpP2P,protocol.udpReflector,
+                protocol.minLayer,protocol.maxLayer,protocol.libraryVersions.toArray(new String[0]));
+    }
+
+    private void connectReady(TdApi.Call call,TdApi.CallStateReady ready){
+        try{
+            prepareMedia(call.userId);
+            NTgCalls media=engine;
+            if(media==null)throw new IllegalStateException("VoIP-модуль не запущен");
+            media.skipExchange(call.userId,ready.encryptionKey,call.isOutgoing);
+            List<RTCServer> servers=new ArrayList<>();
+            if(ready.servers!=null)for(TdApi.CallServer server:ready.servers){
+                if(server==null)continue;
+                String username=null,password=null;
+                boolean turn=false,stun=false,tcp=false;
+                byte[] peerTag=null;
+                if(server.type instanceof TdApi.CallServerTypeWebrtc){
+                    TdApi.CallServerTypeWebrtc webrtc=(TdApi.CallServerTypeWebrtc)server.type;
+                    username=webrtc.username;password=webrtc.password;
+                    turn=webrtc.supportsTurn;stun=webrtc.supportsStun;
+                }else if(server.type instanceof TdApi.CallServerTypeTelegramReflector){
+                    TdApi.CallServerTypeTelegramReflector reflector=
+                            (TdApi.CallServerTypeTelegramReflector)server.type;
+                    tcp=reflector.isTcp;peerTag=reflector.peerTag;
+                }
+                servers.add(new RTCServer(server.id,server.ipAddress,server.ipv6Address,
+                        server.port,username,password,turn,stun,tcp,peerTag));
+            }
+            if(servers.isEmpty())throw new IllegalStateException("Telegram не предоставил серверы звонка");
+            List<String> versions=ready.protocol==null||ready.protocol.libraryVersions==null
+                    ?Collections.emptyList():Arrays.asList(ready.protocol.libraryVersions);
+            media.connectP2P(call.userId,servers,versions,ready.allowP2p,ready.customParameters);
+        }catch(Exception error){
+            fail(call.userId,message(error));
+        }
+    }
+
+    private void markConnected(long userId){
+        TgCallState current=state;
+        if(current==null||current.userId!=userId)return;
+        connectedAt=SystemClock.elapsedRealtime();
+        publish(current.withStatus("В разговоре",true));
+    }
+
+    private void discard(int callId,long userId){
+        TgCallState current=state;
+        if(current!=null)publish(copyState("Завершение звонка…",false,current.error));
+        int duration=connectedAt<=0L?0:(int)Math.min(Integer.MAX_VALUE,
+                Math.max(0L,(SystemClock.elapsedRealtime()-connectedAt)/1000L));
+        boolean video=current!=null&&current.video;
+        requester.send(new TdApi.DiscardCall(callId,false,"",duration,video,0L),result->{},error->{});
+        mediaExecutor.execute(()->stopMedia(userId));
+    }
+
+    private void fail(long userId,String reason){
+        mediaExecutor.execute(()->stopMedia(userId));
+        main.post(()->{
+            TgCallState current=state;
+            if(current==null||current.userId!=userId)return;
+            String detail=reason==null||reason.trim().isEmpty()?"Ошибка звонка":reason;
+            publish(new TgCallState(current.callId,current.userId,current.outgoing,current.video,
+                    false,current.muted,current.speaker,"Не удалось установить звонок",detail));
+            main.postDelayed(()->{
+                TgCallState latest=state;
+                if(latest!=null&&latest.userId==userId&&!latest.connected)finish(userId);
+            },3500L);
+        });
+    }
+
+    private void finish(long userId){
+        mediaExecutor.execute(()->stopMedia(userId));
+        Integer callId=callIdByUser.remove(userId);
+        if(callId!=null)userByCallId.remove(callId);
+        activeCall=null;
+        connectedAt=0L;
+        hangupRequested=false;
+        if(audioManager!=null){
+            try{
+                audioManager.setSpeakerphoneOn(false);
+                audioManager.setMode(AudioManager.MODE_NORMAL);
+                audioManager.abandonAudioFocus(null);
+            }catch(RuntimeException ignored){ }
+        }
+        publish(null);
+    }
+
+    private void stopMedia(long userId){
+        NTgCalls media=engine;
+        if(media==null||!preparedUsers.remove(userId))return;
+        try{media.stop(userId);}catch(Exception ignored){ }
+    }
+
+    private TgCallState copyState(String status,boolean connected,String error){
+        TgCallState current=state;
+        if(current==null)return null;
+        return new TgCallState(current.callId,current.userId,current.outgoing,current.video,
+                connected,current.muted,current.speaker,status,error);
+    }
+
+    private void publish(TgCallState value){
+        state=value;
+        main.post(()->listener.onState(value));
+    }
+
+    private void notifyError(String message){
+        main.post(()->listener.onError(message==null?"Ошибка звонка":message));
+    }
+
+    private static String errorText(TdApi.Error error){
+        return error==null?"Ошибка Telegram":(error.message==null?"Ошибка Telegram":error.message);
+    }
+
+    private static String message(Throwable error){
+        if(error==null)return "Ошибка звонка";
+        String value=error.getMessage();
+        return value==null||value.trim().isEmpty()?error.getClass().getSimpleName():value;
+    }
+
+    public void close(){
+        if(!closed.compareAndSet(false,true))return;
+        TgCallState current=state;
+        if(current!=null&&current.callId>0){
+            requester.send(new TdApi.DiscardCall(current.callId,false,"",0,current.video,0L),null,null);
+        }
+        mediaExecutor.execute(()->{
+            if(engine!=null){
+                for(Long userId:new ArrayList<>(preparedUsers))stopMedia(userId);
+            }
+            if(audioManager!=null){
+                try{audioManager.setSpeakerphoneOn(false);audioManager.setMode(AudioManager.MODE_NORMAL);
+                    audioManager.abandonAudioFocus(null);}catch(RuntimeException ignored){ }
+            }
+        });
+        mediaExecutor.shutdown();
+        publish(null);
+    }
+}
