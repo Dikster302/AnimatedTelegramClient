@@ -219,27 +219,41 @@ public final class NativeStoryViewerView extends LinearLayout {
         unsupported.setVisibility(GONE);
 
         final float[] storyTouchStart = new float[2];
+        final boolean[] storyGestureMoved = new boolean[1];
+        final boolean[] storyMultiTouch = new boolean[1];
         android.view.View.OnTouchListener storyTouchListener = (view, event) -> {
             int action = event.getActionMasked();
             if (action == android.view.MotionEvent.ACTION_DOWN) {
                 storyTouchStart[0] = event.getX();
                 storyTouchStart[1] = event.getY();
+                storyGestureMoved[0] = false;
+                storyMultiTouch[0] = false;
                 longPressTriggered = false;
                 storyTouchHandler.removeCallbacks(pauseStoryRunnable);
-                storyTouchHandler.postDelayed(pauseStoryRunnable, 180L);
+                // Telegram-style hold-to-pause should not trigger on an ordinary tap.
+                storyTouchHandler.postDelayed(pauseStoryRunnable, 500L);
+                return true;
+            }
+            if (action == android.view.MotionEvent.ACTION_POINTER_DOWN) {
+                storyMultiTouch[0] = true;
+                storyTouchHandler.removeCallbacks(pauseStoryRunnable);
                 return true;
             }
             if (action == android.view.MotionEvent.ACTION_MOVE) {
                 float dx = event.getX() - storyTouchStart[0];
                 float dy = event.getY() - storyTouchStart[1];
-                if (Math.abs(dx) > dp(18) || Math.abs(dy) > dp(18))
+                if (Math.abs(dx) > dp(18) || Math.abs(dy) > dp(18)) {
+                    storyGestureMoved[0] = true;
                     storyTouchHandler.removeCallbacks(pauseStoryRunnable);
+                }
                 return true;
             }
             if (action == android.view.MotionEvent.ACTION_CANCEL) {
                 storyTouchHandler.removeCallbacks(pauseStoryRunnable);
                 if (longPressTriggered) resumePlayback();
                 longPressTriggered = false;
+                storyGestureMoved[0] = false;
+                storyMultiTouch[0] = false;
                 return true;
             }
             if (action == android.view.MotionEvent.ACTION_UP) {
@@ -249,18 +263,21 @@ public final class NativeStoryViewerView extends LinearLayout {
                     longPressTriggered = false;
                     return true;
                 }
-                if (this.listener != null) {
+                if (this.listener != null && !storyMultiTouch[0]) {
                     float dx = event.getX() - storyTouchStart[0];
                     float dy = event.getY() - storyTouchStart[1];
                     if (dy > dp(90) && Math.abs(dy) > Math.abs(dx) * 1.25f) {
                         this.listener.onDismiss();
                     } else if (Math.abs(dx) > dp(55) && Math.abs(dx) > Math.abs(dy)) {
                         if (dx < 0) this.listener.onNext(); else this.listener.onPrevious();
-                    } else if (Math.abs(dx) < dp(24) && Math.abs(dy) < dp(24)) {
+                    } else if (!storyGestureMoved[0]
+                            && Math.abs(dx) < dp(24) && Math.abs(dy) < dp(24)) {
                         if (event.getX() < view.getWidth() / 2f) this.listener.onPrevious();
                         else this.listener.onNext();
                     }
                 }
+                storyGestureMoved[0] = false;
+                storyMultiTouch[0] = false;
                 return true;
             }
             return true;
