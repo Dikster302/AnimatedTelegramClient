@@ -60,7 +60,7 @@ public final class TdUserActionsController {
                 requester.send(new TdApi.GetUser(userId), new Callback() {
                     @Override public void onResult(TdApi.Object user) {
                         if (!(user instanceof TdApi.User)) {
-                            listener.onError(new TdApi.Error(500, "Telegram не вернул данные пользователя"));
+                            listener.onOptionalError(new TdApi.Error(500, "Telegram не вернул данные пользователя"));
                             return;
                         }
                         listener.onUser((TdApi.User) user);
@@ -78,7 +78,7 @@ public final class TdUserActionsController {
                                 }
                             });
                     }
-                    @Override public void onError(TdApi.Error error) { listener.onError(error); }
+                    @Override public void onError(TdApi.Error error) { listener.onOptionalError(error); }
                 });
                 requester.send(new TdApi.GetUserFullInfo(userId), new Callback() {
                     @Override public void onResult(TdApi.Object info) {
