@@ -652,14 +652,15 @@ public final class NativeSettingsPanelView extends LinearLayout {
                         if(!isAttachedToWindow())return;
                         total.setText(MediaPreparation.formatFileSize(statistics==null?0:statistics.size));
                         categories.removeAllViews();
-                        java.util.LinkedHashMap<Integer,long[]> totals=new java.util.LinkedHashMap<>();
+                        java.util.LinkedHashMap<String,long[]> totals=new java.util.LinkedHashMap<>();
                         if(statistics!=null&&statistics.byChat!=null){
                             for(TdApi.StorageStatisticsByChat chat:statistics.byChat){
                                 if(chat==null||chat.byFileType==null)continue;
                                 for(TdApi.StorageStatisticsByFileType item:chat.byFileType){
                                     if(item==null||item.fileType==null)continue;
-                                    int type=item.fileType.getConstructor();
-                                    long[] values=totals.computeIfAbsent(type,k->new long[2]);
+                                    String label=storageTypeName(item.fileType.getConstructor());
+                                    if(label==null)continue;
+                                    long[] values=totals.computeIfAbsent(label,k->new long[2]);
                                     values[0]+=Math.max(0L,item.size);values[1]+=Math.max(0,item.count);
                                 }
                             }
@@ -668,10 +669,8 @@ public final class NativeSettingsPanelView extends LinearLayout {
                             TextView empty=text("Кэш пуст или статистика пока недоступна.",mutedColor,13,false);
                             categories.addView(empty,match());
                         }else{
-                            for(java.util.Map.Entry<Integer,long[]> entry:totals.entrySet()){
-                                String label=storageTypeName(entry.getKey());
-                                if(label==null)continue;
-                                categories.addView(NativeSettingsRows.setting(getContext(),label,
+                            for(java.util.Map.Entry<String,long[]> entry:totals.entrySet()){
+                                categories.addView(NativeSettingsRows.setting(getContext(),entry.getKey(),
                                         MediaPreparation.formatFileSize(entry.getValue()[0]),textColor,mutedColor));
                             }
                         }
