@@ -57,8 +57,11 @@ public final class TdProfileController {
             }
 
             @Override public void onPhotos(long userId,TdApi.ChatPhotos photos){
-                if(session.isCurrent(generation)&&session.isActiveUser(userId))
-                    listener.onProfilePhotos(userId,photos);
+                if(!session.isCurrent(generation)||!session.isActiveUser(userId))return;
+                listener.onProfilePhotos(userId,photos);
+                int count=photos==null||photos.photos==null?0:photos.photos.length;
+                if(count>0&&count<photos.totalCount)
+                    loadProfilePhotosPage(userId,count,generation);
             }
 
             @Override public void onError(TdApi.Error error) {
@@ -111,6 +114,30 @@ public final class TdProfileController {
                                     : error);
                     }
                 });
+            }
+        });
+    }
+
+    private void loadProfilePhotosPage(long userId,int offset,int generation){
+        if(!session.isCurrent(generation)||!session.isActiveUser(userId))return;
+        userActions.loadProfilePhotos(userId,offset,new TdUserActionsController.Callback(){
+            @Override public void onResult(TdApi.Object result){
+                if(!session.isCurrent(generation)||!session.isActiveUser(userId))return;
+                if(!(result instanceof TdApi.ChatPhotos)){
+                    listener.onProfileLoadError(new TdApi.Error(500,
+                            "Telegram вернул некорректную страницу фотографий профиля"));
+                    return;
+                }
+                TdApi.ChatPhotos photos=(TdApi.ChatPhotos)result;
+                listener.onProfilePhotos(userId,photos);
+                int count=photos.photos==null?0:photos.photos.length;
+                int nextOffset=offset+count;
+                if(count>0&&nextOffset<photos.totalCount)
+                    loadProfilePhotosPage(userId,nextOffset,generation);
+            }
+            @Override public void onError(TdApi.Error error){
+                if(session.isCurrent(generation)&&session.isActiveUser(userId))
+                    listener.onProfileLoadError(error);
             }
         });
     }
