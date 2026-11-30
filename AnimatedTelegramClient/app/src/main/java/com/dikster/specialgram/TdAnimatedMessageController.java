@@ -121,13 +121,56 @@ public final class TdAnimatedMessageController implements AutoCloseable {
         if (error == null) return;
         if (attempt >= MAX_RETRIES
                 || (error.code != 429 && error.code != 420 && error.code < 500)) {
-            if (progressListener != null)
-                progressListener.onTextProgressError(chatId, messageId, error);
+            // Never leave a delivered message permanently truncated when an intermediate
+            // edit is rejected. Fall back to the complete text in one final edit.
+            finishWithFullText(chatId, messageId, characters, error);
             return;
         }
         int nextAttempt = attempt + 1;
         scheduleStep(chatId, messageId, characters, index, nextAttempt,
                 retryDelay(error.message, nextAttempt));
+    }
+
+    private void finishWithFullText(long chatId, long messageId, List<String> characters,
+                                    TdApi.Error originalError) {
+        StringBuilder builder = new StringBuilder();
+        for (String character : characters) builder.append(character);
+        String fullText = builder.toString();
+        TdApi.InputMessageText content = new TdApi.InputMessageText(
+                new TdApi.FormattedText(fullText, null), null, true);
+        try {
+            requester.send(new TdApi.EditMessageText(chatId, messageId, null, content),
+                    new ResultCallback() {
+                        @Override public void onResult(TdApi.Object result) {
+                            if (result instanceof TdApi.Error) {
+                                TdApi.Error failure = (TdApi.Error) result;
+                                if (progressListener != null) {
+                                    if (isMessageAlreadyComplete(failure))
+                                        progressListener.onTextProgress(chatId, messageId, fullText);
+                                    else progressListener.onTextProgressError(chatId, messageId, failure);
+                                }
+                            } else if (progressListener != null) {
+                                progressListener.onTextProgress(chatId, messageId, fullText);
+                            }
+                        }
+
+                        @Override public void onError(TdApi.Error error) {
+                            if (progressListener != null)
+                                progressListener.onTextProgressError(chatId, messageId,
+                                        error == null ? originalError : error);
+                        }
+                    }, false);
+        } catch (RuntimeException rejected) {
+            if (progressListener != null)
+                progressListener.onTextProgressError(chatId, messageId, originalError);
+        }
+    }
+
+    private static boolean isMessageAlreadyComplete(TdApi.Error error) {
+        if (error == null || error.message == null) return false;
+        String message = error.message.toLowerCase(Locale.ROOT);
+        return message.contains("message not modified")
+                || message.contains("message is not modified");
     }
 
     private static long retryDelay(String message, int attempt) {
