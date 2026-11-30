@@ -708,15 +708,10 @@ public final class MainActivity extends Activity implements LifecycleOwner {
                     Toast.makeText(MainActivity.this,"Сначала откройте чат",Toast.LENGTH_SHORT).show();
                     return;
                 }
-                pendingContactChatId=targetChatId;
-                Intent contactPicker=new Intent(Intent.ACTION_PICK);
-                contactPicker.setDataAndType(ContactsContract.Contacts.CONTENT_URI,
-                        ContactsContract.Contacts.CONTENT_TYPE);
-                try{startActivityForResult(contactPicker,PICK_CONTACT);}
-                catch(Exception e){
-                    pendingContactChatId=0L;
-                    td.reportOperationError("Не удалось открыть адресную книгу: "+safeMessage(e));
-                }
+                runWithPermissions(new String[]{android.Manifest.permission.READ_CONTACTS},()->{
+                    NativeContactPickerDialog.show(MainActivity.this,screenPanel(),screenText(),
+                            screenMuted(),accentColor(),contactUri->sendPickedContact(targetChatId,contactUri));
+                });
             }
             @Override public void onRecordVoice(){
                 final long targetChatId=selectedChat==null?0L:selectedChat.getId();
