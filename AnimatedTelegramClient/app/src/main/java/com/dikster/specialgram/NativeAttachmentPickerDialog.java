@@ -1,0 +1,241 @@
+package com.dikster.specialgram;
+
+import android.app.Activity;
+import android.app.Dialog;
+import android.content.ContentUris;
+import android.content.Context;
+import android.database.Cursor;
+import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.os.Build;
+import android.provider.MediaStore;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowManager;
+import android.widget.BaseAdapter;
+import android.widget.FrameLayout;
+import android.widget.GridView;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import java.util.ArrayList;
+import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/** In-app media and document browser. It never launches Android's file picker. */
+public final class NativeAttachmentPickerDialog {
+    public interface Callback {
+        void onSelected(Uri uri, String kind, String mimeType, String displayName);
+    }
+
+    private static final int TAB_PHOTOS=0, TAB_VIDEOS=1, TAB_MUSIC=2, TAB_FILES=3;
+    private static final ExecutorService THUMBNAILS=Executors.newFixedThreadPool(2);
+    private final Activity activity;
+    private final int accent, text, muted, panel, panelLight;
+    private final Callback callback;
+    private final ArrayList<Item> items=new ArrayList<>();
+    private Dialog dialog;
+    private GridView grid;
+    private LinearLayout tabs;
+    private TextView empty;
+    private int selectedTab;
+    private String filterKind="";
+
+    private static final class Item {
+        Uri uri; String name,mime,kind; long size,date;
+        Item(Uri uri,String name,String mime,String kind,long size,long date){
+            this.uri=uri;this.name=name;this.mime=mime;this.kind=kind;this.size=size;this.date=date;
+        }
+    }
+
+    private NativeAttachmentPickerDialog(Activity activity,int accent,Callback callback){
+        this.activity=activity;this.accent=accent;this.callback=callback;
+        text=Color.WHITE;muted=0xFF9BA8B5;panel=0xFF17212B;panelLight=0xFF22303D;
+    }
+
+    public static void show(Activity activity,int accent,Callback callback){
+        if(activity==null||activity.isFinishing()||activity.isDestroyed()||callback==null)return;
+        new NativeAttachmentPickerDialog(activity,accent,callback).open();
+    }
+
+    public static void show(Activity activity,int accent,String initialKind,Callback callback){
+        if(activity==null||activity.isFinishing()||activity.isDestroyed()||callback==null)return;
+        NativeAttachmentPickerDialog picker=new NativeAttachmentPickerDialog(activity,accent,callback);
+        picker.filterKind=initialKind==null?"":initialKind;
+        picker.selectedTab="video".equals(initialKind)?TAB_VIDEOS:
+                "audio".equals(initialKind)?TAB_MUSIC:
+                "document".equals(initialKind)||"sticker".equals(initialKind)?TAB_FILES:TAB_PHOTOS;
+        picker.open();
+    }
+
+    private void open(){
+        dialog=new Dialog(activity);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        LinearLayout root=new LinearLayout(activity);root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(16),dp(12),dp(16),dp(10));root.setBackground(round(panel,dp(22)));
+        LinearLayout header=new LinearLayout(activity);header.setGravity(Gravity.CENTER_VERTICAL);
+        TextView title=label("Прикрепить",19,true);header.addView(title,new LinearLayout.LayoutParams(0,dp(42),1));
+        TextView close=label("✕",20,false);close.setGravity(Gravity.CENTER);
+        header.addView(close,new LinearLayout.LayoutParams(dp(42),dp(42)));
+        close.setOnClickListener(v->dialog.dismiss());root.addView(header);
+        tabs=new LinearLayout(activity);tabs.setGravity(Gravity.CENTER_VERTICAL);
+        String[] names={"Фото","Видео","Музыка","Файлы"};
+        for(int i=0;i<names.length;i++){
+            final int tab=i;TextView chip=label(names[i],13,true);chip.setGravity(Gravity.CENTER);
+            chip.setPadding(dp(10),0,dp(10),0);chip.setMinHeight(dp(38));
+            LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,dp(38),1);
+            cp.setMargins(dp(2),dp(5),dp(2),dp(8));tabs.addView(chip,cp);
+            chip.setOnClickListener(v->{selectedTab=tab;filterKind="";load();});
+        }
+        root.addView(tabs);
+        FrameLayout content=new FrameLayout(activity);
+        grid=new GridView(activity);grid.setNumColumns(3);grid.setHorizontalSpacing(dp(5));
+        grid.setVerticalSpacing(dp(7));grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
+        grid.setSelector(android.R.color.transparent);grid.setPadding(0,dp(4),0,dp(8));
+        content.addView(grid,new FrameLayout.LayoutParams(-1,-1));
+        empty=label("Загружаем файлы…",14,false);empty.setGravity(Gravity.CENTER);
+        content.addView(empty,new FrameLayout.LayoutParams(-1,-1));root.addView(content,new LinearLayout.LayoutParams(-1,0,1));
+        dialog.setContentView(root);dialog.setCancelable(true);
+        Window window=dialog.getWindow();if(window!=null)window.setBackgroundDrawableResource(android.R.color.transparent);
+        dialog.show();
+        if(window!=null){window.setBackgroundDrawableResource(android.R.color.transparent);
+            window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,Math.min(activity.getResources().getDisplayMetrics().heightPixels-dp(72),dp(650)));
+            window.setGravity(Gravity.BOTTOM);window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            WindowManager.LayoutParams p=window.getAttributes();p.dimAmount=.42f;window.setAttributes(p);}
+        load();
+    }
+
+    private void load(){
+        if(dialog==null||!dialog.isShowing())return;
+        items.clear();empty.setVisibility(View.VISIBLE);empty.setText("Загружаем файлы…");
+        grid.setAdapter(null);updateTabs();
+        try{
+            if(selectedTab==TAB_PHOTOS)queryCollection(MediaStore.Images.Media.EXTERNAL_CONTENT_URI,"image",null);
+            else if(selectedTab==TAB_VIDEOS)queryCollection(MediaStore.Video.Media.EXTERNAL_CONTENT_URI,"video",null);
+            else if(selectedTab==TAB_MUSIC)queryCollection(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,"audio",null);
+            else queryDocuments();
+        }catch(SecurityException denied){
+            empty.setText("Нет доступа к файлам. Разрешите доступ к фото, видео и музыке в настройках Specialgram.");
+            return;
+        }catch(Exception error){empty.setText("Не удалось прочитать файлы");return;}
+        if(!filterKind.isEmpty()){
+            ArrayList<Item> filtered=new ArrayList<>();
+            for(Item item:items)if(filterKind.equals("sticker")?item.mime.toLowerCase(Locale.US).contains("webp"):filterKind.equals(item.kind))filtered.add(item);
+            items.clear();items.addAll(filtered);
+        }
+        if(items.isEmpty()){
+            empty.setText(selectedTab==TAB_PHOTOS?"Фотографий пока нет":
+                    selectedTab==TAB_VIDEOS?"Видео пока нет":
+                    selectedTab==TAB_MUSIC?"Музыкальных файлов пока нет":"Документы не найдены");
+            empty.setVisibility(View.VISIBLE);
+        }else{
+            empty.setVisibility(View.GONE);grid.setAdapter(new ItemsAdapter());
+        }
+    }
+
+    private void queryCollection(Uri collection,String kind,String selection) {
+        String[] projection={MediaStore.MediaColumns._ID,MediaStore.MediaColumns.DISPLAY_NAME,
+                MediaStore.MediaColumns.MIME_TYPE,MediaStore.MediaColumns.SIZE,MediaStore.MediaColumns.DATE_ADDED};
+        try(Cursor cursor=activity.getContentResolver().query(collection,projection,selection,null,
+                MediaStore.MediaColumns.DATE_ADDED+" DESC")){
+            if(cursor==null)return;
+            int id=cursor.getColumnIndex(MediaStore.MediaColumns._ID),name=cursor.getColumnIndex(MediaStore.MediaColumns.DISPLAY_NAME),
+                    mime=cursor.getColumnIndex(MediaStore.MediaColumns.MIME_TYPE),size=cursor.getColumnIndex(MediaStore.MediaColumns.SIZE),
+                    date=cursor.getColumnIndex(MediaStore.MediaColumns.DATE_ADDED);
+            while(cursor.moveToNext()){
+                long fileId=cursor.getLong(id);String filename=cursor.getString(name);
+                String type=mime>=0?cursor.getString(mime):null;if(type==null)type="application/octet-stream";
+                Uri uri=ContentUris.withAppendedId(collection,fileId);
+                items.add(new Item(uri,filename==null?"Файл":filename,type,kind,
+                        size>=0?cursor.getLong(size):0L,date>=0?cursor.getLong(date):0L));
+            }
+        }
+    }
+
+    private void queryDocuments(){
+        Uri files=MediaStore.Files.getContentUri("external");
+        String selection=MediaStore.Files.FileColumns.MEDIA_TYPE+"=? AND "+
+                MediaStore.MediaColumns.MIME_TYPE+" IS NOT NULL";
+        queryCollection(files,"document",selection);
+        if(Build.VERSION.SDK_INT>=QCompat.API_29){
+            Uri downloads=MediaStore.Downloads.EXTERNAL_CONTENT_URI;
+            try{queryCollection(downloads,"document",null);}catch(Exception ignored){}
+        }
+    }
+
+    private void updateTabs(){
+        String[] names={"Фото","Видео","Музыка","Файлы"};
+        for(int i=0;i<tabs.getChildCount();i++){
+            TextView chip=(TextView)tabs.getChildAt(i);
+            boolean active=i==selectedTab;
+            chip.setTextColor(active?Color.WHITE:muted);
+            chip.setBackground(round(active?accent:panelLight,dp(18)));
+        }
+    }
+
+    private final class ItemsAdapter extends BaseAdapter {
+        @Override public int getCount(){return items.size();}
+        @Override public Object getItem(int position){return items.get(position);}
+        @Override public long getItemId(int position){return position;}
+        @Override public View getView(int position,View convert,ViewGroup parent){
+            Item item=items.get(position);
+            if(selectedTab==TAB_PHOTOS||selectedTab==TAB_VIDEOS){
+                FrameLayout tile=convert instanceof FrameLayout?(FrameLayout)convert:new FrameLayout(activity);
+                tile.removeAllViews();tile.setBackground(round(panelLight,dp(10)));
+                ImageView image=new ImageView(activity);image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                tile.addView(image,new FrameLayout.LayoutParams(-1,dp(112)));
+                TextView overlay=label(selectedTab==TAB_VIDEOS?"▶":"",12,true);overlay.setGravity(Gravity.CENTER);
+                tile.addView(overlay,new FrameLayout.LayoutParams(-1,dp(112)));
+                image.setTag(item.uri.toString());
+                THUMBNAILS.execute(()->{
+                    Bitmap bitmap=null;
+                    try{if(Build.VERSION.SDK_INT>=29)bitmap=activity.getContentResolver().loadThumbnail(item.uri,new android.util.Size(dp(180),dp(180)),null);}
+                    catch(Exception ignored){}
+                    final Bitmap result=bitmap;
+                    activity.runOnUiThread(()->{
+                        if(!activity.isFinishing()&&item.uri.toString().equals(image.getTag())&&result!=null)image.setImageBitmap(result);
+                    });
+                });
+                tile.setOnClickListener(v->select(item));return tile;
+            }
+            LinearLayout row=convert instanceof LinearLayout?(LinearLayout)convert:new LinearLayout(activity);
+            row.removeAllViews();row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(9),dp(7),dp(7),dp(7));
+            row.setBackground(round(panelLight,dp(10)));
+            TextView icon=label(selectedTab==TAB_MUSIC?"♫":"▤",22,true);icon.setGravity(Gravity.CENTER);
+            row.addView(icon,new LinearLayout.LayoutParams(dp(42),dp(48)));
+            LinearLayout details=new LinearLayout(activity);details.setOrientation(LinearLayout.VERTICAL);
+            TextView name=label(item.name,14,true);name.setMaxLines(1);name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            details.addView(name);details.addView(label(formatSize(item.size)+" · "+item.mime,11,false));
+            LinearLayout.LayoutParams dp=new LinearLayout.LayoutParams(0,-2,1);dp.leftMargin=dp(8);row.addView(details,dp);
+            TextView choose=label("›",24,true);choose.setGravity(Gravity.CENTER);row.addView(choose,new LinearLayout.LayoutParams(dp(30),dp(42)));
+            row.setOnClickListener(v->select(item));return row;
+        }
+    }
+
+    private void select(Item item){
+        if(callback!=null)callback.onSelected(item.uri,item.kind,item.mime,item.name);
+        if(dialog!=null)dialog.dismiss();
+    }
+
+    private TextView label(String value,int size,boolean bold){
+        TextView view=new TextView(activity);view.setText(value);view.setTextColor(text);view.setTextSize(size);
+        view.setIncludeFontPadding(false);if(bold)view.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
+        return view;
+    }
+    private GradientDrawable round(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(radius);return d;}
+    private int dp(float value){return Math.round(value*activity.getResources().getDisplayMetrics().density);}
+    private static String formatSize(long size){
+        if(size<=0)return "Размер неизвестен";if(size<1024)return size+" Б";
+        if(size<1024*1024)return String.format(Locale.US,"%.0f КБ",size/1024f);
+        return String.format(Locale.US,"%.1f МБ",size/(1024f*1024f));
+    }
+    private static final class QCompat {static final int API_29=29;}
+}
