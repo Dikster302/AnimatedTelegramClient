@@ -70,6 +70,7 @@ public final class TdCallController {
     private final Set<Long> preparedUsers=ConcurrentHashMap.newKeySet();
     private final Set<Long> connectionStartedUsers=ConcurrentHashMap.newKeySet();
     private final Set<Long> failingUsers=ConcurrentHashMap.newKeySet();
+    private final Set<Long> creatingUsers=ConcurrentHashMap.newKeySet();
     private final Map<Long,List<DeviceInfo>> camerasByUser=new ConcurrentHashMap<>();
     private final Map<Long,String> microphonesByUser=new ConcurrentHashMap<>();
     private final Map<Long,Integer> cameraIndexByUser=new ConcurrentHashMap<>();
@@ -159,7 +160,7 @@ public final class TdCallController {
         }
         hangupRequested=false;
         connectedAt=0L;
-        callSessionToken.incrementAndGet();
+        final long session=callSessionToken.incrementAndGet();
         publish(new TgCallState(-1,userId,true,video,false,false,false,
                 "Подготовка звонка…",""));
         executeMedia(()->{
@@ -174,20 +175,55 @@ public final class TdCallController {
                     return;
                 }
                 TdApi.CallProtocol tdProtocol=localProtocol();
+                creatingUsers.add(userId);
+                if(closed.get()||hangupRequested||session!=callSessionToken.get()){
+                    creatingUsers.remove(userId);
+                    stopMedia(userId);
+                    main.post(()->finish(userId));
+                    return;
+                }
                 requester.send(new TdApi.CreateCall(userId,tdProtocol,video),result->{
+                    creatingUsers.remove(userId);
+                    if(closed.get()||session!=callSessionToken.get()){
+                        if(result instanceof TdApi.CallId)
+                            requester.send(new TdApi.DiscardCall(((TdApi.CallId)result).id,
+                                    false,"",0,video,0L),null,null);
+                        return;
+                    }
                     if(result instanceof TdApi.CallId){
                         int callId=((TdApi.CallId)result).id;
                         callIdByUser.put(userId,callId);
                         userByCallId.put(callId,userId);
-                        if(hangupRequested)discard(callId,userId);
-                        else{
-                            TdApi.Call latest=activeCall;
-                            if(latest==null||latest.id!=callId)
+                        TdApi.Call latest=activeCall;
+                        TgCallState current=state;
+                        if(latest==null||latest.id!=callId){
+                            if(current!=null&&current.userId==userId)
+                                publish(new TgCallState(callId,userId,true,video,current.connected,
+                                        current.muted,current.speaker,current.status,current.error,
+                                        current.remoteVideoFrame,current.remoteVideoRotation,
+                                        current.localVideoFrame,current.localVideoRotation,
+                                        current.connectedAtElapsedRealtime));
+                            else if(!hangupRequested)
                                 publish(new TgCallState(callId,userId,true,video,false,false,false,
                                         "Вызов…",""));
                         }
+                        if(hangupRequested)discard(callId,userId);
+                    }else if(hangupRequested){
+                        main.post(()->{
+                            TgCallState latest=state;
+                            if(latest!=null&&latest.userId==userId)finish(userId);
+                        });
                     }else fail(userId,"Telegram не вернул идентификатор звонка");
-                },error->fail(userId,errorText(error)));
+                },error->{
+                    creatingUsers.remove(userId);
+                    if(closed.get()||session!=callSessionToken.get())return;
+                    if(hangupRequested){
+                        main.post(()->{
+                            TgCallState latest=state;
+                            if(latest!=null&&latest.userId==userId)finish(userId);
+                        });
+                    }else fail(userId,errorText(error));
+                });
             }catch(Exception error){
                 fail(userId,message(error));
             }
@@ -242,7 +278,8 @@ public final class TdCallController {
             stopMedia(current.userId);
             main.post(()->{
                 TgCallState latest=state;
-                if(latest!=null&&latest.userId==current.userId&&latest.callId<=0)
+                if(latest!=null&&latest.userId==current.userId&&latest.callId<=0
+                        &&!creatingUsers.contains(current.userId))
                     finish(current.userId);
             });
         });
@@ -655,6 +692,7 @@ public final class TdCallController {
         executeMedia(()->stopMedia(userId));
         Integer callId=callIdByUser.remove(userId);
         if(callId!=null)userByCallId.remove(callId);
+        creatingUsers.remove(userId);
         camerasByUser.remove(userId);
         microphonesByUser.remove(userId);
         cameraIndexByUser.remove(userId);
@@ -761,6 +799,7 @@ public final class TdCallController {
 
     public void close(){
         if(!closed.compareAndSet(false,true))return;
+        callSessionToken.incrementAndGet();
         stopRinging();
         TgCallState current=state;
         if(current!=null&&current.callId>0){
@@ -780,6 +819,7 @@ public final class TdCallController {
             failingUsers.clear();
             callIdByUser.clear();
             userByCallId.clear();
+            creatingUsers.clear();
             activeCall=null;
             if(audioManager!=null){
                 try{audioManager.setSpeakerphoneOn(false);audioManager.setMode(AudioManager.MODE_NORMAL);
