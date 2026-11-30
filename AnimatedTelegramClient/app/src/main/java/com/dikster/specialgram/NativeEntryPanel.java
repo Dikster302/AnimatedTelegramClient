@@ -188,6 +188,12 @@ public final class NativeEntryPanel extends LinearLayout {
         submit.setBackground(buttonBackground(accentColor,textColor));
         submit.setText(buttonText);
         footer.setTextColor(mutedColor);
+        boolean codeStep = title != null && title.toLowerCase(java.util.Locale.ROOT).contains("код");
+        footer.setText(codeStep
+                ? "Не получили код? Нажмите здесь, чтобы запросить повторно."
+                : "Продолжая, вы подтверждаете, что номер телефона принадлежит вам.");
+        footer.setClickable(false);
+        footer.setOnClickListener(null);
 
         String current = input.getText().toString();
         if (!current.equals(value == null ? "" : value)) {
@@ -206,6 +212,17 @@ public final class NativeEntryPanel extends LinearLayout {
         }
         submitting = false;
         updateSubmitState();
+    }
+
+    public void setFooterAction(Runnable action) {
+        if (action == null) {
+            footer.setClickable(false);
+            footer.setOnClickListener(null);
+            return;
+        }
+        footer.setClickable(true);
+        footer.setOnClickListener(view -> action.run());
+        footer.setAlpha(.95f);
     }
 
     private void submit() {
