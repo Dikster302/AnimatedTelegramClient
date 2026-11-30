@@ -496,8 +496,7 @@ public final class TdCallController {
 
     private void markConnected(long userId){
         TgCallState current=state;
-        if(hangupRequested||current==null||current.userId!=userId
-                ||(current.connected&&current.connectedAtElapsedRealtime>0L))return;
+        if(hangupRequested||current==null||current.userId!=userId||connectedAt>0L)return;
         connectedAt=SystemClock.elapsedRealtime();
         publish(current.withStatus("В разговоре",true).withConnectedAt(connectedAt));
     }
