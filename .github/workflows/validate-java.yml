@@ -1,5 +1,8 @@
 name: Build Specialgram Android APK
 on:
+  push:
+    branches:
+      - feature/native-android-core
   workflow_dispatch:
 concurrency:
   group: android-validation-${{ github.ref }}
