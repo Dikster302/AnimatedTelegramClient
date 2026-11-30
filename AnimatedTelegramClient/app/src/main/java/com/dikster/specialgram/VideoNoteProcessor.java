@@ -32,6 +32,10 @@ public final class VideoNoteProcessor {
     }
 
     public static void process(Context context,File input,String requestedShape,Callback callback) {
+        if(context==null||input==null||!input.isFile()||input.length()<=0L){
+            if(callback!=null)callback.onError("Видеозапись не найдена или пуста");
+            return;
+        }
         final String shape=normalizeShape(requestedShape);
         MediaMetadataRetriever metadata=new MediaMetadataRetriever();
         final int width,height,duration;
@@ -70,7 +74,8 @@ public final class VideoNoteProcessor {
                 .setClippingConfiguration(new MediaItem.ClippingConfiguration.Builder()
                         .setStartPositionMs(0L).setEndPositionMs(clipDurationMs).build()).build();
         EditedMediaItem edited=new EditedMediaItem.Builder(clipped).setEffects(effects).build();
-        File output=new File(context.getCacheDir(),"specialgram_note_square_"+System.currentTimeMillis()+".mp4");
+        File output=new File(context.getCacheDir(),"specialgram_note_square_"+java.util.UUID.randomUUID()+".mp4");
+        try {
         Transformer transformer=new Transformer.Builder(context)
                 .addListener(new Transformer.Listener(){
                     @Override public void onCompleted(Composition composition,ExportResult result) {
@@ -91,8 +96,8 @@ public final class VideoNoteProcessor {
                                 (exception.getMessage()==null?"ошибка обработки":exception.getMessage()));
                     }
                 }).build();
-        try { transformer.start(edited,output.getAbsolutePath()); }
-        catch(Exception error) {
+        transformer.start(edited,output.getAbsolutePath());
+        } catch(RuntimeException error) {
             //noinspection ResultOfMethodCallIgnored
             output.delete();
             if(callback!=null)callback.onError("Не удалось обработать видеокружок");
