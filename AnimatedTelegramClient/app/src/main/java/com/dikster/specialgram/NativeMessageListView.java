@@ -244,8 +244,8 @@ public final class NativeMessageListView extends LinearLayout {
             if(action==MotionEvent.ACTION_UP&&swipeActive){
                 float dx=event.getX()-swipeStartX;
                 bubble.animate().translationX(0f).alpha(1f).setDuration(190L)
-                        .setInterpolator(new android.view.animation.OvershootInterpolator(.55f)).start();
-                replyHint.animate().alpha(0f).setDuration(150L).start();
+                        .setInterpolator(new android.view.animation.OvershootInterpolator(.55f)).withLayer().start();
+                replyHint.animate().alpha(0f).setDuration(150L).withLayer().start();
                 if(dx>=dp(64)&&boundMessage!=null&&listener!=null){
                     performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
                     listener.onSwipeReply(boundMessage);
@@ -253,8 +253,8 @@ public final class NativeMessageListView extends LinearLayout {
                 swipeActive=false;return true;
             }
             if(action==MotionEvent.ACTION_CANCEL&&swipeActive){
-                bubble.animate().translationX(0f).alpha(1f).setDuration(160L).start();
-                replyHint.animate().alpha(0f).setDuration(140L).start();
+                bubble.animate().translationX(0f).alpha(1f).setDuration(160L).withLayer().start();
+                replyHint.animate().alpha(0f).setDuration(140L).withLayer().start();
                 swipeActive=false;return true;
             }
             return swipeActive||super.onTouchEvent(event);
