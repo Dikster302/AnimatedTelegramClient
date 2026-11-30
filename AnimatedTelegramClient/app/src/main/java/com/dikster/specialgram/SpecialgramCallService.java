@@ -18,7 +18,7 @@ public final class SpecialgramCallService extends Service {
     public static final String ACTION_STOP="com.dikster.specialgram.action.STOP_CALL";
     public static final String EXTRA_VIDEO="extra_video";
     private static final String CHANNEL_ID="specialgram_active_calls";
-    private static final int NOTIFICATION_ID=7314;
+    private static final int NOTIFICATION_ID=0x7F003314;
 
     @Override public void onCreate(){
         super.onCreate();
