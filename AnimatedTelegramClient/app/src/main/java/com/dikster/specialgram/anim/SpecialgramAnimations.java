@@ -5,7 +5,7 @@ import android.os.Build;
 import android.view.View;
 import android.view.animation.DecelerateInterpolator;
 
-/** Shared, short and motion-accessible transitions for the native Specialgram UI. */
+/** Shared, vsync-driven transitions with temporary hardware layers for smooth native UI motion. */
 public final class SpecialgramAnimations {
     private static final long TAB_DURATION_MS = 150L;
     private static final long ITEM_DURATION_MS = 180L;
@@ -29,11 +29,13 @@ public final class SpecialgramAnimations {
                 .scaleY(1.07f)
                 .setDuration(TAB_DURATION_MS / 2)
                 .setInterpolator(EASE_OUT)
+                .withLayer()
                 .withEndAction(() -> view.animate()
                         .scaleX(1f)
                         .scaleY(1f)
                         .setDuration(TAB_DURATION_MS / 2)
                         .setInterpolator(EASE_OUT)
+                        .withLayer()
                         .start())
                 .start();
     }
@@ -60,6 +62,7 @@ public final class SpecialgramAnimations {
                 .scaleY(1f)
                 .setDuration(ITEM_DURATION_MS)
                 .setInterpolator(EASE_OUT)
+                .withLayer()
                 .start();
     }
 
@@ -83,6 +86,7 @@ public final class SpecialgramAnimations {
                 .scaleY(1f)
                 .setDuration(ITEM_DURATION_MS)
                 .setInterpolator(EASE_OUT)
+                .withLayer()
                 .start();
     }
 
@@ -102,7 +106,7 @@ public final class SpecialgramAnimations {
         view.setScaleY(0.965f);
         view.setTranslationY(dp(view, 8f));
         view.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f)
-                .setDuration(190L).setInterpolator(EASE_OUT).start();
+                .setDuration(190L).setInterpolator(EASE_OUT).withLayer().start();
     }
 
     private static boolean animationsEnabled() {
