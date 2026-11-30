@@ -1114,6 +1114,11 @@ public final class TdLibClient implements AutoCloseable {
     public void postPhotoStory(String path, String caption, int privacyMode, int activePeriod) {
         operationsController.postPhotoStory(path, caption, privacyMode, activePeriod);
     }
+    public void postPhotoStory(String path, String caption, int privacyMode, int activePeriod,
+                               long[] selectedUserIds, long[] excludedUserIds) {
+        operationsController.postPhotoStory(path, caption, privacyMode, activePeriod,
+                selectedUserIds, excludedUserIds);
+    }
     public void postVideoStory(String path, double duration) { operationsController.postVideoStory(path, duration); }
     public void postVideoStory(String path, double duration, String caption) {
         operationsController.postVideoStory(path, duration, caption);
@@ -1123,6 +1128,11 @@ public final class TdLibClient implements AutoCloseable {
     }
     public void postVideoStory(String path, double duration, String caption, int privacyMode, int activePeriod) {
         operationsController.postVideoStory(path, duration, caption, privacyMode, activePeriod);
+    }
+    public void postVideoStory(String path, double duration, String caption, int privacyMode,
+                               int activePeriod, long[] selectedUserIds, long[] excludedUserIds) {
+        operationsController.postVideoStory(path, duration, caption, privacyMode, activePeriod,
+                selectedUserIds, excludedUserIds);
     }
     public void openChat(long id) { operationsController.openChat(id); }
     public void closeChat() { operationsController.closeChat(); }
