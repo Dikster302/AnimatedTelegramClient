@@ -93,7 +93,7 @@ public final class NativeStoryTextDialog {
             if(value.isEmpty()){
                 input.setError("Введите текст истории");return;
             }
-            if(onPublish!=null)onPublish.accept(new Result(value,background.getSelectedItemPosition(),
+            if(onPublish!=null)onPublish.accept(new Result(value,backgrounds.getSelectedItemPosition(),
                     fonts.getSelectedItemPosition(),privacy.getSelectedItemPosition()));
             dialog.dismiss();
         });
