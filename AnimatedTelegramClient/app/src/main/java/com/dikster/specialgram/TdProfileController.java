@@ -85,35 +85,7 @@ public final class TdProfileController {
                         info.groupInCommonCount,birthday,info.giftCount,info.canBeCalled,
                         info.supportsVideoCalls,current.getGifts(),current.getUserId(),current.getPhotoPaths()).withBlocked(info.blockList instanceof TdApi.BlockListMain));
                 listener.onProfileExtraPhotos(userId,info.personalPhoto,info.photo,info.publicPhoto);
-                userActions.loadProfileGifts(userId,new TdUserActionsController.GiftsListener(){
-                    @Override public void onGifts(TdApi.ReceivedGifts received){
-                        if(!session.isCurrent(generation)||!session.isActiveUser(userId))return;
-                        List<String> items=new ArrayList<>();
-                        if(received.gifts!=null)for(TdApi.ReceivedGift gift:received.gifts){
-                            if(gift==null)continue;
-                            String date=new SimpleDateFormat("dd.MM.yyyy",Locale.getDefault())
-                                    .format(new Date(gift.date*1000L));
-                            String emoji="🎁";
-                            if(gift.gift instanceof TdApi.SentGiftRegular){
-                                TdApi.Gift original=((TdApi.SentGiftRegular)gift.gift).gift;
-                                if(original!=null&&original.sticker!=null&&original.sticker.emoji!=null
-                                        &&!original.sticker.emoji.trim().isEmpty())emoji=original.sticker.emoji;
-                            }
-                            String line=emoji+"  "+(gift.isPrivate?"Личный подарок · "+date:"Подарок · "+date);
-                            if(!gift.isPrivate&&gift.text!=null&&gift.text.text!=null&&!gift.text.text.trim().isEmpty())
-                                line+="\n"+gift.text.text.trim();
-                            items.add(line);
-                        }
-                        TgProfile latest=listener.profile();
-                        if(latest!=null&&latest.getChatId()==chatId)listener.setProfile(latest.withGifts(items));
-                    }
-                    @Override public void onError(TdApi.Error error) {
-                        if (session.isCurrent(generation) && session.isActiveUser(userId))
-                            listener.onProfileLoadError(error == null
-                                    ? new TdApi.Error(500, "Не удалось загрузить подарки профиля")
-                                    : error);
-                    }
-                });
+                loadProfileGiftsPage(userId,"",generation,chatId,new ArrayList<>());
             }
         });
     }
@@ -138,6 +110,45 @@ public final class TdProfileController {
             @Override public void onError(TdApi.Error error){
                 if(session.isCurrent(generation)&&session.isActiveUser(userId))
                     listener.onProfileLoadError(error);
+            }
+        });
+    }
+
+    private void loadProfileGiftsPage(long userId,String offset,int generation,long chatId,
+                                      List<String> items){
+        if(!session.isCurrent(generation)||!session.isActiveUser(userId))return;
+        userActions.loadProfileGifts(userId,offset,new TdUserActionsController.GiftsListener(){
+            @Override public void onGifts(TdApi.ReceivedGifts received){
+                if(!session.isCurrent(generation)||!session.isActiveUser(userId))return;
+                if(received.gifts!=null)for(TdApi.ReceivedGift gift:received.gifts){
+                    if(gift==null)continue;
+                    String date=new SimpleDateFormat("dd.MM.yyyy",Locale.getDefault())
+                            .format(new Date(gift.date*1000L));
+                    String emoji="🎁";
+                    if(gift.gift instanceof TdApi.SentGiftRegular){
+                        TdApi.Gift original=((TdApi.SentGiftRegular)gift.gift).gift;
+                        if(original!=null&&original.sticker!=null&&original.sticker.emoji!=null
+                                &&!original.sticker.emoji.trim().isEmpty())emoji=original.sticker.emoji;
+                    }
+                    String line=emoji+"  "+(gift.isPrivate?"Личный подарок · "+date:"Подарок · "+date);
+                    if(!gift.isPrivate&&gift.text!=null&&gift.text.text!=null&&!gift.text.text.trim().isEmpty())
+                        line+="\n"+gift.text.text.trim();
+                    items.add(line);
+                }
+                String next=received.nextOffset==null?"":received.nextOffset;
+                if(!next.isEmpty()&&!next.equals(offset)&&received.gifts!=null&&received.gifts.length>0){
+                    loadProfileGiftsPage(userId,next,generation,chatId,items);
+                    return;
+                }
+                TgProfile latest=listener.profile();
+                if(latest!=null&&latest.getChatId()==chatId)listener.setProfile(latest.withGifts(items));
+            }
+            @Override public void onError(TdApi.Error error){
+                if(!session.isCurrent(generation)||!session.isActiveUser(userId))return;
+                TgProfile latest=listener.profile();
+                if(latest!=null&&latest.getChatId()==chatId)listener.setProfile(latest.withGifts(items));
+                listener.onProfileLoadError(error==null
+                        ?new TdApi.Error(500,"Не удалось загрузить подарки профиля"):error);
             }
         });
     }
