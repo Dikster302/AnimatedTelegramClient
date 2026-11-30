@@ -145,8 +145,13 @@ public final class NativeProfileDialogHost extends FrameLayout {
         currentChat=chat;currentProfile=profile;currentMessages=nextMessages;textColor=text;mutedColor=muted;
         accentColor=accent;panelColor=panel;
         if(changed){
-            if(photoViewer==null)render();
-            else{
+            if(photoViewer==null){
+                render();
+                // A profile can be retargeted while this dialog remains alive.
+                // Reload the selected media tab for the new chat instead of
+                // leaving the previous profile's locally cached preview visible.
+                if(chatChanged)requestSection(activeTab);
+            }else{
                 photoViewerPaths=availableProfilePhotos();
                 if(photoViewerPaths.isEmpty())closePhotoViewer();
                 else{
