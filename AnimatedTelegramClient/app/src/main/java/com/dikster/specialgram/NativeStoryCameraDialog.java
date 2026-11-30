@@ -350,7 +350,7 @@ public final class NativeStoryCameraDialog {
                 });
         previewView.setOnTouchListener((view, event) -> {
             scale.onTouchEvent(event);
-            if (event.getAction() == MotionEvent.ACTION_UP && !scale.isInProgress && camera != null) {
+            if (event.getAction() == MotionEvent.ACTION_UP && !scale.isInProgress() && camera != null) {
                 MeteringPointFactory factory = previewView.getMeteringPointFactory();
                 FocusMeteringAction action = new FocusMeteringAction.Builder(
                         factory.createPoint(event.getX(), event.getY()), FocusMeteringAction.FLAG_AF)
@@ -375,6 +375,7 @@ public final class NativeStoryCameraDialog {
     }
 
     private void cancel() {
+        completed = true;
         if (recording != null) {
             Recording active = recording;
             recording = null;
