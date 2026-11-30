@@ -65,6 +65,9 @@ public final class TdCallController {
     private final Set<Long> preparedUsers=ConcurrentHashMap.newKeySet();
     private final Set<Long> connectionStartedUsers=ConcurrentHashMap.newKeySet();
     private final Set<Long> failingUsers=ConcurrentHashMap.newKeySet();
+    private final Map<Long,List<DeviceInfo>> camerasByUser=new ConcurrentHashMap<>();
+    private final Map<Long,String> microphonesByUser=new ConcurrentHashMap<>();
+    private final Map<Long,Integer> cameraIndexByUser=new ConcurrentHashMap<>();
     private final AtomicBoolean closed=new AtomicBoolean(false);
     private final AtomicLong lastRemoteFrameAt=new AtomicLong();
     private volatile NTgCalls engine;
@@ -219,6 +222,31 @@ public final class TdCallController {
                     TgCallState latest=state;
                     if(latest!=null&&latest.userId==current.userId)publish(latest.withMuted(next));
                 });
+            }catch(Exception error){notifyError(message(error));}
+        });
+    }
+
+    public void switchCamera(){
+        if(closed.get())return;
+        TgCallState current=state;
+        if(current==null||!current.video||!current.connected)return;
+        executeMedia(()->{
+            try{
+                NTgCalls media=engine;
+                List<DeviceInfo> cameras=camerasByUser.get(current.userId);
+                String microphone=microphonesByUser.get(current.userId);
+                if(media==null||cameras==null||cameras.size()<2||microphone==null){
+                    notifyError("На устройстве нет второй камеры");
+                    return;
+                }
+                int previous=cameraIndexByUser.getOrDefault(current.userId,0);
+                int next=(previous+1)%cameras.size();
+                DeviceInfo camera=cameras.get(next);
+                media.setStreamSources(current.userId,StreamMode.CAPTURE,
+                        new MediaDescription(new AudioDescription(MediaSource.DEVICE,
+                                microphone,false,48000,2),null,
+                                new VideoDescription(MediaSource.DEVICE,camera.metadata,false,640,480,15),null));
+                cameraIndexByUser.put(current.userId,next);
             }catch(Exception error){notifyError(message(error));}
         });
     }
@@ -405,7 +433,10 @@ public final class TdCallController {
             }
             if(camera==null)throw new IllegalStateException("Камера недоступна");
             cameraSource=new VideoDescription(MediaSource.DEVICE,camera.metadata,false,640,480,15);
+            camerasByUser.put(userId,new ArrayList<>(devices.camera));
+            cameraIndexByUser.put(userId,devices.camera.indexOf(camera));
         }
+        microphonesByUser.put(userId,microphone.metadata);
         media.setStreamSources(userId,StreamMode.CAPTURE,
                 new MediaDescription(new AudioDescription(MediaSource.DEVICE,
                         microphone.metadata,false,48000,2),null,cameraSource,null));
@@ -529,6 +560,9 @@ public final class TdCallController {
         executeMedia(()->stopMedia(userId));
         Integer callId=callIdByUser.remove(userId);
         if(callId!=null)userByCallId.remove(callId);
+        camerasByUser.remove(userId);
+        microphonesByUser.remove(userId);
+        cameraIndexByUser.remove(userId);
         failingUsers.remove(userId);
         activeCall=null;
         connectedAt=0L;
@@ -641,6 +675,9 @@ public final class TdCallController {
                 engine=null;
             }
             connectionStartedUsers.clear();
+            camerasByUser.clear();
+            microphonesByUser.clear();
+            cameraIndexByUser.clear();
             failingUsers.clear();
             callIdByUser.clear();
             userByCallId.clear();
