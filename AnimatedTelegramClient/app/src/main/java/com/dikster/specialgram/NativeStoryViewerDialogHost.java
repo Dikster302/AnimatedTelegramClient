@@ -57,6 +57,10 @@ public final class NativeStoryViewerDialogHost extends FrameLayout {
         viewer.update(story,ownerAvatarPath,position,count,ownStory,bridge());
     }
 
+    public void dismiss(){
+        if(dialog.isShowing())dialog.dismiss();
+    }
+
     private NativeStoryViewerView.Listener bridge(){
         return new NativeStoryViewerView.Listener(){
             @Override public void onDismiss(){if(dialog.isShowing())dialog.dismiss();}
