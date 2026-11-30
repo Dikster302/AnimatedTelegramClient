@@ -83,7 +83,16 @@ public final class NativeProfileDialogHost extends FrameLayout {
         dialog=new Dialog(context);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         dialog.setContentView(this);
-        dialog.setOnDismissListener(d->{if(this.listener!=null)this.listener.onClose();});
+        dialog.setOnDismissListener(d->{
+            // A dismissed profile must not retain decoded full-screen photos or accept
+            // late image-loader callbacks into a dead dialog hierarchy.
+            photoLoadToken++;
+            if(photoViewerBitmap!=null&&!photoViewerBitmap.isRecycled())photoViewerBitmap.recycle();
+            photoViewerBitmap=null;
+            photoViewer=null;photoViewerImage=null;photoViewerCounter=null;
+            removeAllViews();
+            if(this.listener!=null)this.listener.onClose();
+        });
         update(chat,profile,messages,text,muted,accent,panel);
         Window w=dialog.getWindow();
         if(w!=null){w.setBackgroundDrawableResource(android.R.color.transparent);
