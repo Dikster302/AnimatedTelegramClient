@@ -176,7 +176,7 @@ public final class MainActivity extends Activity implements LifecycleOwner {
                 td.getProfile().getValue(),td.getAccount().getValue(),td.getPrivacyLastSeen().getValue(),
                 td.getPrivacyPhone().getValue(),td.getPrivacyPhoto().getValue(),td.getOperationError().getValue(),
                 td.getChatFolders().getValue(),td.getArchivedStories().getValue(),td.getProfileMusic().getValue(),
-                td.getPrivacyExtra().getValue()};
+                td.getPrivacyExtra().getValue(),td.getCallState().getValue()};
     }
     private boolean sameSnapshot(Object[] a,Object[] b){
         if(a==null||b==null)return false;
@@ -212,6 +212,7 @@ public final class MainActivity extends Activity implements LifecycleOwner {
         List<TgStory> archivedStories=(List<TgStory>)s[13];
         String profileMusic=(String)s[14];
         Map<Integer,String> privacyExtra=(Map<Integer,String>)s[15];
+        TgCallState activeCall=(TgCallState)s[16];
         td.loadMyArchivedStories();
         if(selectedChat==null&&pendingNotificationChatId>0L){
             TgChat notificationChat=findChat(chats,pendingNotificationChatId);
@@ -267,6 +268,7 @@ public final class MainActivity extends Activity implements LifecycleOwner {
                     bubbleRadius,conversationListener());
             conversationView.setBottomInset(bottomSystemInset);
         }
+        updateCallDialog(activeCall);
     }
 
     /**
@@ -635,6 +637,10 @@ public final class MainActivity extends Activity implements LifecycleOwner {
             @Override public void onOpenProfileLink(String url){
                 openProfileLink(url);
             }
+            @Override public void onStartCall(long userId){
+                runWithPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO},
+                        ()->td.startCall(userId,false),"Для звонка разрешите доступ к микрофону");
+            }
             @Override public void onBack(){closeConversation();}
             @Override public void onDraftChanged(String value){td.sendTypingAction(chatId(),value!=null&&!value.trim().isEmpty());}
             @Override public void onSend(String value,boolean animated,Long replyId){
@@ -885,16 +891,21 @@ public final class MainActivity extends Activity implements LifecycleOwner {
 
     private static final int REQUEST_MEDIA_CAPTURE_PERMISSIONS=1107;
     private Runnable pendingPermissionAction;
+    private String pendingPermissionReason;
     private LocationListener pendingLocationListener;
     private Runnable pendingLocationTimeout;
     private void runWithPermissions(String[] permissions,Runnable action){
+        runWithPermissions(permissions,action,null);
+    }
+    private void runWithPermissions(String[] permissions,Runnable action,String reason){
         java.util.ArrayList<String> missing=new java.util.ArrayList<>();
         for(String permission:permissions){
             if(androidx.core.content.ContextCompat.checkSelfPermission(this,permission)
                     !=android.content.pm.PackageManager.PERMISSION_GRANTED)missing.add(permission);
         }
-        if(missing.isEmpty()){action.run();return;}
+        if(missing.isEmpty()){pendingPermissionReason=null;action.run();return;}
         pendingPermissionAction=action;
+        pendingPermissionReason=reason;
         androidx.core.app.ActivityCompat.requestPermissions(this,
                 missing.toArray(new String[0]),REQUEST_MEDIA_CAPTURE_PERMISSIONS);
     }
@@ -930,6 +941,7 @@ public final class MainActivity extends Activity implements LifecycleOwner {
             boolean granted=grantResults.length>0;
             for(int result:grantResults)granted&=result==android.content.pm.PackageManager.PERMISSION_GRANTED;
             Runnable action=pendingPermissionAction;pendingPermissionAction=null;
+            String permissionReason=pendingPermissionReason;pendingPermissionReason=null;
             if(granted&&action!=null)action.run();
             else{
                 boolean needsCamera=false,needsAudio=false;
@@ -938,7 +950,8 @@ public final class MainActivity extends Activity implements LifecycleOwner {
                     if(android.Manifest.permission.RECORD_AUDIO.equals(permission))needsAudio=true;
                 }
                 boolean needsContacts=permissions!=null&&java.util.Arrays.asList(permissions).contains(android.Manifest.permission.READ_CONTACTS);
-                String message=needsCamera&&needsAudio?"Для записи видеокружка нужны доступ к камере и микрофону"
+                String message=permissionReason!=null&&!permissionReason.trim().isEmpty()?permissionReason
+                        :needsCamera&&needsAudio?"Для записи видеокружка нужны доступ к камере и микрофону"
                         :needsAudio?"Для голосового сообщения нужен доступ к микрофону"
                         :needsContacts?"Для отправки контакта разрешите доступ к контактам"
                         :permissions!=null&&(java.util.Arrays.asList(permissions).contains(android.Manifest.permission.ACCESS_FINE_LOCATION)
