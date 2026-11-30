@@ -34,7 +34,8 @@ public final class NativeEmptyStateGlyphView extends View {
     }
 
     private void syncLoadingAnimation(){
-        if(attached&&state==LOADING){
+        boolean systemAnimationsEnabled=android.os.Build.VERSION.SDK_INT<26||ValueAnimator.areAnimatorsEnabled();
+        if(attached&&state==LOADING&&systemAnimationsEnabled){
             if(loadingAnimator==null){
                 loadingAnimator=ValueAnimator.ofFloat(0f,360f);
                 loadingAnimator.setDuration(900L);
