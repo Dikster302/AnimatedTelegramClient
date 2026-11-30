@@ -1136,11 +1136,15 @@ public final class TdLibClient implements AutoCloseable {
                 app.getSharedPreferences("message_commands", Context.MODE_PRIVATE);
         long activatedAt = preferences.getLong(
                 "auto_delete_incoming_since_" + chatId, 0L);
-        // Fail closed when an older installation has no activation timestamp.
-        // Treating zero as "active since forever" could revoke-delete the entire
-        // existing chat history after an app update. Re-enable ./mute to establish
-        // a fresh, explicit activation boundary.
-        return activatedAt > 0L && messageDate >= activatedAt;
+        // Migrate older installations lazily. Never interpret a missing timestamp
+        // as "enabled since forever": that could revoke-delete the entire chat history.
+        // The first event establishes a safe boundary and is left untouched.
+        if (activatedAt <= 0L) {
+            preferences.edit().putLong("auto_delete_incoming_since_" + chatId,
+                    System.currentTimeMillis() / 1000L).apply();
+            return false;
+        }
+        return messageDate >= activatedAt;
     }
 
     public void setUserBlocked(long userId, boolean blocked, TdUserActionsController.Callback callback) {
