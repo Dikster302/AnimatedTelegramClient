@@ -64,13 +64,7 @@ public final class NativeVideoViewerDialog {
         controls.setAnchorView(root);
         video.setMediaController(controls);
         video.setVideoPath(path);
-        video.setOnPreparedListener(player -> {
-            player.setOnVideoSizeChangedListener((mp, width, height) -> {
-                video.setVideoWidth(width);
-                video.setVideoHeight(height);
-            });
-            video.start();
-        });
+        video.setOnPreparedListener(player -> video.start());
         dialog.setOnDismissListener(ignored -> {
             try { video.stopPlayback(); } catch (RuntimeException ignoredError) { }
         });
