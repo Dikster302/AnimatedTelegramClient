@@ -57,6 +57,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
         void onSetUserBlocked(TgProfile profile, boolean blocked);
         void onOpenGiftCatalog(TgProfile profile);
         void onLoadProfileSection(TgChat chat,String tab,SectionCallback callback);
+        void onOpenMedia(TgMessage message);
     }
     private final Dialog dialog;
     private Dialog qrDialog;
@@ -400,6 +401,17 @@ public final class NativeProfileDialogHost extends FrameLayout {
                 LinearLayout.LayoutParams textParams=new LinearLayout.LayoutParams(0,LayoutParams.WRAP_CONTENT,1f);
                 textParams.leftMargin=dp(12);
                 itemRow.addView(item,textParams);
+                String localMediaPath=message.getMediaPath();
+                if(empty(localMediaPath)&&"videoNote".equals(message.getMediaKind()))
+                    localMediaPath=message.getVideoPath();
+                if(empty(photoPath)&&!empty(localMediaPath)&&new File(localMediaPath).isFile()){
+                    itemRow.setFocusable(true);itemRow.setClickable(true);
+                    itemRow.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,Color.TRANSPARENT,10f));
+                    itemRow.setContentDescription("Открыть файл: "+preview);
+                    itemRow.setOnClickListener(v->{
+                        if(listener!=null)listener.onOpenMedia(message);
+                    });
+                }
                 contentCard.addView(itemRow,wrap());
                 if(i<count-1){View divider=new View(getContext());divider.setBackgroundColor(profileDividerColor());
                     contentCard.addView(divider,new LinearLayout.LayoutParams(-1,dp(1)));}
