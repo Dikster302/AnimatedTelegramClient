@@ -115,7 +115,9 @@ public final class NativeStoryPhotoEditorDialog {
         Window window=dialog.getWindow();
         if(window!=null){window.setBackgroundDrawableResource(android.R.color.black);window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
             WindowManager.LayoutParams a=window.getAttributes();a.width=-1;a.height=-1;a.dimAmount=.35f;window.setAttributes(a);}
-        dialog.show();if(window!=null)window.setLayout(-1,-1);refresh.run();
+        dialog.show();if(window!=null)window.setLayout(-1,-1);
+        com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(root);
+        refresh.run();
     }
 
     private static File render(File source,int rotation,int filter,float zoom,String text,Context context)throws Exception{
