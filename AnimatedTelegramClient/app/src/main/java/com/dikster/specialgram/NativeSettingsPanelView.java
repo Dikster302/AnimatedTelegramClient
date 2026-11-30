@@ -749,7 +749,7 @@ public final class NativeSettingsPanelView extends LinearLayout {
         String[] labels={"Фотографии","Видео","Файлы и документы","Музыка и аудио",
                 "Голосовые сообщения","Видеосообщения","GIF и анимации","Истории","Стикеры"};
         boolean[] checked={true,true,true,true,true,true,true,true,false};
-        new android.app.AlertDialog.Builder(getContext())
+        android.app.AlertDialog dialog=new android.app.AlertDialog.Builder(getContext())
                 .setTitle("Очистить кэш")
                 .setMultiChoiceItems(labels,checked,(dialog,which,isChecked)->checked[which]=isChecked)
                 .setNegativeButton("Отмена",null)
@@ -776,6 +776,8 @@ public final class NativeSettingsPanelView extends LinearLayout {
                         }
                     });
                 }).show();
+        if(dialog.getWindow()!=null)
+            com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(dialog.getWindow().getDecorView());
     }
 
     private void confirmClearChatCache(TdLibClient client,long chatId,String chatTitle,Runnable refresh){
