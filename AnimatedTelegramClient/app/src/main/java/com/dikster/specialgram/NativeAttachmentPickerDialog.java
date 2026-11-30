@@ -269,9 +269,22 @@ public final class NativeAttachmentPickerDialog {
                         }
                     }catch(Exception ignored){}
                     final Bitmap result=bitmap;
-                    activity.runOnUiThread(()->{
-                        if(!activity.isFinishing()&&item.uri.toString().equals(image.getTag())&&result!=null)image.setImageBitmap(result);
-                    });
+                    if (result == null) return;
+                    try {
+                        activity.runOnUiThread(() -> {
+                            boolean usable = !activity.isFinishing() && !activity.isDestroyed()
+                                    && item.uri.toString().equals(image.getTag());
+                            if (usable) {
+                                image.setImageBitmap(result);
+                            } else if (!result.isRecycled()) {
+                                // A recycled grid cell or dismissed picker must not retain
+                                // a thumbnail that can no longer be displayed.
+                                result.recycle();
+                            }
+                        });
+                    } catch (RuntimeException activityUnavailable) {
+                        if (!result.isRecycled()) result.recycle();
+                    }
                 });
                 tile.setOnClickListener(v->toggleSelection(item));return tile;
             }
