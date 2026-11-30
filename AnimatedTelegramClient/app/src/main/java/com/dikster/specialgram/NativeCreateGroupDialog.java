@@ -147,7 +147,7 @@ public final class NativeCreateGroupDialog {
                 Math.min(dp(context,620),(int)(context.getResources().getDisplayMetrics().heightPixels*.82f)));
         sheet.setAlpha(0f);sheet.setTranslationY(dp(context,24));
         sheet.animate().alpha(1f).translationY(0f).setDuration(210L)
-                .setInterpolator(new android.view.animation.DecelerateInterpolator(1.4f)).start();
+                .setInterpolator(new android.view.animation.DecelerateInterpolator(1.4f)).withLayer().start();
     }
 
     private static String first(String value){
