@@ -85,7 +85,8 @@ public final class TdAuthorizationController {
             throw new IllegalStateException("Некорректные Telegram API credentials: проверьте API ID и API HASH.");
         }
         parameters.apiHash = normalizedApiHash;
-        parameters.systemLanguageCode = "ru";
+        parameters.systemLanguageCode = app.getSharedPreferences("auth_preferences", Context.MODE_PRIVATE)
+                .getString("language", "ru");
         parameters.deviceModel = Build.MANUFACTURER + " " + Build.MODEL;
         parameters.systemVersion = Build.VERSION.RELEASE;
         parameters.applicationVersion = BuildConfig.VERSION_NAME;
