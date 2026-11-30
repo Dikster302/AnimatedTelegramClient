@@ -856,7 +856,7 @@ public final class MainActivity extends Activity implements LifecycleOwner {
         boolean incoming=value!=null&&!value.outgoing&&!value.connected
                 &&"Входящий звонок".equals(value.status)&&value.error.isEmpty();
         if(android.os.Build.VERSION.SDK_INT>=27){
-            setShowWhenLocked(incoming);
+            setShowWhenLocked(value!=null);
             setTurnScreenOn(incoming);
         }
         if(value==null){
