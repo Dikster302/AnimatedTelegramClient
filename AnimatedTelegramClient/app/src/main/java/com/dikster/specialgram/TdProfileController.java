@@ -68,6 +68,10 @@ public final class TdProfileController {
                 if (session.isCurrent(generation)) listener.onProfileLoadError(error);
             }
 
+            @Override public void onOptionalError(TdApi.Error error) {
+                // The basic profile remains usable when optional metadata/photos are unavailable.
+            }
+
             @Override public void onFullInfo(long userId, TdApi.UserFullInfo info) {
                 if (!session.isCurrent(generation) || !session.isActiveUser(userId)) return;
                 TgProfile current = listener.profile();
@@ -108,8 +112,7 @@ public final class TdProfileController {
                     loadProfilePhotosPage(userId,nextOffset,generation);
             }
             @Override public void onError(TdApi.Error error){
-                if(session.isCurrent(generation)&&session.isActiveUser(userId))
-                    listener.onProfileLoadError(error);
+                // A failed extra photo page must not replace the usable profile with a global error.
             }
         });
     }
@@ -147,8 +150,8 @@ public final class TdProfileController {
                 if(!session.isCurrent(generation)||!session.isActiveUser(userId))return;
                 TgProfile latest=listener.profile();
                 if(latest!=null&&latest.getChatId()==chatId)listener.setProfile(latest.withGifts(items));
-                listener.onProfileLoadError(error==null
-                        ?new TdApi.Error(500,"Не удалось загрузить подарки профиля"):error);
+                // Gift history is an optional profile section. Keep already loaded gifts
+                // and do not show the global connection-error dialog for this failure.
             }
         });
     }
