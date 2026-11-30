@@ -96,6 +96,9 @@ public final class TdClientOperationsController {
     public void resendCode() {
         sendAuthorization(TdAuthorizationController.resendAuthenticationCode());
     }
+    public void requestQrLogin() {
+        sendAuthorization(TdAuthorizationController.requestQrCodeAuthentication());
+    }
 
     private void sendAuthorization(TdApi.Function<?> function) {
         listener.sendAuthorization(function);
