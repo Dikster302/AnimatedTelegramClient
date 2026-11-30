@@ -94,7 +94,11 @@ public final class TdUserActionsController {
         });
     }
 
-    public void loadProfileGifts(long userId, GiftsListener listener) {
+    public void loadProfileGifts(long userId,GiftsListener listener){
+        loadProfileGifts(userId,"",listener);
+    }
+
+    public void loadProfileGifts(long userId,String offset,GiftsListener listener) {
         TdApi.GetReceivedGifts request = new TdApi.GetReceivedGifts();
         request.businessConnectionId = "";
         request.ownerId = new TdApi.MessageSenderUser(userId);
@@ -108,8 +112,8 @@ public final class TdUserActionsController {
         request.excludeWithoutColors = false;
         request.excludeHosted = false;
         request.sortByPrice = false;
-        request.offset = "";
-        request.limit = 50;
+        request.offset = offset==null?"":offset;
+        request.limit = 100;
         requester.send(request, new Callback() {
             @Override public void onResult(TdApi.Object result) {
                 if (result instanceof TdApi.ReceivedGifts) {
