@@ -468,7 +468,7 @@ public final class NativeStoryViewerView extends LinearLayout {
         active.post(() -> {
             if (active != currentProgressBar || listener == null || storyPaused) return;
             active.animate().scaleX(1f).setDuration(Math.max(250L, (long)(duration * remaining)))
-                    .setInterpolator(new android.view.animation.LinearInterpolator())
+                    .setInterpolator(new android.view.animation.LinearInterpolator()).withLayer()
                     .withEndAction(() -> {
                         if (advanceWhenComplete && active == currentProgressBar && listener != null)
                             listener.onNext();
