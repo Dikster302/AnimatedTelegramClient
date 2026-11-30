@@ -48,6 +48,8 @@ public final class NativeEntryPanel extends LinearLayout {
     private String selectedRegion = "RU";
     private String selectedCallingCode = "7";
     private boolean english;
+    private String currentTitle = "";
+    private String currentSubtitle = "";
     private final PhoneNumberUtil phoneUtil = PhoneNumberUtil.getInstance();
     private Consumer<String> valueListener;
     private Runnable submitListener;
@@ -136,6 +138,7 @@ public final class NativeEntryPanel extends LinearLayout {
             getContext().getSharedPreferences("auth_preferences", Context.MODE_PRIVATE)
                     .edit().putString("language", english ? "en" : "ru").apply();
             languagePicker.setText(english ? "🇬🇧 English" : "🇷🇺 Русский");
+            applyLanguage();
         });
         LayoutParams langParams = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
         langParams.leftMargin = dp(8);
@@ -240,9 +243,11 @@ public final class NativeEntryPanel extends LinearLayout {
         submitListener = onSubmit;
         buttonLabel = buttonText;
         setBackgroundColor(backgroundColor);
-        titleView.setText(title);
+        currentTitle = title == null ? "" : title;
+        currentSubtitle = subtitle == null ? "" : subtitle;
+        titleView.setText(currentTitle);
         titleView.setTextColor(textColor);
-        subtitleView.setText(subtitle);
+        subtitleView.setText(currentSubtitle);
         boolean deviceConfirmation = title != null
                 && title.toLowerCase(java.util.Locale.ROOT).contains("подтверждение на другом");
         qrView.setVisibility(deviceConfirmation ? VISIBLE : GONE);
@@ -284,6 +289,7 @@ public final class NativeEntryPanel extends LinearLayout {
             errorView.setText("");
             errorView.setVisibility(GONE);
         }
+        applyLanguage();
         if (deviceConfirmation) renderAuthorizationQr(value);
         else clearAuthorizationQr();
         submitting = false;
@@ -383,6 +389,42 @@ public final class NativeEntryPanel extends LinearLayout {
         if (normalized.contains("создание аккаунта")) return "Имя Фамилия";
         if (normalized.contains("подтверждение на другом")) return "Ссылка Telegram";
         return "Введите данные";
+    }
+
+    private void applyLanguage() {
+        languagePicker.setText(english ? "🇬🇧 English" : "🇷🇺 Русский");
+        String title = currentTitle;
+        String subtitle = currentSubtitle;
+        String button = buttonLabel;
+        if (english) {
+            if (title.equals("Ваш номер телефона")) title = "Your phone number";
+            else if (title.equals("Код подтверждения")) title = "Verification code";
+            else if (title.equals("Облачный пароль")) title = "Cloud password";
+            else if (title.equals("Электронная почта")) title = "Email address";
+            else if (title.equals("Код из почты")) title = "Email code";
+            else if (title.equals("Создание аккаунта")) title = "Create account";
+            subtitle = subtitle.replace("Введите номер в международном формате", "Enter your phone number in international format")
+                    .replace("Мы отправили код в Telegram или SMS", "We sent a code via Telegram or SMS")
+                    .replace("Введите код, отправленный на вашу электронную почту", "Enter the code sent to your email")
+                    .replace("Введите пароль двухэтапной проверки", "Enter your two-step verification password")
+                    .replace("Введите адрес почты для получения кода входа", "Enter your email address to receive a login code");
+            if (button.equals("Продолжить")) button = "Continue";
+            else if (button.equals("Подтвердить")) button = "Confirm";
+            else if (button.equals("Войти")) button = "Log in";
+            else if (button.equals("Принимаю и создать аккаунт")) button = "Accept and create account";
+        }
+        titleView.setText(title);
+        subtitleView.setText(subtitle);
+        submit.setText(submitting ? (english ? "Sending…" : "Отправляем…") : button);
+        footer.setText(english
+                ? (currentTitle.toLowerCase(Locale.ROOT).contains("номер")
+                    ? "Or sign in using a QR code" : "By continuing, you confirm that this phone number belongs to you.")
+                : (currentTitle.toLowerCase(Locale.ROOT).contains("код")
+                    ? "Не получили код? Нажмите здесь, чтобы запросить повторно."
+                    : currentTitle.toLowerCase(Locale.ROOT).contains("номер")
+                        ? "Или войти по QR-коду"
+                        : "Продолжая, вы подтверждаете, что номер телефона принадлежит вам."));
+        updateCountryLabel(english);
     }
 
     private String normalizePhone(String raw) {
