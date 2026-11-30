@@ -100,8 +100,7 @@ public final class TdProfileController {
             @Override public void onResult(TdApi.Object result){
                 if(!session.isCurrent(generation)||!session.isActiveUser(userId))return;
                 if(!(result instanceof TdApi.ChatPhotos)){
-                    listener.onProfileLoadError(new TdApi.Error(500,
-                            "Telegram вернул некорректную страницу фотографий профиля"));
+                    // Additional profile photos are optional; retain the profile already shown.
                     return;
                 }
                 TdApi.ChatPhotos photos=(TdApi.ChatPhotos)result;
