@@ -223,6 +223,10 @@ public final class TdCallController {
         activeCall=call;
         callIdByUser.put(call.userId,call.id);
         userByCallId.put(call.id,call.userId);
+        if(hangupRequested){
+            discard(call.id,call.userId);
+            return;
+        }
         if(call.state instanceof TdApi.CallStatePending){
             publish(copyState(call.isOutgoing?"Вызов…":"Входящий звонок",false,""));
         }else if(call.state instanceof TdApi.CallStateReady){
