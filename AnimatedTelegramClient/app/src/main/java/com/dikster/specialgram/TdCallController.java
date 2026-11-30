@@ -69,6 +69,11 @@ public final class TdCallController {
         this.listener=listener;
     }
 
+    private void executeMedia(Runnable task){
+        try{mediaExecutor.execute(task);}
+        catch(java.util.concurrent.RejectedExecutionException ignored){ }
+    }
+
     public TgCallState getState(){return state;}
 
     private void onAudioFocusChanged(int focusChange){
@@ -78,7 +83,7 @@ public final class TdCallController {
         TgCallState current=state;
         if(closed.get()||current==null||!current.connected||current.muted)return;
         try{
-            mediaExecutor.execute(()->{
+            executeMedia(()->{
                 try{
                     NTgCalls media=engine;
                     if(media==null)return;
@@ -104,7 +109,7 @@ public final class TdCallController {
         connectedAt=0L;
         publish(new TgCallState(-1,userId,true,video,false,false,false,
                 "Подготовка звонка…",""));
-        mediaExecutor.execute(()->{
+        executeMedia(()->{
             try{
                 prepareMedia(userId);
                 if(closed.get()||hangupRequested){
@@ -146,7 +151,7 @@ public final class TdCallController {
         if(call.isVideo){notifyError("Видеозвонки пока не поддерживаются");return;}
         long userId=call.userId;
         publish(copyState("Подготовка звонка…",false,""));
-        mediaExecutor.execute(()->{
+        executeMedia(()->{
             try{
                 prepareMedia(userId);
                 TdApi.CallProtocol protocol=localProtocol();
@@ -179,7 +184,7 @@ public final class TdCallController {
         if(closed.get())return;
         hangupRequested=true;
         publish(copyState("Отмена звонка…",false,current.error));
-        mediaExecutor.execute(()->{
+        executeMedia(()->{
             stopMedia(current.userId);
             main.post(()->{
                 TgCallState latest=state;
@@ -194,7 +199,7 @@ public final class TdCallController {
         TgCallState current=state;
         if(current==null||!current.connected)return;
         boolean next=!current.muted;
-        mediaExecutor.execute(()->{
+        executeMedia(()->{
             try{
                 NTgCalls media=engine;
                 if(media==null)return;
@@ -228,7 +233,7 @@ public final class TdCallController {
             Long userId=userByCallId.get(signaling.callId);
             if(userId!=null){
                 byte[] data=signaling.data==null?new byte[0]:signaling.data.clone();
-                mediaExecutor.execute(()->{
+                executeMedia(()->{
                     try{
                         NTgCalls media=engine;
                         if(media!=null)media.sendSignalingData(userId,data);
@@ -287,7 +292,7 @@ public final class TdCallController {
             TdApi.CallStateReady ready=(TdApi.CallStateReady)call.state;
             publish(copyState("Соединение…",false,""));
             if(connectionStartedUsers.add(call.userId))
-                mediaExecutor.execute(()->connectReady(call,ready));
+                executeMedia(()->connectReady(call,ready));
         }else if(call.state instanceof TdApi.CallStateHangingUp){
             publish(copyState("Завершение звонка…",false,""));
         }else if(call.state instanceof TdApi.CallStateDiscarded){
@@ -400,7 +405,7 @@ public final class TdCallController {
                 Math.max(0L,(SystemClock.elapsedRealtime()-connectedAt)/1000L));
         boolean video=current!=null&&current.video;
         requester.send(new TdApi.DiscardCall(callId,false,"",duration,video,0L),result->{},error->{});
-        mediaExecutor.execute(()->stopMedia(userId));
+        executeMedia(()->stopMedia(userId));
         main.postDelayed(()->{
             TgCallState latest=state;
             if(latest!=null&&latest.callId==callId&&latest.userId==userId
@@ -410,7 +415,7 @@ public final class TdCallController {
 
     private void fail(long userId,String reason){
         if(closed.get())return;
-        mediaExecutor.execute(()->stopMedia(userId));
+        executeMedia(()->stopMedia(userId));
         main.post(()->{
             TgCallState current=state;
             if(current==null||current.userId!=userId)return;
@@ -437,7 +442,7 @@ public final class TdCallController {
 
     private void finish(long userId){
         if(closed.get())return;
-        mediaExecutor.execute(()->stopMedia(userId));
+        executeMedia(()->stopMedia(userId));
         Integer callId=callIdByUser.remove(userId);
         if(callId!=null)userByCallId.remove(callId);
         activeCall=null;
@@ -494,7 +499,7 @@ public final class TdCallController {
         }else if(current!=null){
             hangupRequested=true;
         }
-        mediaExecutor.execute(()->{
+        executeMedia(()->{
             if(engine!=null){
                 for(Long userId:new ArrayList<>(preparedUsers))stopMedia(userId);
                 engine=null;
