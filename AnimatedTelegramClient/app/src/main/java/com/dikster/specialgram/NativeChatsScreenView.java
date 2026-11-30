@@ -1381,6 +1381,10 @@ public final class NativeChatsScreenView extends FrameLayout {
             @Override public void onReact(){if(listener!=null&&viewingStory!=null)listener.onReactToStory(viewingStory);}
             @Override public void onDelete(){if(listener!=null&&viewingStory!=null&&isOwnStory(viewingStory))
                 listener.onDeleteStory(viewingStory);}
+            @Override public void onSetPrivacy(int privacyMode){
+                if(listener!=null&&viewingStory!=null&&isOwnStory(viewingStory))
+                    listener.onSetStoryPrivacy(viewingStory,privacyMode);
+            }
             @Override public void onReply(String text){if(listener!=null&&viewingStory!=null)listener.onReplyToStory(viewingStory,text);}
         };
     }
