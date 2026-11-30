@@ -283,7 +283,7 @@ public final class NativeAudioMessagePlayerView extends LinearLayout {
                 int currentSecond=position/1000;
                 if(currentSecond!=lastProgressSecond){
                     detailView.setText(MediaPreparation.formatDuration(currentSecond)+" / "
-                            +MediaPreparation.formatDuration(duration));
+                            +MediaPreparation.formatDuration(playbackDurationSeconds()));
                     lastProgressSecond=currentSecond;
                 }
                 NativeAudioMessagePlayerView.this.postOnAnimation(this);
