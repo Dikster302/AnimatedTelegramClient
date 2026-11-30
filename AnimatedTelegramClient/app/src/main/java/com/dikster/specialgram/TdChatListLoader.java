@@ -151,7 +151,7 @@ public final class TdChatListLoader implements AutoCloseable {
                         } else {
                             loadingLists.remove(task.key);
                             transientRetries.remove(task.key);
-                            if (failureListener != null) failureListener.onLoadFailed(task.key, error);
+                            reportFailure(task.key, error);
                             finish(REQUEST_INTERVAL_MS);
                         }
                     }
@@ -161,9 +161,8 @@ public final class TdChatListLoader implements AutoCloseable {
             if (closed.get()) return;
             loadingLists.remove(task.key);
             transientRetries.remove(task.key);
-            if (failureListener != null) failureListener.onLoadFailed(task.key,
-                    new TdApi.Error(500, failure.getMessage() == null
-                            ? "Chat list request failed" : failure.getMessage()));
+            reportFailure(task.key, new TdApi.Error(500, failure.getMessage() == null
+                    ? "Chat list request failed" : failure.getMessage()));
             finish(REQUEST_INTERVAL_MS);
         }
     }
@@ -176,7 +175,13 @@ public final class TdChatListLoader implements AutoCloseable {
         }
         loadingLists.remove(task.key);
         transientRetries.remove(task.key);
-        if (failureListener != null) failureListener.onLoadFailed(task.key, error);
+        reportFailure(task.key, error);
+    }
+
+    private void reportFailure(String key, TdApi.Error error) {
+        if (failureListener == null) return;
+        try { failureListener.onLoadFailed(key, error); }
+        catch (RuntimeException ignored) { }
     }
 
     private void finish(long delayMs) {
