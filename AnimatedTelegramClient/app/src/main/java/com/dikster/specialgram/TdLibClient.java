@@ -337,6 +337,12 @@ public final class TdLibClient implements AutoCloseable {
                     @Override public void enqueueViewedMessages(long chatId, long[] ids) {
                         messageViewQueue.enqueue(chatId, ids);
                     }
+                    @Override public boolean shouldAutoDeleteIncoming(long chatId, int messageDate) {
+                        return shouldAutoDeleteIncomingMessage(chatId, messageDate);
+                    }
+                    @Override public void deleteIncomingHistoryForEveryone(long chatId, long[] ids) {
+                        deleteIncomingHistoryForEveryone(chatId, ids);
+                    }
                     @Override public void onOperationError(String message) {
                         operationError.setValue(message == null ? "Не удалось выполнить действие с перепиской" : message);
                     }
