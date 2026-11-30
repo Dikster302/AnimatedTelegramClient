@@ -141,7 +141,7 @@ public final class NativeStoryCameraDialog {
         shutter.setTextColor(videoMode ? 0xFFFF4B55 : Color.WHITE);
         GradientDrawable ring = new GradientDrawable();
         ring.setShape(GradientDrawable.OVAL);
-        ring.setColor(videoMode ? 0xFFFF4B55 : 0xFFFFFFFF);
+        ring.setColor(0x22000000);
         ring.setStroke(dp(5), 0xFFFFFFFF);
         shutter.setBackground(ring);
         LinearLayout.LayoutParams shutterParams = new LinearLayout.LayoutParams(dp(76), dp(76));
