@@ -667,9 +667,13 @@ public final class MainActivity extends Activity implements LifecycleOwner {
                             }
                             VideoNoteProcessor.process(MainActivity.this,file,targetVideoShape,new VideoNoteProcessor.Callback(){
                                 @Override public void onReady(File squareFile,int durationSeconds){
+                                    // The normalized square file is now independent; release the
+                                    // original camera recording instead of keeping both in cache.
+                                    deleteTemporaryMedia(file);
                                     td.sendVideoNote(targetChatId,squareFile.getAbsolutePath(),durationSeconds,512,targetVideoShape);
                                 }
                                 @Override public void onError(String message){
+                                    deleteTemporaryMedia(file);
                                     td.reportOperationError(message);
                                 }
                             });
@@ -873,6 +877,11 @@ public final class MainActivity extends Activity implements LifecycleOwner {
                 Toast.makeText(this,message,Toast.LENGTH_LONG).show();
             }
         }
+    }
+
+    private static void deleteTemporaryMedia(File file){
+        if(file==null)return;
+        try{if(file.isFile())file.delete();}catch(RuntimeException ignored){}
     }
 
     private void openChatAttachmentPicker(String initialKind){
