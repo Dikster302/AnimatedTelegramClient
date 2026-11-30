@@ -23,6 +23,7 @@ import android.os.Looper;
 import android.view.Gravity;
 import android.animation.ValueAnimator;
 import android.graphics.drawable.GradientDrawable;
+import java.io.IOException;
 
 /** Looping video surface clipped to Specialgram's custom message shapes. */
 public final class NativeShapeVideoView extends FrameLayout {
