@@ -14,7 +14,7 @@ import android.widget.TextView;
 public final class NativeStoryComposerDialog {
     private NativeStoryComposerDialog() { }
 
-    public static void show(Context context,int panelColor,int surfaceColor,int textColor,int mutedColor,int accentColor,Runnable onPhoto,Runnable onVideo){
+    public static void show(Context context,int panelColor,int surfaceColor,int textColor,int mutedColor,int accentColor,Runnable onPhoto,Runnable onVideo,Runnable onCameraPhoto,Runnable onCameraVideo){
         Dialog dialog=new Dialog(context);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout sheet=new LinearLayout(context);
@@ -48,6 +48,13 @@ public final class NativeStoryComposerDialog {
         });
         addChoice(context,sheet,surfaceColor,textColor,mutedColor,accentColor,"▶","Видео","Выбрать видеофайл",()->{
             dialog.dismiss();if(onVideo!=null)onVideo.run();
+        });
+
+        addChoice(context,sheet,surfaceColor,textColor,mutedColor,accentColor,"▧","Фото с камеры","Сделать снимок",()->{
+            dialog.dismiss();if(onCameraPhoto!=null)onCameraPhoto.run();
+        });
+        addChoice(context,sheet,surfaceColor,textColor,mutedColor,accentColor,"●","Видео с камеры","Записать видео до 60 секунд",()->{
+            dialog.dismiss();if(onCameraVideo!=null)onCameraVideo.run();
         });
 
         TextView cancel=label(context,"Отмена",accentColor,15,true);
