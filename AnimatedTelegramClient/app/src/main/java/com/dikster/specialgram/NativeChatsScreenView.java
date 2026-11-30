@@ -1367,10 +1367,10 @@ public final class NativeChatsScreenView extends FrameLayout {
         int groupCount=bounds[1]-bounds[0]+1;
         if(storyViewer==null){
             storyViewer=new NativeStoryViewerDialogHost(getContext(),viewingStory,storyAvatarPath(viewingStory.getChatId()),
-                    groupPosition,groupCount,storyViewerListener());
+                    groupPosition,groupCount,isOwnStory(viewingStory),storyViewerListener());
             addView(storyViewer,new FrameLayout.LayoutParams(dp(1),dp(1)));
         }else storyViewer.update(viewingStory,storyAvatarPath(viewingStory.getChatId()),
-                groupPosition,groupCount,storyViewerListener());
+                groupPosition,groupCount,isOwnStory(viewingStory),storyViewerListener());
     }
     private NativeStoryViewerDialogHost.Listener storyViewerListener(){
         return new NativeStoryViewerDialogHost.Listener(){
@@ -1378,6 +1378,8 @@ public final class NativeChatsScreenView extends FrameLayout {
             @Override public void onPrevious(){moveStory(-1);}
             @Override public void onNext(){moveStory(1);}
             @Override public void onReact(){if(listener!=null&&viewingStory!=null)listener.onReactToStory(viewingStory);}
+            @Override public void onDelete(){if(listener!=null&&viewingStory!=null&&isOwnStory(viewingStory))
+                listener.onDeleteStory(viewingStory);}
             @Override public void onReply(String text){if(listener!=null&&viewingStory!=null)listener.onReplyToStory(viewingStory,text);}
         };
     }
@@ -1422,6 +1424,11 @@ public final class NativeChatsScreenView extends FrameLayout {
         NativeStoryViewerDialogHost old=storyViewer;storyViewer=null;
         if(old!=null&&old.getParent()==this)removeView(old);
         if(previous!=null&&listener!=null)listener.onCloseStory(previous);
+    }
+    private boolean isOwnStory(TgStory story){
+        if(story==null||state.account==null)return false;
+        String own=safe(state.account.getName()).trim();
+        return !own.isEmpty()&&own.equalsIgnoreCase(safe(story.getOwnerName()).trim());
     }
     private String storyAvatarPath(long chatId){
         for(TgChat chat:state.chats)if(chat!=null&&chat.getId()==chatId)return safe(chat.getAvatarPath());
