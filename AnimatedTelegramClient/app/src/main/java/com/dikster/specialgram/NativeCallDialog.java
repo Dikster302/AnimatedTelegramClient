@@ -66,11 +66,13 @@ public final class NativeCallDialog extends Dialog {
         videoContainer.setVisibility(View.GONE);
         remoteVideo=new ImageView(activity);
         remoteVideo.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        remoteVideo.setContentDescription("Видео собеседника");
         remoteVideo.setBackgroundColor(panelColor);
         videoContainer.addView(remoteVideo,new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,FrameLayout.LayoutParams.MATCH_PARENT));
         localVideo=new ImageView(activity);
         localVideo.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        localVideo.setContentDescription("Ваше видео");
         GradientDrawable localVideoBackground=new GradientDrawable();
         localVideoBackground.setColor(panelColor);
         localVideoBackground.setCornerRadius(dp(12));
