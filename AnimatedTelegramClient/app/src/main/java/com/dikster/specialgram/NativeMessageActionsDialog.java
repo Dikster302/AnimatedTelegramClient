@@ -51,7 +51,11 @@ public final class NativeMessageActionsDialog {
         handleParams.bottomMargin=dp(context,10);
         root.addView(handle,handleParams);
 
-        TextView reactionTitle=label(context,"Быстрая реакция",mutedColor,12,true);
+        String mediaKind=message.getMediaKind()==null?"":message.getMediaKind();
+        String actionTitle="videoNote".equals(mediaKind)?"Видеосообщение"
+                :"voice".equals(mediaKind)?"Голосовое сообщение"
+                :"audio".equals(mediaKind)?"Аудиофайл":"Действия с сообщением";
+        TextView reactionTitle=label(context,actionTitle,mutedColor,12,true);
         root.addView(reactionTitle);
         LinearLayout reactions=new LinearLayout(context);
         reactions.setGravity(Gravity.CENTER);
@@ -74,7 +78,9 @@ public final class NativeMessageActionsDialog {
                 ()->{if(listener!=null)listener.onReply(message);dialog.dismiss();});
         addActionChip(context,actions,"⇢","Переслать",textColor,textColor,
                 ()->{afterDismiss[0]=()->showForward(context,message,chats,currentChatId,textColor,mutedColor,accentColor,listener);dialog.dismiss();});
-        if(message.getOutgoing()){
+        boolean voiceMessage="voice".equals(mediaKind)||"audio".equals(mediaKind);
+        boolean videoNote="videoNote".equals(mediaKind);
+        if(message.getOutgoing()&&!voiceMessage&&!videoNote){
             addActionChip(context,actions,"✎","Изменить",textColor,textColor,
                     ()->{afterDismiss[0]=()->showEdit(context,message,textColor,mutedColor,accentColor,listener);dialog.dismiss();});
         }
