@@ -38,6 +38,7 @@ public final class NativeStoryViewerView extends LinearLayout {
         void onPrevious();
         void onNext();
         void onReact();
+        void onDelete();
         void onReply(String text);
     }
 
