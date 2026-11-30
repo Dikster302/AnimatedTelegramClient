@@ -21,6 +21,7 @@ public final class NativeStoryViewerDialogHost extends FrameLayout {
         void onSetPrivacy(int privacyMode);
         void onTogglePostedToProfile(boolean posted);
         void onEditCaption();
+        void onManageAlbums();
         void onReply(String text);
     }
     private final Dialog dialog;
@@ -72,6 +73,9 @@ public final class NativeStoryViewerDialogHost extends FrameLayout {
             }
             @Override public void onEditCaption(){
                 if(listener!=null)listener.onEditCaption();
+            }
+            @Override public void onManageAlbums(){
+                if(listener!=null)listener.onManageAlbums();
             }
             @Override public void onReply(String text){if(listener!=null)listener.onReply(text);}
         };
