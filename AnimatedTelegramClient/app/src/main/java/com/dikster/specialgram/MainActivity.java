@@ -795,12 +795,14 @@ public final class MainActivity extends Activity {
 
     private void createTextStory(){
         NativeStoryTextDialog.show(this,screenPanel(),screenText(),screenMuted(),accentColor(),
-                td.getAccount().getValue() != null && td.getAccount().getValue().isPremium(),result->{
+                td.getAccount().getValue() != null && td.getAccount().getValue().isPremium(),
+                td.getContacts().getValue(),result->{
             File imageFile=null;
             try{
                 imageFile=StoryTextImageFactory.create(this,result.text,result.background,result.font);
                 if(td!=null&&!isFinishing()){
-                    td.postPhotoStory(imageFile.getAbsolutePath(),"",result.privacyMode,result.activePeriod);
+                    td.postPhotoStory(imageFile.getAbsolutePath(),"",result.privacyMode,result.activePeriod,
+                            result.selectedUserIds,result.excludedUserIds);
                     lastSnapshot=null;refreshNow();
                 }else if(imageFile!=null){ //noinspection ResultOfMethodCallIgnored
                     imageFile.delete();
