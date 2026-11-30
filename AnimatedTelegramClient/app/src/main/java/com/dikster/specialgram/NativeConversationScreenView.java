@@ -24,6 +24,7 @@ public final class NativeConversationScreenView extends FrameLayout {
         void onLoadProfileSection(TgChat chat,String tab,NativeProfileDialogHost.SectionCallback callback);
         default void onOpenProfileMedia(TgMessage message) { }
         default void onOpenProfileLink(String url) { }
+        default void onStartCall(long userId) { }
         void onBack();
         void onSend(String text,boolean animated,Long replyToMessageId);
         void onDraftChanged(String text);
@@ -438,6 +439,9 @@ public final class NativeConversationScreenView extends FrameLayout {
                 }
                 @Override public void onOpenLink(String url){
                     if(listener!=null)listener.onOpenProfileLink(url);
+                }
+                @Override public void onCall(long userId){
+                    if(listener!=null)listener.onStartCall(userId);
                 }
             });
             // NativeProfileDialogHost attaches itself to its Dialog; do not add it to this ViewGroup.
