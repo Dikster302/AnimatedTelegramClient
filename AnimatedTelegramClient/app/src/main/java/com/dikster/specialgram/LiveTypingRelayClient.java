@@ -41,9 +41,9 @@ public final class LiveTypingRelayClient {
     private final Handler main = new Handler(Looper.getMainLooper());
 
     private WebSocket socket;
-    private Listener listener;
+    private volatile Listener listener;
     private long lastSentAt;
-    private boolean closed = true;
+    private volatile boolean closed = true;
     private boolean connected;
     private String pendingDraft;
     private final Runnable flushPending = this::flushPendingDraft;
@@ -52,9 +52,14 @@ public final class LiveTypingRelayClient {
     public synchronized boolean connect(String endpoint, String shortLivedToken, Listener callback) {
         closeInternal(true);
         listener = callback;
-        if (endpoint == null || !endpoint.startsWith("wss://")
+        okhttp3.HttpUrl parsedEndpoint = endpoint == null ? null : okhttp3.HttpUrl.parse(endpoint);
+        if (parsedEndpoint == null || !"wss".equals(parsedEndpoint.scheme())
+                || !parsedEndpoint.username().isEmpty() || !parsedEndpoint.password().isEmpty()
+                || parsedEndpoint.query() != null || parsedEndpoint.fragment() != null
+                || parsedEndpoint.pathSegments().size() != 1
+                || !"live-typing".equals(parsedEndpoint.pathSegments().get(0))
                 || shortLivedToken == null || shortLivedToken.trim().isEmpty()) {
-            postError(callback, "Для Live Typing нужен защищённый WSS-адрес и токен доступа");
+            postError(callback, "Для Live Typing нужен WSS-адрес /live-typing без параметров и токен доступа");
             return false;
         }
         closed = false;
