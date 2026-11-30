@@ -77,6 +77,19 @@ public final class NativeMessageListView extends LinearLayout {
                 ||incomingColor!=incoming||outgoingColor!=outgoing||panelColor!=panel
                 ||bubbleRadius!=radius;
         boolean listChanged=values==null?!messages.isEmpty():!messages.equals(values);
+        // Message text/status edits (including each 40 ms animated-send step) must not
+        // force ListView back to the last row. That repeated setSelection causes the
+        // just-sent bubble to visibly jump as its height changes.
+        boolean structureChanged=values==null ? !messages.isEmpty()
+                : values.size()!=messages.size();
+        if (!structureChanged && values!=null) {
+            for (int i=0;i<values.size();i++) {
+                if (values.get(i).getId()!=messages.get(i).getId()) {
+                    structureChanged=true;
+                    break;
+                }
+            }
+        }
         boolean modeChanged=searchMode!=searching;
         int oldFirst=list.getFirstVisiblePosition();
         long anchorId=oldFirst>=0&&oldFirst<messages.size()?messages.get(oldFirst).getId():0L;
@@ -98,21 +111,25 @@ public final class NativeMessageListView extends LinearLayout {
         lastDisplayedMessageId=nextLastMessageId;
         if(listChanged||styleChanged||modeChanged||chatChanged){
             adapter.notifyDataSetChanged();
-            list.post(()->{
-                if(messages.isEmpty())return;
-                if(searchMode&&searchIndex>=0&&searchIndex<messages.size()){
-                    list.setSelection(searchIndex);
-                }else if(chatChanged||wasAtBottom){
-                    list.setSelection(messages.size()-1);
-                }else{
-                    int anchorIndex=-1;
-                    if(anchorId!=0L) for(int i=0;i<messages.size();i++) {
-                        if(messages.get(i).getId()==anchorId){anchorIndex=i;break;}
+            // Restore scroll only when rows were inserted/removed/reordered or the
+            // conversation/style changed. Content-only edits keep the current viewport.
+            if (structureChanged || styleChanged || modeChanged || chatChanged) {
+                list.post(()->{
+                    if(messages.isEmpty())return;
+                    if(searchMode&&searchIndex>=0&&searchIndex<messages.size()){
+                        list.setSelection(searchIndex);
+                    }else if(chatChanged||wasAtBottom){
+                        list.setSelection(messages.size()-1);
+                    }else{
+                        int anchorIndex=-1;
+                        if(anchorId!=0L) for(int i=0;i<messages.size();i++) {
+                            if(messages.get(i).getId()==anchorId){anchorIndex=i;break;}
+                        }
+                        if(anchorIndex<0)anchorIndex=Math.min(oldFirst,messages.size()-1);
+                        list.setSelectionFromTop(anchorIndex,oldTop);
                     }
-                    if(anchorIndex<0)anchorIndex=Math.min(oldFirst,messages.size()-1);
-                    list.setSelectionFromTop(anchorIndex,oldTop);
-                }
-            });
+                });
+            }
         }else if(searching&&index>=0&&index<messages.size()&&index!=list.getSelectedItemPosition()){
             list.setSelection(index);
         }
