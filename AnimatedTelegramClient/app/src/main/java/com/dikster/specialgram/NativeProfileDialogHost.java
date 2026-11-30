@@ -59,6 +59,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
         void onLoadProfileSection(TgChat chat,String tab,SectionCallback callback);
         void onOpenMedia(TgMessage message);
         void onOpenLink(String url);
+        void onCall(long userId);
     }
     private final Dialog dialog;
     private Dialog qrDialog;
@@ -272,23 +273,28 @@ public final class NativeProfileDialogHost extends FrameLayout {
             action.setContentDescription(actionNames[i]);
             LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(0,LayoutParams.WRAP_CONTENT,1);
             ap.leftMargin=dp(3);ap.rightMargin=dp(3);
-            if(index==2){action.setAlpha(0.48f);action.setClickable(false);action.setFocusable(false);action.setContentDescription("Звонки пока недоступны");}
+            boolean canCall=index==2&&currentProfile!=null&&currentProfile.canBeCalled()
+                    &&currentProfile.getUserId()>0L;
+            if(index==2&&!canCall){action.setAlpha(0.48f);action.setClickable(false);
+                action.setFocusable(false);action.setContentDescription("Звонки недоступны для этого пользователя");}
             actions.addView(action,ap);
             TextView icon=label(glyphs[i],accentColor,22,true);
             icon.setGravity(Gravity.CENTER);
             icon.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,panelLayer(accentColor,0x22),17f));
             action.addView(icon,new LinearLayout.LayoutParams(dp(54),dp(54)));
-            TextView caption=label(index==2?"Недоступно":actionNames[i],index==2?mutedColor:textColor,12,true);
+            TextView caption=label(index==2&&!canCall?"Недоступно":actionNames[i],
+                    index==2&&!canCall?mutedColor:textColor,12,true);
             caption.setGravity(Gravity.CENTER);
             LinearLayout.LayoutParams cp=wrap();cp.topMargin=dp(6);action.addView(caption,cp);
             action.setOnClickListener(v->{
                 if(index==0)dismiss();
                 else if(index==1){if(listener!=null)listener.onToggleMute(currentChat,!currentChat.isMuted());}
                 else if(index==2){
-                    // Voice calls stay disabled until the TDLib call/audio pipeline is integrated.
+                    if(listener!=null&&currentProfile!=null&&currentProfile.getUserId()>0L)
+                        listener.onCall(currentProfile.getUserId());
                 }else{if(listener!=null)listener.onOpenGiftCatalog(currentProfile);}
             });
-            if(index==2)action.setEnabled(false);
+            if(index==2&&!canCall)action.setEnabled(false);
         }
         body.addView(actions);
 
