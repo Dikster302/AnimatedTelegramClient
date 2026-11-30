@@ -410,6 +410,7 @@ public final class NativeStoryCameraDialog {
     private void dismissAnimated(Runnable completion){
         if(dismissing)return;
         dismissing=true;
+        release();
         Window window=dialog.getWindow();
         View decor=window==null?null:window.getDecorView();
         if(decor==null){
