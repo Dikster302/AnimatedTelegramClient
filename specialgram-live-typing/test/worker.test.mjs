@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHmac, webcrypto } from "node:crypto";
-import worker from "../worker.mjs";
+import worker, { LiveTypingRoom } from "../worker.mjs";
 
 globalThis.crypto ??= webcrypto;
 
@@ -151,3 +151,50 @@ test("tampered JWT signatures are rejected", async () => {
   const response = await worker.fetch(request, env);
   assert.equal(response.status, 401);
 });
+
+test("room forwards drafts only to the reciprocal participant in the same chat", () => {
+  const sent = [];
+  const sender = new MockSocket({ sub: 100, peer: 200, chat: 123 });
+  const intendedPeer = new MockSocket({ sub: 200, peer: 100, chat: 123 });
+  const wrongPeer = new MockSocket({ sub: 200, peer: 100, chat: 999 });
+  const oneWayPeer = new MockSocket({ sub: 200, peer: 300, chat: 123 });
+  const room = new LiveTypingRoom({ getWebSockets: () =>
+    [sender, intendedPeer, wrongPeer, oneWayPeer] }, {});
+  room.webSocketMessage(sender, JSON.stringify({ type: "draft", text: "hello" }));
+  assert.equal(intendedPeer.sent.length, 1);
+  assert.deepEqual(JSON.parse(intendedPeer.sent[0]), {
+    type: "draft", text: "hello", expiresInMs: 12000
+  });
+  assert.equal(wrongPeer.sent.length, 0);
+  assert.equal(oneWayPeer.sent.length, 0);
+});
+
+test("room clears only the reciprocal peer preview", () => {
+  const sender = new MockSocket({ sub: 100, peer: 200, chat: 123 });
+  const intendedPeer = new MockSocket({ sub: 200, peer: 100, chat: 123 });
+  const unrelated = new MockSocket({ sub: 300, peer: 100, chat: 123 });
+  const room = new LiveTypingRoom({ getWebSockets: () =>
+    [sender, intendedPeer, unrelated] }, {});
+  room.webSocketMessage(sender, JSON.stringify({ type: "clear" }));
+  assert.deepEqual(intendedPeer.sent.map(JSON.parse), [{ type: "clear" }]);
+  assert.equal(unrelated.sent.length, 0);
+});
+
+test("room rejects oversized drafts and closes the offending socket", () => {
+  const sender = new MockSocket({ sub: 100, peer: 200, chat: 123 });
+  const room = new LiveTypingRoom({ getWebSockets: () => [sender] }, {});
+  room.webSocketMessage(sender, JSON.stringify({ type: "draft", text: "x".repeat(4097) }));
+  assert.equal(sender.closed.code, 1008);
+});
+
+class MockSocket {
+  constructor(metadata) {
+    this.metadata = { ...metadata, rateWindowStartedAt: Date.now(), rateCount: 0 };
+    this.sent = [];
+    this.closed = null;
+  }
+  deserializeAttachment() { return this.metadata; }
+  serializeAttachment(metadata) { this.metadata = { ...metadata }; }
+  send(packet) { this.sent.push(packet); }
+  close(code, reason) { this.closed = { code, reason }; }
+}
