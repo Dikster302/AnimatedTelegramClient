@@ -78,6 +78,7 @@ public final class NativeStoryViewerView extends LinearLayout {
     private static final Handler MAIN_HANDLER=new Handler(Looper.getMainLooper());
     private final Handler storyTouchHandler = new Handler(Looper.getMainLooper());
     private boolean storyPaused;
+    private boolean hostPausedPlayback;
     private boolean longPressTriggered;
     private final Runnable pauseStoryRunnable = () -> {
         longPressTriggered = true;
@@ -549,6 +550,17 @@ public final class NativeStoryViewerView extends LinearLayout {
         if (value.isEmpty() || listener == null) return;
         listener.onReply(value);
         reply.setText("");
+    }
+
+    public void onHostPause() {
+        hostPausedPlayback = !storyPaused;
+        if (hostPausedPlayback) pausePlayback();
+    }
+
+    public void onHostResume() {
+        if (!hostPausedPlayback) return;
+        hostPausedPlayback = false;
+        resumePlayback();
     }
 
     private void pausePlayback() {
