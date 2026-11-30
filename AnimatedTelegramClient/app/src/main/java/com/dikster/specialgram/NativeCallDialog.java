@@ -117,7 +117,7 @@ public final class NativeCallDialog extends Dialog {
         status.setText(value.error.isEmpty()?value.status:value.error);
         mute.setText(value.muted?"Включить микрофон":"Выключить микрофон");
         speaker.setText(value.speaker?"Выключить динамик":"Включить динамик");
-        boolean incoming=!value.outgoing&&value.callId>0&&!value.connected;
+        boolean incoming=!value.outgoing&&value.callId>0&&!value.connected\n                &&"Входящий звонок".equals(value.status)&&value.error.isEmpty();
         boolean active=value.connected;
         mute.setVisibility(active?View.VISIBLE:View.GONE);
         speaker.setVisibility(active?View.VISIBLE:View.GONE);
