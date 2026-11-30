@@ -33,8 +33,13 @@ public final class NativeVoiceNoteRecorderDialog {
     private NativeVoiceNoteRecorderDialog() {}
 
     public static void show(Activity activity,int accent,Listener listener) {
+        show(activity,accent,listener,false);
+    }
+
+    /** Opens the recorder and begins immediately after the user long-presses the chat composer. */
+    public static void show(Activity activity,int accent,Listener listener,boolean startImmediately) {
         if(activity==null||activity.isFinishing())return;
-        new Session(activity,accent,listener).show();
+        new Session(activity,accent,listener,startImmediately).show();
     }
 
     private static final class Session {
@@ -46,6 +51,7 @@ public final class NativeVoiceNoteRecorderDialog {
         Application.ActivityLifecycleCallbacks lifecycleCallbacks;
         long startedAt; boolean recording,locked,lockedTap,previewing,finished,muted,legacyAudioFile,cancelArmed,preparingPreview;
         int durationSeconds;
+        final boolean startImmediately;
         final Runnable ticker=new Runnable(){@Override public void run(){
             if(!recording||recorder==null)return;
             long elapsed=SystemClock.elapsedRealtime()-startedAt;
@@ -56,7 +62,9 @@ public final class NativeVoiceNoteRecorderDialog {
             handler.postDelayed(this,100L);
         }};
 
-        Session(Activity activity,int accent,Listener listener){this.activity=activity;this.accent=accent;this.listener=listener;}
+        Session(Activity activity,int accent,Listener listener,boolean startImmediately){
+            this.activity=activity;this.accent=accent;this.listener=listener;this.startImmediately=startImmediately;
+        }
 
         void show(){
             dialog=new Dialog(activity);dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -142,6 +150,13 @@ public final class NativeVoiceNoteRecorderDialog {
                 p.dimAmount=.36f;p.width=WindowManager.LayoutParams.MATCH_PARENT;p.height=WindowManager.LayoutParams.WRAP_CONTENT;
                 p.gravity=Gravity.BOTTOM;w.setAttributes(p);w.setLayout(p.width,p.height);}
             com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(root);
+            if(startImmediately){
+                startRecording();
+                if(recording){
+                    locked=true;action.setText("■");
+                    hint.setText("Запись закреплена · нажмите ■ для завершения");
+                }
+            }
         }
         float downX,downY;
         void startRecording(){
