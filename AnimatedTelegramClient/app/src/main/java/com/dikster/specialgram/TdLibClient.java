@@ -1090,6 +1090,178 @@ public final class TdLibClient implements AutoCloseable {
                 ? "Не удалось изменить сохранение истории в профиле" : error.message), false);
     }
 
+    public interface StoryAlbumsCallback {
+        void onResult(List<TgStoryAlbum> albums);
+        void onError(String message);
+    }
+    public interface StoryAlbumStoriesCallback {
+        void onResult(List<TgStory> stories);
+        void onError(String message);
+    }
+    public interface StoryAlbumActionCallback {
+        void onComplete();
+        void onError(String message);
+    }
+
+    public void loadMyStoryAlbums(StoryAlbumsCallback callback) {
+        Long userId = myUserId;
+        if (userId == null || userId <= 0L) {
+            if (callback != null) callback.onError("Не удалось определить аккаунт Telegram");
+            return;
+        }
+        send(new TdApi.GetChatStoryAlbums(userId), result -> {
+            if (!(result instanceof TdApi.StoryAlbums)) {
+                if (callback != null) callback.onError("Telegram не вернул альбомы историй");
+                return;
+            }
+            List<TgStoryAlbum> values = new ArrayList<>();
+            TdApi.StoryAlbum[] albums = ((TdApi.StoryAlbums) result).albums;
+            if (albums != null) for (TdApi.StoryAlbum album : albums) {
+                if (album != null && album.id > 0)
+                    values.add(new TgStoryAlbum(album.id, album.name));
+            }
+            if (callback != null) callback.onResult(values);
+        }, error -> {
+            if (callback != null) callback.onError(error == null || error.message == null
+                    ? "Не удалось загрузить альбомы историй" : error.message);
+        }, false);
+    }
+
+    public void loadStoryAlbumStories(int albumId, StoryAlbumStoriesCallback callback) {
+        Long userId = myUserId;
+        if (userId == null || userId <= 0L || albumId <= 0) {
+            if (callback != null) callback.onError("Не удалось определить альбом");
+            return;
+        }
+        send(new TdApi.GetStoryAlbumStories(userId, albumId, 0, 100), result -> {
+            if (!(result instanceof TdApi.Stories)) {
+                if (callback != null) callback.onError("Telegram не вернул истории альбома");
+                return;
+            }
+            List<TgStory> values = new ArrayList<>();
+            TdApi.Story[] stories = ((TdApi.Stories) result).stories;
+            if (stories != null) for (TdApi.Story story : stories) {
+                if (story == null) continue;
+                TdStoryMapper.Result mapped = TdStoryMapper.map(story, "Моя история", false);
+                if (mapped != null && mapped.story != null) values.add(mapped.story);
+            }
+            if (callback != null) callback.onResult(values);
+        }, error -> {
+            if (callback != null) callback.onError(error == null || error.message == null
+                    ? "Не удалось открыть альбом историй" : error.message);
+        }, false);
+    }
+
+    public void createStoryAlbum(String name, int[] storyIds, StoryAlbumActionCallback callback) {
+        Long userId = myUserId;
+        String value = name == null ? "" : name.trim();
+        if (userId == null || userId <= 0L || value.length() < 1 || value.length() > 12) {
+            if (callback != null) callback.onError("Название альбома должно содержать от 1 до 12 символов");
+            return;
+        }
+        send(new TdApi.CreateStoryAlbum(userId, value, validStoryIds(storyIds)), result -> {
+            if (result instanceof TdApi.StoryAlbum) {
+                if (callback != null) callback.onComplete();
+            } else if (callback != null) callback.onError("Telegram не подтвердил создание альбома");
+        }, error -> albumActionError(callback, error, "Не удалось создать альбом"), false);
+    }
+
+    public void renameStoryAlbum(int albumId, String name, StoryAlbumActionCallback callback) {
+        Long userId = myUserId;
+        String value = name == null ? "" : name.trim();
+        if (userId == null || albumId <= 0 || value.length() < 1 || value.length() > 12) {
+            if (callback != null) callback.onError("Название альбома должно содержать от 1 до 12 символов");
+            return;
+        }
+        send(new TdApi.SetStoryAlbumName(userId, albumId, value), result -> {
+            if (result instanceof TdApi.StoryAlbum) {
+                if (callback != null) callback.onComplete();
+            } else if (callback != null) callback.onError("Telegram не подтвердил переименование");
+        }, error -> albumActionError(callback, error, "Не удалось переименовать альбом"), false);
+    }
+
+    public void deleteStoryAlbum(int albumId, StoryAlbumActionCallback callback) {
+        Long userId = myUserId;
+        if (userId == null || albumId <= 0) {
+            if (callback != null) callback.onError("Не удалось определить альбом");
+            return;
+        }
+        send(new TdApi.DeleteStoryAlbum(userId, albumId), result -> {
+            if (result instanceof TdApi.Ok) {
+                if (callback != null) callback.onComplete();
+            } else if (callback != null) callback.onError("Telegram не подтвердил удаление альбома");
+        }, error -> albumActionError(callback, error, "Не удалось удалить альбом"), false);
+    }
+
+    public void addStoriesToAlbum(int albumId, int[] storyIds, StoryAlbumActionCallback callback) {
+        changeStoryAlbumStories(albumId, storyIds, true, callback);
+    }
+    public void removeStoriesFromAlbum(int albumId, int[] storyIds, StoryAlbumActionCallback callback) {
+        changeStoryAlbumStories(albumId, storyIds, false, callback);
+    }
+    private void changeStoryAlbumStories(int albumId, int[] storyIds, boolean add,
+                                         StoryAlbumActionCallback callback) {
+        Long userId = myUserId;
+        int[] ids = validStoryIds(storyIds);
+        if (userId == null || albumId <= 0 || ids.length == 0) {
+            if (callback != null) callback.onError("Выбери хотя бы одну историю");
+            return;
+        }
+        TdApi.Function<?> function = add
+                ? new TdApi.AddStoryAlbumStories(userId, albumId, ids)
+                : new TdApi.RemoveStoryAlbumStories(userId, albumId, ids);
+        send(function, result -> {
+            if (result instanceof TdApi.StoryAlbum) {
+                if (callback != null) callback.onComplete();
+            } else if (callback != null) callback.onError("Telegram не подтвердил изменение альбома");
+        }, error -> albumActionError(callback, error,
+                add ? "Не удалось добавить истории" : "Не удалось убрать истории"), false);
+    }
+
+    public void reorderStoryAlbumStories(int albumId, int[] orderedStoryIds,
+                                         StoryAlbumActionCallback callback) {
+        Long userId = myUserId;
+        int[] ids = validStoryIds(orderedStoryIds);
+        if (userId == null || albumId <= 0 || ids.length < 2) {
+            if (callback != null) callback.onError("Недостаточно историй для изменения порядка");
+            return;
+        }
+        send(new TdApi.ReorderStoryAlbumStories(userId, albumId, ids), result -> {
+            if (result instanceof TdApi.StoryAlbum) {
+                if (callback != null) callback.onComplete();
+            } else if (callback != null) callback.onError("Telegram не подтвердил порядок историй");
+        }, error -> albumActionError(callback, error, "Не удалось изменить порядок историй"), false);
+    }
+
+    public void reorderStoryAlbums(int[] orderedAlbumIds, StoryAlbumActionCallback callback) {
+        Long userId = myUserId;
+        int[] ids = orderedAlbumIds == null ? new int[0] : orderedAlbumIds.clone();
+        if (userId == null || ids.length < 2) {
+            if (callback != null) callback.onError("Недостаточно альбомов для сортировки");
+            return;
+        }
+        send(new TdApi.ReorderStoryAlbums(userId, ids), result -> {
+            if (result instanceof TdApi.Ok) {
+                if (callback != null) callback.onComplete();
+            } else if (callback != null) callback.onError("Telegram не подтвердил порядок альбомов");
+        }, error -> albumActionError(callback, error, "Не удалось изменить порядок альбомов"), false);
+    }
+
+    private static int[] validStoryIds(int[] source) {
+        if (source == null || source.length == 0) return new int[0];
+        java.util.LinkedHashSet<Integer> ids = new java.util.LinkedHashSet<>();
+        for (int id : source) if (id > 0) ids.add(id);
+        int[] result = new int[ids.size()];
+        int index = 0;
+        for (Integer id : ids) result[index++] = id;
+        return result;
+    }
+    private static void albumActionError(StoryAlbumActionCallback callback, TdApi.Error error,
+                                         String fallback) {
+        if (callback != null) callback.onError(error == null || error.message == null
+                ? fallback : error.message);
+    }
+
     public void deleteStory(long chatId, int storyId) {
         if (chatId <= 0L || storyId <= 0) {
             reportOperationError("Не удалось определить историю для удаления");
