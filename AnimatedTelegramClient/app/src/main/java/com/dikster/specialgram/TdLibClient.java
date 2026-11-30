@@ -129,7 +129,13 @@ public final class TdLibClient implements AutoCloseable {
                     chats.setValue(cached);
             }
         });
-        updateDispatchQueue = new TdUpdateDispatchQueue(this::dispatchUpdate);
+        updateDispatchQueue = new TdUpdateDispatchQueue(new TdUpdateDispatchQueue.Listener() {
+            @Override public void onUpdate(TdApi.Object update) { dispatchUpdate(update); }
+            @Override public void onDispatchError(TdApi.Object update, RuntimeException failure) {
+                DiagnosticsJournal.record(app, "Update" + update.getClass().getSimpleName(),
+                        500, failure.getMessage());
+            }
+        });
         final TdStoryStateController[] storyStateRef = new TdStoryStateController[1];
 
         animatedMessageController = new TdAnimatedMessageController((function, callback, reportError) ->
