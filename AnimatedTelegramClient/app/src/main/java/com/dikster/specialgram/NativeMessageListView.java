@@ -3,6 +3,9 @@ package com.dikster.specialgram;
 import android.content.Context;
 import android.graphics.Color;
 import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.ViewConfiguration;
+import android.view.HapticFeedbackConstants;
 import android.view.View;
 import android.widget.BaseAdapter;
 import android.widget.FrameLayout;
@@ -17,6 +20,7 @@ public final class NativeMessageListView extends LinearLayout {
     public interface Listener {
         void onLongPress(TgMessage message);
         void onReaction(TgMessage message,String emoji);
+        void onSwipeReply(TgMessage message);
         void onLoadOlder();
     }
 
@@ -146,8 +150,13 @@ public final class NativeMessageListView extends LinearLayout {
         private final FrameLayout dateHolder;
         private final View gap;
         private final NativeMessageBubbleView bubble;
+        private final int swipeTouchSlop;
+        private float swipeStartX,swipeStartY;
+        private boolean swipeActive;
+        private TgMessage boundMessage;
         MessageRow(Context context){
             super(context);setOrientation(VERTICAL);
+            swipeTouchSlop=ViewConfiguration.get(context).getScaledTouchSlop();
             setPadding(dp(10),0,dp(10),0);
             dateHolder=new FrameLayout(context);
             addView(dateHolder,new LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
@@ -157,8 +166,45 @@ public final class NativeMessageListView extends LinearLayout {
                     bubbleRadius,false,false,null);
             addView(bubble,new LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
         }
+        @Override public boolean onInterceptTouchEvent(MotionEvent event){
+            int action=event.getActionMasked();
+            if(action==MotionEvent.ACTION_DOWN){
+                swipeStartX=event.getX();swipeStartY=event.getY();swipeActive=false;
+                return false;
+            }
+            if(action==MotionEvent.ACTION_MOVE&&!swipeActive){
+                float dx=event.getX()-swipeStartX,dy=event.getY()-swipeStartY;
+                if(dx>swipeTouchSlop*2&&dx>Math.abs(dy)*1.25f){swipeActive=true;return true;}
+            }
+            return swipeActive;
+        }
+        @Override public boolean onTouchEvent(MotionEvent event){
+            int action=event.getActionMasked();
+            if(action==MotionEvent.ACTION_MOVE&&swipeActive){
+                float dx=Math.max(0f,event.getX()-swipeStartX);
+                bubble.setTranslationX(Math.min(dp(76),dx*.82f));
+                return true;
+            }
+            if(action==MotionEvent.ACTION_UP&&swipeActive){
+                float dx=event.getX()-swipeStartX;
+                bubble.animate().translationX(0f).alpha(1f).setDuration(190L)
+                        .setInterpolator(new android.view.animation.OvershootInterpolator(.55f)).start();
+                if(dx>=dp(64)&&boundMessage!=null&&listener!=null){
+                    performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                    listener.onSwipeReply(boundMessage);
+                }
+                swipeActive=false;return true;
+            }
+            if(action==MotionEvent.ACTION_CANCEL&&swipeActive){
+                bubble.animate().translationX(0f).alpha(1f).setDuration(160L).start();
+                swipeActive=false;return true;
+            }
+            return swipeActive||super.onTouchEvent(event);
+        }
         void update(int position){
             TgMessage message=messages.get(position);
+            boundMessage=message;
+            bubble.setTranslationX(0f);bubble.setAlpha(1f);
             TgMessage previous=position>0?messages.get(position-1):null;
             TgMessage next=position+1<messages.size()?messages.get(position+1):null;
             boolean startsDay=!searchMode&&(previous==null||!NativeTextRows.isSameMessageDay(previous.getDate(),message.getDate()));
