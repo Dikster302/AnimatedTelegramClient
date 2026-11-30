@@ -18,6 +18,9 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
 
 /** Caption step shown after media preparation and before publishing a story. */
 public final class NativeStoryCaptionDialog {
@@ -26,10 +29,14 @@ public final class NativeStoryCaptionDialog {
         /** 0 = everyone, 1 = contacts, 2 = close friends. */
         public final int privacyMode;
         public final int activePeriod;
-        Result(String caption, int privacyMode, int activePeriod) {
+        public final long[] selectedUserIds;
+        public final long[] excludedUserIds;
+        Result(String caption, int privacyMode, int activePeriod, long[] selectedUserIds, long[] excludedUserIds) {
             this.caption = caption == null ? "" : caption;
             this.privacyMode = privacyMode;
             this.activePeriod = activePeriod;
+            this.selectedUserIds = selectedUserIds == null ? new long[0] : selectedUserIds.clone();
+            this.excludedUserIds = excludedUserIds == null ? new long[0] : excludedUserIds.clone();
         }
     }
 
@@ -45,13 +52,21 @@ public final class NativeStoryCaptionDialog {
                             int mutedColor, int accentColor, boolean premium, Runnable onCancel,
                             java.util.function.Consumer<Result> onPublish) {
         show(context, title, panelColor, textColor, mutedColor, accentColor, premium,
-                null, false, onCancel, onPublish);
+                null, false, java.util.Collections.emptyList(), onCancel, onPublish);
     }
 
     public static void show(Context context, String title, int panelColor, int textColor,
                             int mutedColor, int accentColor, boolean premium,
                             String previewPath, boolean videoPreview, Runnable onCancel,
                             java.util.function.Consumer<Result> onPublish) {
+        show(context, title, panelColor, textColor, mutedColor, accentColor, premium,
+                previewPath, videoPreview, java.util.Collections.emptyList(), onCancel, onPublish);
+    }
+
+    public static void show(Context context, String title, int panelColor, int textColor,
+                            int mutedColor, int accentColor, boolean premium,
+                            String previewPath, boolean videoPreview, List<TgContact> contacts,
+                            Runnable onCancel, java.util.function.Consumer<Result> onPublish) {
         Dialog dialog = new Dialog(context);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout sheet = new LinearLayout(context);
