@@ -921,7 +921,8 @@ public final class MainActivity extends Activity implements LifecycleOwner {
                 td.sendPhoto(targetChatId,prepared.getAbsolutePath(),"");
             }else if("video".equals(kind)||lower.startsWith("video/")){
                 prepared=MediaPreparation.prepareOutgoingMedia(this,uri,"specialgram_video",50L*1024L*1024L);
-                td.sendVideo(targetChatId,prepared.getAbsolutePath(),"rect");
+                if(isInlineVideoSupported(prepared))td.sendVideo(targetChatId,prepared.getAbsolutePath(),"rect");
+                else td.sendDocument(targetChatId,prepared.getAbsolutePath(),"");
             }else if("audio".equals(kind)||lower.startsWith("audio/")){
                 prepared=MediaPreparation.prepareOutgoingMedia(this,uri,"specialgram_audio",50L*1024L*1024L);
                 String audioName=prepared.getName().toLowerCase(java.util.Locale.US);
@@ -946,6 +947,28 @@ public final class MainActivity extends Activity implements LifecycleOwner {
             if(prepared!=null&&prepared.exists())prepared.delete();
             if(td!=null)td.reportOperationError("Не удалось подготовить вложение: "+safeMessage(error));
         }
+    }
+
+    private boolean isInlineVideoSupported(File file){
+        if(file==null||!file.isFile())return false;
+        android.media.MediaExtractor extractor=new android.media.MediaExtractor();
+        try{
+            extractor.setDataSource(file.getAbsolutePath());
+            for(int i=0;i<extractor.getTrackCount();i++){
+                android.media.MediaFormat format=extractor.getTrackFormat(i);
+                String mime=format.getString(android.media.MediaFormat.KEY_MIME);
+                if(mime!=null&&mime.startsWith("video/")){
+                    if(!"video/avc".equals(mime)||!format.containsKey(android.media.MediaFormat.KEY_DURATION))return false;
+                    long duration=format.getLong(android.media.MediaFormat.KEY_DURATION);
+                    return duration>=1_000_000L&&duration<=60_000_000L
+                            &&format.getInteger(android.media.MediaFormat.KEY_WIDTH)>0
+                            &&format.getInteger(android.media.MediaFormat.KEY_HEIGHT)>0;
+                }
+            }
+        }catch(Exception ignored){
+            return false;
+        }finally{try{extractor.release();}catch(Exception ignored){}}
+        return false;
     }
 
     private void pick(int request,String mime){
