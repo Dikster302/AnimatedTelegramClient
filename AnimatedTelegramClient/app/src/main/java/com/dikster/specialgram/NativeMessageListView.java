@@ -253,7 +253,7 @@ public final class NativeMessageListView extends LinearLayout {
                 swipeActive=false;return true;
             }
             if(action==MotionEvent.ACTION_CANCEL&&swipeActive){
-                bubble.animate().translationX(0f).alpha(1f).setDuration(160L).withLayer().start();
+                bubble.animate().translationX(0f).alpha(1f).setDuration(160L).start();
                 replyHint.animate().alpha(0f).setDuration(140L).start();
                 swipeActive=false;return true;
             }
