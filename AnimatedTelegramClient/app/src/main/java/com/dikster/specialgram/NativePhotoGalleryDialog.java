@@ -152,11 +152,15 @@ public final class NativePhotoGalleryDialog {
                     closeGallery.run();
                     return true;
                 }
-                if(Math.abs(dx)>dp(context,42)&&Math.abs(dx)>Math.abs(dy)){
+                float galleryWidth=Math.max(1f,root.getWidth());
+                boolean horizontalSwipe=Math.abs(dx)>Math.abs(dy)
+                        &&(Math.abs(dx)>=galleryWidth*.22f
+                        ||(Math.abs(dx)>=galleryWidth*.14f
+                        &&((dx<0&&velocityX<=-850f)||(dx>0&&velocityX>=850f))));
+                if(horizontalSwipe){
                     int next=index[0]+(dx<0?1:-1);
-                    float width=Math.max(1f,root.getWidth());
-                    boolean fling=(dx<0&&velocityX<=-850f)||(dx>0&&velocityX>=850f);
-                    if(next<0||next>=paths.size()||(Math.abs(dx)<width*.22f&&!(Math.abs(dx)>=width*.14f&&fling))){
+                    float width=galleryWidth;
+                    if(next<0||next>=paths.size()){
                         image.animate().translationX(0f).translationY(0f).alpha(1f).setDuration(180L)
                                 .setInterpolator(new android.view.animation.PathInterpolator(.22f,.72f,.18f,1f)).withLayer().start();
                         return true;
