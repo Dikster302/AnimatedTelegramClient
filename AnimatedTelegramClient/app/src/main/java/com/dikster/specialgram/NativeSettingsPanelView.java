@@ -779,6 +779,61 @@ public final class NativeSettingsPanelView extends LinearLayout {
                 }).show();
     }
 
+    private void confirmClearChatCache(TdLibClient client,long chatId,String chatTitle,Runnable refresh){
+        if(client==null||chatId==0L){toast("Хранилище чата недоступно");return;}
+        new android.app.AlertDialog.Builder(getContext())
+                .setTitle("Очистить кэш · "+(empty(chatTitle)?"чат":chatTitle))
+                .setMessage("Удалить загруженные фотографии, видео, документы и другие медиа этого чата? Переписка и сами сообщения останутся.")
+                .setNegativeButton("Отмена",null)
+                .setPositiveButton("Очистить",(dialog,which)->{
+                    toast("Очистка кэша чата…");
+                    client.clearChatStorageCache(chatId,new TdLibClient.StorageStatisticsCallback(){
+                        @Override public void onResult(TdApi.StorageStatistics statistics){
+                            post(()->{
+                                if(!isAttachedToWindow())return;
+                                toast("Кэш чата очищен");
+                                if(refresh!=null)refresh.run();
+                            });
+                        }
+                        @Override public void onError(TdApi.Error error){
+                            post(()->{
+                                if(isAttachedToWindow())
+                                    toast(error==null?"Не удалось очистить кэш чата":error.message);
+                            });
+                        }
+                    });
+                }).show();
+    }
+
+    private String storageRetentionLabel(int seconds){
+        if(seconds<=0)return "всегда";
+        if(seconds==3*24*60*60)return "3 дня";
+        if(seconds==30*24*60*60)return "1 месяц";
+        return "1 неделю";
+    }
+
+    private void showStorageRetentionDialog(TdLibClient client,android.content.SharedPreferences prefs){
+        if(client==null||prefs==null){toast("Настройка хранилища недоступна");return;}
+        String[] labels={"3 дня","1 неделя","1 месяц","Всегда"};
+        int[] values={3*24*60*60,7*24*60*60,30*24*60*60,0};
+        int current=prefs.getInt("keep_media_seconds",7*24*60*60);
+        int selected=1;
+        for(int i=0;i<values.length;i++)if(values[i]==current){selected=i;break;}
+        new android.app.AlertDialog.Builder(getContext())
+                .setTitle("Хранить медиа")
+                .setSingleChoiceItems(labels,selected,(dialog,which)->{
+                    if(which<0||which>=values.length)return;
+                    int seconds=values[which];
+                    prefs.edit().putInt("keep_media_seconds",seconds).apply();
+                    client.setStorageRetention(seconds);
+                    dialog.dismiss();
+                    render();
+                    toast(seconds==0?"Автоматическая очистка отключена":"Срок хранения медиа: "+labels[which].toLowerCase(java.util.Locale.ROOT));
+                })
+                .setNegativeButton("Закрыть",null)
+                .show();
+    }
+
     private void renderDiagnostics(){
         heading("Журнал ошибок");
         SpecialgramApp specialgram=(SpecialgramApp)getContext().getApplicationContext();
