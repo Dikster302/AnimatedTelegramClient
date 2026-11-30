@@ -58,6 +58,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
         void onOpenGiftCatalog(TgProfile profile);
         void onLoadProfileSection(TgChat chat,String tab,SectionCallback callback);
         void onOpenMedia(TgMessage message);
+        void onOpenLink(String url);
     }
     private final Dialog dialog;
     private Dialog qrDialog;
@@ -443,6 +444,14 @@ public final class NativeProfileDialogHost extends FrameLayout {
                     itemRow.setOnClickListener(v->{
                         if(listener!=null)listener.onOpenMedia(message);
                     });
+                }else if("Ссылки".equals(activeTab)){
+                    String linkUrl=extractProfileUrl(message.getText());
+                    if(!empty(linkUrl)){
+                        itemRow.setFocusable(true);itemRow.setClickable(true);
+                        itemRow.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,Color.TRANSPARENT,10f));
+                        itemRow.setContentDescription("Открыть ссылку: "+linkUrl);
+                        itemRow.setOnClickListener(v->{if(listener!=null)listener.onOpenLink(linkUrl);});
+                    }
                 }
                 contentCard.addView(itemRow,wrap());
                 if(i<count-1){View divider=new View(getContext());divider.setBackgroundColor(profileDividerColor());
@@ -864,6 +873,24 @@ public final class NativeProfileDialogHost extends FrameLayout {
             }
             Toast.makeText(getContext(),"Не удалось сохранить QR-код",Toast.LENGTH_SHORT).show();
         }
+    }
+
+
+    private static String extractProfileUrl(String value){
+        if(value==null||value.trim().isEmpty())return "";
+        java.util.regex.Matcher matcher=android.util.Patterns.WEB_URL.matcher(value);
+        if(!matcher.find())return "";
+        String candidate=matcher.group();
+        while(!candidate.isEmpty()&&".,;:!?)]}".indexOf(candidate.charAt(candidate.length()-1))>=0)
+            candidate=candidate.substring(0,candidate.length()-1);
+        if(candidate.isEmpty())return "";
+        if(!candidate.matches("(?i)^https?://.*"))candidate="https://"+candidate;
+        try{
+            android.net.Uri uri=android.net.Uri.parse(candidate);
+            String scheme=uri.getScheme();
+            return ("http".equalsIgnoreCase(scheme)||"https".equalsIgnoreCase(scheme))
+                    &&!empty(uri.getHost())?uri.toString():"";
+        }catch(RuntimeException invalid){return "";}
     }
 
     private void requestSection(String tab){
