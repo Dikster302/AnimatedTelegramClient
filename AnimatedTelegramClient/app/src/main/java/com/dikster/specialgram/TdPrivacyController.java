@@ -48,7 +48,7 @@ public final class TdPrivacyController {
             @Override public void onError(TdApi.Error error) {
                 listener.onError(type, errorMessage(error));
             }
-        });
+        }, type);
     }
 
     public void set(int type, String value) {
@@ -93,12 +93,12 @@ public final class TdPrivacyController {
                     @Override public void onError(TdApi.Error error) {
                         listener.onError(type, errorMessage(error));
                     }
-                });
+                }, type);
             }
             @Override public void onError(TdApi.Error error) {
                 listener.onError(type, errorMessage(error));
             }
-        });
+        }, type);
     }
 
     /** Routes synchronous TDLib dispatcher failures through the normal error callback. */
