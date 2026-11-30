@@ -1077,7 +1077,6 @@ public final class NativeChatsScreenView extends FrameLayout {
         NativeAvatarView avatar=new NativeAvatarView(getContext(),
                 account==null?"":account.getAvatarPath(),first(name),0L,104,
                 false,false,false,state.panelLight);
-        avatar.setContentDescription("Открыть фотографии профиля");
         Runnable openMyPhotos=()->{
             TgAccount current=NativeChatsScreenView.this.state.account;
             if(current==null)return;
@@ -1086,7 +1085,7 @@ public final class NativeChatsScreenView extends FrameLayout {
                 photos.add(0,current.getAvatarPath());
             NativePhotoGalleryDialog.show(getContext(),photos,0);
         };
-        avatar.setOnClickListener(v->openMyPhotos.run());
+        bindPullDownPhotoGesture(avatar,openMyPhotos);
         LinearLayout.LayoutParams avatarParams=new LinearLayout.LayoutParams(dp(104),dp(104));
         heroContent.addView(avatar,avatarParams);
 
@@ -1451,6 +1450,43 @@ public final class NativeChatsScreenView extends FrameLayout {
             canvas.drawOval(cx-s*.22f,cy-s*.40f,cx+s*.22f,cy+s*.12f,paint);
             canvas.drawCircle(cx,cy+s*.28f,s*.24f,paint);
         }
+    }
+
+    private void bindPullDownPhotoGesture(View target,Runnable openPhotos){
+        target.setContentDescription("Открыть фотографии профиля. Нажмите или потяните вниз, чтобы открыть первое фото");
+        target.setFocusable(true);
+        target.setClickable(true);
+        target.setOnClickListener(v->{if(openPhotos!=null)openPhotos.run();});
+        target.setOnTouchListener(new View.OnTouchListener(){
+            float downX,downY;
+            boolean pulling;
+            @Override public boolean onTouch(View view,android.view.MotionEvent event){
+                switch(event.getActionMasked()){
+                    case android.view.MotionEvent.ACTION_DOWN:
+                        downX=event.getX();downY=event.getY();pulling=false;
+                        return true;
+                    case android.view.MotionEvent.ACTION_MOVE:{
+                        float dx=event.getX()-downX,dy=event.getY()-downY;
+                        if(dy>dp(8)&&dy>Math.abs(dx)*1.15f)pulling=true;
+                        if(pulling)view.setTranslationY(Math.min(dp(30),Math.max(0f,dy*.28f)));
+                        return true;
+                    }
+                    case android.view.MotionEvent.ACTION_UP:{
+                        float dx=event.getX()-downX,dy=event.getY()-downY;
+                        boolean open=pulling&&dy>=dp(28)&&dy>Math.abs(dx);
+                        view.animate().translationY(0f).setDuration(150L).start();
+                        pulling=false;
+                        if(open){if(openPhotos!=null)openPhotos.run();}
+                        else if(Math.abs(dx)<dp(12)&&Math.abs(dy)<dp(12))view.performClick();
+                        return true;
+                    }
+                    case android.view.MotionEvent.ACTION_CANCEL:
+                        pulling=false;view.animate().translationY(0f).setDuration(150L).start();
+                        return true;
+                    default:return true;
+                }
+            }
+        });
     }
 
     private void addProfileAction(LinearLayout parent,String glyph,String title,Runnable action){
