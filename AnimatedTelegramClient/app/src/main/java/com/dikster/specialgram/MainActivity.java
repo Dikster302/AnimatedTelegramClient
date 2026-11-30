@@ -781,13 +781,6 @@ public final class MainActivity extends Activity implements LifecycleOwner {
             Intent view=new Intent(Intent.ACTION_VIEW);
             view.setDataAndType(uri,mime);
             view.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            if(view.resolveActivity(getPackageManager())==null){
-                view.setDataAndType(uri,"*/*");
-            }
-            if(view.resolveActivity(getPackageManager())==null){
-                Toast.makeText(this,"Не найдено приложение для открытия этого файла",Toast.LENGTH_LONG).show();
-                return;
-            }
             startActivity(Intent.createChooser(view,"Открыть файл"));
         }catch(android.content.ActivityNotFoundException|IllegalArgumentException error){
             Toast.makeText(this,"Не удалось открыть файл",Toast.LENGTH_LONG).show();
@@ -807,11 +800,7 @@ public final class MainActivity extends Activity implements LifecycleOwner {
                 return;
             }
             Intent view=new Intent(Intent.ACTION_VIEW,uri);
-            if(view.resolveActivity(getPackageManager())==null){
-                Toast.makeText(this,"Не найдено приложение для открытия ссылки",Toast.LENGTH_SHORT).show();
-                return;
-            }
-            startActivity(view);
+            startActivity(Intent.createChooser(view,"Открыть ссылку"));
         }catch(android.content.ActivityNotFoundException|IllegalArgumentException error){
             Toast.makeText(this,"Не удалось открыть ссылку",Toast.LENGTH_SHORT).show();
         }
