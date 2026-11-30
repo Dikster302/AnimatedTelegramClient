@@ -254,7 +254,7 @@ public final class TdChatConversationController {
                 }
                 TdApi.Message[] loaded = ((TdApi.Messages) result).messages;
                 if (loaded.length == 0) {
-                    if (visibleLoaded.isEmpty()) session.markExhausted(chatId);
+                    session.markExhausted(chatId);
                     return;
                 }
 
