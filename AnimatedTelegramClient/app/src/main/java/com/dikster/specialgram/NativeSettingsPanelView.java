@@ -300,7 +300,7 @@ public final class NativeSettingsPanelView extends LinearLayout {
         divider();
         body.addView(NativeSettingsRows.privacy(getContext(),"Кто видит мою фотографию профиля",
                 privacyPhoto,textColor,mutedColor,value->{if(listener!=null)listener.onPrivacyPhoto(value);}));
-        paragraph("Если в Telegram настроены исключения для отдельных людей, они будут обозначены как «Особые настройки». Выбор выше заменит такие исключения общим правилом.");
+        paragraph("Индивидуальные исключения Telegram сохраняются при смене общего правила. Если для отдельных людей заданы особые условия, настройка будет обозначена как «Особые настройки».");
     }
 
     private void renderAccount(){
