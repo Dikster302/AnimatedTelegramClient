@@ -37,8 +37,8 @@ public final class NativeContactPickerDialog {
     private EditText search;
 
     private static final class Contact {
-        final Uri uri; final String name;
-        Contact(Uri uri,String name){this.uri=uri;this.name=name;}
+        final Uri uri; final String name,phone;
+        Contact(Uri uri,String name,String phone){this.uri=uri;this.name=name;this.phone=phone==null?"":phone;}
     }
 
     private NativeContactPickerDialog(Activity a,int panel,int text,int muted,int accent,Callback callback){
@@ -101,7 +101,16 @@ public final class NativeContactPickerDialog {
                 if(c!=null)while(c.moveToNext()){
                     long id=c.getLong(0);String name=c.getString(1);
                     if(name==null||name.trim().isEmpty())name="Без имени";
-                    result.add(new Contact(ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI,id),name));
+                    String phone="";
+                    try(Cursor phones=activity.getContentResolver().query(
+                            ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                            new String[]{ContactsContract.CommonDataKinds.Phone.NUMBER},
+                            ContactsContract.CommonDataKinds.Phone.CONTACT_ID+"=?",
+                            new String[]{String.valueOf(id)},
+                            ContactsContract.CommonDataKinds.Phone.IS_PRIMARY+" DESC, "+ContactsContract.CommonDataKinds.Phone._ID+" ASC")){
+                        if(phones!=null&&phones.moveToFirst())phone=phones.getString(0);
+                    }
+                    result.add(new Contact(ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI,id),name,phone));
                 }
             }catch(SecurityException denied){
                 activity.runOnUiThread(()->{if(dialog!=null&&dialog.isShowing())empty.setText("Нет разрешения на чтение контактов");});
@@ -120,7 +129,8 @@ public final class NativeContactPickerDialog {
     private void filter(String query){
         String q=query==null?"":query.trim().toLowerCase(Locale.ROOT);
         visible.clear();
-        for(Contact contact:all)if(q.isEmpty()||contact.name.toLowerCase(Locale.ROOT).contains(q))visible.add(contact);
+        for(Contact contact:all)if(q.isEmpty()||contact.name.toLowerCase(Locale.ROOT).contains(q)
+                ||contact.phone.toLowerCase(Locale.ROOT).contains(q))visible.add(contact);
         list.setAdapter(new ContactAdapter());
         empty.setVisibility(visible.isEmpty()?View.VISIBLE:View.GONE);
         if(visible.isEmpty())empty.setText(all.isEmpty()?"Контактов с номерами не найдено":"Ничего не найдено");
@@ -137,8 +147,12 @@ public final class NativeContactPickerDialog {
             TextView avatar=label(initials(visible.get(position).name),14,true);avatar.setGravity(Gravity.CENTER);
             avatar.setTextColor(Color.WHITE);avatar.setBackground(round(accent,dp(24)));
             row.addView(avatar,new LinearLayout.LayoutParams(dp(42),dp(42)));
-            TextView name=label(visible.get(position).name,15,true);
-            LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(0,-2,1);np.leftMargin=dp(12);row.addView(name,np);
+            LinearLayout details=new LinearLayout(activity);details.setOrientation(LinearLayout.VERTICAL);
+            TextView name=label(visible.get(position).name,15,true);details.addView(name);
+            if(!visible.get(position).phone.isEmpty()){
+                TextView phone=label(visible.get(position).phone,12,false);phone.setTextColor(muted);phone.setPadding(0,dp(4),0,0);details.addView(phone);
+            }
+            LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(0,-2,1);np.leftMargin=dp(12);row.addView(details,np);
             TextView arrow=label("›",24,false);arrow.setTextColor(muted);row.addView(arrow);
             return row;
         }
