@@ -70,9 +70,9 @@ public final class TdChatListLoader implements AutoCloseable {
     }
 
     private void markListCompleted(String key) {
+        completedLists.add(key);
         loadingLists.remove(key);
         transientRetries.remove(key);
-        completedLists.add(key);
         if (completedLists.contains("main") && completedLists.contains("archive")
                 && completionNotified.compareAndSet(false, true)
                 && completionListener != null) {
@@ -84,7 +84,7 @@ public final class TdChatListLoader implements AutoCloseable {
     public void load(TdApi.ChatList list, boolean archived) {
         if (closed.get() || list == null) return;
         String key = archived ? "archive" : "main";
-        if (!loadingLists.add(key)) return;
+        if (completedLists.contains(key) || !loadingLists.add(key)) return;
         tasks.offer(new Task(list, key));
         schedule(0L);
     }
@@ -92,7 +92,7 @@ public final class TdChatListLoader implements AutoCloseable {
     public void loadFolder(int folderId) {
         if (closed.get() || folderId <= 0) return;
         String key = "folder:" + folderId;
-        if (!loadingLists.add(key)) return;
+        if (completedLists.contains(key) || !loadingLists.add(key)) return;
         tasks.offer(new Task(new TdApi.ChatListFolder(folderId), key));
         schedule(0L);
     }
