@@ -520,7 +520,8 @@ public final class NativeMessageBubbleView extends LinearLayout {
                 shapeVideo.setDownloading(true);
             });
             shapeVideo.setOnClickListener(v->{
-                if(shapeVideo.isDownloaded())shapeVideo.togglePlayback();
+                if(shapeVideo.isDownloaded())
+                    NativeVideoViewerDialog.show(getContext(),path);
                 else shapeVideo.performDownloadClick();
             });
             // Width is bounded by the message bubble; height is measured from the
