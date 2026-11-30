@@ -36,7 +36,8 @@ import java.util.LinkedHashSet;
  */
 public final class MainActivity extends Activity {
     private static final int PICK_PROFILE=11, PICK_HEADER=12, PICK_CHAT_PHOTO=13,
-            PICK_DOCUMENT=14, PICK_STORY_PHOTO=15, PICK_STORY_VIDEO=16, PICK_CONTACT=17, PICK_CHAT_GIF=18, PICK_CHAT_STICKER=19;
+            PICK_DOCUMENT=14, PICK_STORY_PHOTO=15, PICK_STORY_VIDEO=16, PICK_CONTACT=17, PICK_CHAT_GIF=18, PICK_CHAT_STICKER=19,
+            CAPTURE_STORY_PHOTO=20, CAPTURE_STORY_VIDEO=21;
     private static final int BG=0xFF191A17, PANEL=0xFF22231F, PANEL_LIGHT=0xFF2B2C27,
             TEXT=0xFFF2F1EB, MUTED=0xFFA3A49A, ACCENT=0xFFB7B9A8,
             INCOMING=0xFF30312C, OUTGOING=0xFF46513F;
@@ -57,6 +58,7 @@ public final class MainActivity extends Activity {
     private Object[] lastSnapshot;
     private int statusBarInset,bottomSystemInset;
     private boolean keyboardVisible;
+    private File pendingStoryCaptureFile;
 
     private final Runnable refreshTask=new Runnable(){
         @Override public void run(){
@@ -409,7 +411,7 @@ public final class MainActivity extends Activity {
             @Override public void onSetStoryPrivacy(TgStory story,int privacyMode){
                 if(story!=null)td.setStoryPrivacy(story.getStoryId(),privacyMode);
             }
-            @Override public void onPostStory(){NativeStoryComposerDialog.show(MainActivity.this,screenPanel(),screenPanelLight(),screenText(),screenMuted(),accentColor(),()->pick(PICK_STORY_PHOTO,"image/*"),()->pick(PICK_STORY_VIDEO,"video/*"));}
+            @Override public void onPostStory(){NativeStoryComposerDialog.show(MainActivity.this,screenPanel(),screenPanelLight(),screenText(),screenMuted(),accentColor(),()->pick(PICK_STORY_PHOTO,"image/*"),()->pick(PICK_STORY_VIDEO,"video/*"),MainActivity.this::captureStoryPhoto,MainActivity.this::captureStoryVideo);}
             @Override public void onPostVideoStory(){pick(PICK_STORY_VIDEO,"video/*");}
             @Override public void onReplyToStory(TgStory story,String text){td.replyToStory(story.getChatId(),story.getStoryId(),text);}
             @Override public void onQuery(String value){query=value;refreshNow();}
@@ -753,6 +755,43 @@ public final class MainActivity extends Activity {
         try{startActivityForResult(intent,request);}catch(Exception e){td.reportOperationError("Не удалось открыть выбор файла: "+safeMessage(e));}
     }
 
+    private void captureStoryPhoto(){ launchStoryCapture(CAPTURE_STORY_PHOTO); }
+    private void captureStoryVideo(){ launchStoryCapture(CAPTURE_STORY_VIDEO); }
+
+    private void launchStoryCapture(int request){
+        File output=null;
+        try{
+            output=File.createTempFile("specialgram_story_capture_",request==CAPTURE_STORY_PHOTO?".jpg":".mp4",getCacheDir());
+            android.net.Uri outputUri=androidx.core.content.FileProvider.getUriForFile(
+                    this,getPackageName()+".fileprovider",output);
+            String action=request==CAPTURE_STORY_PHOTO
+                    ?android.provider.MediaStore.ACTION_IMAGE_CAPTURE
+                    :android.provider.MediaStore.ACTION_VIDEO_CAPTURE;
+            Intent intent=new Intent(action);
+            intent.putExtra(android.provider.MediaStore.EXTRA_OUTPUT,outputUri);
+            if(request==CAPTURE_STORY_VIDEO){
+                intent.putExtra(android.provider.MediaStore.EXTRA_DURATION_LIMIT,60);
+                intent.putExtra(android.provider.MediaStore.EXTRA_VIDEO_QUALITY,1);
+            }
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+            intent.setClipData(android.content.ClipData.newRawUri("story_capture",outputUri));
+            if(intent.resolveActivity(getPackageManager())==null){
+                //noinspection ResultOfMethodCallIgnored
+                output.delete();
+                td.reportOperationError("На устройстве не найдено приложение камеры");
+                return;
+            }
+            pendingStoryCaptureFile=output;
+            startActivityForResult(intent,request);
+        }catch(Exception error){
+            if(output!=null){ //noinspection ResultOfMethodCallIgnored
+                output.delete();
+            }
+            pendingStoryCaptureFile=null;
+            td.reportOperationError("Не удалось открыть камеру: "+safeMessage(error));
+        }
+    }
+
     @Override protected void onActivityResult(int request,int resultCode,Intent data){
         super.onActivityResult(request,resultCode,data);
         if(request==PICK_CONTACT){
@@ -768,9 +807,31 @@ public final class MainActivity extends Activity {
             mediaChatId=pendingMediaChatId;
             pendingMediaChatId=0L;
         }
-        if(resultCode!=RESULT_OK||data==null||data.getData()==null)return;
-        Uri uri=data.getData();
-        try{getContentResolver().takePersistableUriPermission(uri,data.getFlags()&Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception ignored){}
+        boolean storyCapture=request==CAPTURE_STORY_PHOTO||request==CAPTURE_STORY_VIDEO;
+        if(resultCode!=RESULT_OK){
+            if(storyCapture&&pendingStoryCaptureFile!=null){ //noinspection ResultOfMethodCallIgnored
+                pendingStoryCaptureFile.delete();pendingStoryCaptureFile=null;
+            }
+            return;
+        }
+        Uri uri=data==null?null:data.getData();
+        if(storyCapture){
+            File captured=pendingStoryCaptureFile;
+            pendingStoryCaptureFile=null;
+            if(captured==null||!captured.isFile()||captured.length()<=0L){
+                if(captured!=null){ //noinspection ResultOfMethodCallIgnored
+                    captured.delete();
+                }
+                td.reportOperationError("Камера не сохранила файл истории");
+                return;
+            }
+            uri=androidx.core.content.FileProvider.getUriForFile(
+                    this,getPackageName()+".fileprovider",captured);
+        }
+        if(uri==null)return;
+        if(!storyCapture&&data!=null){
+            try{getContentResolver().takePersistableUriPermission(uri,data.getFlags()&Intent.FLAG_GRANT_READ_URI_PERMISSION);}catch(Exception ignored){}
+        }
         try{
             switch(request){
                 case PICK_PROFILE:td.setMyProfilePhoto(MediaPreparation.prepareProfilePhoto(this,uri).getAbsolutePath());break;
