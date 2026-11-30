@@ -32,6 +32,7 @@ public final class NativeStoryViewerDialogHost extends FrameLayout {
     private Listener listener;
     private LifecycleOwner lifecycleOwner;
     private LifecycleEventObserver lifecycleObserver;
+    private boolean dismissing;
 
     public NativeStoryViewerDialogHost(Context context,TgStory story,String ownerAvatarPath,
             int position,int count,boolean ownStory,Listener listener){
@@ -65,6 +66,10 @@ public final class NativeStoryViewerDialogHost extends FrameLayout {
             params.height=WindowManager.LayoutParams.MATCH_PARENT;
             params.gravity=Gravity.FILL;
             window.setAttributes(params);
+            android.view.View decor=window.getDecorView();
+            decor.setAlpha(0f);decor.setScaleX(.985f);decor.setScaleY(.985f);
+            decor.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(190L)
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f)).start();
         }
     }
 
@@ -75,8 +80,16 @@ public final class NativeStoryViewerDialogHost extends FrameLayout {
     }
 
     public void dismiss(){
-        if(dialog.isShowing())dialog.dismiss();
-        else removeLifecycleObserver();
+        if(!dialog.isShowing()){removeLifecycleObserver();return;}
+        if(dismissing)return;
+        dismissing=true;
+        Window window=dialog.getWindow();
+        android.view.View decor=window==null?null:window.getDecorView();
+        if(decor==null){dialog.dismiss();return;}
+        decor.animate().cancel();
+        decor.animate().alpha(0f).scaleX(.985f).scaleY(.985f).setDuration(135L)
+                .setInterpolator(new android.view.animation.DecelerateInterpolator())
+                .withEndAction(dialog::dismiss).start();
     }
 
     private void removeLifecycleObserver(){
@@ -89,7 +102,7 @@ public final class NativeStoryViewerDialogHost extends FrameLayout {
 
     private NativeStoryViewerView.Listener bridge(){
         return new NativeStoryViewerView.Listener(){
-            @Override public void onDismiss(){if(dialog.isShowing())dialog.dismiss();}
+            @Override public void onDismiss(){dismiss();}
             @Override public void onPrevious(){if(listener!=null)listener.onPrevious();}
             @Override public void onNext(){if(listener!=null)listener.onNext();}
             @Override public void onReact(String emoji){if(listener!=null)listener.onReact(emoji);}
