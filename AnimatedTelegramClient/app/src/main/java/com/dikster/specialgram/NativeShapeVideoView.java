@@ -234,19 +234,30 @@ public final class NativeShapeVideoView extends FrameLayout {
             player.setDataSource(path);
             player.setLooping(true);
             player.setOnPreparedListener(value->{
-                value.setVolume(muted?0f:1f,muted?0f:1f);
-                paused=false;pauseOverlayAlpha=0f;loading=false;failed=false;
-                if(actionButton!=null)actionButton.setText("Ⅱ");
-                muteIndicator.setVisibility(VISIBLE);
-                setContentDescription(muted
-                        ?"Видеокружок со звуком. Нажмите, чтобы приостановить"
-                        :"Видеокружок. Нажмите, чтобы приостановить");
-                value.start();
-                texture.animate().alpha(1f).setDuration(180L).start();
-                invalidate();
+                // Ignore delayed callbacks from a player that has already been released
+                // after a chat row was recycled or its surface was replaced.
+                if(player!=value||!isAttachedToWindow())return;
+                try{
+                    value.setVolume(muted?0f:1f,muted?0f:1f);
+                    paused=false;pauseOverlayAlpha=0f;loading=false;failed=false;
+                    if(actionButton!=null)actionButton.setText("Ⅱ");
+                    muteIndicator.setVisibility(VISIBLE);
+                    setContentDescription(muted
+                            ?"Видеокружок со звуком. Нажмите, чтобы приостановить"
+                            :"Видеокружок. Нажмите, чтобы приостановить");
+                    value.start();
+                    texture.animate().alpha(1f).setDuration(180L).start();
+                    invalidate();
+                }catch(RuntimeException playbackFailure){
+                    if(player==value)release();
+                    loading=false;failed=true;invalidate();
+                }
             });
             player.setOnErrorListener((value,what,extra)->{
-                release();loading=false;failed=true;invalidate();return true;
+                if(player==value){
+                    release();loading=false;failed=true;invalidate();
+                }
+                return true;
             });
             player.prepareAsync();
         }catch(IOException|RuntimeException error){loading=false;failed=true;release();invalidate();}
