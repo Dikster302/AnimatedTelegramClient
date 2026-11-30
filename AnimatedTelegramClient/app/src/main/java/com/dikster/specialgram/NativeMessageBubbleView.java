@@ -244,9 +244,8 @@ public final class NativeMessageBubbleView extends LinearLayout {
                     message.isRead() ? accentColor : mutedColor, 11, false));
         if (message.isPinned())
             footer.addView(text("📌 ", mutedColor, 10, false), 0);
-        // A MATCH_PARENT footer forces every short text bubble to occupy the full
-        // available row width. Telegram sizes the bubble to its content, so keep the
-        // metadata footer content-sized and let the message body determine the width.
+        // Plain-text messages render time and read state inline with the final line;
+        // media bubbles retain a separate compact metadata row.
         if (plainTextBody == null) {
             LayoutParams footerParams = new LayoutParams(LayoutParams.WRAP_CONTENT,
                     LayoutParams.WRAP_CONTENT);
