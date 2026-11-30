@@ -341,7 +341,7 @@ public final class TdLibClient implements AutoCloseable {
                         return shouldAutoDeleteIncomingMessage(chatId, messageDate);
                     }
                     @Override public void deleteIncomingHistoryForEveryone(long chatId, long[] ids) {
-                        deleteIncomingHistoryForEveryone(chatId, ids);
+                        TdLibClient.this.deleteIncomingHistoryForEveryone(chatId, ids);
                     }
                     @Override public void onOperationError(String message) {
                         operationError.setValue(message == null ? "Не удалось выполнить действие с перепиской" : message);
