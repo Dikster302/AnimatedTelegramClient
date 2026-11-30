@@ -42,7 +42,31 @@ public final class NativeMessageListView extends LinearLayout {
             boolean searchMode,int searchIndex,int text,int muted,int accent,int incoming,
             int outgoing,int panel,float radius,Listener listener){
         super(context);setOrientation(VERTICAL);
-        list=new ListView(context);list.setDivider(null);list.setDividerHeight(0);
+        // AbsListView normally steals a horizontal drag once touch slop is crossed,
+        // cancelling the row before its swipe-to-reply gesture can finish. Keep
+        // horizontal-dominant drags with the message row; vertical drags still scroll.
+        list=new ListView(context){
+            private float downX,downY;
+            private final int gestureSlop=ViewConfiguration.get(context).getScaledTouchSlop();
+            @Override public boolean onInterceptTouchEvent(MotionEvent event){
+                int action=event.getActionMasked();
+                if(action==MotionEvent.ACTION_DOWN){
+                    downX=event.getX();downY=event.getY();
+                    return super.onInterceptTouchEvent(event);
+                }
+                if(action==MotionEvent.ACTION_MOVE){
+                    float dx=event.getX()-downX,dy=event.getY()-downY;
+                    if(Math.abs(dx)>gestureSlop&&Math.abs(dx)>Math.abs(dy)*1.15f)
+                        return false;
+                }
+                boolean intercepted=super.onInterceptTouchEvent(event);
+                if(action==MotionEvent.ACTION_UP||action==MotionEvent.ACTION_CANCEL){
+                    downX=downY=0f;
+                }
+                return intercepted;
+            }
+        };
+        list.setDivider(null);list.setDividerHeight(0);
         list.setSelector(android.R.color.transparent);
         list.setCacheColorHint(Color.TRANSPARENT);
         list.setBackgroundColor(Color.TRANSPARENT);
@@ -228,7 +252,13 @@ public final class NativeMessageListView extends LinearLayout {
             }
             if(action==MotionEvent.ACTION_MOVE&&!swipeActive){
                 float dx=event.getX()-swipeStartX,dy=event.getY()-swipeStartY;
-                if(dx>swipeTouchSlop*2&&dx>Math.abs(dy)*1.25f){swipeActive=true;return true;}
+                if(dx>swipeTouchSlop*1.5f&&dx>Math.abs(dy)*1.2f){
+                    swipeActive=true;
+                    // Keep the gesture after the row has claimed it, even if an
+                    // ancestor is a scrolling container.
+                    requestDisallowInterceptTouchEvent(true);
+                    return true;
+                }
             }
             return swipeActive;
         }
