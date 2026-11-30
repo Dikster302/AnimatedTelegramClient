@@ -9,6 +9,9 @@ import android.graphics.Color;
 import android.graphics.Outline;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.text.SpannableString;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.RelativeSizeSpan;
 import android.view.Gravity;
 import android.os.Handler;
 import android.os.Looper;
@@ -76,7 +79,7 @@ public final class NativeMessageBubbleView extends LinearLayout {
             if (!visualStyleChanged && isPlainTextOnlyChange(message,value)
                     && plainTextBody != null && bubbleContainer != null) {
                 message=value;
-                plainTextBody.setText(value.getText());
+                plainTextBody.setText(buildTextWithFooter(value));
                 bubbleContainer.setContentDescription((value.getOutgoing()?"Ваше сообщение: ":"Сообщение: ")
                         + (empty(value.getText())?"Медиафайл":value.getText()) + ". Удерживайте для действий");
             } else {
@@ -225,7 +228,8 @@ public final class NativeMessageBubbleView extends LinearLayout {
             addVideo(bubble, message.getVideoPath(), true);
             bubble.addView(text(message.getText(), textColor, 12, false));
         } else {
-            TextView body = text(message.getText(), textColor, 16, false);
+            TextView body = text("", textColor, 16, false);
+            body.setText(buildTextWithFooter(message));
             body.setLineSpacing(dp(2), 1f);
             plainTextBody=body;
             bubble.addView(body);
@@ -243,10 +247,12 @@ public final class NativeMessageBubbleView extends LinearLayout {
         // A MATCH_PARENT footer forces every short text bubble to occupy the full
         // available row width. Telegram sizes the bubble to its content, so keep the
         // metadata footer content-sized and let the message body determine the width.
-        LayoutParams footerParams = new LayoutParams(LayoutParams.WRAP_CONTENT,
-                LayoutParams.WRAP_CONTENT);
-        footerParams.topMargin = dp(2);
-        bubble.addView(footer, footerParams);
+        if (plainTextBody == null) {
+            LayoutParams footerParams = new LayoutParams(LayoutParams.WRAP_CONTENT,
+                    LayoutParams.WRAP_CONTENT);
+            footerParams.topMargin = dp(2);
+            bubble.addView(footer, footerParams);
+        }
 
         if (message.getReactions() != null && !message.getReactions().isEmpty()) {
             LinearLayout reactions = new LinearLayout(getContext());
@@ -536,6 +542,25 @@ public final class NativeMessageBubbleView extends LinearLayout {
         return view;
     }
 
+    /** Telegram-style text bubble metadata shares the final text line when space permits. */
+    private CharSequence buildTextWithFooter(TgMessage value) {
+        StringBuilder suffix = new StringBuilder("  ").append(formatTime(value.getDate()));
+        if (value.isPinned()) suffix.append("  📌");
+        if (value.getOutgoing()) suffix.append(value.isRead() ? "  ✓✓" : "  ✓");
+        String body = empty(value.getText()) ? "" : value.getText();
+        SpannableString result = new SpannableString(body + suffix);
+        int start = body.length();
+        result.setSpan(new RelativeSizeSpan(.72f), start, result.length(),
+                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        result.setSpan(new ForegroundColorSpan(mutedColor), start, result.length(),
+                android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        if (value.getOutgoing() && value.isRead()) {
+            int checks = result.length() - 2;
+            result.setSpan(new ForegroundColorSpan(accentColor), checks, result.length(),
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        return result;
+    }
     private String formatTime(int timestamp) {
         try { return new SimpleDateFormat("HH:mm", Locale.getDefault())
                 .format(new Date(timestamp * 1000L)); }
