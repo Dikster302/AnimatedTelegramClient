@@ -501,8 +501,11 @@ public final class NativeProfileDialogHost extends FrameLayout {
                             BitmapFactory.decodeFile(path,bounds);
                             if(bounds.outWidth>0&&bounds.outHeight>0){
                                 int sample=1;
+                                // Downsample when either dimension exceeds the
+                                // viewport. Requiring both dimensions to be large leaves
+                                // panoramic or very tall photos needlessly full-sized.
                                 while(bounds.outWidth/(sample*2)>=targetWidth
-                                        &&bounds.outHeight/(sample*2)>=targetHeight)sample*=2;
+                                        ||bounds.outHeight/(sample*2)>=targetHeight)sample*=2;
                                 BitmapFactory.Options options=new BitmapFactory.Options();
                                 options.inSampleSize=sample;
                                 decoded=BitmapFactory.decodeFile(path,options);
