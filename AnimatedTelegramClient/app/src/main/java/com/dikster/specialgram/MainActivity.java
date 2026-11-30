@@ -919,6 +919,7 @@ public final class MainActivity extends Activity {
                     NativeStoryCaptionDialog.show(this, "Подпись к истории", screenPanel(),
                             screenText(), screenMuted(), accentColor(),
                             td.getAccount().getValue() != null && td.getAccount().getValue().isPremium(),
+                            storyPhoto.getAbsolutePath(), false,
                             () -> { //noinspection ResultOfMethodCallIgnored
                                 storyPhoto.delete();
                             },
@@ -949,6 +950,7 @@ public final class MainActivity extends Activity {
                                 NativeStoryCaptionDialog.show(MainActivity.this, "Подпись к истории",
                                         screenPanel(), screenText(), screenMuted(), accentColor(),
                                         td.getAccount().getValue() != null && td.getAccount().getValue().isPremium(),
+                                        file.getAbsolutePath(), true,
                                         () -> { //noinspection ResultOfMethodCallIgnored
                                             file.delete();
                                         },
