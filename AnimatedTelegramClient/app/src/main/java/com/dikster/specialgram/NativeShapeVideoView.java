@@ -107,15 +107,12 @@ public final class NativeShapeVideoView extends FrameLayout {
             try{
                 retriever.setDataSource(path);
                 frame=retriever.getFrameAtTime(0L,MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
-            }catch(RuntimeException|java.io.IOException ignored){
+            }catch(RuntimeException ignored){
             }finally{
                 try{retriever.release();}catch(RuntimeException ignored){}
             }
             final Bitmap result=frame;
-            if(result!=null)MAIN.post(()->{
-                if(!isAttachedToWindow()&&getWindowToken()==null)return;
-                poster.setImageBitmap(result);
-            });
+            if(result!=null)MAIN.post(()->poster.setImageBitmap(result));
         });
     }
 
