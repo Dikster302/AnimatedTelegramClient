@@ -20,6 +20,7 @@ import android.widget.ListView;
 import android.widget.TextView;
 import android.widget.Toast;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -93,25 +94,24 @@ public final class NativeContactPickerDialog {
     private void load(){
         QUERY.execute(()->{
             ArrayList<Contact> result=new ArrayList<>();
-            try(Cursor c=activity.getContentResolver().query(ContactsContract.Contacts.CONTENT_URI,
-                    new String[]{ContactsContract.Contacts._ID,ContactsContract.Contacts.DISPLAY_NAME,
-                            ContactsContract.Contacts.HAS_PHONE_NUMBER},
-                    ContactsContract.Contacts.HAS_PHONE_NUMBER+"=1",null,
-                    ContactsContract.Contacts.DISPLAY_NAME+" COLLATE NOCASE ASC")){
+            try(Cursor c=activity.getContentResolver().query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                    new String[]{ContactsContract.CommonDataKinds.Phone.CONTACT_ID,
+                            ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+                            ContactsContract.CommonDataKinds.Phone.NUMBER},
+                    null,null,
+                    ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME+" COLLATE NOCASE ASC, "+
+                            ContactsContract.CommonDataKinds.Phone.IS_PRIMARY+" DESC, "+
+                            ContactsContract.CommonDataKinds.Phone._ID+" ASC")){
+                LinkedHashMap<Long,Contact> unique=new LinkedHashMap<>();
                 if(c!=null)while(c.moveToNext()){
-                    long id=c.getLong(0);String name=c.getString(1);
+                    long id=c.getLong(0);
+                    if(unique.containsKey(id))continue;
+                    String name=c.getString(1),phone=c.getString(2);
                     if(name==null||name.trim().isEmpty())name="Без имени";
-                    String phone="";
-                    try(Cursor phones=activity.getContentResolver().query(
-                            ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
-                            new String[]{ContactsContract.CommonDataKinds.Phone.NUMBER},
-                            ContactsContract.CommonDataKinds.Phone.CONTACT_ID+"=?",
-                            new String[]{String.valueOf(id)},
-                            ContactsContract.CommonDataKinds.Phone.IS_PRIMARY+" DESC, "+ContactsContract.CommonDataKinds.Phone._ID+" ASC")){
-                        if(phones!=null&&phones.moveToFirst())phone=phones.getString(0);
-                    }
-                    result.add(new Contact(ContentUris.withAppendedId(ContactsContract.Contacts.CONTENT_URI,id),name,phone));
+                    unique.put(id,new Contact(ContentUris.withAppendedId(
+                            ContactsContract.Contacts.CONTENT_URI,id),name,phone));
                 }
+                result.addAll(unique.values());
             }catch(SecurityException denied){
                 activity.runOnUiThread(()->{if(dialog!=null&&dialog.isShowing())empty.setText("Нет разрешения на чтение контактов");});
                 return;
