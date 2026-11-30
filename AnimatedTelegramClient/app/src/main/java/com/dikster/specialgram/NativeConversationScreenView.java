@@ -323,7 +323,10 @@ public final class NativeConversationScreenView extends FrameLayout {
         String text=value==null?"":value.trim();
         if(text.isEmpty()){
             liveTypingHandler.removeCallbacks(expireLiveTyping);
-            if(liveTypingPreview!=null)liveTypingPreview.setVisibility(GONE);
+            if(liveTypingPreview!=null){
+                liveTypingPreview.setText("");
+                liveTypingPreview.setVisibility(GONE);
+            }
             return;
         }
         if(liveTypingPreview==null){
@@ -348,7 +351,10 @@ public final class NativeConversationScreenView extends FrameLayout {
 
     @Override protected void onDetachedFromWindow(){
         liveTypingHandler.removeCallbacks(expireLiveTyping);
-        if(liveTypingPreview!=null)liveTypingPreview.setVisibility(GONE);
+        if(liveTypingPreview!=null){
+            liveTypingPreview.setText("");
+            liveTypingPreview.setVisibility(GONE);
+        }
         super.onDetachedFromWindow();
     }
 
