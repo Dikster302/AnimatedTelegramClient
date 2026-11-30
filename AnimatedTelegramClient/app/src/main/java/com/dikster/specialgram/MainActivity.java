@@ -22,6 +22,7 @@ import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.Toast;
 import org.drinkless.tdlib.TdApi;
+import com.dikster.specialgram.theme.SpecialgramTheme;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsAnimationCompat;
@@ -47,9 +48,10 @@ public final class MainActivity extends Activity implements LifecycleOwner {
     private static final int PICK_PROFILE=11, PICK_HEADER=12, PICK_CHAT_PHOTO=13,
             PICK_DOCUMENT=14, PICK_STORY_PHOTO=15, PICK_STORY_VIDEO=16, PICK_CHAT_GIF=18, PICK_CHAT_STICKER=19,
             CAPTURE_STORY_PHOTO=20, CAPTURE_STORY_VIDEO=21, REQUEST_ATTACHMENT_ACCESS=2003;
-    private static final int BG=0xFF191A17, PANEL=0xFF22231F, PANEL_LIGHT=0xFF2B2C27,
-            TEXT=0xFFF2F1EB, MUTED=0xFFA3A49A, ACCENT=0xFFB7B9A8,
-            INCOMING=0xFF30312C, OUTGOING=0xFF46513F;
+    private static final int BG=SpecialgramTheme.BACKGROUND, PANEL=SpecialgramTheme.SURFACE,
+            PANEL_LIGHT=SpecialgramTheme.SURFACE_ELEVATED, TEXT=SpecialgramTheme.TEXT_PRIMARY,
+            MUTED=SpecialgramTheme.TEXT_SECONDARY, ACCENT=SpecialgramTheme.ACCENT,
+            INCOMING=SpecialgramTheme.INCOMING_BUBBLE, OUTGOING=SpecialgramTheme.OUTGOING_BUBBLE;
 
     private final Handler handler=new Handler(Looper.getMainLooper());
     private final java.util.concurrent.ExecutorService attachmentPreparationExecutor=java.util.concurrent.Executors.newSingleThreadExecutor();
