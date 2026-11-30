@@ -478,7 +478,8 @@ public final class TdCallController {
             hangupRequested=true;
             String detail=reason==null||reason.trim().isEmpty()?"Ошибка звонка":reason;
             publish(new TgCallState(current.callId,current.userId,current.outgoing,current.video,
-                    false,current.muted,current.speaker,"Не удалось установить звонок",detail));
+                    false,current.muted,current.speaker,"Не удалось установить звонок",detail,
+                    current.remoteVideoFrame,current.remoteVideoRotation));
             main.postDelayed(()->{
                 TgCallState latest=state;
                 if(latest!=null&&latest.userId==userId&&!latest.connected)finish(userId);
@@ -554,7 +555,8 @@ public final class TdCallController {
         TgCallState current=state;
         if(current==null)return null;
         return new TgCallState(current.callId,current.userId,current.outgoing,current.video,
-                connected,current.muted,current.speaker,status,error);
+                connected,current.muted,current.speaker,status,error,
+                current.remoteVideoFrame,current.remoteVideoRotation);
     }
 
     private void publish(TgCallState value){
