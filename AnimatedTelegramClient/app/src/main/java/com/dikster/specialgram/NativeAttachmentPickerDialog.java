@@ -27,6 +27,7 @@ import android.widget.Toast;
 
 import java.util.ArrayList;
 import java.util.Locale;
+import java.util.LinkedHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -43,10 +44,12 @@ public final class NativeAttachmentPickerDialog {
     private final int accent, text, muted, panel, panelLight;
     private final Callback callback;
     private final ArrayList<Item> items=new ArrayList<>();
+    private final LinkedHashMap<String,Item> selectedItems=new LinkedHashMap<>();
     private Dialog dialog;
     private GridView grid;
     private LinearLayout tabs;
     private TextView empty;
+    private TextView sendSelected;
     private int selectedTab;
     private String filterKind="";
 
@@ -105,7 +108,7 @@ public final class NativeAttachmentPickerDialog {
             chip.setPadding(dp(10),0,dp(10),0);chip.setMinHeight(dp(38));
             LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,dp(38),1);
             cp.setMargins(dp(2),dp(5),dp(2),dp(8));tabs.addView(chip,cp);
-            chip.setOnClickListener(v->{selectedTab=tab;filterKind="";load();});
+            chip.setOnClickListener(v->{selectedTab=tab;filterKind="";selectedItems.clear();updateSelectionAction();load();});
         }
         root.addView(tabs);
         FrameLayout content=new FrameLayout(activity);
@@ -115,6 +118,17 @@ public final class NativeAttachmentPickerDialog {
         content.addView(grid,new FrameLayout.LayoutParams(-1,-1));
         empty=label("Загружаем файлы…",14,false);empty.setGravity(Gravity.CENTER);
         content.addView(empty,new FrameLayout.LayoutParams(-1,-1));root.addView(content,new LinearLayout.LayoutParams(-1,0,1));
+        sendSelected=label("Отправить",15,true);sendSelected.setGravity(Gravity.CENTER);
+        sendSelected.setBackground(round(accent,dp(22)));sendSelected.setTextColor(Color.WHITE);
+        LinearLayout.LayoutParams sendParams=new LinearLayout.LayoutParams(-1,dp(46));
+        sendParams.topMargin=dp(8);sendSelected.setVisibility(View.GONE);root.addView(sendSelected,sendParams);
+        sendSelected.setOnClickListener(v->{
+            if(callback!=null&&!selectedItems.isEmpty()){
+                ArrayList<Item> chosen=new ArrayList<>(selectedItems.values());
+                dialog.dismiss();
+                for(Item item:chosen)callback.onSelected(item.uri,item.kind,item.mime,item.name);
+            }
+        });
         dialog.setContentView(root);dialog.setCancelable(true);
         Window window=dialog.getWindow();if(window!=null)window.setBackgroundDrawableResource(android.R.color.transparent);
         dialog.show();
@@ -228,6 +242,13 @@ public final class NativeAttachmentPickerDialog {
                 tile.addView(image,new FrameLayout.LayoutParams(-1,dp(112)));
                 TextView overlay=label(selectedTab==TAB_VIDEOS?"▶":"",12,true);overlay.setGravity(Gravity.CENTER);
                 tile.addView(overlay,new FrameLayout.LayoutParams(-1,dp(112)));
+                TextView check=label("",12,true);check.setGravity(Gravity.CENTER);
+                FrameLayout.LayoutParams checkParams=new FrameLayout.LayoutParams(dp(26),dp(26),Gravity.TOP|Gravity.RIGHT);
+                checkParams.setMargins(0,dp(5),dp(5),0);tile.addView(check,checkParams);
+                boolean chosen=selectedItems.containsKey(item.uri.toString());
+                check.setText(chosen?String.valueOf(selectionIndex(item)+1):"");
+                check.setTextColor(Color.WHITE);
+                check.setBackground(round(chosen?accent:0x66000000,dp(13)));
                 image.setTag(item.uri.toString());
                 THUMBNAILS.execute(()->{
                     Bitmap bitmap=null;
@@ -248,7 +269,7 @@ public final class NativeAttachmentPickerDialog {
                         if(!activity.isFinishing()&&item.uri.toString().equals(image.getTag())&&result!=null)image.setImageBitmap(result);
                     });
                 });
-                tile.setOnClickListener(v->select(item));return tile;
+                tile.setOnClickListener(v->toggleSelection(item));return tile;
             }
             LinearLayout row=convert instanceof LinearLayout?(LinearLayout)convert:new LinearLayout(activity);
             row.removeAllViews();row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(9),dp(7),dp(7),dp(7));
@@ -262,6 +283,31 @@ public final class NativeAttachmentPickerDialog {
             TextView choose=label("›",24,true);choose.setGravity(Gravity.CENTER);row.addView(choose,new LinearLayout.LayoutParams(dp(30),dp(42)));
             row.setOnClickListener(v->select(item));return row;
         }
+    }
+
+    private void toggleSelection(Item item){
+        if(selectedTab!=TAB_PHOTOS&&selectedTab!=TAB_VIDEOS){select(item);return;}
+        String key=item.uri.toString();
+        if(selectedItems.containsKey(key))selectedItems.remove(key);
+        else selectedItems.put(key,item);
+        updateSelectionAction();
+        if(grid.getAdapter()!=null)((BaseAdapter)grid.getAdapter()).notifyDataSetChanged();
+    }
+
+    private int selectionIndex(Item item){
+        int index=0;
+        for(Item selected:selectedItems.values()){
+            if(selected.uri.equals(item.uri))return index;
+            index++;
+        }
+        return -1;
+    }
+
+    private void updateSelectionAction(){
+        if(sendSelected==null)return;
+        int count=selectedItems.size();
+        sendSelected.setVisibility(count>0?View.VISIBLE:View.GONE);
+        sendSelected.setText("Отправить ("+count+")");
     }
 
     private void select(Item item){
