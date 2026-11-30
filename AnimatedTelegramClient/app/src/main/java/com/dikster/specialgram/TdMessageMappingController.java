@@ -14,7 +14,12 @@ public final class TdMessageMappingController {
     private final Listener listener;
     private final Map<Integer, TdPair<Long, Long>> videoFileToMessage;
     private final Map<Integer, TdPair<Long, Long>> mediaFileToMessage;
-    private final Map<String,TdApi.File> deferredVideoFiles=new java.util.concurrent.ConcurrentHashMap<>();
+    private static final class DeferredMedia {
+        final TdApi.File file;
+        final String kind;
+        DeferredMedia(TdApi.File file,String kind){this.file=file;this.kind=kind;}
+    }
+    private final Map<String,DeferredMedia> deferredMediaFiles=new java.util.concurrent.ConcurrentHashMap<>();
 
     public TdMessageMappingController(Listener listener,
                                       Map<Integer, TdPair<Long, Long>> videoFileToMessage,
@@ -34,7 +39,7 @@ public final class TdMessageMappingController {
                 TdPair<Long,Long> key=new TdPair<>(message.chatId,messageId);
                 videoFileToMessage.put(file.id,key);
                 mediaFileToMessage.put(file.id,key);
-                deferredVideoFiles.put(message.chatId+":"+messageId,file);
+                deferredMediaFiles.put(message.chatId+":"+messageId,new DeferredMedia(file,kind));
             }
             private void rememberAndQueue(TdApi.File file,long chatId,long messageId,String kind){
                 TdPair<Long,Long> key=new TdPair<>(chatId,messageId);
@@ -45,10 +50,14 @@ public final class TdMessageMappingController {
         });
     }
 
-    public boolean downloadVideo(long chatId,long messageId){
-        TdApi.File file=deferredVideoFiles.remove(chatId+":"+messageId);
-        if(file==null)return false;
-        listener.enqueueMediaFile(file,chatId,messageId,"video");
+    public boolean downloadMedia(long chatId,long messageId){
+        DeferredMedia deferred=deferredMediaFiles.remove(chatId+":"+messageId);
+        if(deferred==null||deferred.file==null)return false;
+        listener.enqueueMediaFile(deferred.file,chatId,messageId,deferred.kind);
         return true;
+    }
+
+    public boolean downloadVideo(long chatId,long messageId){
+        return downloadMedia(chatId,messageId);
     }
 }
