@@ -228,17 +228,27 @@ public final class NativeEntryPanel extends LinearLayout {
 
     private int resolveInputType(String title, boolean secret) {
         if (secret) return InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD;
-        if (title != null && title.toLowerCase().contains("номер"))
-            return InputType.TYPE_CLASS_PHONE;
-        if (title != null && title.toLowerCase().contains("код"))
-            return InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL;
+        String normalized = title == null ? "" : title.toLowerCase(java.util.Locale.ROOT);
+        if (normalized.contains("номер")) return InputType.TYPE_CLASS_PHONE;
+        if (normalized.contains("почта") || normalized.contains("электронная"))
+            return InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+                    | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
+        // Telegram can deliver numeric codes, words or phrases depending on the delivery type.
+        // Keep the code field text-capable instead of forcing a decimal-only keyboard.
+        if (normalized.contains("код"))
+            return InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
+                    | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
         return InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
     }
 
     private String resolveHint(String title, boolean secret) {
         if (secret) return "Пароль";
-        if (title != null && title.toLowerCase().contains("номер")) return "+7 700 000 00 00";
-        if (title != null && title.toLowerCase().contains("код")) return "Код подтверждения";
+        String normalized = title == null ? "" : title.toLowerCase(java.util.Locale.ROOT);
+        if (normalized.contains("номер")) return "+7 700 000 00 00";
+        if (normalized.contains("почта") || normalized.contains("электронная")) return "name@example.com";
+        if (normalized.contains("код")) return "Код подтверждения";
+        if (normalized.contains("создание аккаунта")) return "Имя Фамилия";
+        if (normalized.contains("подтверждение на другом")) return "Ссылка Telegram";
         return "Введите данные";
     }
 
