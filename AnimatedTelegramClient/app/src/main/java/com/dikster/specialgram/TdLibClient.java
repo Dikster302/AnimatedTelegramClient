@@ -1113,9 +1113,16 @@ public final class TdLibClient implements AutoCloseable {
                 if (item.mediaFile != null) {
                     storyFileToKey.put(item.mediaFile.id,
                             new TdPair<>(item.story.getChatId(), item.story.getStoryId()));
-                    if (item.mediaFile.local == null || !item.mediaFile.local.isDownloadingCompleted)
+                    boolean localMediaReady=item.mediaFile.local!=null
+                            &&item.mediaFile.local.isDownloadingCompleted
+                            &&item.mediaFile.local.path!=null
+                            &&!item.mediaFile.local.path.trim().isEmpty()
+                            &&new java.io.File(item.mediaFile.local.path).isFile();
+                    if(!localMediaReady){
+                        // TDLib may retain a completed flag after its local cache file
+                        // has been evicted. Re-request it instead of leaving an empty archive tile.
                         fileDownloadQueue.enqueue(item.mediaFile.id);
-                    else if (item.mediaFile.local.path != null && !item.mediaFile.local.path.trim().isEmpty()) {
+                    }else{
                         int last = accumulated.size() - 1;
                         accumulated.set(last, new TgStory(item.story.getChatId(), item.story.getStoryId(),
                                 item.story.getOwnerName(), item.story.getDate(), item.story.getCaption(),
