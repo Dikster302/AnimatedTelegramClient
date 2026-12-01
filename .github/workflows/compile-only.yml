@@ -29,11 +29,15 @@ jobs:
       - uses: actions/checkout@v4
       - name: Compile and run portable C++ core contract tests
         run: |
+          gcc -std=c11 -Wall -Wextra -Werror -I shared/cpp \
+            -c shared/cpp-tests/SpecialgramCoreCAbiSmoke.c \
+            -o /tmp/specialgram-c-abi-smoke.o
           g++ -std=c++17 -Wall -Wextra -Werror \
             -I shared/cpp \
             shared/cpp/SpecialgramCore.cpp \
             shared/cpp/SpecialgramCoreC.cpp \
             shared/cpp-tests/SpecialgramCoreTests.cpp \
+            /tmp/specialgram-c-abi-smoke.o \
             -o /tmp/specialgram-core-tests
           /tmp/specialgram-core-tests
       - uses: actions/setup-java@v4
