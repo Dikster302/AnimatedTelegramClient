@@ -33,6 +33,8 @@ final class SpecialgramCoreBridgeTests: XCTestCase {
             data.append(contentsOf: userType)
             data.append(contentsOf: payload)
             XCTAssertEqual(SpecialgramCoreBridge.decodeVideoShapeMetadata(data), shape)
+            let sharedEncoded = SpecialgramCoreBridge.encodeVideoShapeMetadata(shape)
+            XCTAssertEqual(SpecialgramCoreBridge.decodeVideoShapeMetadata(sharedEncoded), shape)
         }
         XCTAssertEqual(SpecialgramCoreBridge.decodeVideoShapeMetadata(Data()), "circle")
     }
