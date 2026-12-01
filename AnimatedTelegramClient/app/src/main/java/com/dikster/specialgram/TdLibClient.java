@@ -1007,35 +1007,50 @@ public final class TdLibClient implements AutoCloseable {
     public TdLibClientState<List<TgStory>> getArchivedStories() { return archivedStories; }
     public TdLibClientState<String> getProfileMusic() { return profileMusic; }
 
-    /** Loads the current account story archive once after TDLib authorization. */
+    /** Loads all received gifts for the current account, following TDLib pagination. */
     private void loadMyProfileGifts(long userId) {
         if (userId <= 0L) return;
-        userActions.loadProfileGifts(userId, new TdUserActionsController.GiftsListener() {
-            @Override public void onGifts(TdApi.ReceivedGifts received) {
-                if (myUserId == null || myUserId != userId || received == null) return;
-                List<String> items = new ArrayList<>();
-                if (received.gifts != null) for (TdApi.ReceivedGift gift : received.gifts) {
-                    if (gift == null) continue;
-                    String emoji = "🎁";
-                    if (gift.gift instanceof TdApi.SentGiftRegular) {
-                        TdApi.Gift original = ((TdApi.SentGiftRegular) gift.gift).gift;
-                        if (original != null && original.sticker != null
-                                && original.sticker.emoji != null && !original.sticker.emoji.trim().isEmpty())
-                            emoji = original.sticker.emoji;
+        loadMyProfileGiftsPage(userId,"",new ArrayList<>());
+    }
+
+    private void loadMyProfileGiftsPage(long userId,String offset,List<String> items){
+        if(myUserId==null||myUserId.longValue()!=userId)return;
+        userActions.loadProfileGifts(userId,offset,new TdUserActionsController.GiftsListener(){
+            @Override public void onGifts(TdApi.ReceivedGifts received){
+                if(myUserId==null||myUserId.longValue()!=userId||received==null)return;
+                if(received.gifts!=null)for(TdApi.ReceivedGift gift:received.gifts){
+                    if(gift==null)continue;
+                    String emoji="🎁";
+                    if(gift.gift instanceof TdApi.SentGiftRegular){
+                        TdApi.Gift original=((TdApi.SentGiftRegular)gift.gift).gift;
+                        if(original!=null&&original.sticker!=null&&original.sticker.emoji!=null
+                                &&!original.sticker.emoji.trim().isEmpty())emoji=original.sticker.emoji;
                     }
-                    String line = emoji + "  " + new java.text.SimpleDateFormat("dd.MM.yyyy", Locale.getDefault())
-                            .format(new java.util.Date(gift.date * 1000L));
-                    if (!gift.isPrivate && gift.text != null && gift.text.text != null
-                            && !gift.text.text.trim().isEmpty()) line += "\n" + gift.text.text.trim();
+                    String line=emoji+"  "+new java.text.SimpleDateFormat("dd.MM.yyyy",Locale.getDefault())
+                            .format(new java.util.Date(gift.date*1000L));
+                    if(!gift.isPrivate&&gift.text!=null&&gift.text.text!=null
+                            &&!gift.text.text.trim().isEmpty())line+="\\n"+gift.text.text.trim();
                     items.add(line);
                 }
-                TgAccount current = account.getValue();
-                if (current != null) account.setValue(current.withGifts(items));
+                String next=received.nextOffset==null?"":received.nextOffset;
+                if(!next.isEmpty()&&!next.equals(offset)&&received.gifts!=null
+                        &&received.gifts.length>0){
+                    loadMyProfileGiftsPage(userId,next,items);
+                    return;
+                }
+                publishMyProfileGifts(userId,items);
             }
-            @Override public void onError(TdApi.Error error) {
+            @Override public void onError(TdApi.Error error){
+                if(myUserId!=null&&myUserId.longValue()==userId)publishMyProfileGifts(userId,items);
                 // Keep the profile usable when gifts are unavailable or hidden by privacy settings.
             }
         });
+    }
+
+    private void publishMyProfileGifts(long userId,List<String> items){
+        if(myUserId==null||myUserId.longValue()!=userId)return;
+        TgAccount current=account.getValue();
+        if(current!=null)account.setValue(current.withGifts(new ArrayList<>(items)));
     }
 
     public void loadMyArchivedStories() {
