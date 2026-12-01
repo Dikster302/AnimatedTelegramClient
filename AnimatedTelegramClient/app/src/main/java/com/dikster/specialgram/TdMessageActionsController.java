@@ -346,6 +346,13 @@ public final class TdMessageActionsController {
         safeSend(new TdApi.EditMessageText(chatId, messageId, null, content), actionCallback());
     }
 
+    /** Edits the caption attached to an existing media message. */
+    public void editCaption(long chatId,long messageId,String text){
+        String value=text==null?"":text.trim();
+        TdApi.FormattedText caption=value.isEmpty()?null:new TdApi.FormattedText(value,null);
+        safeSend(new TdApi.EditMessageCaption(chatId,messageId,null,caption,false),actionCallback());
+    }
+
     private boolean isReadableMedia(long chatId, String path, long maxBytes) {
         if (chatId <= 0L || path == null || path.trim().isEmpty()) {
             reportError(new TdApi.Error(400, "Некорректный файл или чат для отправки"));
