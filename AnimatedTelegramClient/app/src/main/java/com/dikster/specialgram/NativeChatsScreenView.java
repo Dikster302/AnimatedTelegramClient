@@ -1162,7 +1162,8 @@ public final class NativeChatsScreenView extends FrameLayout {
         archiveButtonParams.setMargins(dp(12),dp(46),0,0);
         hero.addView(profileArchiveButton,archiveButtonParams);
         profileArchiveButton.setContentDescription("Архив публикаций");
-        profileArchiveButton.setOnClickListener(v->selectProfileSection(1,true));
+        // Switch to the archive without jumping the profile back to its section header.
+        profileArchiveButton.setOnClickListener(v->selectProfileSection(1,false));
         FrameLayout profileMoreButton=new FrameLayout(getContext());
         NativeActionGlyphView qrGlyph=new NativeActionGlyphView(getContext(),NativeActionGlyphView.QR,state.text);
         profileMoreButton.addView(qrGlyph,new FrameLayout.LayoutParams(dp(25),dp(25),Gravity.CENTER));
