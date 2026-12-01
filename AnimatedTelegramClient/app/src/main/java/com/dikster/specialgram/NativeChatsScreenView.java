@@ -1360,8 +1360,8 @@ public final class NativeChatsScreenView extends FrameLayout {
             // The tab is already visible; preserve the user's exact scroll position
             // instead of forcing the profile back to the section-tab header.
             tab.setOnClickListener(v->{
-                selectProfileSection(section,false);
                 if(section>=4)requestOwnProfileMaterial(sectionNames[section],0L);
+                selectProfileSection(section,false);
             });
             LinearLayout.LayoutParams tabParams=new LinearLayout.LayoutParams(
                     LayoutParams.WRAP_CONTENT,LayoutParams.WRAP_CONTENT);
