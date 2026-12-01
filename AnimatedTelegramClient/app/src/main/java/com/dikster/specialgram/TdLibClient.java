@@ -333,7 +333,21 @@ public final class TdLibClient implements AutoCloseable {
         accountActions = new TdAccountActionsController((function, callback) ->
                 send(function, callback::onResult, callback::onError, true),
                 new TdAccountActionsController.Listener() {
-                    @Override public void onAccountUser(TdApi.User user) { accountStateController.updateAccount(user); }
+                    @Override public void onAccountUser(TdApi.User user) {
+                        Long previousMainPhotoId=myPhotoId;
+                        accountStateController.updateAccount(user);
+                        Long currentMainPhotoId=myPhotoId;
+                        // When the owner changes their main avatar, the previous main photo
+                        // becomes part of the historical gallery. It was intentionally marked
+                        // as seen while it was the main photo, so release only that ID and reload
+                        // the history without disturbing deduplication for all other photos.
+                        if(previousMainPhotoId!=null
+                                &&!previousMainPhotoId.equals(currentMainPhotoId)){
+                            java.util.Set<Long> known=profilePhotoIds.get(user.id);
+                            if(known!=null)known.remove(previousMainPhotoId);
+                            loadMyProfilePhotos();
+                        }
+                    }
                     @Override public void onBioUpdated(String bio) {
                         account.setValue(TgModelStateController.withBio(account.getValue(), bio));
                     }
