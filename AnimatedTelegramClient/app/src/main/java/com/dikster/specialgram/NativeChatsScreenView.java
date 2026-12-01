@@ -1272,7 +1272,10 @@ public final class NativeChatsScreenView extends FrameLayout {
             for(TgStory story:state.stories){
                 if(story==null)continue;
                 boolean sameUser=state.myChatId>0L&&story.getChatId()==state.myChatId;
-                boolean sameName=account.getName()!=null&&account.getName().trim().equalsIgnoreCase(
+                // Display names are not unique; use them only before TDLib supplies
+                // the current account chat ID, never as a second ownership condition.
+                boolean sameName=state.myChatId<=0L&&account.getName()!=null
+                        &&account.getName().trim().equalsIgnoreCase(
                         story.getOwnerName()==null?"":story.getOwnerName().trim());
                 if(sameUser||sameName)ownStories.add(story);
             }
