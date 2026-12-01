@@ -332,6 +332,7 @@ public final class TdChatConversationController {
                 read, message.getVideoShape(), message.getVideoPath(), message.getReplyToMessageId(),
                 replyText, message.getReactions(), message.getPhotoPath(), message.getMediaKind(),
                 message.getMediaPath(), message.getMediaName(), message.getMediaMimeType(),
-                message.getMediaDuration(), message.getMediaSize(), message.isPinned());
+                message.getMediaDuration(), message.getMediaSize(), message.isPinned())
+                .withSenderId(message.getSenderId());
     }
 }
