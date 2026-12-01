@@ -774,7 +774,7 @@ public final class TdLibClient implements AutoCloseable {
     }
 
     private void applyAnimatedTextProgress(long chatId, long messageId, String text) {
-        if (chatId <= 0L || messageId <= 0L || text == null) return;
+        if (chatId == 0L || messageId <= 0L || text == null) return;
         boolean active = Objects.equals(chatSession.getActiveChat(), chatId);
         if (active) {
             List<TgMessage> current = messages.getValue();
