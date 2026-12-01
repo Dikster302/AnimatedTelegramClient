@@ -31,8 +31,8 @@ public final class NativeChatSearchBarView extends LinearLayout {
         super(context);
         setOrientation(HORIZONTAL);
         setGravity(Gravity.CENTER_VERTICAL);
-        setPadding(dp(12),dp(2),dp(6),dp(2));
-        setMinimumHeight(dp(46));
+        setPadding(dp(12),0,dp(6),0);
+        setMinimumHeight(dp(40));
         setFocusable(false);
         setClipToOutline(true);
         this.textColor=textColor;
@@ -57,9 +57,9 @@ public final class NativeChatSearchBarView extends LinearLayout {
         input.setPadding(dp(8),0,dp(4),0);
         input.setBackgroundColor(Color.TRANSPARENT);
         input.setSelectAllOnFocus(false);
-        input.setMinHeight(dp(42));
+        input.setMinHeight(dp(40));
         input.setContentDescription("Поиск по чатам и сообщениям");
-        addView(input,new LayoutParams(0,dp(42),1f));
+        addView(input,new LayoutParams(0,dp(40),1f));
 
         clear=new TextView(context);
         clear.setText("×");
@@ -67,11 +67,11 @@ public final class NativeChatSearchBarView extends LinearLayout {
         clear.setTextSize(23);
         clear.setGravity(Gravity.CENTER);
         clear.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,22f));
-        clear.setMinimumWidth(dp(44));clear.setMinimumHeight(dp(44));
+        clear.setMinimumWidth(dp(44));clear.setMinimumHeight(dp(40));
         clear.setFocusable(true);clear.setClickable(true);
         clear.setContentDescription("Очистить поиск");
         clear.setVisibility(GONE);
-        addView(clear,new LayoutParams(dp(44),dp(44)));
+        addView(clear,new LayoutParams(dp(44),dp(40)));
         clear.setOnClickListener(v->{
             input.setText("");
             input.requestFocus();
@@ -131,7 +131,7 @@ public final class NativeChatSearchBarView extends LinearLayout {
     private void applyBackground(){
         GradientDrawable background=new GradientDrawable();
         background.setColor(panelColor);
-        background.setCornerRadius(dp(10));
+        background.setCornerRadius(dp(20));
         setBackground(background);
         setElevation(dp(1));
     }
@@ -139,7 +139,7 @@ public final class NativeChatSearchBarView extends LinearLayout {
     private android.graphics.drawable.Drawable ripple(int color){
         android.graphics.drawable.GradientDrawable shape=new android.graphics.drawable.GradientDrawable();
         shape.setColor(color);
-        shape.setCornerRadius(dp(10));
+        shape.setCornerRadius(dp(20));
         return new android.graphics.drawable.RippleDrawable(
                 android.content.res.ColorStateList.valueOf(0x2233B5E5),shape,null);
     }

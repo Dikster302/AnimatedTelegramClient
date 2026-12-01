@@ -727,8 +727,8 @@ public final class NativeChatsScreenView extends FrameLayout {
                     value->{if(listener!=null)listener.onQuery(value);});
             if(chatSearch.getParent()!=headerColumn){
                 LinearLayout.LayoutParams searchParams=new LinearLayout.LayoutParams(
-                        LayoutParams.MATCH_PARENT,dp(46));
-                searchParams.setMargins(dp(16),dp(2),dp(16),dp(8));
+                        LayoutParams.MATCH_PARENT,dp(40));
+                searchParams.setMargins(dp(12),dp(2),dp(12),dp(8));
                 headerColumn.addView(chatSearch,searchParams);
                 chatSearch.setAlpha(0f);
                 chatSearch.animate().alpha(1f).setDuration(150L).withLayer().start();
@@ -737,8 +737,8 @@ public final class NativeChatsScreenView extends FrameLayout {
             if(chatSearch.getParent()==headerColumn&&headerColumn.indexOfChild(chatSearch)!=1){
                 headerColumn.removeView(chatSearch);
                 LinearLayout.LayoutParams searchOrderParams=new LinearLayout.LayoutParams(
-                        LayoutParams.MATCH_PARENT,dp(46));
-                searchOrderParams.setMargins(dp(16),dp(2),dp(16),dp(8));
+                        LayoutParams.MATCH_PARENT,dp(40));
+                searchOrderParams.setMargins(dp(12),dp(2),dp(12),dp(8));
                 headerColumn.addView(chatSearch,1,searchOrderParams);
             }
             if(folders!=null&&folders.getParent()!=headerColumn){
