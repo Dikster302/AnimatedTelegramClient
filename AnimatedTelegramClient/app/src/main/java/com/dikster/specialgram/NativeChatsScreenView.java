@@ -195,6 +195,7 @@ public final class NativeChatsScreenView extends FrameLayout {
     private boolean preserveProfileScrollOnRender=true;
     // Keep the decoded owner avatar attached across profile refreshes to prevent flicker.
     private NativeAvatarView ownerProfileAvatar;
+    private NativeAvatarView bottomProfileAvatar;
 
     public NativeChatsScreenView(Context context,State state,Listener listener){
         super(context);
@@ -1790,11 +1791,20 @@ public final class NativeChatsScreenView extends FrameLayout {
 
             View icon;
             if(tab==3&&state.account!=null&&!state.account.getAvatarPath().trim().isEmpty()){
-                NativeAvatarView avatar=new NativeAvatarView(getContext(),state.account.getAvatarPath(),
-                        first(state.account.getName()),0L,24,false,false,false,state.panelLight);
-                avatar.setContentDescription("Фотография профиля");
-                icon=avatar;
+                String avatarPath=state.account.getAvatarPath();
+                if(bottomProfileAvatar==null){
+                    bottomProfileAvatar=new NativeAvatarView(getContext(),avatarPath,
+                            first(state.account.getName()),0L,24,false,false,false,state.panelLight);
+                }else{
+                    bottomProfileAvatar.update(avatarPath,first(state.account.getName()),
+                            0L,24,false,false,false,state.panelLight);
+                }
+                bottomProfileAvatar.setContentDescription("Фотография профиля");
+                icon=bottomProfileAvatar;
             }else{
+                if(bottomProfileAvatar!=null)
+                    bottomProfileAvatar.update("",state.account==null?"":first(state.account.getName()),
+                            0L,24,false,false,false,state.panelLight);
                 icon=new NavIconView(getContext(),iconKinds[i],active?state.accent:state.muted);
             }
             item.addView(icon,new LinearLayout.LayoutParams(dp(24),dp(24)));
