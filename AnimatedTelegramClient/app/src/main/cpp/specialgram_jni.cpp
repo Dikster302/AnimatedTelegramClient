@@ -35,7 +35,7 @@ Java_com_dikster_specialgram_NativeCore_nativeDecodeVideoShapeMetadata(
     if (metadata == nullptr) return env->NewStringUTF("circle");
     const jsize length = env->GetArrayLength(metadata);
     jbyte* bytes = env->GetByteArrayElements(metadata, nullptr);
-    if (bytes == nullptr) return env->NewStringUTF("circle");
+    if (bytes == nullptr) return nullptr;
     const char* decoded = sg_decode_video_shape_metadata(
             reinterpret_cast<const unsigned char*>(bytes),
             static_cast<std::size_t>(length));
