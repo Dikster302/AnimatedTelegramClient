@@ -33,6 +33,20 @@ extern "C" int sg_compare_message_order(
         second_date, static_cast<std::int64_t>(second_id));
 }
 
+extern "C" int sg_compare_story_order(
+        int first_date, int first_story_id, int second_date, int second_story_id) {
+    return specialgram::compareStoryOrder(
+        first_date, first_story_id, second_date, second_story_id);
+}
+
+extern "C" int sg_compare_story_group_order(
+        int first_unread, int first_latest_date, long long first_chat_id,
+        int second_unread, int second_latest_date, long long second_chat_id) {
+    return specialgram::compareStoryGroupOrder(
+        first_unread != 0, first_latest_date, static_cast<std::int64_t>(first_chat_id),
+        second_unread != 0, second_latest_date, static_cast<std::int64_t>(second_chat_id));
+}
+
 extern "C" const char* sg_user_status_label(int category) {
     try {
         result = specialgram::userStatusLabel(category);
