@@ -22,6 +22,9 @@ public final class TdFileDownloadQueue {
     public interface Requester {
         void send(TdApi.Function<?> function, Callback callback);
     }
+    public interface Listener {
+        default void onFailed(int fileId, String reason) { }
+    }
 
     private static final long REQUEST_GAP_MS = 180L;
     private static final long MAX_BACKOFF_MS = 900_000L;
@@ -31,6 +34,7 @@ public final class TdFileDownloadQueue {
             Pattern.compile("(?:retry after\\s+|FLOOD_WAIT_)(\\d+)", Pattern.CASE_INSENSITIVE);
 
     private final Requester requester;
+    private final Listener listener;
     private final ScheduledExecutorService scheduler =
             Executors.newSingleThreadScheduledExecutor();
     private final ArrayDeque<Integer> pending = new ArrayDeque<>();
@@ -41,8 +45,18 @@ public final class TdFileDownloadQueue {
     private boolean closed;
 
     public TdFileDownloadQueue(Requester requester) {
+        this(requester, null);
+    }
+
+    public TdFileDownloadQueue(Requester requester, Listener listener) {
         if (requester == null) throw new IllegalArgumentException("requester == null");
         this.requester = requester;
+        this.listener = listener == null ? new Listener() { } : listener;
+    }
+
+    private void notifyFailed(int fileId, String reason) {
+        try { listener.onFailed(fileId, reason == null ? "Не удалось загрузить файл" : reason); }
+        catch (RuntimeException ignored) { }
     }
 
     public void enqueue(int fileId) {
@@ -83,6 +97,8 @@ public final class TdFileDownloadQueue {
                         if (closed) { inFlight = false; return; }
                     }
                     long delay = REQUEST_GAP_MS;
+                    boolean failed = false;
+                    String failureReason = "Telegram не вернул файл для загрузки";
                     if (result instanceof TdApi.File) {
                         TdApi.File file = (TdApi.File) result;
                         if (file.local != null && file.local.isDownloadingCompleted
@@ -99,6 +115,8 @@ public final class TdFileDownloadQueue {
                                 } else {
                                     requested.remove(fileId);
                                     retries.remove(fileId);
+                                    failed = true;
+                                    failureReason = "Не удалось получить локальный файл после повторных попыток";
                                 }
                             }
                         }
@@ -107,12 +125,17 @@ public final class TdFileDownloadQueue {
                             requested.remove(fileId);
                             retries.remove(fileId);
                         }
+                        failed = true;
                     }
+                    if (failed) notifyFailed(fileId, failureReason);
                     finishAndContinue(delay);
                 }
 
                 @Override public void onError(TdApi.Error error) {
                     long delay = REQUEST_GAP_MS;
+                    boolean failed = false;
+                    String failureReason = error == null || error.message == null
+                            ? "Не удалось загрузить файл" : error.message;
                     synchronized (TdFileDownloadQueue.this) {
                         if (closed) { inFlight = false; return; }
                         boolean retryable = error != null && (error.code == 429 || error.code == 420
@@ -126,12 +149,15 @@ public final class TdFileDownloadQueue {
                             } else {
                                 requested.remove(fileId);
                                 retries.remove(fileId);
+                                failed = true;
                             }
                         } else {
                             requested.remove(fileId);
                             retries.remove(fileId);
+                            failed = true;
                         }
                     }
+                    if (failed) notifyFailed(fileId, failureReason);
                     finishAndContinue(delay);
                 }
             });
@@ -141,6 +167,7 @@ public final class TdFileDownloadQueue {
                 requested.remove(fileId);
                 retries.remove(fileId);
             }
+            notifyFailed(fileId, failure.getMessage());
             finishAndContinue(REQUEST_GAP_MS);
         }
     }
