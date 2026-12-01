@@ -39,7 +39,7 @@ jobs:
         run: |
           SDKMANAGER="/usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager"
           yes | "$SDKMANAGER" --licenses >/dev/null
-          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0"
+          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018"
       - name: Generate pinned TDLib Java API sources
         run: |
           sudo apt-get update
@@ -65,9 +65,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.13"
-      - name: Compile Android Java sources only
+      - name: Compile Android JNI and Java sources only
         working-directory: AnimatedTelegramClient
         env:
           TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
           TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
-        run: gradle --no-daemon :app:compileDebugJavaWithJavac
+        run: gradle --no-daemon :app:externalNativeBuildDebug :app:compileDebugJavaWithJavac
