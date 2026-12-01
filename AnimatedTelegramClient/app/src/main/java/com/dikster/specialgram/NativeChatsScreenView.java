@@ -1746,10 +1746,25 @@ public final class NativeChatsScreenView extends FrameLayout {
         LinearLayout.LayoutParams titleParams=new LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT,LayoutParams.WRAP_CONTENT);
         titleParams.topMargin=dp(18);callsPanel.addView(title,titleParams);
         TextView message=new TextView(getContext());
-        message.setText("История звонков будет отображаться здесь.");
+        message.setText("Здесь появятся входящие, исходящие и пропущенные звонки.");
         message.setTextColor(state.muted);message.setTextSize(14);message.setGravity(Gravity.CENTER);
+        message.setMaxWidth(dp(280));
         LinearLayout.LayoutParams mp=new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT);
         mp.topMargin=dp(8);callsPanel.addView(message,mp);
+        TextView findContact=new TextView(getContext());
+        findContact.setText("Найти собеседника");
+        findContact.setTextColor(Color.WHITE);findContact.setTextSize(14);
+        findContact.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));
+        findContact.setGravity(Gravity.CENTER);
+        findContact.setPadding(dp(20),dp(12),dp(20),dp(12));
+        GradientDrawable actionBg=new GradientDrawable();actionBg.setColor(state.accent);
+        actionBg.setCornerRadius(dp(24));findContact.setBackground(actionBg);
+        findContact.setFocusable(true);findContact.setClickable(true);
+        findContact.setContentDescription("Открыть контакты, чтобы начать звонок");
+        LinearLayout.LayoutParams actionParams=new LinearLayout.LayoutParams(
+                LayoutParams.WRAP_CONTENT,LayoutParams.WRAP_CONTENT);
+        actionParams.topMargin=dp(20);callsPanel.addView(findContact,actionParams);
+        findContact.setOnClickListener(v->selectTab(1));
         addContentWithTransition(callsPanel);
     }
 
