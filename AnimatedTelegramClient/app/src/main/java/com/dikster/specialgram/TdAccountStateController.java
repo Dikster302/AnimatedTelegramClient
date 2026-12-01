@@ -12,6 +12,7 @@ public final class TdAccountStateController {
         void setMyPhotoId(Long photoId);
         void enqueueUserFullInfo(long userId);
         void enqueueFileDownload(int fileId);
+        String persistAvatar(int fileId,String sourcePath);
     }
 
     private final Listener listener;
@@ -33,7 +34,8 @@ public final class TdAccountStateController {
         String avatarPath = previous == null ? "" : previous.getAvatarPath();
         if (photo != null && photo.local != null && photo.local.isDownloadingCompleted
                 && photo.local.path != null && !photo.local.path.trim().isEmpty()) {
-            avatarPath = photo.local.path;
+            String persisted=listener.persistAvatar(photo.id,photo.local.path);
+            avatarPath=persisted==null||persisted.trim().isEmpty()?photo.local.path:persisted;
         } else if (photoId > 0) {
             listener.enqueueFileDownload(photoId);
         } else {
