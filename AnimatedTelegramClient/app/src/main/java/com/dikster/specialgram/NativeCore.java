@@ -81,7 +81,8 @@ public final class NativeCore {
         };
         final byte[] marker = "SPECIALGRAM_VIDEONOTE_SHAPE:".getBytes(
                 java.nio.charset.StandardCharsets.US_ASCII);
-        for (int offset = metadata.length - 24; offset >= 0; offset--) {
+        int minOffset = Math.max(0, metadata.length - 4096);
+        for (int offset = metadata.length - 24; offset >= minOffset; offset--) {
             long boxSize = ((long)(metadata[offset] & 0xff) << 24)
                     | ((long)(metadata[offset + 1] & 0xff) << 16)
                     | ((long)(metadata[offset + 2] & 0xff) << 8)
