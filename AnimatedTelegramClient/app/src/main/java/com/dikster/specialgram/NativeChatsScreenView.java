@@ -762,10 +762,10 @@ public final class NativeChatsScreenView extends FrameLayout {
         if(!archivedStories.isEmpty()){
             if(storyStrip==null){
                 storyStrip=new NativeStoryStripView(getContext(),archivedStories,archivedChats,
-                        state.text,state.accent,state.panelLight,state.account,false,storyStripListener());
+                        state.text,state.accent,state.panelLight,state.account,false,state.myChatId,storyStripListener());
             }else{
                 storyStrip.update(archivedStories,archivedChats,state.text,state.accent,
-                        state.panelLight,state.account,false,storyStripListener());
+                        state.panelLight,state.account,false,state.myChatId,storyStripListener());
             }
             headerColumn.addView(storyStrip,new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,dp(92)));
         }else if(storyStrip!=null){
