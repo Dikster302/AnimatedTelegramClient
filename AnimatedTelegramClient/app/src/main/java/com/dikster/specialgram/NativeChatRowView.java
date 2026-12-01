@@ -396,10 +396,22 @@ public final class NativeChatRowView extends LinearLayout {
             messageDay.setTime(date);
             Calendar yesterday = (Calendar) today.clone();
             yesterday.add(Calendar.DAY_OF_YEAR, -1);
+            boolean isToday=today.get(Calendar.YEAR)==messageDay.get(Calendar.YEAR)
+                    &&today.get(Calendar.DAY_OF_YEAR)==messageDay.get(Calendar.DAY_OF_YEAR);
             boolean isYesterday = yesterday.get(Calendar.YEAR) == messageDay.get(Calendar.YEAR)
                     && yesterday.get(Calendar.DAY_OF_YEAR) == messageDay.get(Calendar.DAY_OF_YEAR);
-            String time = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(date);
-            return isYesterday ? "Вчера " + time : time;
+            if(isToday)return new SimpleDateFormat("HH:mm",Locale.getDefault()).format(date);
+            if(isYesterday)return "Вчера";
+            Calendar weekStart=(Calendar)today.clone();
+            weekStart.set(Calendar.DAY_OF_WEEK,weekStart.getFirstDayOfWeek());
+            weekStart.set(Calendar.HOUR_OF_DAY,0);weekStart.set(Calendar.MINUTE,0);
+            weekStart.set(Calendar.SECOND,0);weekStart.set(Calendar.MILLISECOND,0);
+            if(!messageDay.before(weekStart))
+                return new SimpleDateFormat("EEE",Locale.getDefault()).format(date);
+            Calendar messageYear=(Calendar)messageDay.clone();
+            return today.get(Calendar.YEAR)==messageYear.get(Calendar.YEAR)
+                    ?new SimpleDateFormat("dd.MM",Locale.getDefault()).format(date)
+                    :new SimpleDateFormat("dd.MM.yy",Locale.getDefault()).format(date);
         } catch (RuntimeException ignored) {
             return "";
         }
