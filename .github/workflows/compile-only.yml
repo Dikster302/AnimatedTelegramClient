@@ -39,7 +39,14 @@ jobs:
         run: |
           SDKMANAGER="/usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager"
           yes | "$SDKMANAGER" --licenses >/dev/null
-          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018"
+          for attempt in 1 2 3; do
+            if "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018"; then
+              exit 0
+            fi
+            rm -rf "$ANDROID_HOME/ndk/27.2.12479018" "$HOME/.android/cache"
+            sleep 5
+          done
+          exit 1
       - name: Generate pinned TDLib Java API sources
         run: |
           sudo apt-get update
