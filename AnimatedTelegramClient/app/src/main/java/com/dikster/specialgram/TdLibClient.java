@@ -368,6 +368,7 @@ public final class TdLibClient implements AutoCloseable {
                 new TdStoryContentQueue.Listener() {
                     @Override public void onStory(TdApi.Story story, boolean viewed) {
                         storyStateRef[0].updateStory(story, viewed);
+                        updateStoryAlbumMetadata(story);
                     }
                     @Override public void onError(TdApi.Error error) {
                         reportOperationError(error == null || error.message == null
@@ -1690,12 +1691,10 @@ public final class TdLibClient implements AutoCloseable {
 
     private void refreshStoryAlbumMembership(long userId, int[] storyIds) {
         if (userId <= 0L || storyIds == null || storyIds.length == 0) return;
+        // Album refreshes share the same paced queue as story viewing. Direct GetStory
+        // calls here bypassed the global flood gate and could trigger repeated 429s.
         for (int storyId : storyIds) {
-            if (storyId <= 0) continue;
-            send(new TdApi.GetStory(userId, storyId, false), result -> {
-                if (result instanceof TdApi.Story)
-                    updateStoryAlbumMetadata((TdApi.Story) result);
-            }, error -> { }, false);
+            if (storyId > 0) storyContentQueue.enqueue(userId, storyId, false);
         }
     }
 
