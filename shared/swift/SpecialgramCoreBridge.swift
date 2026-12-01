@@ -9,6 +9,12 @@ public enum SpecialgramCoreBridge {
         }
     }
 
+    public static func compareMessageOrder(
+        firstDate: Int32, firstId: Int64, secondDate: Int32, secondId: Int64
+    ) -> Int32 {
+        Int32(sg_compare_message_order(firstDate, firstId, secondDate, secondId))
+    }
+
     public static func userStatusLabel(_ category: Int32) -> String {
         let result = sg_user_status_label(category)
         guard let result else { return "давно не был(а) в сети" }
