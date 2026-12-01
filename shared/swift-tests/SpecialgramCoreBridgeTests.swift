@@ -3,6 +3,14 @@ import XCTest
 @testable import SpecialgramSwift
 
 final class SpecialgramCoreBridgeTests: XCTestCase {
+    func testSharedUserStatusLabels() {
+        XCTAssertEqual(SpecialgramCoreBridge.userStatusLabel(0), "в сети")
+        XCTAssertEqual(SpecialgramCoreBridge.userStatusLabel(1), "был(а) недавно")
+        XCTAssertEqual(SpecialgramCoreBridge.userStatusLabel(2), "был(а) на этой неделе")
+        XCTAssertEqual(SpecialgramCoreBridge.userStatusLabel(3), "был(а) в этом месяце")
+        XCTAssertEqual(SpecialgramCoreBridge.userStatusLabel(4), "давно не был(а) в сети")
+    }
+
     func testVideoShapesRoundTrip() {
         let shapes = ["circle", "square", "rounded", "heart", "star", "hexagon"]
         for shape in shapes {
