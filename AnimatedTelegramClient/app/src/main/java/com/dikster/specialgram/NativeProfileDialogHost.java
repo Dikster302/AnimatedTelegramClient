@@ -93,6 +93,8 @@ public final class NativeProfileDialogHost extends FrameLayout {
     private int photoViewerIndex;
     private int photoLoadToken;
     private Bitmap photoViewerBitmap;
+    // Retain the profile avatar view and its decoded bitmap across TDLib profile updates.
+    private NativeAvatarView profileAvatarView;
     private android.view.VelocityTracker photoViewerVelocity;
     private static final ExecutorService PROFILE_PHOTO_LOADER=Executors.newFixedThreadPool(2);
     private static final Handler MAIN_HANDLER=new Handler(Looper.getMainLooper());
@@ -117,6 +119,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
             if(photoViewerBitmap!=null&&!photoViewerBitmap.isRecycled())photoViewerBitmap.recycle();
             photoViewerBitmap=null;
             photoViewer=null;photoViewerImage=null;photoViewerCounter=null;
+            profileAvatarView=null;
             removeAllViews();
             if(this.listener!=null)this.listener.onClose();
         });
@@ -245,8 +248,14 @@ public final class NativeProfileDialogHost extends FrameLayout {
         String name=profileName();
         String avatarPath=currentProfile!=null&&!empty(currentProfile.getAvatarPath())
                 ?currentProfile.getAvatarPath():currentChat.getAvatarPath();
-        NativeAvatarView avatar=new NativeAvatarView(getContext(),avatarPath,first(name),
-                currentChat.getId(),112,currentProfile!=null&&currentProfile.isOnline(),false,false,panelColor);
+        if(profileAvatarView==null){
+            profileAvatarView=new NativeAvatarView(getContext(),avatarPath,first(name),
+                    currentChat.getId(),112,currentProfile!=null&&currentProfile.isOnline(),false,false,panelColor);
+        }else{
+            profileAvatarView.update(avatarPath,first(name),currentChat.getId(),112,
+                    currentProfile!=null&&currentProfile.isOnline(),false,false,panelColor);
+        }
+        NativeAvatarView avatar=profileAvatarView;
         avatar.setContentDescription("Открыть фотографии профиля. Нажмите или потяните вниз, чтобы открыть первое фото");
         avatar.setFocusable(true);
         avatar.setClickable(true);
@@ -611,16 +620,23 @@ public final class NativeProfileDialogHost extends FrameLayout {
         // The currently displayed Telegram avatar is always photo 1 in the viewer.
         String primary=currentProfile!=null?currentProfile.getAvatarPath()
                 :currentChat==null?"":currentChat.getAvatarPath();
-        if(!empty(primary)&&new File(primary).isFile())result.add(primary);
+        appendUniquePhoto(result,primary);
         if(currentProfile!=null){
-            for(String path:currentProfile.getPhotoPaths()){
-                if(path==null||path.trim().isEmpty()||!new File(path).isFile())continue;
-                if(!result.contains(path))result.add(path);
-            }
+            for(String path:currentProfile.getPhotoPaths())appendUniquePhoto(result,path);
         }
-        if(result.isEmpty()&&currentChat!=null&&!empty(currentChat.getAvatarPath())
-                &&new File(currentChat.getAvatarPath()).isFile())result.add(currentChat.getAvatarPath());
+        if(result.isEmpty()&&currentChat!=null)appendUniquePhoto(result,currentChat.getAvatarPath());
         return result;
+    }
+
+    private void appendUniquePhoto(List<String> destination,String path){
+        if(destination==null||empty(path)||!new File(path).isFile())return;
+        try{
+            String canonical=new File(path).getCanonicalPath();
+            for(String existing:destination){
+                if(existing!=null&&canonical.equals(new File(existing).getCanonicalPath()))return;
+            }
+        }catch(Exception ignored){if(destination.contains(path))return;}
+        destination.add(path);
     }
 
     private void showPhotoViewer(){
