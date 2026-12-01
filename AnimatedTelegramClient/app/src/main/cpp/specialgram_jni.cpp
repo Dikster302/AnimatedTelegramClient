@@ -29,6 +29,32 @@ Java_com_dikster_specialgram_NativeCore_nativeDecodeVideoShape(
     return env->NewStringUTF(result == nullptr ? "circle" : result);
 }
 
+extern "C" JNIEXPORT jbyteArray JNICALL
+Java_com_dikster_specialgram_NativeCore_nativeEncodeVideoShapeMetadata(
+        JNIEnv* env, jclass, jstring shape) {
+    const char* chars = shape == nullptr ? nullptr : env->GetStringUTFChars(shape, nullptr);
+    const std::size_t required = sg_encode_video_shape_metadata(chars, nullptr, 0);
+    if (required > static_cast<std::size_t>(std::numeric_limits<jsize>::max())) {
+        if (chars != nullptr) env->ReleaseStringUTFChars(shape, chars);
+        return nullptr;
+    }
+    jbyteArray result = env->NewByteArray(static_cast<jsize>(required));
+    if (result == nullptr || required == 0) {
+        if (chars != nullptr) env->ReleaseStringUTFChars(shape, chars);
+        return result;
+    }
+    jbyte* output = env->GetByteArrayElements(result, nullptr);
+    if (output == nullptr) {
+        if (chars != nullptr) env->ReleaseStringUTFChars(shape, chars);
+        return nullptr;
+    }
+    const std::size_t written = sg_encode_video_shape_metadata(
+            chars, reinterpret_cast<unsigned char*>(output), required);
+    env->ReleaseByteArrayElements(result, output, written == required ? 0 : JNI_ABORT);
+    if (chars != nullptr) env->ReleaseStringUTFChars(shape, chars);
+    return written == required ? result : nullptr;
+}
+
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_dikster_specialgram_NativeCore_nativeDecodeVideoShapeMetadata(
         JNIEnv* env, jclass, jbyteArray metadata) {
