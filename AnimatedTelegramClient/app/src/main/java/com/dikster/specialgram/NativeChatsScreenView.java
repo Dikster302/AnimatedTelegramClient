@@ -658,6 +658,20 @@ public final class NativeChatsScreenView extends FrameLayout {
                 chatSearch.setAlpha(0f);
                 chatSearch.animate().alpha(1f).setDuration(150L).withLayer().start();
             }
+            // Keep the search row directly under the Specialgram title; stories follow it.
+            if(chatSearch.getParent()==headerColumn&&headerColumn.indexOfChild(chatSearch)!=1){
+                headerColumn.removeView(chatSearch);
+                LinearLayout.LayoutParams searchOrderParams=new LinearLayout.LayoutParams(
+                        LayoutParams.MATCH_PARENT,dp(46));
+                searchOrderParams.setMargins(dp(16),dp(2),dp(16),dp(8));
+                headerColumn.addView(chatSearch,1,searchOrderParams);
+            }
+            if(storyStrip!=null&&storyStrip.getParent()==headerColumn
+                    &&headerColumn.indexOfChild(storyStrip)!=2){
+                headerColumn.removeView(storyStrip);
+                headerColumn.addView(storyStrip,2,new LinearLayout.LayoutParams(
+                        LayoutParams.MATCH_PARENT,dp(92)));
+            }
         }else{
             searchExpanded=false;
             if(chatSearch!=null&&chatSearch.getParent()==headerColumn)headerColumn.removeView(chatSearch);
