@@ -69,6 +69,7 @@ public final class MainActivity extends Activity implements LifecycleOwner {
     private String themeName="Telegram",accentName="По теме",wallpaperName="По теме",
             headerWallpaper=null,videoNoteShape="circle";
     private float glass=.35f,fontScale=1f,bubbleRadius=18f;
+    private final java.util.WeakHashMap<android.widget.TextView,float[]> fontScaleBaselines=new java.util.WeakHashMap<>();
     private boolean compactChats=false,sortNewest=true;
     private long pendingNotificationChatId,pendingContactChatId,pendingMediaChatId;
     private Object[] lastSnapshot;
@@ -278,6 +279,39 @@ public final class MainActivity extends Activity implements LifecycleOwner {
             conversationView.setBottomInset(bottomSystemInset);
         }
         if(appVisible)updateCallDialog(activeCall);
+        applyConfiguredFontScale();
+    }
+
+    /** Applies the Specialgram text-size preference to the currently attached screen. */
+    private void applyConfiguredFontScale(){
+        if(root==null)return;
+        float scale=Math.max(.85f,Math.min(1.25f,fontScale));
+        applyConfiguredFontScale(root,scale);
+    }
+
+    private void applyConfiguredFontScale(View view,float scale){
+        if(view instanceof android.widget.TextView){
+            android.widget.TextView text=(android.widget.TextView)view;
+            float current=text.getTextSize();
+            float[] baseline=fontScaleBaselines.get(text);
+            if(baseline==null){
+                baseline=new float[]{current,current};
+                fontScaleBaselines.put(text,baseline);
+            }else if(Math.abs(current-baseline[1])>.5f){
+                // The view changed its own type size since the last pass; adopt
+                // that new design size before applying the user's scale factor.
+                baseline[0]=current;
+            }
+            float scaled=baseline[0]*scale;
+            if(Math.abs(current-scaled)>.5f)
+                text.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX,scaled);
+            baseline[1]=scaled;
+        }
+        if(view instanceof android.view.ViewGroup){
+            android.view.ViewGroup group=(android.view.ViewGroup)view;
+            for(int i=0;i<group.getChildCount();i++)
+                applyConfiguredFontScale(group.getChildAt(i),scale);
+        }
     }
 
     /**
