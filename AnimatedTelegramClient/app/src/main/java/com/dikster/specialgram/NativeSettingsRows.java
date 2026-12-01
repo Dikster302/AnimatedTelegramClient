@@ -26,6 +26,15 @@ public final class NativeSettingsRows {
         row.setFocusable(true);row.setClickable(true);
         row.setBackground(SpecialgramUi.ripple(c,0x2233B5E5,Color.TRANSPARENT,10f));
         row.setContentDescription(title+". "+subtitle);
+        TextView icon=text(c,navigationGlyph(title),Color.WHITE,21,true);
+        icon.setGravity(Gravity.CENTER);
+        GradientDrawable iconBackground=new GradientDrawable();
+        iconBackground.setColor(navigationColor(title));
+        iconBackground.setCornerRadius(dp(c,13));
+        icon.setBackground(iconBackground);
+        LayoutParams iconParams=new LayoutParams(dp(c,44),dp(c,44));
+        iconParams.rightMargin=dp(c,14);
+        row.addView(icon,iconParams);
         TextView heading = text(c, title, textColor, 15, true);
         TextView detail = text(c, subtitle, mutedColor, 12, false);
         LinearLayout labels = vertical(c);
@@ -39,6 +48,40 @@ public final class NativeSettingsRows {
         root.addView(row);
         root.addView(divider(c, mutedColor));
         return root;
+    }
+
+    private static String navigationGlyph(String title){
+        if(title==null)return "•";
+        if(title.contains("Внешний вид"))return "☷";
+        if(title.contains("Уведомления"))return "◖";
+        if(title.contains("Конфиденциальность"))return "◆";
+        if(title.contains("Данные"))return "◔";
+        if(title.contains("Папки"))return "▰";
+        if(title.contains("Устройства"))return "▣";
+        if(title.contains("Энергосбережение"))return "▱";
+        if(title.contains("Язык"))return "◎";
+        if(title.contains("Premium"))return "★";
+        if(title.contains("Диагностика"))return "⌁";
+        if(title.contains("Уникальные"))return "✦";
+        if(title.contains("Обложка"))return "▧";
+        return "ⓘ";
+    }
+
+    private static int navigationColor(String title){
+        if(title==null)return 0xFF4388F5;
+        if(title.contains("Внешний вид"))return 0xFFF29B38;
+        if(title.contains("Уведомления"))return 0xFFE6534B;
+        if(title.contains("Конфиденциальность"))return 0xFF2DBB70;
+        if(title.contains("Данные"))return 0xFF3984E8;
+        if(title.contains("Папки"))return 0xFF27A8D8;
+        if(title.contains("Устройства"))return 0xFF27A8D8;
+        if(title.contains("Энергосбережение"))return 0xFFE99A32;
+        if(title.contains("Язык"))return 0xFF9561D9;
+        if(title.contains("Premium"))return 0xFF8A65D8;
+        if(title.contains("Диагностика"))return 0xFF36A5B9;
+        if(title.contains("Уникальные"))return 0xFF8A65D8;
+        if(title.contains("Обложка"))return 0xFF3984E8;
+        return 0xFF4388F5;
     }
 
     public static LinearLayout coverChoice(Context c, String title, String subtitle,
