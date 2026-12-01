@@ -48,6 +48,12 @@ public final class TdMessageMapper {
 
     public static TgMessage map(TdApi.Message message, long readMarker,
                                 ReplyResolver replies, MediaListener media) {
+        TgMessage mapped=mapInternal(message,readMarker,replies,media);
+        return mapped==null?null:mapped.withSenderId(senderIdentity(message.senderId));
+    }
+
+    private static TgMessage mapInternal(TdApi.Message message,long readMarker,
+                                         ReplyResolver replies,MediaListener media) {
         TdApi.MessageContent content = message.content;
         List<TgReaction> reactions = mapReactions(message.interactionInfo);
         long replyId = 0L;
@@ -211,6 +217,14 @@ public final class TdMessageMapper {
         return new TgMessage(message.id, TdMessageTextFormatter.display(content),
                 message.isOutgoing, message.date, read, "circle", "", replyId, replyText,
                 reactions, "", "", "", "", "", 0, 0L, message.isPinned);
+    }
+
+    private static long senderIdentity(TdApi.MessageSender sender){
+        if(sender instanceof TdApi.MessageSenderUser)
+            return ((TdApi.MessageSenderUser)sender).userId;
+        if(sender instanceof TdApi.MessageSenderChat)
+            return -Math.abs(((TdApi.MessageSenderChat)sender).chatId);
+        return 0L;
     }
 
     private static void notifyMedia(MediaListener listener, TdApi.File file,
