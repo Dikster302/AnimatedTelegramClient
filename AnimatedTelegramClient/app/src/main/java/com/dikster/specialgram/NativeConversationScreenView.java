@@ -407,9 +407,14 @@ public final class NativeConversationScreenView extends FrameLayout {
     }
 
     private void openProfile(){
+        // Header taps can arrive repeatedly while TDLib is still returning the
+        // profile snapshot. Reuse the already-open dialog instead of issuing
+        // duplicate profile requests and rebuilding its avatar several times.
+        if(profileHost!=null)return;
+        if(chat==null)return;
         profileVisible=true;
-        if(listener!=null)listener.onOpenProfile();
         ensureProfileDialog();
+        if(listener!=null)listener.onOpenProfile();
     }
 
     private void ensureProfileDialog(){
