@@ -58,6 +58,19 @@ jobs:
             AnimatedTelegramClient/app/src/main/java/com/dikster/specialgram/NativeCore.java \
             shared/java-tests/NativeCoreFallbackSmoke.java
           java -cp /tmp/specialgram-java-tests com.dikster.specialgram.NativeCoreFallbackSmoke
+      - name: Test host JNI bridge
+        run: |
+          mkdir -p /tmp/specialgram-jni
+          g++ -std=c++17 -Wall -Wextra -Werror -fPIC -shared \
+            -I shared/cpp \
+            -I "$JAVA_HOME/include" -I "$JAVA_HOME/include/linux" \
+            shared/cpp/SpecialgramCore.cpp \
+            shared/cpp/SpecialgramCoreC.cpp \
+            AnimatedTelegramClient/app/src/main/cpp/specialgram_jni.cpp \
+            -o /tmp/specialgram-jni/libspecialgram_core.so
+          java -Djava.library.path=/tmp/specialgram-jni \
+            -cp /tmp/specialgram-java-tests \
+            com.dikster.specialgram.NativeCoreFallbackSmoke
       - name: Install Android compile SDK
         run: |
           SDKMANAGER="/usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager"
