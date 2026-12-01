@@ -1455,8 +1455,7 @@ public final class NativeChatsScreenView extends FrameLayout {
             // Keep the owner photo collection reachable from the profile's own tab strip.
             if(photos.isEmpty()){
                 TextView emptyPhotos=new TextView(getContext());
-                emptyPhotos.setText(photos.isEmpty()?"Фотографии профиля пока не добавлены":
-                        "Фотографии загружаются…");
+                emptyPhotos.setText("Фотографии профиля пока не добавлены");
                 emptyPhotos.setTextColor(state.muted);emptyPhotos.setTextSize(14);
                 emptyPhotos.setPadding(dp(20),dp(18),dp(20),dp(24));
                 profilePanel.addView(emptyPhotos);
@@ -1545,14 +1544,16 @@ public final class NativeChatsScreenView extends FrameLayout {
     // compile-only validation trigger: profile thumbnails decode outside the main thread.
     private void addProfilePhotoGrid(List<String> photos){
         List<String> available=new ArrayList<>();
-        if(photos!=null)for(String path:photos)
-            if(path!=null&&!path.trim().isEmpty()&&new File(path).isFile())available.add(path);
+        if(photos!=null)for(String path:photos){
+            if(path==null||path.trim().isEmpty()||!new File(path).isFile())continue;
+            appendUniquePhotoPath(available,path);
+        }
         if(available.isEmpty()){
-            TextView loading=new TextView(getContext());
-            loading.setText("Фотографии загружаются…");
-            loading.setTextColor(state.muted);loading.setTextSize(13);
-            loading.setPadding(dp(18),dp(16),dp(18),dp(22));
-            profilePanel.addView(loading);
+            TextView empty=new TextView(getContext());
+            empty.setText("Фотографии профиля пока не добавлены");
+            empty.setTextColor(state.muted);empty.setTextSize(13);
+            empty.setPadding(dp(18),dp(16),dp(18),dp(22));
+            profilePanel.addView(empty);
             return;
         }
         android.widget.GridLayout grid=new android.widget.GridLayout(getContext());
