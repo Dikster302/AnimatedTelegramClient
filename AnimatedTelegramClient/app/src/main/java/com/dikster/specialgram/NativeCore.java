@@ -11,6 +11,7 @@ public final class NativeCore {
     }
     private NativeCore() { }
     private static native String nativeSanitizeDiagnosticRequest(String request);
+    private static native String nativeUserStatusLabel(int category);
     private static native String nativeEncodeVideoShape(String shape);
     private static native String nativeDecodeVideoShape(String caption);
     private static native String nativeNormalizeVideoShape(String shape);
@@ -32,6 +33,23 @@ public final class NativeCore {
                     (c >= '0' && c <= '9') || c == '_') result.append(c);
         }
         return result.length() == 0 ? "UnknownRequest" : result.toString();
+    }
+
+    /** Shared labels for stable TDLib presence categories (0..3). */
+    public static String userStatusLabel(int category) {
+        if (AVAILABLE) {
+            try {
+                String label = nativeUserStatusLabel(category);
+                if (label != null && !label.isEmpty()) return label;
+            } catch (LinkageError ignored) { }
+        }
+        switch (category) {
+            case 0: return "в сети";
+            case 1: return "был(а) недавно";
+            case 2: return "был(а) на этой неделе";
+            case 3: return "был(а) в этом месяце";
+            default: return "давно не был(а) в сети";
+        }
     }
 
     public static String encodeVideoShape(String shape) {
