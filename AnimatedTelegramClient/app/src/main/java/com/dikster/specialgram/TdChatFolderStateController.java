@@ -4,22 +4,23 @@ import org.drinkless.tdlib.TdApi;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
-/** Mirrors Telegram folder updates and requests the corresponding TDLib chat lists. */
+/** Mirrors Telegram folder metadata and authoritative per-folder chat positions. */
 public final class TdChatFolderStateController {
     public interface Listener {
         List<TgChatFolder> folders();
         void setFolders(List<TgChatFolder> folders);
         void loadFolder(int folderId);
     }
-    private final Listener listener;
-    private final Map<Integer, Set<Long>> membership = new HashMap<>();
 
-    public TdChatFolderStateController(Listener listener) { this.listener = listener; }
+    private final Listener listener;
+    private final Map<Integer, Map<Long, TgChatFolder.ChatPosition>> positions = new HashMap<>();
+
+    public TdChatFolderStateController(Listener listener) {
+        this.listener = listener;
+    }
 
     public synchronized void updateFolders(TdApi.ChatFolderInfo[] source) {
         Map<Integer, String> titles = new LinkedHashMap<>();
@@ -29,12 +30,14 @@ public final class TdChatFolderStateController {
             if (item != null && item.id > 0 && title != null && !title.trim().isEmpty())
                 titles.put(item.id, title.trim());
         }
+
         List<TgChatFolder> next = new ArrayList<>();
         for (Map.Entry<Integer, String> item : titles.entrySet()) {
-            Set<Long> ids = membership.computeIfAbsent(item.getKey(), key -> new HashSet<>());
-            next.add(new TgChatFolder(item.getKey(), item.getValue(), ids));
+            Map<Long, TgChatFolder.ChatPosition> folderPositions =
+                    positions.computeIfAbsent(item.getKey(), key -> new HashMap<>());
+            next.add(new TgChatFolder(item.getKey(), item.getValue(), folderPositions));
         }
-        membership.keySet().retainAll(titles.keySet());
+        positions.keySet().retainAll(titles.keySet());
         listener.setFolders(next);
         for (TgChatFolder folder : next) listener.loadFolder(folder.getId());
     }
@@ -42,13 +45,22 @@ public final class TdChatFolderStateController {
     public synchronized void updatePosition(long chatId, TdApi.ChatPosition position) {
         if (position == null || !(position.list instanceof TdApi.ChatListFolder)) return;
         int folderId = ((TdApi.ChatListFolder) position.list).chatFolderId;
-        Set<Long> ids = membership.computeIfAbsent(folderId, key -> new HashSet<>());
+        Map<Long, TgChatFolder.ChatPosition> folderPositions =
+                positions.computeIfAbsent(folderId, key -> new HashMap<>());
         boolean present = position.order != 0L;
-        if (present) ids.add(chatId); else ids.remove(chatId);
+        if (present) {
+            folderPositions.put(chatId,
+                    new TgChatFolder.ChatPosition(position.isPinned, position.order));
+        } else {
+            folderPositions.remove(chatId);
+        }
+
         List<TgChatFolder> next = new ArrayList<>();
-        for (TgChatFolder folder : listener.folders()) {
+        List<TgChatFolder> current = listener.folders();
+        if (current != null) for (TgChatFolder folder : current) {
             next.add(folder.getId() == folderId
-                    ? folder.withChat(chatId, present) : folder);
+                    ? new TgChatFolder(folder.getId(), folder.getTitle(), folderPositions)
+                    : folder);
         }
         listener.setFolders(next);
     }

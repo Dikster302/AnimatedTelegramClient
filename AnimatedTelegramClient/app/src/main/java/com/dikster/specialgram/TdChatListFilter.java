@@ -14,7 +14,8 @@ public final class TdChatListFilter {
 
     public static List<TgChat> filter(List<TgChat> chats, String query,
                                      boolean newestFirst, boolean unreadOnly, String folder) {
-        return filter(chats, query, newestFirst, unreadOnly, folder, java.util.Collections.emptyList());
+        return filter(chats, query, newestFirst, unreadOnly, folder,
+                java.util.Collections.emptyList());
     }
 
     public static List<TgChat> filter(List<TgChat> chats, String query,
@@ -22,6 +23,19 @@ public final class TdChatListFilter {
                                      List<TgChatFolder> folders) {
         String needle = query == null ? "" : query.toLowerCase(Locale.ROOT);
         String selected = folder == null ? "Все чаты" : folder;
+        boolean allChats = "Все".equals(selected) || "Все чаты".equals(selected);
+        boolean archive = ARCHIVE_LIST_TOKEN.equals(selected);
+
+        TgChatFolder selectedFolder = null;
+        if (!allChats && !archive && folders != null) {
+            for (TgChatFolder item : folders) {
+                if (item != null && selected.equals(item.getTitle())) {
+                    selectedFolder = item;
+                    break;
+                }
+            }
+        }
+
         List<TgChat> result = new ArrayList<>();
         if (chats == null) return result;
         for (TgChat chat : chats) {
@@ -31,46 +45,51 @@ public final class TdChatListFilter {
             if (!title.toLowerCase(Locale.ROOT).contains(needle)
                     && !preview.toLowerCase(Locale.ROOT).contains(needle)) continue;
             if (unreadOnly && chat.getUnreadCount() <= 0) continue;
-            boolean archived = chat.getArchived();
-            boolean matches;
-            if ("Все".equals(selected) || "Все чаты".equals(selected)) {
-                matches = !archived;
-            } else if (ARCHIVE_LIST_TOKEN.equals(selected)) {
-                matches = archived;
-            } else {
-                // Named folders are never synthesized locally. Their membership comes
-                // exclusively from TDLib ChatListFolder positions, so Telegram's own
-                // include/exclude rules (bots, groups, channels, muted/read chats, etc.)
-                // remain the source of truth.
-                matches = false;
-                if (folders != null) for (TgChatFolder item : folders) {
-                    if (item != null && selected.equals(item.getTitle())) {
-                        matches = item.containsChat(chat.getId());
-                        break;
-                    }
-                }
-            }
+
+            boolean matches = allChats ? !chat.getArchived()
+                    : archive ? chat.getArchived()
+                    : selectedFolder != null && selectedFolder.containsChat(chat.getId());
             if (matches) result.add(chat);
         }
+
+        final TgChatFolder folderPositions = selectedFolder;
         Comparator<TgChat> comparator = (first, second) -> {
-            // Pinned chats always stay above regular chats. Their TDLib order is
-            // meaningful; for unpinned chats, use the selected user sort instead
-            // of the global ChatPosition order (which would mask A-Z sorting).
-            int byPinned = Boolean.compare(second.isPinned(), first.isPinned());
+            boolean firstPinned = folderPositions == null
+                    ? first.isPinned() : folderPositions.isChatPinned(first.getId());
+            boolean secondPinned = folderPositions == null
+                    ? second.isPinned() : folderPositions.isChatPinned(second.getId());
+            int byPinned = Boolean.compare(secondPinned, firstPinned);
             if (byPinned != 0) return byPinned;
-            if (first.isPinned()) {
-                int byPinnedOrder = Long.compare(second.getPinnedOrder(), first.getPinnedOrder());
+
+            long firstOrder = folderPositions == null
+                    ? first.getPinnedOrder() : folderPositions.getChatOrder(first.getId());
+            long secondOrder = folderPositions == null
+                    ? second.getPinnedOrder() : folderPositions.getChatOrder(second.getId());
+            if (firstPinned) {
+                int byPinnedOrder = Long.compare(secondOrder, firstOrder);
                 if (byPinnedOrder != 0) return byPinnedOrder;
             }
+
             int bySelectedSort;
             if (newestFirst) {
-                bySelectedSort = Integer.compare(second.getLastDate(), first.getLastDate());
+                // In a custom folder TDLib's ChatPosition.order is the actual order
+                // shown by Telegram, including the folder's own pinned rows.
+                bySelectedSort = folderPositions == null ? 0
+                        : Long.compare(secondOrder, firstOrder);
+                if (bySelectedSort == 0) {
+                    bySelectedSort = Integer.compare(second.getLastDate(), first.getLastDate());
+                }
             } else {
-                String firstTitle = first.getTitle() == null ? "" : first.getTitle().toLowerCase(Locale.ROOT);
-                String secondTitle = second.getTitle() == null ? "" : second.getTitle().toLowerCase(Locale.ROOT);
+                String firstTitle = first.getTitle() == null
+                        ? "" : first.getTitle().toLowerCase(Locale.ROOT);
+                String secondTitle = second.getTitle() == null
+                        ? "" : second.getTitle().toLowerCase(Locale.ROOT);
                 bySelectedSort = firstTitle.compareTo(secondTitle);
             }
-            return bySelectedSort != 0 ? bySelectedSort : Long.compare(first.getId(), second.getId());
+            if (bySelectedSort != 0) return bySelectedSort;
+
+            int byPosition = Long.compare(secondOrder, firstOrder);
+            return byPosition != 0 ? byPosition : Long.compare(first.getId(), second.getId());
         };
         result.sort(comparator);
         return result;
