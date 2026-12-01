@@ -156,6 +156,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         default void onOpenMyProfileMedia(TgMessage message) { }
         default void onDownloadMyProfileMedia(TgMessage message) { }
         default void onOpenMyProfileLink(String url) { }
+        default void onInviteFriends() { }
     }
 
     private final LinearLayout root;
@@ -1005,6 +1006,10 @@ public final class NativeChatsScreenView extends FrameLayout {
                     ||contact.getUsername().toLowerCase(java.util.Locale.ROOT).contains(q)
                     ||contact.getPhone().contains(state.contactsQuery))filtered.add(contact);
         }
+        filtered.sort((first,second)->{
+            if(first.isOnline()!=second.isOnline())return first.isOnline()?-1:1;
+            return Long.compare(second.getLastSeen(),first.getLastSeen());
+        });
         if(contactsPanel==null){
             contactsPanel=new NativeContactsPanel(getContext(),filtered,state.contactsQuery,state.background,
                     state.text,state.muted,state.accent,state.panelLight,contactsListener());
@@ -1081,6 +1086,8 @@ public final class NativeChatsScreenView extends FrameLayout {
         return new NativeContactsPanel.Listener(){
             @Override public void onQuery(String query){if(listener!=null)listener.onContactsQuery(query);}
             @Override public void onOpen(TgContact contact){if(listener!=null)listener.onOpenContact(contact);}
+            @Override public void onInviteFriends(){if(listener!=null)listener.onInviteFriends();}
+            @Override public void onOpenRecentCalls(){toolbarListener().onOpenCalls();}
         };
     }
     private NativeSettingsPanelView.Listener settingsListener(){
