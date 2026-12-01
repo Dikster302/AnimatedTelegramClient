@@ -187,11 +187,25 @@ public final class NativeMessageBubbleView extends LinearLayout {
         });
 
         if (message.getReplyToMessageId() != 0L) {
-            TextView reply = text("↪ " + (empty(message.getReplyToText()) ? "Сообщение" : message.getReplyToText()),
-                    accentColor, 12, false);
-            reply.setMaxLines(1);
+            LinearLayout replyRow = new LinearLayout(getContext());
+            replyRow.setOrientation(HORIZONTAL);
+            replyRow.setGravity(Gravity.CENTER_VERTICAL);
+            View replyAccent = new View(getContext());
+            GradientDrawable replyAccentShape = new GradientDrawable();
+            replyAccentShape.setColor(accentColor);
+            replyAccentShape.setCornerRadius(dp(2));
+            replyAccent.setBackground(replyAccentShape);
+            replyRow.addView(replyAccent, new LayoutParams(dp(2), dp(30)));
+            TextView reply = text(empty(message.getReplyToText())
+                    ? "Сообщение" : message.getReplyToText(), accentColor, 12, false);
+            reply.setMaxLines(2);
             reply.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            bubble.addView(reply);
+            reply.setPadding(dp(7), dp(2), 0, dp(2));
+            replyRow.addView(reply, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
+            LayoutParams replyParams = new LayoutParams(LayoutParams.MATCH_PARENT,
+                    LayoutParams.WRAP_CONTENT);
+            replyParams.bottomMargin = dp(5);
+            bubble.addView(replyRow, replyParams);
         }
 
         String kind = safe(message.getMediaKind());
