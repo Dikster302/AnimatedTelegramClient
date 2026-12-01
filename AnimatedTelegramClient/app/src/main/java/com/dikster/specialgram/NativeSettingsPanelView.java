@@ -240,9 +240,9 @@ public final class NativeSettingsPanelView extends LinearLayout {
         accountRow.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,Color.TRANSPARENT,12f));
         accountRow.setOnClickListener(v->openAccountPage());
         body.addView(accountRow);divider();
-        navigation("Внешний вид","Темы, обложка и оформление","appearance");
-        navigation("Уведомления","Звуки и оповещения","notifications");
+        navigation("Настройки чатов","Обои, ночной режим и анимации","appearance");
         navigation("Конфиденциальность","Последний визит и безопасность","privacy");
+        navigation("Уведомления","Звуки и оповещения","notifications");
         navigation("Данные и память","Сеть и хранилище","storage");
         navigation("Диагностика","Журнал технических ошибок TDLib","diagnostics");
         navigation("Уникальные функции Specialgram","Возможности приложения и инструкции","features");
