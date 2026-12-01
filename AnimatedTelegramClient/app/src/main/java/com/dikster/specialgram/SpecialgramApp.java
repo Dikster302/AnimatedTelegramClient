@@ -24,6 +24,14 @@ public final class SpecialgramApp extends Application {
         crashlytics.setCustomKey("app_package", getPackageName());
         crashlytics.setCustomKey("diagnostics_scope", "crashes_and_technical_errors_only");
 
+        // Preserve the existing handler (including Crashlytics) while recording
+        // the first fatal stack location locally for failures that cannot be sent.
+        final Thread.UncaughtExceptionHandler previous = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler((thread, failure) -> {
+            DiagnosticsJournal.recordCrash(getApplicationContext(), thread, failure);
+            if (previous != null) previous.uncaughtException(thread, failure);
+        });
+
         FirebaseMessaging.getInstance().getToken()
                 .addOnSuccessListener(token -> getTd().updatePushToken(token));
     }
