@@ -1081,7 +1081,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         archiveButtonParams.setMargins(dp(12),dp(46),0,0);
         hero.addView(profileArchiveButton,archiveButtonParams);
         profileArchiveButton.setContentDescription("Архив публикаций");
-        profileArchiveButton.setOnClickListener(v->selectProfileSection(1));
+        profileArchiveButton.setOnClickListener(v->selectProfileSection(1,true));
         FrameLayout profileMoreButton=new FrameLayout(getContext());
         NativeActionGlyphView qrGlyph=new NativeActionGlyphView(getContext(),NativeActionGlyphView.QR,state.text);
         profileMoreButton.addView(qrGlyph,new FrameLayout.LayoutParams(dp(25),dp(25),Gravity.CENTER));
@@ -1249,6 +1249,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         android.widget.HorizontalScrollView tabsScroll=new android.widget.HorizontalScrollView(getContext());
         tabsScroll.setHorizontalScrollBarEnabled(false);
         tabsScroll.setFillViewport(false);
+        tabsScroll.setTag("profile_section_tabs");
         LinearLayout tabs=new LinearLayout(getContext());
         tabs.setOrientation(LinearLayout.HORIZONTAL);
         tabs.setGravity(Gravity.CENTER_VERTICAL);
@@ -1409,7 +1410,9 @@ public final class NativeChatsScreenView extends FrameLayout {
         profileScroll.post(()->profileScroll.scrollTo(0,restoreScrollY));
     }
 
-    private void selectProfileSection(int section){
+    private void selectProfileSection(int section){selectProfileSection(section,false);}
+
+    private void selectProfileSection(int section,boolean revealSection){
         if(profilePanel!=null&&contentHost.getChildCount()>0){
             View current=contentHost.getChildAt(0);
             if(current instanceof android.widget.ScrollView)
@@ -1419,6 +1422,16 @@ public final class NativeChatsScreenView extends FrameLayout {
         preserveProfileScrollOnRender=true;
         profileRenderKey="";
         renderProfile();
+        if(revealSection){
+            View current=contentHost.getChildAt(0);
+            if(current instanceof android.widget.ScrollView){
+                android.widget.ScrollView scroll=(android.widget.ScrollView)current;
+                scroll.post(()->{
+                    View tabs=scroll.findViewWithTag("profile_section_tabs");
+                    if(tabs!=null)scroll.smoothScrollTo(0,tabs.getTop());
+                });
+            }
+        }
     }
 
     private void appendUniquePhotoPath(List<String> destination,String path){
