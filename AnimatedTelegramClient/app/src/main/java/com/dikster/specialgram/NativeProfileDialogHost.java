@@ -434,7 +434,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
             retry.setFocusable(true);retry.setClickable(true);
             retry.setOnClickListener(v->{
                 String retryTab=activeTab;
-                failedTabs.remove(retryTab);sectionCache.remove(retryTab);
+                failedTabs.remove(retryTab);failedMoreTabs.remove(retryTab);sectionCache.remove(retryTab);
                 sectionCursors.remove(retryTab);sectionHasMore.remove(retryTab);
                 requestSection(retryTab);
             });
@@ -1039,7 +1039,8 @@ public final class NativeProfileDialogHost extends FrameLayout {
                 boolean failed=values==null;
                 List<TgMessage> page=failed?Collections.emptyList():new ArrayList<>(values);
                 sectionCache.put(tab,page);
-                if(failed)failedTabs.add(tab);else failedTabs.remove(tab);
+                if(failed){failedTabs.add(tab);failedMoreTabs.remove(tab);}
+                else{failedTabs.remove(tab);failedMoreTabs.remove(tab);}
                 updateSectionCursor(tab,page,0L,nextFromMessageId);
                 loadingTabs.remove(tab);
                 if(tab.equals(activeTab))render();
