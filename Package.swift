@@ -21,7 +21,8 @@ let package = Package(
         .testTarget(
             name: "SpecialgramSwiftTests",
             dependencies: ["SpecialgramSwift"],
-            path: "shared/swift-tests"
+            path: "shared/swift-tests",
+            swiftSettings: [.interoperabilityMode(.Cxx)]
         )
     ],
     cxxLanguageStandard: .cxx17
