@@ -66,4 +66,53 @@ std::string normalizeVideoShape(const std::string& shape) {
     return "circle";
 }
 
+ 
+std::string decodeVideoShapeMetadata(const unsigned char* bytes, std::size_t size) {
+    // The writer appends one ISO BMFF UUID box as the final top-level box.
+    // Accept only a complete, correctly sized box with our 16-byte user type.
+    static const unsigned char userType[16] = {
+        0x53, 0x50, 0x47, 0x52, 0x41, 0x4D, 0x56, 0x4E,
+        0x4F, 0x54, 0x45, 0x53, 0x48, 0x41, 0x50, 0x45
+    };
+    static const char marker[] = "SPECIALGRAM_VIDEONOTE_SHAPE:";
+    constexpr std::size_t markerLength = sizeof(marker) - 1;
+    if (bytes == nullptr || size < 24 + markerLength + 2) return "circle";
+
+    for (std::size_t offset = size - 24;; --offset) {
+        const std::size_t remaining = size - offset;
+        const std::uint32_t boxSize =
+            (static_cast<std::uint32_t>(bytes[offset]) << 24) |
+            (static_cast<std::uint32_t>(bytes[offset + 1]) << 16) |
+            (static_cast<std::uint32_t>(bytes[offset + 2]) << 8) |
+            static_cast<std::uint32_t>(bytes[offset + 3]);
+        if (boxSize == remaining && bytes[offset + 4] == 'u' &&
+            bytes[offset + 5] == 'u' && bytes[offset + 6] == 'i' &&
+            bytes[offset + 7] == 'd') {
+            bool matches = true;
+            for (std::size_t i = 0; i < 16; ++i) {
+                if (bytes[offset + 8 + i] != userType[i]) {
+                    matches = false;
+                    break;
+                }
+            }
+            const std::size_t payloadOffset = offset + 24;
+            const std::size_t payloadSize = remaining - 24;
+            if (matches && payloadSize > markerLength + 1 &&
+                std::string(reinterpret_cast<const char*>(bytes + payloadOffset),
+                            markerLength) == marker &&
+                bytes[size - 1] == ';') {
+                const std::size_t shapeLength = payloadSize - markerLength - 1;
+                if (shapeLength <= 16) {
+                    const std::string shape(
+                        reinterpret_cast<const char*>(bytes + payloadOffset + markerLength),
+                        shapeLength);
+                    return normalizeVideoShape(shape);
+                }
+            }
+        }
+        if (offset == 0) break;
+    }
+    return "circle";
+}
+
 }  // namespace specialgram
