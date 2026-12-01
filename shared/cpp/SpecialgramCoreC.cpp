@@ -34,6 +34,20 @@ extern "C" const char* sg_decode_video_shape(const char* caption) {
     return result.c_str();
 }
 
+extern "C" size_t sg_encode_video_shape_metadata(
+        const char* shape, unsigned char* output, size_t capacity) {
+    try {
+        const std::vector<unsigned char> encoded =
+            specialgram::encodeVideoShapeMetadata(shape == nullptr ? "" : shape);
+        if (output != nullptr && capacity >= encoded.size()) {
+            for (size_t i = 0; i < encoded.size(); ++i) output[i] = encoded[i];
+        }
+        return encoded.size();
+    } catch (...) {
+        return 0;
+    }
+}
+
 extern "C" const char* sg_decode_video_shape_metadata(const unsigned char* bytes, size_t size) {
     try {
         result = specialgram::decodeVideoShapeMetadata(bytes, size);
