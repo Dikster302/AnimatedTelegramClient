@@ -80,6 +80,7 @@ std::string decodeVideoShapeMetadata(const unsigned char* bytes, std::size_t siz
     constexpr std::size_t markerLength = sizeof(marker) - 1;
     if (bytes == nullptr || size < 24 + markerLength + 2) return "circle";
 
+    const std::size_t minOffset = size > 4096 ? size - 4096 : 0;
     for (std::size_t offset = size - 24;; --offset) {
         const std::size_t remaining = size - offset;
         const std::uint32_t boxSize =
@@ -112,7 +113,7 @@ std::string decodeVideoShapeMetadata(const unsigned char* bytes, std::size_t siz
                 }
             }
         }
-        if (offset == 0) break;
+        if (offset == minOffset) break;
     }
     return "circle";
 }
