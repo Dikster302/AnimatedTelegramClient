@@ -1,5 +1,9 @@
-# AnimatedTelegramClient
-Kotlin/Compose Android Telegram client using the official TDLib Java/JNI API. Implements phone, code and cloud-password authorization, chat list/history, sending and progressive EditMessageText updates.
-GitHub Actions builds official TDLib from pinned commit c8828d50f5eac2fc7089ce1089d7ce9095c61b5e and packages ARM64 JNI.
-Configure repository Actions secrets TELEGRAM_API_ID and TELEGRAM_API_HASH using credentials from https://my.telegram.org. Never commit secret values.
-Run Actions → Build Android APK → Run workflow. Download AnimatedTelegramClient-debug from the completed run's Artifacts. Telegram server rate limits may prevent every intermediate edit from appearing.
+# Specialgram
+
+Android Telegram client implemented with native Android Views and Java, using the official TDLib C++ library through its native integration. The project also contains a JNI bridge and a shared C++ core for Specialgram-specific, platform-independent logic.
+
+**Architecture rule:** TDLib itself is not being ported or rewritten. TDLib is already C++; only Specialgram-owned logic that should be shared with the planned iOS client belongs in the portable C++ core. Android-specific UI, lifecycle, permissions, notifications and Firebase integration remain in Java. The future iOS client will use Swift for its UI/system layer and reuse the shared C++ core.
+
+The Android app identifier remains `com.dikster.specialgram`. Preserve the existing Specialgram themes, custom chats header and unique interface features when changing architecture.
+
+GitHub Actions provides compile-only validation and a separate APK workflow. A successful compile does not prove runtime correctness; authentication, chats, messages, profiles, stories, media and lifecycle must also be tested on a real device.
