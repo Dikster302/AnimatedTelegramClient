@@ -14,6 +14,7 @@ public final class NativeCore {
     private static native String nativeEncodeVideoShape(String shape);
     private static native String nativeDecodeVideoShape(String caption);
     private static native String nativeNormalizeVideoShape(String shape);
+    private static native byte[] nativeEncodeVideoShapeMetadata(String shape);
     private static native String nativeDecodeVideoShapeMetadata(byte[] metadata);
 
     public static String sanitizeDiagnosticRequest(String request) {
@@ -64,6 +65,29 @@ public final class NativeCore {
         if ("square".equals(value) || "rounded".equals(value) || "heart".equals(value)
                 || "star".equals(value) || "hexagon".equals(value)) return value;
         return "circle";
+    }
+
+    /** Builds the canonical trailing MP4 UUID box; circle uses no extension box. */
+    public static byte[] encodeVideoShapeMetadata(String shape) {
+        String normalized = normalizeVideoShape(shape);
+        if ("circle".equals(normalized)) return new byte[0];
+        if (AVAILABLE) {
+            try {
+                byte[] encoded = nativeEncodeVideoShapeMetadata(normalized);
+                if (encoded != null) return encoded;
+            } catch (LinkageError ignored) { }
+        }
+        byte[] payload = ("SPECIALGRAM_VIDEONOTE_SHAPE:" + normalized + ";")
+                .getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+        java.nio.ByteBuffer box = java.nio.ByteBuffer.allocate(24 + payload.length);
+        box.putInt(box.capacity());
+        box.put(new byte[] {'u', 'u', 'i', 'd'});
+        box.put(new byte[] {
+                0x53,0x50,0x47,0x52,0x41,0x4D,0x56,0x4E,
+                0x4F,0x54,0x45,0x53,0x48,0x41,0x50,0x45
+        });
+        box.put(payload);
+        return box.array();
     }
 
     /** Decodes a trailing Specialgram UUID box from an MP4 tail buffer. */
