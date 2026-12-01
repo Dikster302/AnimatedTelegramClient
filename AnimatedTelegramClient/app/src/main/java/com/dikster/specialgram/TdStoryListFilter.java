@@ -1,13 +1,11 @@
 package com.dikster.specialgram;
 
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Telegram-style ordering: unread owners first, each owner's stories kept together. */
+/** Telegram-style grouping and ordering for story owners and their stories. */
 public final class TdStoryListFilter {
     private TdStoryListFilter() { }
 
@@ -16,26 +14,21 @@ public final class TdStoryListFilter {
         if (stories != null) {
             List<TgStory> chronological = new ArrayList<>();
             for (TgStory story : stories) if (story != null) chronological.add(story);
-            chronological.sort(Comparator.comparingInt(TgStory::getDate)
-                    .thenComparingInt(TgStory::getStoryId));
+            chronological.sort((left, right) -> NativeCore.compareStoryOrder(
+                    left.getDate(), left.getStoryId(), right.getDate(), right.getStoryId()));
             for (TgStory story : chronological)
                 grouped.computeIfAbsent(story.getChatId(), ignored -> new ArrayList<>()).add(story);
         }
 
         List<List<TgStory>> groups = new ArrayList<>(grouped.values());
-        groups.sort((left, right) -> {
-            boolean leftUnread = hasUnviewed(left);
-            boolean rightUnread = hasUnviewed(right);
-            if (leftUnread != rightUnread) return leftUnread ? -1 : 1;
-            int byLatest = Integer.compare(latestDate(right), latestDate(left));
-            if (byLatest != 0) return byLatest;
-            return Long.compare(left.get(0).getChatId(), right.get(0).getChatId());
-        });
+        groups.sort((left, right) -> NativeCore.compareStoryGroupOrder(
+                hasUnviewed(left), latestDate(left), left.get(0).getChatId(),
+                hasUnviewed(right), latestDate(right), right.get(0).getChatId()));
 
         List<TgStory> result = new ArrayList<>();
         for (List<TgStory> group : groups) {
-            group.sort(Comparator.comparingInt(TgStory::getDate)
-                    .thenComparingInt(TgStory::getStoryId));
+            group.sort((left, right) -> NativeCore.compareStoryOrder(
+                    left.getDate(), left.getStoryId(), right.getDate(), right.getStoryId()));
             result.addAll(group);
         }
         return result;
@@ -45,8 +38,8 @@ public final class TdStoryListFilter {
         List<TgStory> result = new ArrayList<>();
         if (stories != null) for (TgStory story : stories)
             if (story != null && story.getChatId() == chatId) result.add(story);
-        result.sort(Comparator.comparingInt(TgStory::getDate)
-                .thenComparingInt(TgStory::getStoryId));
+        result.sort((left, right) -> NativeCore.compareStoryOrder(
+                left.getDate(), left.getStoryId(), right.getDate(), right.getStoryId()));
         return result;
     }
 
