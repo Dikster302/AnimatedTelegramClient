@@ -60,6 +60,15 @@ int main() {
     assert(specialgram::storyRetryAfterMs("retry after 999999999999999999999999", 60000) == std::numeric_limits<std::uint64_t>::max());
     assert(sg_story_retry_after_ms("retry after 2", 60000) == 2000);
     assert(sg_story_retry_after_ms(nullptr, 60000) == 60000);
+    assert(specialgram::compareMessageOrder(100, 10, 101, 1) == -1);
+    assert(specialgram::compareMessageOrder(101, 1, 100, 10) == 1);
+    assert(specialgram::compareMessageOrder(100, 10, 100, 20) == -1);
+    assert(specialgram::compareMessageOrder(100, 20, 100, 10) == 1);
+    assert(specialgram::compareMessageOrder(100, 10, 100, 10) == 0);
+    assert(specialgram::compareMessageOrder(100, 10, 100, -1) == -1);
+    assert(specialgram::compareMessageOrder(100, -1, 100, 10) == 1);
+    assert(specialgram::compareMessageOrder(100, -2, 100, -1) == 0);
+    assert(sg_compare_message_order(100, 10, 100, 20) == -1);
     assert(specialgram::userStatusLabel(0) == "в сети");
     assert(specialgram::userStatusLabel(1) == "был(а) недавно");
     assert(specialgram::userStatusLabel(2) == "был(а) на этой неделе");
