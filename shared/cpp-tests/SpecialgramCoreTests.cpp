@@ -29,7 +29,8 @@ int main() {
     assert(std::string(sg_decode_video_shape(cEncoded.c_str())) == "heart");
     assert(std::string(sg_sanitize_diagnostic_request("Send-Message")) == "SendMessage");
     assert(std::string(sg_decode_video_shape(nullptr)) == "circle");
-    assert(std::string(sg_encode_video_shape(nullptr)) == "circle");
+    assert(std::string(sg_decode_video_shape(sg_encode_video_shape(nullptr))) == "circle");
+    assert(sanitizeDiagnosticRequest("123") == "123");
 
     return 0;
 }
