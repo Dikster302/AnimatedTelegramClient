@@ -24,7 +24,7 @@ public final class TdMessageMapper {
 
     public static void rememberLocalVideoNoteShape(String path,String shape){
         if(path==null||path.trim().isEmpty())return;
-        if(shape==null||shape.trim().isEmpty())shape="circle";
+        shape=NativeCore.normalizeVideoShape(shape);
         LOCAL_VIDEO_NOTE_SHAPES.put(path,shape);
         if(LOCAL_VIDEO_NOTE_SHAPES.size()>128){
             java.util.Iterator<String> keys=LOCAL_VIDEO_NOTE_SHAPES.keySet().iterator();
@@ -193,7 +193,11 @@ public final class TdMessageMapper {
             TdApi.File file = ((TdApi.MessageVideoNote) content).videoNote.video;
             if(needsDownload(file)&&media!=null)media.onMediaFileDeferred(file,message.id,"videoNote");
             String path=localPath(file);
-            String shape=LOCAL_VIDEO_NOTE_SHAPES.getOrDefault(path,VideoNoteProcessor.readShape(path));
+            // Map.getOrDefault evaluates its fallback eagerly; avoid reading the MP4
+            // tail from disk when this process already knows the local outgoing shape.
+            String shape=LOCAL_VIDEO_NOTE_SHAPES.get(path);
+            if(shape==null)shape=VideoNoteProcessor.readShape(path);
+            shape=NativeCore.normalizeVideoShape(shape);
             return new TgMessage(message.id, "🎥 Видеокружок", message.isOutgoing, message.date,
                     read, shape, path, replyId, replyText,
                     reactions, "", "videoNote", path, "", "video/mp4",
