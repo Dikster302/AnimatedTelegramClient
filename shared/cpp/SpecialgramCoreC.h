@@ -4,6 +4,8 @@
 extern "C" {
 #endif
 
+// Returned strings are owned by the core and remain valid until the next
+// sg_* call on the same thread. Callers must copy them before another call.
 const char* sg_sanitize_diagnostic_request(const char* request);
 const char* sg_encode_video_shape(const char* shape);
 const char* sg_decode_video_shape(const char* caption);
