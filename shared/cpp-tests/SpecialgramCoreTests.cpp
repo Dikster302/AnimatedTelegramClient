@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 #include <cstdint>
+#include <limits>
 
 static std::vector<unsigned char> makeMetadataBox(const std::string& shape) {
     const std::string payload = "SPECIALGRAM_VIDEONOTE_SHAPE:" + shape + ";";
@@ -51,6 +52,13 @@ int main() {
     assert(std::string(sg_decode_video_shape(nullptr)) == "circle");
     assert(std::string(sg_decode_video_shape(sg_encode_video_shape(nullptr))) == "circle");
     assert(sanitizeDiagnosticRequest("123") == "123");
+    assert(specialgram::storyRetryAfterMs("Too Many Requests: retry after 200", 60000) == 200000);
+    assert(specialgram::storyRetryAfterMs("FLOOD_WAIT_15", 60000) == 15000);
+    assert(specialgram::storyRetryAfterMs("flood_wait_0", 60000) == 0);
+    assert(specialgram::storyRetryAfterMs("no retry information", 60000) == 60000);
+    assert(specialgram::storyRetryAfterMs("retry after 999999999999999999999999", 60000) == std::numeric_limits<std::uint64_t>::max());
+    assert(sg_story_retry_after_ms("retry after 2", 60000) == 2000);
+    assert(sg_story_retry_after_ms(nullptr, 60000) == 60000);
     assert(specialgram::userStatusLabel(0) == "в сети");
     assert(specialgram::userStatusLabel(1) == "был(а) недавно");
     assert(specialgram::userStatusLabel(2) == "был(а) на этой неделе");
