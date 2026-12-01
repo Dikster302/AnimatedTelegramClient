@@ -58,11 +58,16 @@ jobs:
             AnimatedTelegramClient/app/src/main/java/com/dikster/specialgram/NativeCore.java \
             AnimatedTelegramClient/app/src/main/java/com/dikster/specialgram/TdStoryRateLimit.java \
             AnimatedTelegramClient/app/src/main/java/com/dikster/specialgram/TdStoryContentQueue.java \
+            AnimatedTelegramClient/app/src/main/java/com/dikster/specialgram/TgChat.java \
+            AnimatedTelegramClient/app/src/main/java/com/dikster/specialgram/TgChatFolder.java \
+            AnimatedTelegramClient/app/src/main/java/com/dikster/specialgram/TdChatListFilter.java \
             shared/java-tests/org/drinkless/tdlib/TdApi.java \
             shared/java-tests/NativeCoreFallbackSmoke.java \
+            shared/java-tests/TdChatListFilterSmoke.java \
             shared/java-tests/TdStoryContentQueueSmoke.java \
             shared/java-tests/TdStoryRateLimitSmoke.java
           java -cp /tmp/specialgram-java-tests com.dikster.specialgram.NativeCoreFallbackSmoke
+          java -cp /tmp/specialgram-java-tests com.dikster.specialgram.TdChatListFilterSmoke
           java -cp /tmp/specialgram-java-tests com.dikster.specialgram.TdStoryContentQueueSmoke
           java -cp /tmp/specialgram-java-tests com.dikster.specialgram.TdStoryRateLimitSmoke
       - name: Test host JNI bridge
