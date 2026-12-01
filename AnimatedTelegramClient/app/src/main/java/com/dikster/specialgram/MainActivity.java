@@ -617,6 +617,21 @@ public final class MainActivity extends Activity implements LifecycleOwner {
             @Override public void onSaveMyProfile(String first,String last,String username,String bio){td.updateMyProfile(first,last,username,bio);}
             @Override public void onPickProfilePhoto(){openProfilePhotoPicker();}
             @Override public void onLoadMyProfilePhotos(){td.loadMyProfilePhotos();}
+            @Override public void onLoadMyProfileSection(String tab,long fromMessageId,
+                    NativeProfileDialogHost.SectionCallback callback){
+                td.searchMyProfileSection(tab,fromMessageId,(messages,nextFromMessageId)->
+                        runOnUiThread(()->{
+                            if(callback!=null)callback.onResult(messages,nextFromMessageId);
+                        }));
+            }
+            @Override public void onOpenMyProfileMedia(TgMessage message){openProfileMedia(message);}
+            @Override public void onDownloadMyProfileMedia(TgMessage message){
+                long ownChatId=td.getMyChatId()==null?0L:td.getMyChatId();
+                if(message==null||ownChatId<=0L)return;
+                if(!td.downloadMessageMedia(ownChatId,message.getId()))
+                    Toast.makeText(MainActivity.this,"Файл уже загружается или недоступен",Toast.LENGTH_SHORT).show();
+            }
+            @Override public void onOpenMyProfileLink(String url){openProfileLink(url);}
             @Override public void onSetMainProfilePhoto(String path){td.setMyProfilePhoto(path);}
             @Override public void onDismissOperationError(){td.clearOperationError();}
             @Override public void onPrivacyLastSeen(String value){td.setLastSeenPrivacy(value);}
