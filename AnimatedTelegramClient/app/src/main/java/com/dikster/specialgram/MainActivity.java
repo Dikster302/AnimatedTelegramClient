@@ -1231,7 +1231,7 @@ public final class MainActivity extends Activity implements LifecycleOwner {
 
     private void showProfilePhotoPicker(){
         if(td==null||isFinishing()||isDestroyed())return;
-        NativeAttachmentPickerDialog.show(this,screenPanel(),screenPanelLight(),screenText(),screenMuted(),accentColor(),"photo",
+        NativeAttachmentPickerDialog.showSinglePhoto(this,screenPanel(),screenPanelLight(),screenText(),screenMuted(),accentColor(),
                 (uri,kind,mime,name)->{
                     try{
                         File prepared=MediaPreparation.prepareProfilePhoto(this,uri);
