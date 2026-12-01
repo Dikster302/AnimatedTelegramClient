@@ -26,6 +26,18 @@ public enum SpecialgramCoreBridge {
         }
     }
 
+    public static func decodeVideoShapeMetadata(_ data: Data) -> String {
+        data.withUnsafeBytes { rawBuffer in
+            guard let bytes = rawBuffer.bindMemory(to: UInt8.self).baseAddress else {
+                return "circle"
+            }
+            guard let result = sg_decode_video_shape_metadata(bytes, rawBuffer.count) else {
+                return "circle"
+            }
+            return String(cString: result)
+        }
+    }
+
     public static func decodeVideoShape(_ caption: String) -> String {
         caption.withCString { value in
             guard let result = sg_decode_video_shape(value) else { return "circle" }
