@@ -95,11 +95,11 @@ public final class NativeChatFoldersView extends HorizontalScrollView {
             }
             item.setFocusable(true);
             item.setClickable(true);
-            item.setContentDescription(folder+" — папка чатов");
+            item.setContentDescription((folder.equals("Все чаты")?"Все":folder)+" — папка чатов");
             item.setSelected(active);
 
             TextView label=new TextView(getContext());
-            label.setText(folder);
+            label.setText(folder.equals("Все чаты")?"Все":folder);
             label.setTextColor(active?accentColor:mutedColor);
             label.setTextSize(14);
             label.setSingleLine(true);
