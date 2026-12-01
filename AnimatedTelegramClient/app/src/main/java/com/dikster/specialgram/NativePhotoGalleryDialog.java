@@ -74,6 +74,7 @@ public final class NativePhotoGalleryDialog {
             }
         });
         root.addView(top,new FrameLayout.LayoutParams(-1,-2,Gravity.TOP));
+        // Explicit edge controls complement the swipe and edge-tap gestures.
         TextView previous=new TextView(context);
         previous.setText("‹");previous.setTextColor(Color.WHITE);previous.setTextSize(38);
         previous.setGravity(Gravity.CENTER);previous.setContentDescription("Предыдущая фотография");
