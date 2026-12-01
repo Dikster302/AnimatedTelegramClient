@@ -291,7 +291,7 @@ public final class NativeChatListView extends LinearLayout {
                     ()->{if(listener!=null)listener.onToggleUnread(chat);},
                     ()->{if(listener!=null)listener.onToggleMute(chat);},
                     ()->{if(listener!=null)listener.onPreview(chat);},pinnedInCurrentList);
-            divider.setBackgroundColor((mutedColor&0x00FFFFFF)|0x29000000);
+            divider.setBackgroundColor(Color.TRANSPARENT);
         }
     }
 
