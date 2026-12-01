@@ -140,9 +140,11 @@ public final class TdStoryContentQueue implements AutoCloseable {
                                 iterator.next();
                                 iterator.remove();
                             }
-                            if (refreshAgain && queued.add(item.key()))
-                                pending.addLast(new Item(item.chatId, item.storyId, false, true));
                         }
+                        // Preserve the forced read even if TDLib returned an unexpected
+                        // object; the next read is metadata-only and cannot change viewed state.
+                        if (refreshAgain && queued.add(item.key()))
+                            pending.addLast(new Item(item.chatId, item.storyId, false, true));
                     }
                     try {
                         if (result instanceof TdApi.Story) {
@@ -201,7 +203,16 @@ public final class TdStoryContentQueue implements AutoCloseable {
                 }
             });
         } catch (RuntimeException failure) {
-            synchronized (this) { activeKey = null; queued.remove(item.key()); refreshAfterCurrent.remove(item.key()); }
+            synchronized (this) {
+                activeKey = null;
+                boolean refreshAgain = refreshAfterCurrent.remove(item.key());
+                if (refreshAgain && !closed && queued.add(item.key())) {
+                    item.metadataOnly = true;
+                    pending.addFirst(item);
+                } else {
+                    queued.remove(item.key());
+                }
+            }
             try {
                 listener.onError(new TdApi.Error(500, failure.getMessage() == null
                         ? "Не удалось отправить запрос истории" : failure.getMessage()));
