@@ -896,7 +896,8 @@ public final class NativeChatsScreenView extends FrameLayout {
     }
 
     private void revealArchivePreview(){
-        if(archiveScreen||selectedTab!=0)return;
+        if(archiveScreen||selectedTab!=0
+                ||(!"Все".equals(folder)&&!"Все чаты".equals(folder)))return;
         archivePeekVisible=true;
         if(archivePreview!=null){
             archivePreview.setVisibility(View.VISIBLE);
@@ -948,7 +949,8 @@ public final class NativeChatsScreenView extends FrameLayout {
         }
         int archivedCount=0;
         for(TgChat chat:state.chats)if(chat!=null&&chat.getArchived())archivedCount++;
-        if(!archiveScreen&&archivedCount>0){
+        boolean allChatsFolder="Все".equals(folder)||"Все чаты".equals(folder);
+        if(!archiveScreen&&allChatsFolder&&archivedCount>0){
             ensureArchivePreview(archivedCount);
             if(archivePreview.getParent()!=listColumn)
                 listColumn.addView(archivePreview,0,new LinearLayout.LayoutParams(
