@@ -54,6 +54,7 @@ int main() {
     assert(sanitizeDiagnosticRequest("123") == "123");
     assert(specialgram::storyRetryAfterMs("Too Many Requests: retry after 200", 60000) == 200000);
     assert(specialgram::storyRetryAfterMs("FLOOD_WAIT_15", 60000) == 15000);
+    assert(specialgram::storyRetryAfterMs("Too Many Requests: RETRY AFTER\\t12", 60000) == 12000);
     assert(specialgram::storyRetryAfterMs("flood_wait_0", 60000) == 0);
     assert(specialgram::storyRetryAfterMs("no retry information", 60000) == 60000);
     assert(specialgram::storyRetryAfterMs("retry after 999999999999999999999999", 60000) == std::numeric_limits<std::uint64_t>::max());
