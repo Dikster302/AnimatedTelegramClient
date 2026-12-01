@@ -225,8 +225,9 @@ public final class NativeProfileDialogHost extends FrameLayout {
         back.setOnClickListener(v->dismiss());
         TextView title=label("Профиль",textColor,18,true);
         top.addView(title,new LinearLayout.LayoutParams(0,dp(48),1));
-        TextView qr=label("▦",accentColor,25,true);
-        qr.setGravity(Gravity.CENTER);
+        FrameLayout qr=new FrameLayout(getContext());
+        NativeActionGlyphView qrGlyph=new NativeActionGlyphView(getContext(),NativeActionGlyphView.QR,accentColor);
+        qr.addView(qrGlyph,new FrameLayout.LayoutParams(dp(25),dp(25),Gravity.CENTER));
         qr.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,panelLayer(accentColor,0x20),14f));
         qr.setFocusable(true);qr.setClickable(true);
         top.addView(qr,new LinearLayout.LayoutParams(dp(44),dp(48)));
