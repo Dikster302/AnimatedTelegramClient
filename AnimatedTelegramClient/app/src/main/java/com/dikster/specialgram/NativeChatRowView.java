@@ -165,10 +165,13 @@ public final class NativeChatRowView extends LinearLayout {
                 || value.getStatus().startsWith("записывает")
                 || value.getStatus().startsWith("отправляет")
                 || value.getStatus().startsWith("выбирает");
-        preview.setText(activity ? value.getStatus() : value.getPreview().isEmpty()
+        String previewText = activity ? value.getStatus() : value.getPreview().isEmpty()
                 ? (value.getStatus().isEmpty() ? "Нет сообщений" : value.getStatus())
-                : value.getPreview());
-        preview.setTextColor(activity ? accentColor : mutedColor);
+                : value.getPreview();
+        preview.setText(previewText);
+        boolean mediaPreview = previewText.startsWith("📷")
+                || previewText.startsWith("🎥");
+        preview.setTextColor(activity || mediaPreview ? accentColor : mutedColor);
         preview.setTypeface(Typeface.create(activity ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL));
         premium.setText(value.isPremium() ? "✦" : "");
         premium.setTextColor(Color.rgb(181, 140, 255));
