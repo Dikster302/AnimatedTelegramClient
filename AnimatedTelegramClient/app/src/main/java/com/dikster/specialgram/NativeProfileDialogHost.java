@@ -911,9 +911,9 @@ public final class NativeProfileDialogHost extends FrameLayout {
         page.setBackground(round(panelLayer(isLightColor(panelColor)?0xFFF4F6F8:0xFF171C22,0xE8),dp(0)));
         activeQrDialog.setContentView(page);
         LinearLayout top=new LinearLayout(getContext());top.setGravity(Gravity.CENTER_VERTICAL);
-        TextView scan=label("QR-код профиля",mutedColor,14,true);
-        scan.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
-        top.addView(scan,new LinearLayout.LayoutParams(0,dp(48),1));
+        TextView qrTitle=label("QR-код профиля",mutedColor,14,true);
+        qrTitle.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
+        top.addView(qrTitle,new LinearLayout.LayoutParams(0,dp(48),1));
         TextView close=label("×",textColor,28,false);close.setGravity(Gravity.CENTER);
         top.addView(close,new LinearLayout.LayoutParams(dp(42),dp(48)));
         close.setContentDescription("Закрыть QR-код");
