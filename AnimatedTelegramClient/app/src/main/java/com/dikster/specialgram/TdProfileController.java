@@ -28,6 +28,9 @@ public final class TdProfileController {
     private boolean activeUserResolved;
     private TdApi.UserFullInfo pendingFullInfo;
     private long pendingFullInfoUserId;
+    // GetChatPhotos can arrive before GetUser. Hold the pages until the main
+    // profile-photo ID is known, otherwise the current avatar leaks into extras.
+    private final List<TdApi.ChatPhotos> pendingPhotoPages = new ArrayList<>();
 
     public TdProfileController(TdUserActionsController userActions,
                                TdProfileSessionController session,
@@ -43,6 +46,7 @@ public final class TdProfileController {
         activeUserResolved = false;
         pendingFullInfo = null;
         pendingFullInfoUserId = 0L;
+        pendingPhotoPages.clear();
         userActions.loadProfile(chatId, new TdUserActionsController.ProfileListener() {
             @Override public void onChat(TdApi.Chat chat) {
                 if (!session.isCurrent(generation)) return;
@@ -65,6 +69,12 @@ public final class TdProfileController {
                 activeUserResolved = true;
                 listener.setProfile(TdUserMapper.updateProfile(user, listener.profile()));
                 listener.onProfileUser(user, chatId);
+                if(!pendingPhotoPages.isEmpty()){
+                    List<TdApi.ChatPhotos> waiting=new ArrayList<>(pendingPhotoPages);
+                    pendingPhotoPages.clear();
+                    for(TdApi.ChatPhotos page:waiting)
+                        processProfilePhotosPage(user.id,page,generation);
+                }
                 if(pendingFullInfo!=null&&pendingFullInfoUserId==user.id){
                     TdApi.UserFullInfo ready=pendingFullInfo;
                     pendingFullInfo=null;pendingFullInfoUserId=0L;
@@ -74,12 +84,11 @@ public final class TdProfileController {
 
             @Override public void onPhotos(long userId,TdApi.ChatPhotos photos){
                 if(!session.isCurrent(generation)||!session.isActiveUser(userId))return;
-                // Pagination offsets are based on the unfiltered server page size.
-                int count=photos==null||photos.photos==null?0:photos.photos.length;
-                removeCurrentMainPhoto(photos);
-                listener.onProfilePhotos(userId,photos);
-                if(count>0&&count<photos.totalCount)
-                    loadProfilePhotosPage(userId,count,generation);
+                if(!activeUserResolved){
+                    if(photos!=null)pendingPhotoPages.add(photos);
+                    return;
+                }
+                processProfilePhotosPage(userId,photos,generation);
             }
 
             @Override public void onError(TdApi.Error error) {
@@ -124,6 +133,16 @@ public final class TdProfileController {
         listener.onProfileExtraPhotos(userId,withoutCurrentMainPhoto(info.personalPhoto),
                 withoutCurrentMainPhoto(info.photo),withoutCurrentMainPhoto(info.publicPhoto));
         loadProfileGiftsPage(userId,"",generation,chatId,new ArrayList<>());
+    }
+
+    private void processProfilePhotosPage(long userId,TdApi.ChatPhotos photos,int generation){
+        if(!session.isCurrent(generation)||!session.isActiveUser(userId)||photos==null)return;
+        // Pagination offsets are based on the unfiltered server page size.
+        int count=photos.photos==null?0:photos.photos.length;
+        removeCurrentMainPhoto(photos);
+        listener.onProfilePhotos(userId,photos);
+        if(count>0&&count<photos.totalCount)
+            loadProfilePhotosPage(userId,count,generation);
     }
 
     private void loadProfilePhotosPage(long userId,int offset,int generation){
@@ -216,6 +235,7 @@ public final class TdProfileController {
         session.close();
         activeMainPhotoId=0L;activeUserResolved=false;
         pendingFullInfo=null;pendingFullInfoUserId=0L;
+        pendingPhotoPages.clear();
         listener.setProfile(null);
     }
 }
