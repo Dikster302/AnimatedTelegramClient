@@ -138,7 +138,7 @@ public final class NativeChatListView extends LinearLayout {
             addView(swipeFrame,new LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
             divider=new View(context);
             LayoutParams dividerParams=new LayoutParams(LayoutParams.MATCH_PARENT,dp(1));
-            dividerParams.leftMargin=dp(82);
+            dividerParams.leftMargin=dp(94);
             addView(divider,dividerParams);
         }
         @Override public boolean onInterceptTouchEvent(MotionEvent event){

@@ -939,7 +939,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         if(!archiveScreen&&archivedCount>0){
             ensureArchivePreview(archivedCount);
             if(archivePreview.getParent()!=listColumn)
-                listColumn.addView(archivePreview,folders==null?0:1,new LinearLayout.LayoutParams(
+                listColumn.addView(archivePreview,0,new LinearLayout.LayoutParams(
                         LayoutParams.MATCH_PARENT,dp(64)));
             archivePreview.setVisibility(archivePeekVisible?View.VISIBLE:View.GONE);
         }else if(archivePreview!=null){

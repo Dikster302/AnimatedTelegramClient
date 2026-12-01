@@ -57,7 +57,7 @@ public final class NativeChatRowView extends LinearLayout {
         super(context);
         setOrientation(HORIZONTAL);
         setGravity(Gravity.CENTER_VERTICAL);
-        setPadding(dp(16), dp(compact ? 5 : 8), dp(16), dp(compact ? 5 : 8));
+        setPadding(dp(28), dp(compact ? 5 : 8), dp(16), dp(compact ? 5 : 8));
         setMinimumHeight(dp(compact?62:76));
         setBackground(SpecialgramUi.ripple(context, 0x2233B5E5, Color.TRANSPARENT, 0f));
         setClickable(true);
@@ -148,7 +148,7 @@ public final class NativeChatRowView extends LinearLayout {
         this.unreadAction = onUnread;
         this.muteAction = onMute;
         this.previewAction=onPreview;
-        setPadding(dp(16), dp(compact ? 5 : 8), dp(16), dp(compact ? 5 : 8));
+        setPadding(dp(28), dp(compact ? 5 : 8), dp(16), dp(compact ? 5 : 8));
         setMinimumHeight(dp(compact?62:76));
         avatar.update(value.getAvatarPath(), initials(value.getTitle()), value.getId(), 52,
                 value.isOnline(), value.getHasStory(), !value.getHasUnviewedStory(), panelColor);
