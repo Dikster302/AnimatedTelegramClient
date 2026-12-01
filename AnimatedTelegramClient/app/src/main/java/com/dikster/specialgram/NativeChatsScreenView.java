@@ -1315,7 +1315,9 @@ public final class NativeChatsScreenView extends FrameLayout {
                 selected.setColor((state.accent&0x00FFFFFF)|0x25200000);
                 selected.setCornerRadius(dp(26));tab.setBackground(selected);
             }
-            tab.setOnClickListener(v->selectProfileSection(section,true));
+            // The tab is already visible; preserve the user's exact scroll position
+            // instead of forcing the profile back to the section-tab header.
+            tab.setOnClickListener(v->selectProfileSection(section,false));
             LinearLayout.LayoutParams tabParams=new LinearLayout.LayoutParams(
                     LayoutParams.WRAP_CONTENT,LayoutParams.WRAP_CONTENT);
             tabParams.setMargins(dp(2),0,dp(2),0);tabs.addView(tab,tabParams);
