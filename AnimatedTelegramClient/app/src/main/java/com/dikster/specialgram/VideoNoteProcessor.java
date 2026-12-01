@@ -175,7 +175,6 @@ public final class VideoNoteProcessor {
         if(path==null||path.trim().isEmpty())return "circle";
         File file=new File(path);
         if(!file.isFile())return "circle";
-        final String marker="SPECIALGRAM_VIDEONOTE_SHAPE:";
         try(RandomAccessFile input=new RandomAccessFile(file,"r")){
             long length=input.length();
             int count=(int)Math.min(4096L,length);
