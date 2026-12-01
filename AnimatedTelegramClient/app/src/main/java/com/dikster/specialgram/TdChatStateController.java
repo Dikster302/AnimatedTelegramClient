@@ -49,9 +49,12 @@ public final class TdChatStateController {
         List<TgChat> result = new ArrayList<>(source.size());
         for (TgChat chat : source) {
             if (chat.getId() == chatId) {
-                String preview = message == null ? chat.getPreview()
+                // TDLib sends a null last_message when the chat has no remaining
+                // messages. Clear the old preview and timestamp instead of leaving
+                // a deleted message visible in the chat list.
+                String preview = message == null ? ""
                         : TdMessageTextFormatter.preview(message.content);
-                int date = message == null ? chat.getLastDate() : message.date;
+                int date = message == null ? 0 : message.date;
                 result.add(copyChat(chat, chat.getTitle(), preview, date, chat.getUnreadCount(),
                         chat.getLastReadOutboxMessageId(), chat.isPinned(), chat.isMarkedAsUnread(), chat.isMuted()));
             } else result.add(chat);
