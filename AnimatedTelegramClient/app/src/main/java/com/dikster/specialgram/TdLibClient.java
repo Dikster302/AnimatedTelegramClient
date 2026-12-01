@@ -253,6 +253,7 @@ public final class TdLibClient implements AutoCloseable {
                         }
                         profileMusic.setValue(music);
                         loadMyProfileGifts(userId);
+                        loadMyArchivedStories();
                     }
                 });
 
