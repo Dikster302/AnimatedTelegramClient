@@ -630,7 +630,7 @@ public final class NativeChatsScreenView extends FrameLayout {
 
     private void renderHeader(){
         headerHost.setBackgroundColor(state.background);
-        if(selectedTab==0 && !archiveScreen && state.headerWallpaper!=null && !state.headerWallpaper.trim().isEmpty()){
+        if(selectedTab==0 && !callsScreen && !archiveScreen && state.headerWallpaper!=null && !state.headerWallpaper.trim().isEmpty()){
             if(headerWallpaperView==null){
                 headerWallpaperView=new NativeHeaderWallpaperView(getContext(),state.headerWallpaper,state.background);
                 headerHost.addView(headerWallpaperView,0,new FrameLayout.LayoutParams(
@@ -655,14 +655,14 @@ public final class NativeChatsScreenView extends FrameLayout {
                 state.account,state.themeName,toolbarListener());
         android.view.ViewGroup.LayoutParams toolbarParams=toolbar.getLayoutParams();
         if(toolbarParams!=null){
-            int desiredHeight=dp(selectedTab==0?88:56);
+            int desiredHeight=dp(selectedTab==0&&!callsScreen?88:56);
             if(toolbarParams.height!=desiredHeight){
                 toolbarParams.height=desiredHeight;
                 toolbar.setLayoutParams(toolbarParams);
             }
         }
 
-        if(selectedTab==0){
+        if(selectedTab==0&&!callsScreen){
             if(toolbar.getParent()!=headerColumn){
                 if(toolbar.getParent() instanceof android.view.ViewGroup)
                     ((android.view.ViewGroup)toolbar.getParent()).removeView(toolbar);
@@ -804,6 +804,7 @@ public final class NativeChatsScreenView extends FrameLayout {
                 if(listener!=null)listener.onTheme("Midnight".equalsIgnoreCase(state.themeName)?"Светлая":"Midnight");
             }
             @Override public void onOpenCalls(){
+                if(callsScreen)return;
                 callsScreen=true;
                 callsPanel=null;
                 update(state,listener);
