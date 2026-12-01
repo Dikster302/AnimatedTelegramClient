@@ -1107,6 +1107,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
         // TDLib can return an empty page while a stale/invalid cursor still
         // advertises more history. Stop here instead of allowing endless
         // empty-page pagination when the user reaches the end of a section.
+        // compile-only validation trigger: keep this guard covered by javac.
         long next=page!=null&&!page.isEmpty()&&nextFromMessageId>0L
                 &&nextFromMessageId!=previousCursor?nextFromMessageId:0L;
         sectionCursors.put(tab,next);
