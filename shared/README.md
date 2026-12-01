@@ -47,6 +47,11 @@ g++ -std=c++17 -Wall -Wextra -Werror \
   -o /tmp/specialgram-c-abi-smoke
 /tmp/specialgram-core-tests
 /tmp/specialgram-c-abi-smoke
+mkdir -p /tmp/specialgram-java-tests
+javac -d /tmp/specialgram-java-tests \
+  AnimatedTelegramClient/app/src/main/java/com/dikster/specialgram/NativeCore.java \
+  shared/java-tests/NativeCoreFallbackSmoke.java
+java -cp /tmp/specialgram-java-tests com.dikster.specialgram.NativeCoreFallbackSmoke
 swift test
 ```
 
