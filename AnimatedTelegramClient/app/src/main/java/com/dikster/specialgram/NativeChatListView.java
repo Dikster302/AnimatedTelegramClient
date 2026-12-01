@@ -99,11 +99,11 @@ public final class NativeChatListView extends LinearLayout {
                 .getString("chatSwipeLeftAction","archive");
     }
 
-    private String leftSwipeActionLabel(TgChat chat){
+    private String leftSwipeActionLabel(TgChat chat,boolean pinnedInCurrentList){
         String action=configuredLeftSwipeAction();
         if("delete".equals(action))return "Удалить";
         if("folder".equals(action))return "Сменить папку";
-        if("pin".equals(action))return chat!=null&&chat.isPinned()?"Открепить":"Закрепить";
+        if("pin".equals(action))return pinnedInCurrentList?"Открепить":"Закрепить";
         return chat!=null&&chat.getArchived()?"Из архива":"В архив";
     }
 
@@ -114,12 +114,12 @@ public final class NativeChatListView extends LinearLayout {
         return 0xFF3390EC;
     }
 
-    private void performLeftSwipeAction(TgChat chat){
+    private void performLeftSwipeAction(TgChat chat,int folderId,boolean pinnedInCurrentList){
         if(chat==null||listener==null)return;
         String action=configuredLeftSwipeAction();
         if("delete".equals(action))listener.onDeleteChat(chat);
         else if("folder".equals(action))listener.onMoveChatToFolder(chat);
-        else if("pin".equals(action))listener.onTogglePinned(chat);
+        else if("pin".equals(action))listener.onTogglePinned(chat,folderId,pinnedInCurrentList);
         else listener.onArchive(chat);
     }
 
@@ -142,6 +142,8 @@ public final class NativeChatListView extends LinearLayout {
         private final View divider;
         private float swipeStartX,swipeStartY;
         private boolean swipeActive,archivePullCandidate,archivePullActive,archiveRevealed;
+        private int currentFolderId;
+        private boolean pinnedInCurrentList;
         private android.view.VelocityTracker swipeVelocity;
         private final int touchSlop;
         ChatItemView(Context context,TgChat initial){
@@ -160,7 +162,7 @@ public final class NativeChatListView extends LinearLayout {
                 TgChat current=(TgChat)getTag();
                 if(archiveRevealed&&current!=null&&listener!=null){
                     archiveRevealed=false;
-                    performLeftSwipeAction(current);
+                    performLeftSwipeAction(current,currentFolderId,pinnedInCurrentList);
                     closeSwipeAction();
                 }
             });
@@ -256,7 +258,7 @@ public final class NativeChatListView extends LinearLayout {
                     // time a later swipe reveals the control, including recycled rows.
                     swipeHint.setEnabled(true);
                     swipeHint.setClickable(true);
-                    swipeHint.setText(leftSwipeActionLabel(current));
+                    swipeHint.setText(leftSwipeActionLabel(current,pinnedInCurrentList));
                     swipeHint.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
                     swipeHint.setPadding(0,0,dp(16),0);
                     swipeHint.setClickable(true);
@@ -315,6 +317,8 @@ public final class NativeChatListView extends LinearLayout {
             setTag(chat);
             boolean pinnedInCurrentList=selectedFolder==null?chat.isPinned():selectedFolder.isChatPinned(chat.getId());
             int currentFolderId=selectedFolder==null?0:selectedFolder.getId();
+            this.currentFolderId=currentFolderId;
+            this.pinnedInCurrentList=pinnedInCurrentList;
             row.update(chat,compact,textColor,mutedColor,accentColor,panelColor,
                     ()->{if(listener!=null)listener.onOpen(chat);},
                     ()->{if(listener!=null)listener.onArchive(chat);},
