@@ -1979,13 +1979,15 @@ public final class NativeChatsScreenView extends FrameLayout {
     }
     private boolean isOwnStory(TgStory story){
         if(story==null)return false;
-        if(state.myUserId>0L)return story.getChatId()==state.myUserId;
+        if(state.myChatId>0L&&story.getChatId()==state.myChatId)return true;
         if(state.account==null)return false;
         String own=safe(state.account.getName()).trim();
         return !own.isEmpty()&&own.equalsIgnoreCase(safe(story.getOwnerName()).trim());
     }
     private String storyAvatarPath(long chatId){
         for(TgChat chat:state.chats)if(chat!=null&&chat.getId()==chatId)return safe(chat.getAvatarPath());
+        if(state.myChatId>0L&&chatId==state.myChatId&&state.account!=null)
+            return safe(state.account.getAvatarPath());
         return "";
     }
     private int mainChatCount(){int count=0;for(TgChat chat:state.chats)if(!chat.getArchived())count++;return count;}
