@@ -36,8 +36,13 @@ std::uint64_t storyRetryAfterMs(const std::string& message, std::uint64_t fallba
                 }
             if (match) {
                 digits = i + retryToken.size();
+                const std::size_t whitespaceStart = digits;
                 while (digits < message.size() &&
-                       (message[digits] == ' ' || message[digits] == '\t')) ++digits;
+                       (message[digits] == ' ' || message[digits] == '\t' ||
+                        message[digits] == '\n' || message[digits] == '\r' ||
+                        message[digits] == '\f' || message[digits] == '\v')) ++digits;
+                // Match Java's retry-after parser: at least one whitespace is required.
+                if (digits == whitespaceStart) continue;
                 break;
             }
         }
