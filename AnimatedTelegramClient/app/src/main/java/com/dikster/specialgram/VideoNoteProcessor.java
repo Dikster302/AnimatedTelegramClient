@@ -146,9 +146,7 @@ public final class VideoNoteProcessor {
     }
 
     private static String normalizeShape(String shape) {
-        if("square".equals(shape)||"rounded".equals(shape)||"heart".equals(shape)
-                ||"star".equals(shape)||"hexagon".equals(shape))return shape;
-        return "circle";
+        return NativeCore.normalizeVideoShape(shape);
     }
 
     /** Stores the Specialgram-only shape in a standards-compliant MP4 UUID box. */
