@@ -581,7 +581,7 @@ public final class TdLibClient implements AutoCloseable {
                 for(TgContact contact:current)updated.add(contact.getId()==userId
                         ?new TgContact(contact.getId(),contact.getName(),contact.getUsername(),
                             contact.getPhone(),contact.getStatus(),contact.isOnline(),
-                            contact.isPremium(),path):contact);
+                            contact.isPremium(),path,contact.getLastSeen()):contact);
                 contacts.setValue(updated);
             }
             @Override public void onStoryFileDownloaded(TdApi.File file,long chatId,int storyId){
