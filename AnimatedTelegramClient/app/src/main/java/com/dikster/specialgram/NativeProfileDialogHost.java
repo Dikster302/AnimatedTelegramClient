@@ -81,6 +81,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
     private final Set<String> loadingTabs=new HashSet<>();
     private final Set<String> loadingMoreTabs=new HashSet<>();
     private final Set<String> failedTabs=new HashSet<>();
+    private final Set<String> failedMoreTabs=new HashSet<>();
     private ScrollView profileScroll;
     private int textColor,mutedColor,accentColor,panelColor;
     private String activeTab="Медиа";
@@ -146,7 +147,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
                 if(previousQr.isShowing())previousQr.dismiss();
             }
             sectionCache.clear();sectionCursors.clear();sectionHasMore.clear();
-            sectionRequestTokens.clear();loadingTabs.clear();loadingMoreTabs.clear();failedTabs.clear();
+            sectionRequestTokens.clear();loadingTabs.clear();loadingMoreTabs.clear();failedTabs.clear();failedMoreTabs.clear();
         }
         boolean changed=currentChat==null||!currentChat.equals(chat)
                 ||!sameProfileContent(currentProfile,profile)
@@ -548,14 +549,19 @@ public final class NativeProfileDialogHost extends FrameLayout {
             }
         }
         if(sectionHasMore.getOrDefault(activeTab,false)){
-            TextView more=label(loadingMoreTabs.contains(activeTab)?"Загружаем…":"Загрузить ещё",
+            TextView more=label(loadingMoreTabs.contains(activeTab)?"Загружаем…":
+                    failedMoreTabs.contains(activeTab)?"Повторить загрузку":"Загрузить ещё",
                     accentColor,13,true);
             more.setGravity(Gravity.CENTER);
             more.setPadding(dp(14),dp(12),dp(14),dp(12));
             if(!loadingMoreTabs.contains(activeTab)){
                 more.setFocusable(true);more.setClickable(true);
                 more.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,Color.TRANSPARENT,12f));
-                more.setOnClickListener(v->loadMoreSection(activeTab));
+                more.setOnClickListener(v->{
+                    String retryTab=activeTab;
+                    failedMoreTabs.remove(retryTab);
+                    loadMoreSection(retryTab);
+                });
             }
             contentCard.addView(more,wrap());
         }
@@ -1065,7 +1071,14 @@ public final class NativeProfileDialogHost extends FrameLayout {
                 if(!dialog.isShowing()||currentChat==null
                         ||currentChat.getId()!=requestedChatId
                         ||!java.util.Objects.equals(sectionRequestTokens.get(tab),requestToken))return;
-                List<TgMessage> page=values==null?Collections.emptyList():new ArrayList<>(values);
+                if(values==null){
+                    loadingMoreTabs.remove(tab);
+                    failedMoreTabs.add(tab);
+                    if(tab.equals(activeTab))render();
+                    return;
+                }
+                failedMoreTabs.remove(tab);
+                List<TgMessage> page=new ArrayList<>(values);
                 List<TgMessage> merged=new ArrayList<>(sectionCache.getOrDefault(tab,Collections.emptyList()));
                 Set<Long> knownIds=new HashSet<>();
                 for(TgMessage item:merged)if(item!=null)knownIds.add(item.getId());
@@ -1081,7 +1094,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
                     &&currentChat.getId()==requestedChatId
                     &&java.util.Objects.equals(sectionRequestTokens.get(tab),requestToken)){
                 loadingMoreTabs.remove(tab);
-                sectionHasMore.put(tab,false);
+                failedMoreTabs.add(tab);
                 if(tab.equals(activeTab))render();
             }
         }
