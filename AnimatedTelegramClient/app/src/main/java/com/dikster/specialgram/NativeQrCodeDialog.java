@@ -1,5 +1,6 @@
 package com.dikster.specialgram;
 
+import android.app.Activity;
 import android.app.Dialog;
 import android.content.ClipData;
 import android.content.ContentValues;
@@ -21,6 +22,8 @@ import android.widget.TextView;
 import android.widget.Toast;
 import androidx.core.content.FileProvider;
 import com.dikster.specialgram.anim.SpecialgramAnimations;
+import com.google.android.gms.tasks.Task;
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning;
 import com.google.zxing.BarcodeFormat;
 import com.google.zxing.MultiFormatWriter;
 import com.google.zxing.common.BitMatrix;
@@ -79,14 +82,18 @@ public final class NativeQrCodeDialog {
 
         LinearLayout actions=new LinearLayout(context);
         actions.setGravity(Gravity.CENTER_VERTICAL);
+        TextView scan=action(context,"Сканировать",textColor,panelColor);
         TextView share=action(context,"Поделиться",textColor,panelColor);
-        TextView save=action(context,"Скачать QR-код",textColor,panelColor);
-        LinearLayout.LayoutParams half=new LinearLayout.LayoutParams(0,dp(context,52),1f);
-        half.rightMargin=dp(context,5);actions.addView(share,half);
-        LinearLayout.LayoutParams other=new LinearLayout.LayoutParams(0,dp(context,52),1f);
-        other.leftMargin=dp(context,5);actions.addView(save,other);
+        TextView save=action(context,"Скачать",textColor,panelColor);
+        TextView[] buttons={scan,share,save};
+        for(int i=0;i<buttons.length;i++){
+            LinearLayout.LayoutParams item=new LinearLayout.LayoutParams(0,dp(context,52),1f);
+            item.leftMargin=dp(context,3);item.rightMargin=dp(context,3);
+            actions.addView(buttons[i],item);
+        }
         page.addView(actions,new LinearLayout.LayoutParams(-1,-2));
         close.setOnClickListener(v->dialog.dismiss());
+        scan.setOnClickListener(v->scan(context));
         share.setOnClickListener(v->share(context,bitmap,address));
         save.setOnClickListener(v->save(context,bitmap));
         dialog.setOnDismissListener(ignored->{
@@ -110,6 +117,44 @@ public final class NativeQrCodeDialog {
     }
 
     // Keep QR rendering local so the profile page works without a network round-trip.
+    private static void scan(Context context){
+        if(!(context instanceof Activity)){
+            Toast.makeText(context,"Сканирование недоступно в этом окне",Toast.LENGTH_SHORT).show();
+            return;
+        }
+        try{
+            GmsBarcodeScanning.getClient((Activity)context).startScan()
+                    .addOnSuccessListener(barcode->{
+                        String value=barcode==null?null:barcode.getRawValue();
+                        if(value==null||value.trim().isEmpty()){
+                            Toast.makeText(context,"QR-код не содержит текста",Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        new android.app.AlertDialog.Builder(context)
+                                .setTitle("Результат сканирования")
+                                .setMessage(value)
+                                .setNegativeButton("Закрыть",null)
+                                .setPositiveButton("Открыть", (dialog,which)->{
+                                    try{
+                                        android.net.Uri uri=android.net.Uri.parse(value.trim());
+                                        String scheme=uri.getScheme();
+                                        if("https".equalsIgnoreCase(scheme)||"http".equalsIgnoreCase(scheme)
+                                                ||"tg".equalsIgnoreCase(scheme))
+                                            context.startActivity(new Intent(Intent.ACTION_VIEW,uri));
+                                        else Toast.makeText(context,"Неподдерживаемая ссылка",Toast.LENGTH_SHORT).show();
+                                    }catch(RuntimeException invalid){
+                                        Toast.makeText(context,"Некорректная ссылка",Toast.LENGTH_SHORT).show();
+                                    }
+                                }).show();
+                    })
+                    .addOnCanceledListener(()->{})
+                    .addOnFailureListener(error->
+                            Toast.makeText(context,"Не удалось запустить сканер QR-кодов",Toast.LENGTH_SHORT).show());
+        }catch(RuntimeException unavailable){
+            Toast.makeText(context,"Сканер QR-кодов сейчас недоступен",Toast.LENGTH_SHORT).show();
+        }
+    }
+
     private static Bitmap makeQr(String value){
         try{
             BitMatrix matrix=new MultiFormatWriter().encode(value,BarcodeFormat.QR_CODE,640,640);
