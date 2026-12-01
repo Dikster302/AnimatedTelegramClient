@@ -884,6 +884,7 @@ public final class MainActivity extends Activity implements LifecycleOwner {
     private void openProfileMedia(TgMessage message){
         if(message==null)return;
         String path=message.getMediaPath();
+        if(path==null||path.trim().isEmpty())path=message.getPhotoPath();
         if(path==null||path.trim().isEmpty())path=message.getVideoPath();
         File file=path==null?null:new File(path);
         if(file==null||!file.isFile()||file.length()<=0L){
