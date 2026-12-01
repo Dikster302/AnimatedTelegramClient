@@ -660,7 +660,7 @@ public final class NativeChatsScreenView extends FrameLayout {
             if(headerWallpaperView==null){
                 headerWallpaperView=new NativeHeaderWallpaperView(getContext(),state.headerWallpaper,state.background);
                 headerHost.addView(headerWallpaperView,0,new FrameLayout.LayoutParams(
-                        LayoutParams.MATCH_PARENT,dp(88),Gravity.TOP));
+                        LayoutParams.MATCH_PARENT,dp(56),Gravity.TOP));
             }else{
                 headerWallpaperView.update(state.headerWallpaper,state.background);
                 if(headerWallpaperView.getParent()!=headerHost)
@@ -681,7 +681,7 @@ public final class NativeChatsScreenView extends FrameLayout {
                 state.account,state.themeName,toolbarListener());
         android.view.ViewGroup.LayoutParams toolbarParams=toolbar.getLayoutParams();
         if(toolbarParams!=null){
-            int desiredHeight=dp(selectedTab==0&&!callsScreen?88:56);
+            int desiredHeight=dp(selectedTab==0&&!callsScreen?56:56);
             if(toolbarParams.height!=desiredHeight){
                 toolbarParams.height=desiredHeight;
                 toolbar.setLayoutParams(toolbarParams);
@@ -694,7 +694,7 @@ public final class NativeChatsScreenView extends FrameLayout {
                     ((android.view.ViewGroup)toolbar.getParent()).removeView(toolbar);
                 headerColumn.removeAllViews();
                 headerColumn.addView(toolbar,new LinearLayout.LayoutParams(
-                        LayoutParams.MATCH_PARENT,dp(88)));
+                        LayoutParams.MATCH_PARENT,dp(56)));
             }
             if(!"Архив".equals(folder)){
                 if(storyStrip==null){
