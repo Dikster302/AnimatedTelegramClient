@@ -1237,7 +1237,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         GradientDrawable tabsBg=new GradientDrawable();tabsBg.setColor(state.panel);
         tabsBg.setCornerRadius(dp(32));tabsBg.setStroke(dp(1),0x1FFFFFFF);
         tabs.setBackground(tabsBg);
-        String[] sectionNames={"Публикации","Архив публикаций","Подарки"};
+        String[] sectionNames={"Публикации","Архив публикаций","Подарки","Фото"};
         for(int i=0;i<sectionNames.length;i++){
             final int section=i;
             TextView tab=new TextView(getContext());
@@ -1309,7 +1309,7 @@ public final class NativeChatsScreenView extends FrameLayout {
                 archiveHint.setPadding(dp(20),dp(18),dp(20),dp(24));
                 profilePanel.addView(archiveHint);
             }else addProfileStoryGrid(state.archivedStories);
-        }else{
+        }else if(profileSection==2){
             List<String> gifts=account==null?Collections.emptyList():account.getGifts();
             if(gifts.isEmpty()){
                 TextView emptyGifts=new TextView(getContext());
@@ -1367,6 +1367,14 @@ public final class NativeChatsScreenView extends FrameLayout {
                 profilePanel.addView(giftGrid,new LinearLayout.LayoutParams(
                         LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
             }
+        }else{
+            if(photos.isEmpty()){
+                TextView emptyPhotos=new TextView(getContext());
+                emptyPhotos.setText("Фотографии профиля пока не добавлены");
+                emptyPhotos.setTextColor(state.muted);emptyPhotos.setTextSize(14);
+                emptyPhotos.setPadding(dp(20),dp(18),dp(20),dp(24));
+                profilePanel.addView(emptyPhotos);
+            }else addProfilePhotoGrid(photos);
         }
 
         android.widget.ScrollView profileScroll=new android.widget.ScrollView(getContext());
@@ -1429,7 +1437,9 @@ public final class NativeChatsScreenView extends FrameLayout {
             android.widget.GridLayout.LayoutParams params=new android.widget.GridLayout.LayoutParams();
             params.width=size;params.height=size;params.setMargins(dp(1),dp(1),dp(1),dp(1));
             grid.addView(tile,params);
-            tile.setOnClickListener(v->NativePhotoGalleryDialog.show(getContext(),photos,index));
+            tile.setOnClickListener(v->NativePhotoGalleryDialog.show(getContext(),photos,index,path->{
+                if(listener!=null)listener.onSetMainProfilePhoto(path);
+            }));
         }
         profilePanel.addView(grid,new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
     }
