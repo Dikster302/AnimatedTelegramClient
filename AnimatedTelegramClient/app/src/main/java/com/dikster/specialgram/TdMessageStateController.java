@@ -65,6 +65,13 @@ public final class TdMessageStateController {
                 return true;
             }
             TgMessage mapped = listener.mapMessage(message, readMarker(message.chatId));
+            // UpdateNewMessage can race with the final animated EditMessageText.
+            // Prefer the newest locally tracked text instead of briefly restoring
+            // the first-character payload delivered by the original SendMessage.
+            String animatedText = listener.animatedText(message.id);
+            if (animatedText != null && !animatedText.equals(mapped.getText()))
+                mapped = copy(mapped, animatedText, mapped.isRead(), mapped.getReplyToText(),
+                        mapped.isPinned(), mapped.getReactions());
             listener.cacheMessage(message.chatId, mapped);
             if (isActive(message.chatId)) {
                 String replyText = mapped.getReplyToText();
@@ -78,7 +85,7 @@ public final class TdMessageStateController {
                 messages.add(copy(mapped, mapped.getText(), mapped.isRead(), replyText,
                         mapped.isPinned(), mapped.getReactions()));
                 LinkedHashMap<Long, TgMessage> unique = new LinkedHashMap<>();
-                for (TgMessage item : messages) unique.putIfAbsent(item.getId(), item);
+                for (TgMessage item : messages) unique.put(item.getId(), item);
                 messages = new ArrayList<>(unique.values());
                 messages.sort(TgMessageOrder.CHRONOLOGICAL);
                 listener.setMessages(messages);
