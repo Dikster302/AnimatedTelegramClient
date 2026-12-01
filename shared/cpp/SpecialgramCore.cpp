@@ -63,6 +63,20 @@ std::uint64_t storyRetryAfterMs(const std::string& message, std::uint64_t fallba
     return seconds > maximum / 1000 ? maximum : seconds * 1000;
 }
 
+int compareMessageOrder(int firstDate, std::int64_t firstId,
+                        int secondDate, std::int64_t secondId) {
+    if (firstDate < secondDate) return -1;
+    if (firstDate > secondDate) return 1;
+    if (firstId > 0 && secondId > 0) {
+        if (firstId < secondId) return -1;
+        if (firstId > secondId) return 1;
+        return 0;
+    }
+    if (firstId > 0) return -1;
+    if (secondId > 0) return 1;
+    return 0;
+}
+
 std::string userStatusLabel(int category) {
     switch (category) {
         case 0: return "в сети";
