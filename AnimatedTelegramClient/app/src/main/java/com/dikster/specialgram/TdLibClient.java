@@ -1457,13 +1457,16 @@ public final class TdLibClient implements AutoCloseable {
             ids.add(photo.id);
             return;
         }
-        if(!ids.add(photo.id))return;
         if(best==null)return;
         TgProfile current=profile.getValue();
         TgAccount own=account.getValue();
         boolean forProfile=current!=null&&current.getUserId()==userId;
         boolean forAccount=myUserId!=null&&myUserId==userId&&own!=null;
+        // Do not consume the deduplication key until a live model can accept the
+        // photo. TDLib may return photo metadata just before the account/profile
+        // snapshot is published; marking it seen here would permanently lose it.
         if(!forProfile&&!forAccount)return;
+        if(!ids.add(photo.id))return;
         List<String> paths=new ArrayList<>(forProfile?current.getPhotoPaths():own.getPhotoPaths());
         int index=paths.size();
         String path=best.local!=null&&best.local.isDownloadingCompleted
