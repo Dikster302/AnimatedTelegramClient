@@ -23,6 +23,14 @@ Java_com_dikster_specialgram_NativeCore_nativeStoryRetryAfterMs(
     return static_cast<jlong>(parsed > maxValue ? maxValue : parsed);
 }
 
+extern "C" JNIEXPORT jint JNICALL
+Java_com_dikster_specialgram_NativeCore_nativeCompareMessageOrder(
+        JNIEnv*, jclass, jint firstDate, jlong firstId, jint secondDate, jlong secondId) {
+    return static_cast<jint>(sg_compare_message_order(
+            firstDate, static_cast<long long>(firstId),
+            secondDate, static_cast<long long>(secondId)));
+}
+
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_dikster_specialgram_NativeCore_nativeUserStatusLabel(
         JNIEnv* env, jclass, jint category) {
