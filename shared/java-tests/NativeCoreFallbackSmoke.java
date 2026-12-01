@@ -12,7 +12,7 @@ public final class NativeCoreFallbackSmoke {
 
         check(NativeCore.storyRetryAfterMs("retry after 7", 60_000L) == 7_000L,
                 "retry-after seconds");
-        check(NativeCore.storyRetryAfterMs("retry after\\n12", 60_000L) == 12_000L,
+        check(NativeCore.storyRetryAfterMs("retry after\n12", 60_000L) == 12_000L,
                 "retry-after newline");
         check(NativeCore.storyRetryAfterMs("retry after12", 60_000L) == 60_000L,
                 "retry-after requires whitespace");
