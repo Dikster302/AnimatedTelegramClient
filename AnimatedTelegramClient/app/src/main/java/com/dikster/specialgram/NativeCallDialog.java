@@ -33,7 +33,8 @@ public final class NativeCallDialog extends Dialog {
 
     private final int backgroundColor,panelColor,textColor,mutedColor,accentColor;
     private final Listener listener;
-    private final TextView avatar,name,status,accept,decline,hangup,mute,speaker,switchCamera;
+    private final NativeAvatarView avatar;
+    private final TextView name,status,accept,decline,hangup,mute,speaker,switchCamera;
     private final FrameLayout videoContainer;
     private final ImageView remoteVideo,localVideo;
     private final View spacer;
@@ -85,15 +86,8 @@ public final class NativeCallDialog extends Dialog {
         root.addView(videoContainer,new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,0,1f));
 
-        avatar=new TextView(activity);
-        avatar.setGravity(Gravity.CENTER);
-        avatar.setText("☎");
-        avatar.setTextSize(40);
-        avatar.setTextColor(Color.WHITE);
-        GradientDrawable avatarBg=new GradientDrawable();
-        avatarBg.setShape(GradientDrawable.OVAL);
-        avatarBg.setColor(accentColor);
-        avatar.setBackground(avatarBg);
+        avatar=new NativeAvatarView(activity,"","З",0L,112,false,false,false,panelColor);
+        avatar.setContentDescription("Фотография собеседника");
         root.addView(avatar,new LinearLayout.LayoutParams(dp(112),dp(112)));
 
         name=new TextView(activity);
@@ -162,8 +156,16 @@ public final class NativeCallDialog extends Dialog {
     }
 
     public void update(TgCallState value,String displayName){
+        update(value,displayName,"");
+    }
+
+    public void update(TgCallState value,String displayName,String avatarPath){
         current=value;
-        name.setText(displayName==null||displayName.trim().isEmpty()?"Звонок":displayName);
+        String safeName=displayName==null||displayName.trim().isEmpty()?"Звонок":displayName;
+        name.setText(safeName);
+        String initial=safeName.substring(0,1).toUpperCase(java.util.Locale.ROOT);
+        avatar.update(avatarPath,initial,value==null?0L:value.userId,112,
+                false,false,false,panelColor);
         if(value==null)return;
         long nextDurationStart=value.connected?value.connectedAtElapsedRealtime:0L;
         if(nextDurationStart!=durationStartAt){
