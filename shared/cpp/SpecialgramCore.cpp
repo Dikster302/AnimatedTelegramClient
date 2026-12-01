@@ -42,7 +42,10 @@ std::uint64_t storyRetryAfterMs(const std::string& message, std::uint64_t fallba
                         message[digits] == '\n' || message[digits] == '\r' ||
                         message[digits] == '\f' || message[digits] == '\v')) ++digits;
                 // Match Java's retry-after parser: at least one whitespace is required.
-                if (digits == whitespaceStart) continue;
+                if (digits == whitespaceStart) {
+                    digits = std::string::npos;
+                    continue;
+                }
                 break;
             }
         }
