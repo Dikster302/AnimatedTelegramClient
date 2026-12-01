@@ -303,14 +303,14 @@ public final class NativeSettingsPanelView extends LinearLayout {
         sampleSubtitle.setSingleLine(true);
         sampleSubtitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
         sampleText.addView(sampleSubtitle);
-        TextView sampleAction=text(swipeActionLabel(selected),accentColor,12,true);
+        TextView sampleAction=text("←",accentColor,19,true);
         sampleAction.setGravity(Gravity.CENTER);
-        sampleAction.setPadding(dp(7),dp(7),dp(7),dp(7));
+        sampleAction.setGravity(Gravity.CENTER);\n        sampleAction.setContentDescription("Предпросмотр выбранного действия: "+swipeActionLabel(selected));\n        sampleAction.setPadding(0,0,0,0);
         GradientDrawable sampleActionBg=new GradientDrawable();
         sampleActionBg.setColor(withAlpha(accentColor,.16f));
         sampleActionBg.setCornerRadius(dp(10));
         sampleAction.setBackground(sampleActionBg);
-        sample.addView(sampleAction);
+        sample.addView(sampleAction,new LayoutParams(dp(26),dp(30)));
 
         LinearLayout choices=new LinearLayout(getContext());
         choices.setOrientation(VERTICAL);
@@ -320,7 +320,7 @@ public final class NativeSettingsPanelView extends LinearLayout {
         TextView[] optionViews=new TextView[ids.length];
         Runnable refreshSelection=()->{
             String active=prefs.getString("chatSwipeLeftAction","archive");
-            sampleAction.setText(swipeActionLabel(active));
+            sampleAction.setContentDescription("Предпросмотр выбранного действия: "+swipeActionLabel(active));
             for(int i=0;i<optionViews.length;i++){
                 boolean checked=ids[i].equals(active);
                 GradientDrawable optionBg=new GradientDrawable();
