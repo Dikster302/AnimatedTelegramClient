@@ -361,25 +361,11 @@ public final class NativeSettingsPanelView extends LinearLayout {
                 for(String path:account.getPhotoPaths())
                     if(!empty(path)&&!photos.contains(path))photos.add(path);
             }
-            if(photos.isEmpty()){
-                if(listener!=null)listener.onPickProfilePhoto();
-            }else NativePhotoGalleryDialog.show(getContext(),photos,0);
+            if(!photos.isEmpty())NativePhotoGalleryDialog.show(getContext(),photos,0);
         });
         FrameLayout avatarFrame=new FrameLayout(getContext());
         FrameLayout.LayoutParams avatarParams=new FrameLayout.LayoutParams(dp(112),dp(112),Gravity.CENTER);
         avatarFrame.addView(avatar,avatarParams);
-        CameraGlyph cameraAction=new CameraGlyph(getContext());
-        cameraAction.setBackground(SpecialgramUi.ripple(getContext(),0x33FFFFFF,accentColor,20f));
-        cameraAction.setElevation(dp(3));
-        cameraAction.setFocusable(true);
-        cameraAction.setClickable(true);
-        cameraAction.setContentDescription("Изменить фотографию профиля");
-        cameraAction.setOnClickListener(v->{if(listener!=null)listener.onPickProfilePhoto();});
-        FrameLayout.LayoutParams cameraParams=new FrameLayout.LayoutParams(dp(34),dp(34),
-                Gravity.BOTTOM|Gravity.RIGHT);
-        cameraParams.rightMargin=dp(1);
-        cameraParams.bottomMargin=dp(1);
-        avatarFrame.addView(cameraAction,cameraParams);
         identity.addView(avatarFrame,new LayoutParams(dp(120),dp(120)));
 
         TextView displayName=text(name,textColor,22,true);
@@ -422,10 +408,7 @@ public final class NativeSettingsPanelView extends LinearLayout {
 
         LinearLayout actions=vertical();
         actions.setBackground(round(panelColor,14));
-        profileActionRow(actions,"Изменить фотографию профиля",
-                "Выбрать новое фото из галереи",()->{if(listener!=null)listener.onPickProfilePhoto();});
         if(loaded&&(!account.getPhotoPaths().isEmpty()||!empty(account.getAvatarPath()))){
-            profileInfoDivider(actions);
             profileActionRow(actions,"Все фотографии","Открыть фотографии профиля",()->{
                 java.util.ArrayList<String> photos=new java.util.ArrayList<>();
                 if(!empty(account.getAvatarPath()))photos.add(account.getAvatarPath());
@@ -473,17 +456,13 @@ public final class NativeSettingsPanelView extends LinearLayout {
         photoHeader.setPadding(0,dp(8),0,dp(16));
         NativeAvatarView editAvatar=new NativeAvatarView(getContext(),account.getAvatarPath(),
                 first(account.getName()),0,92,false,false,false,panelLightColor);
-        editAvatar.setContentDescription("Изменить фотографию профиля");
-        editAvatar.setFocusable(true);
-        editAvatar.setClickable(true);
-        editAvatar.setOnClickListener(v->{if(listener!=null)listener.onPickProfilePhoto();});
+        editAvatar.setContentDescription("Текущая фотография профиля");
         photoHeader.addView(editAvatar,new LayoutParams(dp(92),dp(92)));
-        TextView changePhoto=text("Изменить фото",accentColor,14,true);
-        changePhoto.setGravity(Gravity.CENTER);
-        changePhoto.setPadding(dp(12),dp(10),dp(12),dp(10));
-        changePhoto.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,Color.TRANSPARENT,10f));
-        changePhoto.setOnClickListener(v->{if(listener!=null)listener.onPickProfilePhoto();});
-        photoHeader.addView(changePhoto,wrap());
+        TextView photoHint=text("Основную фотографию можно изменить в разделе «Мой профиль».",
+                mutedColor,12,false);
+        photoHint.setGravity(Gravity.CENTER);
+        photoHint.setPadding(dp(8),dp(10),dp(8),0);
+        photoHeader.addView(photoHint,wrap());
         body.addView(photoHeader,match());
 
         LinearLayout editCard=vertical();
