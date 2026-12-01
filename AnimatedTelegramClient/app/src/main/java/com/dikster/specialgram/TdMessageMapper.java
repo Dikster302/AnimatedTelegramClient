@@ -163,7 +163,10 @@ public final class TdMessageMapper {
             String title = safe(audio.title);
             String performer = safe(audio.performer);
             String name = performer.isEmpty() ? title : title.isEmpty() ? performer : performer + " — " + title;
-            return new TgMessage(message.id, "🎵 " + (title.isEmpty() ? "Аудио" : title),
+            String caption=((TdApi.MessageAudio)content).caption==null?""
+                    :safe(((TdApi.MessageAudio)content).caption.text);
+            return new TgMessage(message.id, caption.isEmpty()
+                    ? "🎵 " + (title.isEmpty() ? "Аудио" : title) : caption,
                     message.isOutgoing, message.date, read, "circle", "", replyId, replyText,
                     reactions, "", "audio", localPath(file), name, safe(audio.mimeType),
                     audio.duration, fileSize(file), message.isPinned);
@@ -183,8 +186,10 @@ public final class TdMessageMapper {
             String caption = ((TdApi.MessageVideo) content).caption == null ? "" :
                     safe(((TdApi.MessageVideo) content).caption.text);
             String shape = TdMessageActionsController.decodeVideoShape(caption);
+            String visibleCaption=caption.replace(TdMessageActionsController.encodeVideoShape(shape),"").trim();
             if(needsDownload(file)&&media!=null)media.onMediaFileDeferred(file,message.id,"video");
-            return new TgMessage(message.id, "🎥 Видео · " + TdMessageTextFormatter.videoShapeTitle(shape),
+            return new TgMessage(message.id, visibleCaption.isEmpty()
+                    ? "🎥 Видео · " + TdMessageTextFormatter.videoShapeTitle(shape) : visibleCaption,
                     message.isOutgoing, message.date, read, shape, localPath(file), replyId,
                     replyText, reactions, "", "video", localPath(file), "", safe(video.mimeType),
                     video.duration, fileSize(file), message.isPinned);
