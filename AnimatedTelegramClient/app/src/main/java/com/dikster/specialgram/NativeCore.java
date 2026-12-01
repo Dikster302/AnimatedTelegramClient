@@ -25,10 +25,12 @@ public final class NativeCore {
         StringBuilder result = new StringBuilder();
         for (int i = 0; i < value.length() && result.length() < 64; i++) {
             char c = value.charAt(i);
-            if (Character.isLetterOrDigit(c) || c == '_') result.append(c);
+            if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+                    (c >= '0' && c <= '9') || c == '_') result.append(c);
         }
         return result.length() == 0 ? "UnknownRequest" : result.toString();
     }
+
     public static String encodeVideoShape(String shape) {
         String value = shape == null ? "circle" : shape;
         if (AVAILABLE) {
@@ -58,21 +60,15 @@ public final class NativeCore {
         }
         int start = value.indexOf('\u2063');
         int end = start < 0 ? -1 : value.indexOf('\u2063', start + 1);
-        if (start < 0 || end < 0) return "circle";
-        StringBuilder bits = new StringBuilder();
+        if (start < 0 || end < 0 || end - start != 4) return "circle";
+        int index = 0;
         for (int i = start + 1; i < end; i++) {
             char c = value.charAt(i);
-            if (c == '\u200c') bits.append('1');
-            else if (c == '\u200b') bits.append('0');
+            if (c == '\u200c') index = (index << 1) | 1;
+            else if (c == '\u200b') index <<= 1;
             else return "circle";
         }
-        try {
-            int index = Integer.parseInt(bits.toString(), 2);
-            String[] names = {"circle", "square", "rounded", "heart", "star", "hexagon"};
-            return index >= 0 && index < names.length ? names[index] : "circle";
-        } catch (RuntimeException ignored) {
-            return "circle";
-        }
+        String[] names = {"circle", "square", "rounded", "heart", "star", "hexagon"};
+        return index >= 0 && index < names.length ? names[index] : "circle";
     }
-
 }
