@@ -17,6 +17,16 @@ std::string sanitizeDiagnosticRequest(const std::string& request) {
     return safe.empty() ? "UnknownRequest" : safe;
 }
 
+std::string userStatusLabel(int category) {
+    switch (category) {
+        case 0: return "в сети";
+        case 1: return "был(а) недавно";
+        case 2: return "был(а) на этой неделе";
+        case 3: return "был(а) в этом месяце";
+        default: return "давно не был(а) в сети";
+    }
+}
+
 std::string encodeVideoShape(const std::string& shape) {
     static const char* names[] = {"circle", "square", "rounded", "heart", "star", "hexagon"};
     int index = 0;
