@@ -64,12 +64,26 @@ int main() {
 
     const char* metadataShapes[] = {"square", "rounded", "heart", "star", "hexagon"};
     for (const char* shape : metadataShapes) {
-        const auto box = makeMetadataBox(shape);
+        const auto box = specialgram::encodeVideoShapeMetadata(shape);
+        assert(!box.empty());
+        assert(specialgram::decodeVideoShapeMetadata(box.data(), box.size()) == shape);
+        const size_t required = sg_encode_video_shape_metadata(shape, nullptr, 0);
+        assert(required == box.size());
+        std::vector<unsigned char> cBox(required);
+        assert(sg_encode_video_shape_metadata(shape, cBox.data(), cBox.size()) == required);
+        assert(cBox == box);
         std::vector<unsigned char> mp4Tail = {0, 0, 0, 8, 'f', 't', 'y', 'p'};
         mp4Tail.insert(mp4Tail.end(), box.begin(), box.end());
         assert(specialgram::decodeVideoShapeMetadata(mp4Tail.data(), mp4Tail.size()) == shape);
         assert(std::string(sg_decode_video_shape_metadata(mp4Tail.data(), mp4Tail.size())) == shape);
     }
+    assert(specialgram::encodeVideoShapeMetadata("circle").empty());
+    assert(specialgram::encodeVideoShapeMetadata("triangle").empty());
+    assert(sg_encode_video_shape_metadata("circle", nullptr, 0) == 0);
+    std::vector<unsigned char> tooSmall(4, 0x7f);
+    const size_t requiredSize = sg_encode_video_shape_metadata("heart", tooSmall.data(), tooSmall.size());
+    assert(requiredSize > tooSmall.size());
+    assert(tooSmall[0] == 0x7f && tooSmall[3] == 0x7f);
     const auto circleBox = makeMetadataBox("circle");
     assert(specialgram::decodeVideoShapeMetadata(circleBox.data(), circleBox.size()) == "circle");
     assert(specialgram::decodeVideoShapeMetadata(nullptr, 0) == "circle");
