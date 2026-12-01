@@ -165,8 +165,10 @@ public final class TdLibClient implements AutoCloseable {
                     }
                     @Override public void onTextProgressFinished(long chatId, long messageId, String text) {
                         mainHandler.post(() -> {
-                            applyAnimatedTextProgress(chatId, messageId, text);
-                            pendingAnimatedText.remove(messageId, text);
+                            // If the row is not in the active list yet, keep the final text
+                            // until the coalesced GetMessage callback has reconciled it.
+                            if (applyAnimatedTextProgress(chatId, messageId, text))
+                                pendingAnimatedText.remove(messageId, text);
                         });
                     }
                     @Override public void onTextProgressError(long chatId, long messageId, TdApi.Error error) {
@@ -773,8 +775,8 @@ public final class TdLibClient implements AutoCloseable {
         updateDispatchQueue.markReady();
     }
 
-    private void applyAnimatedTextProgress(long chatId, long messageId, String text) {
-        if (chatId == 0L || messageId <= 0L || text == null) return;
+    private boolean applyAnimatedTextProgress(long chatId, long messageId, String text) {
+        if (chatId == 0L || messageId <= 0L || text == null) return false;
         boolean active = Objects.equals(chatSession.getActiveChat(), chatId);
         if (active) {
             List<TgMessage> current = messages.getValue();
@@ -789,14 +791,14 @@ public final class TdLibClient implements AutoCloseable {
             if (found) {
                 pendingAnimatedText.put(messageId, text);
                 setActiveMessages(updated);
-                return;
+                return true;
             }
         }
         // TDLib can acknowledge SendMessage before UpdateNewMessage reaches the UI.
         // Coalesce all intermediate text steps into one GetMessage request rather
         // than issuing a network request for every 40 ms character update.
         pendingAnimatedText.put(messageId, text);
-        if (!animatedMessageFetches.add(messageId)) return;
+        if (!animatedMessageFetches.add(messageId)) return false;
         send(new TdApi.GetMessage(chatId, messageId), result -> {
             animatedMessageFetches.remove(messageId);
             if (!(result instanceof TdApi.Message)) {
@@ -808,7 +810,10 @@ public final class TdLibClient implements AutoCloseable {
             if (latestText != null && !latestText.equals(refreshed.getText()))
                 refreshed = copyWithText(refreshed, latestText);
             chatCacheRepository.upsertMessages(chatId, Collections.singletonList(refreshed));
-            if (!Objects.equals(chatSession.getActiveChat(), chatId)) return;
+            if (!Objects.equals(chatSession.getActiveChat(), chatId)) {
+                if (latestText != null) pendingAnimatedText.remove(messageId, latestText);
+                return;
+            }
             List<TgMessage> latest = new ArrayList<>(messages.getValue());
             boolean replaced = false;
             for (int i = 0; i < latest.size(); i++) {
@@ -821,10 +826,12 @@ public final class TdLibClient implements AutoCloseable {
             if (!replaced) latest.add(refreshed);
             latest.sort((left, right) -> Integer.compare(left.getDate(), right.getDate()));
             setActiveMessages(latest);
+            if (latestText != null) pendingAnimatedText.remove(messageId, latestText);
         }, error -> {
             animatedMessageFetches.remove(messageId);
             pendingAnimatedText.remove(messageId);
         }, false);
+        return false;
     }
 
     private static TgMessage copyWithText(TgMessage item, String text) {
