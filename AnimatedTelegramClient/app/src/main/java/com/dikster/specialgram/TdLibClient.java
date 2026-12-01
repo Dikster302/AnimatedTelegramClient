@@ -184,7 +184,7 @@ public final class TdLibClient implements AutoCloseable {
             }
         }, new TdFileDownloadQueue.Listener() {
             @Override public void onFailed(int fileId, String reason) {
-                mainHandler.post(() -> markStoryMediaUnavailable(fileId));
+                mainHandler.post(() -> markStoryMediaUnavailable(fileId, reason));
             }
         });
 
@@ -1786,7 +1786,7 @@ public final class TdLibClient implements AutoCloseable {
         }, false);
     }
 
-    private void markStoryMediaUnavailable(int fileId) {
+    private void markStoryMediaUnavailable(int fileId, String reason) {
         TdPair<Long, Integer> key = storyFileToKey.remove(fileId);
         if (key == null) return;
         long chatId = key.getFirst();
@@ -1806,7 +1806,8 @@ public final class TdLibClient implements AutoCloseable {
         }
         archivedStories.setValue(archivedUpdated);
         DiagnosticsJournal.record(app, "StoryMediaDownload", 500,
-                reasonForStoryDownloadFailure(fileId));
+                reason == null || reason.trim().isEmpty()
+                        ? "Не удалось загрузить медиа истории" : reason);
     }
 
     private String reasonForStoryDownloadFailure(int fileId) {
