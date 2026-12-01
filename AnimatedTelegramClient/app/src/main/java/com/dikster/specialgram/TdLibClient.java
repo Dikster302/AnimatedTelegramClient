@@ -671,6 +671,9 @@ public final class TdLibClient implements AutoCloseable {
                     fileDownloadQueue.enqueue(fileId);
                 }
             }
+            @Override public String persistAvatar(int fileId, String sourcePath) {
+                return PersistentAvatarStore.persist(app, fileId, sourcePath);
+            }
         });
         chatListLoader = new TdChatListLoader((function, callback) ->
                 send(function, callback::onResult, callback::onError, false),

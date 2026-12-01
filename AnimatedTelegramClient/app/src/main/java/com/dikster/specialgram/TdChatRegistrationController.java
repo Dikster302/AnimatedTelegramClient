@@ -12,6 +12,7 @@ public final class TdChatRegistrationController {
         void enqueueChatStories(long chatId);
         void onPrivateChatUser(long userId, long chatId);
         void onChatPhoto(int fileId, long chatId);
+        default String persistAvatar(int fileId, String sourcePath) { return sourcePath; }
     }
 
     private final Listener listener;
@@ -66,9 +67,35 @@ public final class TdChatRegistrationController {
         if (userId != null) listener.onPrivateChatUser(userId, source.id);
 
         int photoId = TdChatMapper.photoFileId(source);
-        if (photoId > 0 && item.getAvatarPath().trim().isEmpty()) {
+        String completedPhotoPath = completedPhotoPath(source);
+        if (photoId > 0 && completedPhotoPath != null) {
+            // Persist the currently downloaded file, not just TDLib's temporary path.
+            // This also repairs avatar paths restored from an older transient cache.
+            String persistentPath = listener.persistAvatar(photoId, completedPhotoPath);
+            if (persistentPath != null && !persistentPath.trim().isEmpty())
+                item = copyAvatar(item, persistentPath);
+        } else if (photoId > 0) {
+            // Queue incomplete files even when a previous avatar path exists: it may
+            // belong to an older photo and must not suppress the current download.
             listener.onChatPhoto(photoId, source.id);
         }
         return item;
+    }
+
+    private static String completedPhotoPath(TdApi.Chat chat) {
+        if (chat == null || chat.photo == null || chat.photo.small == null
+                || chat.photo.small.local == null) return null;
+        TdApi.LocalFile local = chat.photo.small.local;
+        if (!local.isDownloadingCompleted || local.path == null || local.path.trim().isEmpty()
+                || !new java.io.File(local.path).isFile()) return null;
+        return local.path;
+    }
+
+    private static TgChat copyAvatar(TgChat chat, String path) {
+        return new TgChat(chat.getId(), chat.getTitle(), chat.getPreview(), chat.getLastDate(),
+                chat.getUnreadCount(), path, chat.getKind(), chat.getArchived(), chat.getStatus(),
+                chat.isOnline(), chat.isPremium(), chat.getLastReadOutboxMessageId(),
+                chat.getHasStory(), chat.getHasUnviewedStory(), chat.isPinned(),
+                chat.isMarkedAsUnread(), chat.isMuted(), chat.getPinnedOrder());
     }
 }
