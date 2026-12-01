@@ -1,7 +1,11 @@
 name: Build Android APK
 on:
-  # Release APKs are built only when explicitly requested.
   workflow_dispatch:
+  push:
+    branches:
+      - feature/native-android-core
+    paths:
+      - .github/workflows/build-apk.yml
 permissions:
   contents: read
 jobs:
