@@ -1497,6 +1497,61 @@ public final class TdLibClient implements AutoCloseable {
                                      TdChatConversationController.ProfileSectionCallback callback) {
         operationsController.searchProfileSection(chatId,tab,fromMessageId,callback);
     }
+
+    public interface MyProfileSectionCallback {
+        void onResult(List<TgMessage> messages,long nextFromMessageId);
+    }
+
+    /** Searches the current account's own chat without requiring it to be the active conversation. */
+    public void searchMyProfileSection(String tab,long fromMessageId,MyProfileSectionCallback callback){
+        if(callback==null)return;
+        Long userId=myUserId;
+        if(userId==null||userId<=0L){
+            callback.onResult(null,0L);
+            return;
+        }
+        Long ownChatId=myChatId;
+        if(ownChatId!=null&&ownChatId>0L){
+            searchMyProfileSectionInChat(ownChatId,tab,fromMessageId,callback);
+            return;
+        }
+        send(new TdApi.CreatePrivateChat(userId,false),result->{
+            if(!(result instanceof TdApi.Chat)){
+                callback.onResult(null,0L);
+                return;
+            }
+            long createdChatId=((TdApi.Chat)result).id;
+            if(myUserId==null||myUserId.longValue()!=userId){
+                callback.onResult(null,0L);
+                return;
+            }
+            myChatId=createdChatId;
+            userToChat.put(userId,createdChatId);
+            searchMyProfileSectionInChat(createdChatId,tab,fromMessageId,callback);
+        },error->callback.onResult(null,0L),false);
+    }
+
+    private void searchMyProfileSectionInChat(long chatId,String tab,long fromMessageId,
+                                               MyProfileSectionCallback callback){
+        chatHistoryController.searchProfileSection(chatId,tab,fromMessageId,
+                new TdChatHistoryController.Callback(){
+            @Override public void onResult(TdApi.Object result){
+                if(!(result instanceof TdApi.FoundChatMessages)){
+                    callback.onResult(null,0L);
+                    return;
+                }
+                TdApi.FoundChatMessages page=(TdApi.FoundChatMessages)result;
+                List<TgMessage> mapped=new ArrayList<>();
+                if(page.messages!=null)for(TdApi.Message message:page.messages)
+                    mapped.add(mapping.map(message,0L));
+                mapped.sort((left,right)->Integer.compare(right.getDate(),left.getDate()));
+                callback.onResult(mapped,page.nextFromMessageId);
+            }
+            @Override public void onError(TdApi.Error error){
+                callback.onResult(null,0L);
+            }
+        });
+    }
     public void loadAvailableGifts(TdUserActionsController.AvailableGiftsListener callback) {
         operationsController.loadAvailableGifts(callback);
     }
