@@ -167,7 +167,8 @@ public final class TdLibClient implements AutoCloseable {
                         mainHandler.post(() -> {
                             // If the row is not in the active list yet, keep the final text
                             // until the coalesced GetMessage callback has reconciled it.
-                            if (applyAnimatedTextProgress(chatId, messageId, text))
+                            if (applyAnimatedTextProgress(chatId, messageId, text)
+                                    && !animatedMessageFetches.contains(messageId))
                                 pendingAnimatedText.remove(messageId, text);
                         });
                     }
