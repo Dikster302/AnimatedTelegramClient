@@ -14,6 +14,8 @@ public final class NativeCore {
     private static native String nativeUserStatusLabel(int category);
     private static native long nativeStoryRetryAfterMs(String message, long fallbackMs);
     private static native int nativeCompareMessageOrder(int firstDate, long firstId, int secondDate, long secondId);
+    private static native int nativeCompareStoryOrder(int firstDate, int firstStoryId, int secondDate, int secondStoryId);
+    private static native int nativeCompareStoryGroupOrder(boolean firstUnread, int firstLatestDate, long firstChatId, boolean secondUnread, int secondLatestDate, long secondChatId);
     private static native String nativeEncodeVideoShape(String shape);
     private static native String nativeDecodeVideoShape(String caption);
     private static native String nativeNormalizeVideoShape(String shape);
@@ -67,6 +69,28 @@ public final class NativeCore {
         if (firstId > 0L) return -1;
         if (secondId > 0L) return 1;
         return 0;
+    }
+
+    public static int compareStoryOrder(int firstDate, int firstStoryId, int secondDate, int secondStoryId) {
+        if (AVAILABLE) {
+            try { return nativeCompareStoryOrder(firstDate, firstStoryId, secondDate, secondStoryId); }
+            catch (LinkageError ignored) { }
+        }
+        int byDate = Integer.compare(firstDate, secondDate);
+        return byDate != 0 ? byDate : Integer.compare(firstStoryId, secondStoryId);
+    }
+
+    public static int compareStoryGroupOrder(boolean firstUnread, int firstLatestDate, long firstChatId,
+                                             boolean secondUnread, int secondLatestDate, long secondChatId) {
+        if (AVAILABLE) {
+            try {
+                return nativeCompareStoryGroupOrder(firstUnread, firstLatestDate, firstChatId,
+                        secondUnread, secondLatestDate, secondChatId);
+            } catch (LinkageError ignored) { }
+        }
+        if (firstUnread != secondUnread) return firstUnread ? -1 : 1;
+        int byLatest = Integer.compare(secondLatestDate, firstLatestDate);
+        return byLatest != 0 ? byLatest : Long.compare(firstChatId, secondChatId);
     }
 
     /** Shared labels for stable TDLib presence categories (0..3). */
