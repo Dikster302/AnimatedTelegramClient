@@ -202,8 +202,11 @@ public final class NativeProfileDialogHost extends FrameLayout {
     }
 
     private boolean sameProfileContent(TgProfile first,TgProfile second){
-        if(first==null||second==null)return first==second;
-        return first.withPhotoPaths(second.getPhotoPaths()).equals(second);
+        // Photo-path updates are real profile changes: the gallery must refresh
+        // when TDLib finishes downloading an additional profile photo. The avatar
+        // view itself is retained across render(), so comparing paths away is
+        // unnecessary and leaves the visible photo list stale.
+        return first==null||second==null?first==second:first.equals(second);
     }
 
     private void render(){
