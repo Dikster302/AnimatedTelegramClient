@@ -59,10 +59,20 @@ public final class TdStoryContentQueue implements AutoCloseable {
     }
 
     public void enqueue(long chatId, int storyId, boolean viewed) {
+        enqueueInternal(chatId, storyId, viewed, false);
+    }
+
+    /** Re-fetches metadata even if this story was loaded earlier. */
+    public void enqueueRefresh(long chatId, int storyId) {
+        enqueueInternal(chatId, storyId, false, true);
+    }
+
+    private void enqueueInternal(long chatId, int storyId, boolean viewed, boolean refresh) {
         boolean schedule;
         synchronized (this) {
             if (closed || chatId <= 0 || storyId <= 0) return;
             Item item = new Item(chatId, storyId, viewed);
+            if (refresh) completed.remove(item.key());
             if (completed.contains(item.key()) || !queued.add(item.key())) return;
             pending.addLast(item);
             schedule = !inFlight;
