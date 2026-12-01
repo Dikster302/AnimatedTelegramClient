@@ -52,6 +52,17 @@ javac -d /tmp/specialgram-java-tests \
   AnimatedTelegramClient/app/src/main/java/com/dikster/specialgram/NativeCore.java \
   shared/java-tests/NativeCoreFallbackSmoke.java
 java -cp /tmp/specialgram-java-tests com.dikster.specialgram.NativeCoreFallbackSmoke
+mkdir -p /tmp/specialgram-jni
+g++ -std=c++17 -Wall -Wextra -Werror -fPIC -shared \
+  -I shared/cpp \
+  -I "$JAVA_HOME/include" -I "$JAVA_HOME/include/linux" \
+  shared/cpp/SpecialgramCore.cpp \
+  shared/cpp/SpecialgramCoreC.cpp \
+  AnimatedTelegramClient/app/src/main/cpp/specialgram_jni.cpp \
+  -o /tmp/specialgram-jni/libspecialgram_core.so
+java -Djava.library.path=/tmp/specialgram-jni \
+  -cp /tmp/specialgram-java-tests \
+  com.dikster.specialgram.NativeCoreFallbackSmoke
 swift test
 ```
 
