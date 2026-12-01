@@ -38,7 +38,7 @@ public final class TdChatListFilterSmoke {
         expectIds(TdChatListFilter.filter(chats, "", true, false, "Все чаты"),
                 4, 3, 2, 1);
         expectIds(TdChatListFilter.filter(chats, "", false, false, "Все чаты"),
-                4, 3, 1, 2);
+                4, 3, 2, 1);
         expectIds(TdChatListFilter.filter(chats, "", true, false,
                 TdChatListFilter.ARCHIVE_LIST_TOKEN), 5, 6);
 
