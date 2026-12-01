@@ -47,6 +47,12 @@ public final class ChatCacheRepository implements AutoCloseable {
         }
     };
 
+    private static final Migration MIGRATION_3_4 = new Migration(3, 4) {
+        @Override public void migrate(SupportSQLiteDatabase db) {
+            db.execSQL("ALTER TABLE cached_messages ADD COLUMN mediaWaveform BLOB");
+        }
+    };
+
     private final SpecialgramDatabase database;
     private final ExecutorService io = Executors.newSingleThreadExecutor(task -> {
         Thread thread = new Thread(task, "specialgram-chat-cache");
@@ -61,7 +67,7 @@ public final class ChatCacheRepository implements AutoCloseable {
     public ChatCacheRepository(Context context) {
         database = Room.databaseBuilder(context.getApplicationContext(),
                 SpecialgramDatabase.class, "specialgram-cache.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .build();
     }
 

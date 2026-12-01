@@ -29,6 +29,7 @@ public class MessageEntity {
     public int mediaDuration;
     public long mediaSize;
     public boolean pinned;
+    public byte[] mediaWaveform;
 
     public MessageEntity() { }
 
@@ -54,6 +55,7 @@ public class MessageEntity {
         row.mediaDuration = message.getMediaDuration();
         row.mediaSize = message.getMediaSize();
         row.pinned = message.isPinned();
+        row.mediaWaveform = message.getMediaWaveform();
         return row;
     }
 
@@ -61,7 +63,8 @@ public class MessageEntity {
         return new TgMessage(messageId, safe(text), outgoing, date, read, safe(videoShape),
                 safe(videoPath), replyToMessageId, safe(replyToText), decodeReactions(reactionsJson),
                 safe(photoPath), safe(mediaKind), safe(mediaPath), safe(mediaName),
-                safe(mediaMimeType), mediaDuration, mediaSize, pinned).withSenderId(senderId);
+                safe(mediaMimeType), mediaDuration, mediaSize, pinned,
+                mediaWaveform == null ? new byte[0] : mediaWaveform).withSenderId(senderId);
     }
 
     private static String encodeReactions(TgMessage message) {

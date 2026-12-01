@@ -190,7 +190,7 @@ public final class TdMessageStateController {
                 message.getVideoShape(), message.getVideoPath(), message.getReplyToMessageId(),
                 replyText, reactions, message.getPhotoPath(), message.getMediaKind(),
                 message.getMediaPath(), message.getMediaName(), message.getMediaMimeType(),
-                message.getMediaDuration(), message.getMediaSize(), pinned)
+                message.getMediaDuration(), message.getMediaSize(), pinned, message.getMediaWaveform())
                 .withSenderId(message.getSenderId());
     }
 }
