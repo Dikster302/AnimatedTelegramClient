@@ -1072,14 +1072,22 @@ public final class NativeChatsScreenView extends FrameLayout {
         profileArchiveButton.setContentDescription("Архив публикаций");
         profileArchiveButton.setOnClickListener(v->{profileSection=1;profileScrollY=0;preserveProfileScrollOnRender=false;profileRenderKey="";renderProfile();});
         TextView profileMoreButton=new TextView(getContext());
-        profileMoreButton.setText("⋮");profileMoreButton.setTextSize(28);
+        profileMoreButton.setText("▦");profileMoreButton.setTextSize(23);
         profileMoreButton.setTextColor(state.text);profileMoreButton.setGravity(Gravity.CENTER);
         profileMoreButton.setBackground(SpecialgramUi.ripple(getContext(),0x22FFFFFF,0x33404A55,40f));
         FrameLayout.LayoutParams moreButtonParams=new FrameLayout.LayoutParams(dp(48),dp(48),Gravity.TOP|Gravity.RIGHT);
         moreButtonParams.setMargins(0,dp(46),dp(12),0);
         hero.addView(profileMoreButton,moreButtonParams);
-        profileMoreButton.setContentDescription("Настройки профиля");
-        profileMoreButton.setOnClickListener(v->{selectedTab=2;update(state,listener);});
+        profileMoreButton.setContentDescription("QR-код профиля");
+        profileMoreButton.setOnClickListener(v->{
+            String username=account==null?"":account.getUsername();
+            long userId=state.myUserId;
+            String address=!username.trim().isEmpty()?"https://t.me/"+username.trim().replaceFirst("^@",""):
+                    userId>0L?"tg://user?id="+userId:"";
+            NativeQrCodeDialog.show(getContext(),address,
+                    username.trim().isEmpty()?"ID · "+userId:"@"+username.trim().replaceFirst("^@",""),
+                    state.text,state.muted,state.accent,state.panel);
+        });
         LinearLayout heroContent=new LinearLayout(getContext());
         heroContent.setOrientation(LinearLayout.VERTICAL);
         heroContent.setGravity(Gravity.CENTER_HORIZONTAL);
