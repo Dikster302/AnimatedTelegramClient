@@ -8,8 +8,6 @@ import java.util.Set;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /** Rate-limited queue for fetching individual story payloads. */
 public final class TdStoryContentQueue implements AutoCloseable {
@@ -30,8 +28,6 @@ public final class TdStoryContentQueue implements AutoCloseable {
     private static final long MAX_BACKOFF_MS = 900_000L;
     private static final int MAX_RETRIES = 5;
     private static final int MAX_COMPLETED_STORIES = 4096;
-    private static final Pattern RETRY_AFTER =
-            Pattern.compile("(?:retry after\\s+|FLOOD_WAIT_)(\\d+)", Pattern.CASE_INSENSITIVE);
 
     private static final class Item {
         final long chatId;
@@ -188,21 +184,12 @@ public final class TdStoryContentQueue implements AutoCloseable {
     }
 
     private long retryDelay(String message, int attempt) {
-        if (message != null) {
-            Matcher matcher = RETRY_AFTER.matcher(message);
-            if (matcher.find()) {
-                try {
-                    long seconds = Long.parseLong(matcher.group(1));
-                    // A server-provided retry_after is authoritative; never retry earlier
-                    // merely because it exceeds the local exponential-backoff ceiling. The
-                    // shared rate-limit gate also coordinates other story request queues.
-                    long serverDelay = seconds > Long.MAX_VALUE / 1_000L
-                            ? Long.MAX_VALUE : seconds * 1_000L;
-                    return Math.max(1_000L, serverDelay);
-                } catch (NumberFormatException ignored) { }
-            }
-        }
-        return Math.min(MAX_BACKOFF_MS, 1_000L << Math.min(attempt, 5));
+        long exponentialFallback = Math.min(MAX_BACKOFF_MS,
+                1_000L << Math.min(attempt, 5));
+        // A server-provided retry_after is authoritative and may exceed the
+        // local exponential-backoff ceiling.
+        return Math.max(1_000L,
+                NativeCore.storyRetryAfterMs(message, exponentialFallback));
     }
 
     private void finish(long delayMs) {
