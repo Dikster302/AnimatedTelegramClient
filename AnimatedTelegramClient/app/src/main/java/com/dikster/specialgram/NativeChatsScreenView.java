@@ -187,6 +187,7 @@ public final class NativeChatsScreenView extends FrameLayout {
     private NativeActionGlyphView composeButton;
     private TgStory viewingStory;
     private List<TgStory> orderedStories=Collections.emptyList();
+    private List<TgStory> viewerStories=Collections.emptyList();
     private LinearLayout archiveToolbar,archivePreview;
     private boolean archivePeekVisible;
     private String previousFolder="Все чаты";
@@ -274,7 +275,11 @@ public final class NativeChatsScreenView extends FrameLayout {
         }
         if(viewingStory!=null){
             TgStory refreshed=findStory(viewingStory.getChatId(),viewingStory.getStoryId());
-            if(refreshed==null)closeStoryViewer();else viewingStory=refreshed;
+            if(refreshed==null)closeStoryViewer();
+            else{
+                viewingStory=refreshed;
+                viewerStories=buildStoryViewerSource(refreshed);
+            }
         }
         renderHeader();
         if(selectedTab!=renderedTab||(selectedTab==0&&!folder.equals(renderedFolder))){
@@ -2261,50 +2266,47 @@ public final class NativeChatsScreenView extends FrameLayout {
 
     private void openStory(TgStory story){
         if(story==null)return;
-        boolean present=false;
-        for(TgStory item:orderedStories){
-            if(item.getChatId()==story.getChatId()&&item.getStoryId()==story.getStoryId()){
-                present=true;break;
-            }
-        }
-        // Archived profile publications are not part of the active-story strip.
-        // Include the archived set in the viewer source before resolving its page index.
-        if(!present){
-            List<TgStory> combined=new ArrayList<>(orderedStories);
-            for(TgStory archived:state.archivedStories){
-                if(archived==null)continue;
-                // The shared archive cache contains stories from other chats too.
-                // The profile viewer must only navigate through this account's archive.
-                boolean ownArchiveStory;
-                if(state.myChatId>0L){
-                    ownArchiveStory=archived.getChatId()==state.myChatId;
-                }else{
-                    String ownName=state.account==null?"":safe(state.account.getName()).trim();
-                    ownArchiveStory=!ownName.isEmpty()
-                            &&ownName.equalsIgnoreCase(safe(archived.getOwnerName()).trim());
-                }
-                if(!ownArchiveStory)continue;
-                boolean duplicate=false;
-                for(TgStory item:combined)if(item.getChatId()==archived.getChatId()
-                        &&item.getStoryId()==archived.getStoryId()){duplicate=true;break;}
-                if(!duplicate)combined.add(archived);
-            }
-            orderedStories=TdStoryListFilter.ordered(combined);
-        }
+        viewerStories=buildStoryViewerSource(story);
         viewingStory=story;
         if(listener!=null)listener.onOpenStory(story);
         renderStoryViewer();
     }
+    private List<TgStory> buildStoryViewerSource(TgStory story){
+        boolean archived=false;
+        for(TgStory item:state.archivedStories){
+            if(item!=null&&item.getChatId()==story.getChatId()
+                    &&item.getStoryId()==story.getStoryId()){archived=true;break;}
+        }
+        if(!archived)return new ArrayList<>(orderedStories);
+
+        // The archive cache is global, but the profile archive viewer belongs only
+        // to the current account and must not navigate into another user's archive.
+        List<TgStory> combined=new ArrayList<>();
+        String ownName=state.account==null?"":safe(state.account.getName()).trim();
+        for(TgStory item:state.archivedStories){
+            if(item==null)continue;
+            boolean ownArchiveStory=state.myChatId>0L
+                    ?item.getChatId()==state.myChatId
+                    :!ownName.isEmpty()&&ownName.equalsIgnoreCase(safe(item.getOwnerName()).trim());
+            if(ownArchiveStory)combined.add(item);
+        }
+        boolean found=false;
+        for(TgStory item:combined)if(item.getChatId()==story.getChatId()
+                &&item.getStoryId()==story.getStoryId()){found=true;break;}
+        if(!found)combined.add(story);
+        return TdStoryListFilter.ordered(combined);
+    }
     private TgStory findStory(long chatId,int storyId){
         for(TgStory story:orderedStories)if(story.getChatId()==chatId&&story.getStoryId()==storyId)return story;
+        for(TgStory story:state.archivedStories)if(story.getChatId()==chatId&&story.getStoryId()==storyId)return story;
         return null;
     }
     private void renderStoryViewer(){
         if(viewingStory==null)return;
-        int index=-1;for(int i=0;i<orderedStories.size();i++)if(orderedStories.get(i).getChatId()==viewingStory.getChatId()
-                &&orderedStories.get(i).getStoryId()==viewingStory.getStoryId()){index=i;break;}
+        int index=-1;for(int i=0;i<viewerStories.size();i++)if(viewerStories.get(i).getChatId()==viewingStory.getChatId()
+                &&viewerStories.get(i).getStoryId()==viewingStory.getStoryId()){index=i;break;}
         if(index<0){closeStoryViewer();return;}
-        viewingStory=orderedStories.get(index);
+        viewingStory=viewerStories.get(index);
         int[] bounds=storyGroupBounds(viewingStory.getChatId());
         int groupPosition=index-bounds[0]+1;
         int groupCount=bounds[1]-bounds[0]+1;
@@ -2345,8 +2347,8 @@ public final class NativeChatsScreenView extends FrameLayout {
     }
     private int[] storyGroupBounds(long chatId){
         int first=-1,last=-1;
-        for(int i=0;i<orderedStories.size();i++){
-            if(orderedStories.get(i).getChatId()==chatId){
+        for(int i=0;i<viewerStories.size();i++){
+            if(viewerStories.get(i).getChatId()==chatId){
                 if(first<0)first=i;
                 last=i;
             }else if(first>=0)break;
@@ -2356,8 +2358,8 @@ public final class NativeChatsScreenView extends FrameLayout {
     private void moveStory(int delta){
         if(viewingStory==null)return;
         int index=-1;
-        for(int i=0;i<orderedStories.size();i++){
-            TgStory item=orderedStories.get(i);
+        for(int i=0;i<viewerStories.size();i++){
+            TgStory item=viewerStories.get(i);
             if(item.getChatId()==viewingStory.getChatId()&&item.getStoryId()==viewingStory.getStoryId()){
                 index=i;break;
             }
@@ -2367,21 +2369,22 @@ public final class NativeChatsScreenView extends FrameLayout {
         int next=index+delta;
         if(next<bounds[0]||next>bounds[1]){
             int nextGroupIndex=delta>0?bounds[1]+1:bounds[0]-1;
-            if(nextGroupIndex<0||nextGroupIndex>=orderedStories.size()){
+            if(nextGroupIndex<0||nextGroupIndex>=viewerStories.size()){
                 closeStoryViewer();return;
             }
-            long nextChatId=orderedStories.get(nextGroupIndex).getChatId();
+            long nextChatId=viewerStories.get(nextGroupIndex).getChatId();
             int[] nextBounds=storyGroupBounds(nextChatId);
             next=delta>0?nextBounds[0]:nextBounds[1];
         }
         TgStory previous=viewingStory;
-        viewingStory=orderedStories.get(next);
+        viewingStory=viewerStories.get(next);
         if(listener!=null){listener.onCloseStory(previous);listener.onOpenStory(viewingStory);}
         renderStoryViewer();
     }
     private void closeStoryViewer(){
         TgStory previous=viewingStory;viewingStory=null;
         NativeStoryViewerDialogHost old=storyViewer;storyViewer=null;
+        viewerStories=Collections.emptyList();
         if(old!=null&&old.getParent()==this)removeView(old);
         if(previous!=null&&listener!=null)listener.onCloseStory(previous);
     }
