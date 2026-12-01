@@ -20,6 +20,7 @@ public final class TdStoryContentQueue implements AutoCloseable {
     }
     public interface Listener {
         void onStory(TdApi.Story story, boolean viewed);
+        default void onStoryMetadata(TdApi.Story story) { }
         default void onError(TdApi.Error error) { }
         default void onUnavailable(long chatId, int storyId) { }
     }
@@ -33,11 +34,16 @@ public final class TdStoryContentQueue implements AutoCloseable {
         final long chatId;
         final int storyId;
         final boolean viewed;
+        final boolean metadataOnly;
         int retries;
         Item(long chatId, int storyId, boolean viewed) {
+            this(chatId, storyId, viewed, false);
+        }
+        Item(long chatId, int storyId, boolean viewed, boolean metadataOnly) {
             this.chatId = chatId;
             this.storyId = storyId;
             this.viewed = viewed;
+            this.metadataOnly = metadataOnly;
         }
         String key() { return chatId + ":" + storyId; }
     }
@@ -73,7 +79,7 @@ public final class TdStoryContentQueue implements AutoCloseable {
         boolean schedule;
         synchronized (this) {
             if (closed || chatId <= 0 || storyId <= 0) return;
-            Item item = new Item(chatId, storyId, viewed);
+            Item item = new Item(chatId, storyId, viewed, refresh);
             if (refresh) completed.remove(item.key());
             if (completed.contains(item.key())) return;
             if (!queued.add(item.key())) {
@@ -120,12 +126,14 @@ public final class TdStoryContentQueue implements AutoCloseable {
                                 iterator.remove();
                             }
                             if (refreshAgain && queued.add(item.key()))
-                                pending.addLast(new Item(item.chatId, item.storyId, false));
+                                pending.addLast(new Item(item.chatId, item.storyId, false, true));
                         }
                     }
                     try {
-                        if (result instanceof TdApi.Story) listener.onStory((TdApi.Story) result, item.viewed);
-                        else listener.onError(new TdApi.Error(500,
+                        if (result instanceof TdApi.Story) {
+                            if (item.metadataOnly) listener.onStoryMetadata((TdApi.Story) result);
+                            else listener.onStory((TdApi.Story) result, item.viewed);
+                        } else listener.onError(new TdApi.Error(500,
                                 "Telegram вернул некорректные данные истории"));
                     } catch (RuntimeException ignored) {
                     } finally {
