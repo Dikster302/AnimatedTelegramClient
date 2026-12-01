@@ -85,6 +85,7 @@ public final class TdLibClient implements AutoCloseable {
 
     private volatile Long myUserId;
     private volatile Integer myPhotoFileId;
+    private volatile Long myPhotoId;
     private final Client client;
     private final TdRequestGateway requestGateway;
     private final TdNotificationController notificationController;
@@ -259,6 +260,7 @@ public final class TdLibClient implements AutoCloseable {
             @Override public void setAccount(TgAccount value) { TdLibClient.this.account.setValue(value); }
             @Override public void setMyUserId(long value) { myUserId = value; }
             @Override public void setMyPhotoFileId(Integer value) { myPhotoFileId = value; }
+            @Override public void setMyPhotoId(Long value) { myPhotoId = value; }
             @Override public void enqueueUserFullInfo(long userId) { userFullInfoQueue.enqueue(userId); }
             @Override public void enqueueFileDownload(int fileId) { fileDownloadQueue.enqueue(fileId); }
         });
@@ -1308,6 +1310,12 @@ public final class TdLibClient implements AutoCloseable {
         if(photo==null||photo.sizes==null||photo.sizes.length==0)return;
         java.util.Set<Long> ids=profilePhotoIds.computeIfAbsent(userId,
                 key->java.util.concurrent.ConcurrentHashMap.newKeySet());
+        Long currentPhotoId=myPhotoId;
+        if(myUserId!=null&&myUserId.longValue()==userId&&currentPhotoId!=null
+                &&currentPhotoId.longValue()==photo.id){
+            ids.add(photo.id);
+            return;
+        }
         if(!ids.add(photo.id))return;
         TdApi.File best=null;long bestArea=-1L;
         for(TdApi.PhotoSize size:photo.sizes){
