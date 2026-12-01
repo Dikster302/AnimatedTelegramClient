@@ -247,7 +247,8 @@ public final class MainActivity extends Activity implements LifecycleOwner {
                     query,contactsQuery,sortNewest,compactChats,account,error,privacyLast,privacyPhone,
                     privacyPhoto,themeName,glass,fontScale,accentName,bubbleRadius,wallpaperName,
                     headerWallpaper,screenBg,screenPanel,screenText(),screenMuted(),accentColor(),screenPanelLight,
-                    folders,td.getMyUserId()==null?0L:td.getMyUserId(),privacyExtra);
+                    folders,td.getMyUserId()==null?0L:td.getMyUserId(),
+                    td.getMyChatId()==null?0L:td.getMyChatId(),privacyExtra);
             if(chatsView==null){
                 chatsView=new NativeChatsScreenView(this,state,chatListener());
                 setScreenWithTransition(chatsView, false);
