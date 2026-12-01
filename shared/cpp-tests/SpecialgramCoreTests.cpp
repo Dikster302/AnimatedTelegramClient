@@ -65,8 +65,10 @@ int main() {
     const char* metadataShapes[] = {"square", "rounded", "heart", "star", "hexagon"};
     for (const char* shape : metadataShapes) {
         const auto box = makeMetadataBox(shape);
-        assert(specialgram::decodeVideoShapeMetadata(box.data(), box.size()) == shape);
-        assert(std::string(sg_decode_video_shape_metadata(box.data(), box.size())) == shape);
+        std::vector<unsigned char> mp4Tail = {0, 0, 0, 8, 'f', 't', 'y', 'p'};
+        mp4Tail.insert(mp4Tail.end(), box.begin(), box.end());
+        assert(specialgram::decodeVideoShapeMetadata(mp4Tail.data(), mp4Tail.size()) == shape);
+        assert(std::string(sg_decode_video_shape_metadata(mp4Tail.data(), mp4Tail.size())) == shape);
     }
     const auto circleBox = makeMetadataBox("circle");
     assert(specialgram::decodeVideoShapeMetadata(circleBox.data(), circleBox.size()) == "circle");
