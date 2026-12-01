@@ -37,7 +37,7 @@ std::uint64_t storyRetryAfterMs(const std::string& message, std::uint64_t fallba
             if (match) {
                 digits = i + retryToken.size();
                 while (digits < message.size() &&
-                       (message[digits] == ' ' || message[digits] == '\\t')) ++digits;
+                       (message[digits] == ' ' || message[digits] == '\t')) ++digits;
                 break;
             }
         }
