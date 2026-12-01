@@ -16,6 +16,16 @@ extern "C" const char* sg_sanitize_diagnostic_request(const char* request) {
     return result.c_str();
 }
 
+extern "C" unsigned long long sg_story_retry_after_ms(
+        const char* message, unsigned long long fallback_ms) {
+    try {
+        return static_cast<unsigned long long>(specialgram::storyRetryAfterMs(
+            message == nullptr ? "" : message, static_cast<std::uint64_t>(fallback_ms)));
+    } catch (...) {
+        return fallback_ms;
+    }
+}
+
 extern "C" const char* sg_user_status_label(int category) {
     try {
         result = specialgram::userStatusLabel(category);
