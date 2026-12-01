@@ -9,6 +9,7 @@ public final class TdAccountStateController {
         void setAccount(TgAccount account);
         void setMyUserId(long userId);
         void setMyPhotoFileId(Integer fileId);
+        void setMyPhotoId(Long photoId);
         void enqueueUserFullInfo(long userId);
         void enqueueFileDownload(int fileId);
     }
@@ -28,6 +29,7 @@ public final class TdAccountStateController {
         TdApi.File photo = user.profilePhoto == null ? null : user.profilePhoto.small;
         int photoId = photo == null ? 0 : photo.id;
         listener.setMyPhotoFileId(photoId > 0 ? photoId : null);
+        listener.setMyPhotoId(user.profilePhoto == null ? null : user.profilePhoto.id);
         String avatarPath = previous == null ? "" : previous.getAvatarPath();
         if (photo != null && photo.local != null && photo.local.isDownloadingCompleted
                 && photo.local.path != null && !photo.local.path.trim().isEmpty()) {
