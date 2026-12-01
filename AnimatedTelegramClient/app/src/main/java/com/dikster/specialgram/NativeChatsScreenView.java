@@ -178,6 +178,8 @@ public final class NativeChatsScreenView extends FrameLayout {
     private boolean myProfilePhotosRequested;
     private int profileScrollY;
     private boolean preserveProfileScrollOnRender=true;
+    // Keep the decoded owner avatar attached across profile refreshes to prevent flicker.
+    private NativeAvatarView ownerProfileAvatar;
 
     public NativeChatsScreenView(Context context,State state,Listener listener){
         super(context);
@@ -1104,9 +1106,14 @@ public final class NativeChatsScreenView extends FrameLayout {
         hero.addView(heroContent,heroContentParams);
 
         String name=account==null?"Мой аккаунт":account.getName();
-        NativeAvatarView avatar=new NativeAvatarView(getContext(),
-                account==null?"":account.getAvatarPath(),first(name),0L,104,
-                false,false,false,state.panelLight);
+        String ownerAvatarPath=account==null?"":account.getAvatarPath();
+        if(ownerProfileAvatar==null){
+            ownerProfileAvatar=new NativeAvatarView(getContext(),ownerAvatarPath,first(name),0L,104,
+                    false,false,false,state.panelLight);
+        }else{
+            ownerProfileAvatar.update(ownerAvatarPath,first(name),0L,104,false,false,false,state.panelLight);
+        }
+        NativeAvatarView avatar=ownerProfileAvatar;
         Runnable openMyPhotos=()->{
             TgAccount current=NativeChatsScreenView.this.state.account;
             if(current==null)return;
