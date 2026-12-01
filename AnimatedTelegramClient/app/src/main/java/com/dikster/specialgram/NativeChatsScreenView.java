@@ -36,7 +36,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         public final String operationError,themeName,accentName,wallpaperName,headerWallpaper;
         public final float glass,fontScale,bubbleRadius;
         public final int background,panel,text,muted,accent,panelLight;
-        public final long myUserId;
+        public final long myUserId,myChatId;
 
         public State(List<TgChat> chats,List<TgContact> contacts,List<TgStory> stories,List<TgStory> archivedStories,String profileMusic,
                 String query,String contactsQuery,boolean sortNewest,boolean compactChats,TgAccount account,
@@ -59,7 +59,7 @@ public final class NativeChatsScreenView extends FrameLayout {
             this(chats,contacts,stories,archivedStories,profileMusic,query,contactsQuery,sortNewest,compactChats,
                     account,operationError,privacyLastSeen,privacyPhone,privacyPhoto,themeName,glass,fontScale,
                     accentName,bubbleRadius,wallpaperName,headerWallpaper,background,panel,text,muted,accent,
-                    panelLight,folders,myUserId,Collections.emptyMap());
+                    panelLight,folders,myUserId,0L,Collections.emptyMap());
         }
 
         public State(List<TgChat> chats,List<TgContact> contacts,List<TgStory> stories,List<TgStory> archivedStories,String profileMusic,
@@ -68,6 +68,19 @@ public final class NativeChatsScreenView extends FrameLayout {
                 String themeName,float glass,float fontScale,String accentName,float bubbleRadius,
                 String wallpaperName,String headerWallpaper,int background,int panel,int text,
                 int muted,int accent,int panelLight,List<TgChatFolder> folders,long myUserId,
+                Map<Integer,String> privacyExtra){
+            this(chats,contacts,stories,archivedStories,profileMusic,query,contactsQuery,sortNewest,compactChats,
+                    account,operationError,privacyLastSeen,privacyPhone,privacyPhoto,themeName,glass,fontScale,
+                    accentName,bubbleRadius,wallpaperName,headerWallpaper,background,panel,text,muted,accent,
+                    panelLight,folders,myUserId,0L,privacyExtra);
+        }
+
+        public State(List<TgChat> chats,List<TgContact> contacts,List<TgStory> stories,List<TgStory> archivedStories,String profileMusic,
+                String query,String contactsQuery,boolean sortNewest,boolean compactChats,TgAccount account,
+                String operationError,String privacyLastSeen,String privacyPhone,String privacyPhoto,
+                String themeName,float glass,float fontScale,String accentName,float bubbleRadius,
+                String wallpaperName,String headerWallpaper,int background,int panel,int text,
+                int muted,int accent,int panelLight,List<TgChatFolder> folders,long myUserId,long myChatId,
                 Map<Integer,String> privacyExtra){
             this.chats=copy(chats);this.contacts=copy(contacts);this.stories=copy(stories);this.archivedStories=copy(archivedStories);this.profileMusic=safe(profileMusic);
             this.folders=copy(folders);
@@ -79,6 +92,7 @@ public final class NativeChatsScreenView extends FrameLayout {
             this.wallpaperName=safe(wallpaperName);this.headerWallpaper=headerWallpaper;
             this.background=background;this.panel=panel;this.text=text;this.muted=muted;
             this.accent=accent;this.panelLight=panelLight;this.myUserId=Math.max(0L,myUserId);
+            this.myChatId=Math.max(0L,myChatId);
             this.privacyExtra=Collections.unmodifiableMap(privacyExtra==null
                     ?new HashMap<>():new HashMap<>(privacyExtra));
         }
@@ -1240,7 +1254,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         if(account!=null){
             for(TgStory story:state.stories){
                 if(story==null)continue;
-                boolean sameUser=state.myUserId>0L&&story.getChatId()==state.myUserId;
+                boolean sameUser=state.myChatId>0L&&story.getChatId()==state.myChatId;
                 boolean sameName=account.getName()!=null&&account.getName().trim().equalsIgnoreCase(
                         story.getOwnerName()==null?"":story.getOwnerName().trim());
                 if(sameUser||sameName)ownStories.add(story);
