@@ -37,6 +37,7 @@ public final class NativeAvatarView extends View {
     private final RectF destination = new RectF();
     private String photoPath = "";
     private String loadingPath = "";
+    private String loadedPath = "";
     private String fallback = "";
     private long identity;
     private int requestedSize;
@@ -59,11 +60,16 @@ public final class NativeAvatarView extends View {
         this.identity = id;
         if (!safePath.equals(photoPath)) {
             photoPath = safePath;
-            if (bitmap != null && !bitmap.isRecycled()) bitmap.recycle();
-            bitmap = null;
+            if (photoPath.isEmpty()) {
+                if (bitmap != null && !bitmap.isRecycled()) bitmap.recycle();
+                bitmap = null;
+                loadedPath = "";
+            }
+            // Keep the previous frame visible until the replacement has decoded.
         }
         // Decode off the UI thread: chat lists can bind several avatars in one frame.
-        if (bitmap == null && !photoPath.isEmpty() && !photoPath.equals(loadingPath)) {
+        if (!photoPath.isEmpty() && !photoPath.equals(loadingPath)
+                && !photoPath.equals(loadedPath)) {
             final String requestedPath=photoPath;
             final int target=Math.max(1,dp(requestedSize)*2);
             loadingPath=requestedPath;
@@ -90,8 +96,10 @@ public final class NativeAvatarView extends View {
                 MAIN_HANDLER.post(()->{
                     if(requestedPath.equals(loadingPath))loadingPath="";
                     if(requestedPath.equals(photoPath)&&result!=null&&!result.isRecycled()){
-                        if(bitmap!=null&&!bitmap.isRecycled())bitmap.recycle();
-                        bitmap=result;invalidate();
+                        if(bitmap!=null&&bitmap!=result&&!bitmap.isRecycled())bitmap.recycle();
+                        bitmap=result;
+                        loadedPath=requestedPath;
+                        invalidate();
                     }else if(result!=null&&!result.isRecycled())result.recycle();
                 });
             });
