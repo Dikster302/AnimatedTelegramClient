@@ -13,6 +13,10 @@ on:
   workflow_dispatch:
 
 # Shared-core validation: C++, Android JNI/Java, and Swift bridge.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
