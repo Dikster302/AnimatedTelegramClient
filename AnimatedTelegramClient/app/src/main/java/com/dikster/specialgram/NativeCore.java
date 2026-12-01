@@ -14,6 +14,7 @@ public final class NativeCore {
     private static native String nativeEncodeVideoShape(String shape);
     private static native String nativeDecodeVideoShape(String caption);
     private static native String nativeNormalizeVideoShape(String shape);
+    private static native String nativeDecodeVideoShapeMetadata(byte[] metadata);
 
     public static String sanitizeDiagnosticRequest(String request) {
         String value = request == null ? "" : request;
@@ -62,6 +63,48 @@ public final class NativeCore {
         }
         if ("square".equals(value) || "rounded".equals(value) || "heart".equals(value)
                 || "star".equals(value) || "hexagon".equals(value)) return value;
+        return "circle";
+    }
+
+    /** Decodes a trailing Specialgram UUID box from an MP4 tail buffer. */
+    public static String decodeVideoShapeMetadata(byte[] metadata) {
+        if (metadata == null || metadata.length < 24) return "circle";
+        if (AVAILABLE) {
+            try {
+                String decoded = nativeDecodeVideoShapeMetadata(metadata);
+                if (decoded != null && !decoded.isEmpty()) return decoded;
+            } catch (LinkageError ignored) { }
+        }
+        final byte[] userType = new byte[] {
+                0x53,0x50,0x47,0x52,0x41,0x4D,0x56,0x4E,
+                0x4F,0x54,0x45,0x53,0x48,0x41,0x50,0x45
+        };
+        final byte[] marker = "SPECIALGRAM_VIDEONOTE_SHAPE:".getBytes(
+                java.nio.charset.StandardCharsets.US_ASCII);
+        for (int offset = metadata.length - 24; offset >= 0; offset--) {
+            long boxSize = ((long)(metadata[offset] & 0xff) << 24)
+                    | ((long)(metadata[offset + 1] & 0xff) << 16)
+                    | ((long)(metadata[offset + 2] & 0xff) << 8)
+                    | (long)(metadata[offset + 3] & 0xff);
+            if (boxSize != metadata.length - offset || metadata[offset + 4] != 'u'
+                    || metadata[offset + 5] != 'u' || metadata[offset + 6] != 'i'
+                    || metadata[offset + 7] != 'd') continue;
+            boolean matches = true;
+            for (int i = 0; i < userType.length; i++)
+                if (metadata[offset + 8 + i] != userType[i]) { matches = false; break; }
+            int payload = offset + 24;
+            if (!matches || metadata[metadata.length - 1] != ';'
+                    || metadata.length - payload <= marker.length + 1) continue;
+            boolean hasMarker = true;
+            for (int i = 0; i < marker.length; i++)
+                if (metadata[payload + i] != marker[i]) { hasMarker = false; break; }
+            if (!hasMarker) continue;
+            int shapeLength = metadata.length - payload - marker.length - 1;
+            if (shapeLength > 16) continue;
+            String shape = new String(metadata, payload + marker.length, shapeLength,
+                    java.nio.charset.StandardCharsets.US_ASCII);
+            return normalizeVideoShape(shape);
+        }
         return "circle";
     }
 
