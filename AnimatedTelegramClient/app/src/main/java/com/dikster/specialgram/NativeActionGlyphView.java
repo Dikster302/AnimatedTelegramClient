@@ -24,6 +24,7 @@ public final class NativeActionGlyphView extends View {
     public static final int MOON=12;
     public static final int SPARKLE=13;
     public static final int SETTINGS=14;
+    public static final int QR=15;
 
     private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path=new Path();
@@ -154,6 +155,19 @@ public final class NativeActionGlyphView extends View {
                 canvas.drawLine(cx+(float)Math.cos(angle)*7*d,cy+(float)Math.sin(angle)*7*d,
                         cx+(float)Math.cos(angle)*10*d,cy+(float)Math.sin(angle)*10*d,paint);
             }
+        }else if(kind==QR){
+            float outer=6.2f*d,inner=2.7f*d;
+            float[][] corners={{-6.5f,-6.5f},{6.5f,-6.5f},{-6.5f,6.5f}};
+            for(float[] corner:corners){
+                float x=cx+corner[0]*d,y=cy+corner[1]*d;
+                rect.set(x-outer,y-outer,x+outer,y+outer);
+                canvas.drawRoundRect(rect,1.1f*d,1.1f*d,paint);
+                rect.set(x-inner,y-inner,x+inner,y+inner);
+                canvas.drawRect(rect,paint);
+            }
+            canvas.drawRect(cx+4*d,cy+3*d,cx+6*d,cy+5*d,paint);
+            canvas.drawRect(cx+7*d,cy+6*d,cx+9*d,cy+8*d,paint);
+            canvas.drawRect(cx+3*d,cy+8*d,cx+5*d,cy+10*d,paint);
         }
         paint.setStyle(Paint.Style.FILL);
     }
