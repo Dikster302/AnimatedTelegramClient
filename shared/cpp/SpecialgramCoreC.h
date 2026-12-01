@@ -1,4 +1,5 @@
 #pragma once
+#include <stddef.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -10,6 +11,7 @@ const char* sg_sanitize_diagnostic_request(const char* request);
 const char* sg_encode_video_shape(const char* shape);
 const char* sg_decode_video_shape(const char* caption);
 const char* sg_normalize_video_shape(const char* shape);
+const char* sg_decode_video_shape_metadata(const unsigned char* bytes, size_t size);
 
 #ifdef __cplusplus
 }
