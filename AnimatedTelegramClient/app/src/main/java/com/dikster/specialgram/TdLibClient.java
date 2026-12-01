@@ -1029,7 +1029,7 @@ public final class TdLibClient implements AutoCloseable {
                     String line=emoji+"  "+new java.text.SimpleDateFormat("dd.MM.yyyy",Locale.getDefault())
                             .format(new java.util.Date(gift.date*1000L));
                     if(!gift.isPrivate&&gift.text!=null&&gift.text.text!=null
-                            &&!gift.text.text.trim().isEmpty())line+="\\n"+gift.text.text.trim();
+                            &&!gift.text.text.trim().isEmpty())line+="\n"+gift.text.text.trim();
                     items.add(line);
                 }
                 String next=received.nextOffset==null?"":received.nextOffset;
