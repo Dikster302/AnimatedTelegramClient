@@ -56,6 +56,7 @@ public final class TdChatHistoryController {
             case "Видеокружки": filter=new TdApi.SearchMessagesFilterVideoNote();break;
             case "Музыка": filter=new TdApi.SearchMessagesFilterAudio();break;
             case "GIF": filter=new TdApi.SearchMessagesFilterAnimation();break;
+            case "Сохранённое": filter=new TdApi.SearchMessagesFilterEmpty();break;
             case "Избранное":
             case "Закреплённые": filter=new TdApi.SearchMessagesFilterPinned();break;
             default: filter=new TdApi.SearchMessagesFilterEmpty();break;
