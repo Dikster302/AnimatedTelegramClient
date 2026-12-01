@@ -545,7 +545,8 @@ public final class NativeProfileDialogHost extends FrameLayout {
                 textParams.leftMargin=dp(12);
                 itemRow.addView(item,textParams);
                 String localMediaPath=message.getMediaPath();
-                if(empty(localMediaPath)&&"videoNote".equals(message.getMediaKind()))
+                if(empty(localMediaPath)&&("videonote".equalsIgnoreCase(message.getMediaKind())
+                        ||"video_note".equalsIgnoreCase(message.getMediaKind())))
                     localMediaPath=message.getVideoPath();
                 File localFile=empty(localMediaPath)?null:new File(localMediaPath);
                 boolean localReady=localFile!=null&&localFile.isFile()&&localFile.length()>0L;
@@ -1186,7 +1187,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
                 case "Ссылки": match=text.contains("https://")||text.contains("http://")||text.contains("t.me/");break;
                 case "Музыка": match=kind.contains("audio")&&!kind.contains("voice");break;
                 case "Голосовые": match=kind.contains("voice");break;
-                case "Видеокружки": match=kind.contains("videoNote")||kind.contains("video_note");break;
+                case "Видеокружки": match=kind.contains("videonote")||kind.contains("video_note");break;
                 case "GIF": match=kind.contains("animation")||kind.contains("gif");break;
                 default: break;
             }
