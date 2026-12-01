@@ -145,6 +145,9 @@ public final class NativeProfileDialogHost extends FrameLayout {
         List<TgMessage> nextMessages=messages==null?Collections.emptyList():new ArrayList<>(messages);
         boolean chatChanged=currentChat==null||currentChat.getId()!=chat.getId();
         if(chatChanged){
+            // Never reuse the previous person's decoded avatar while the new
+            // profile photo is loading; keep reuse only for updates to this chat.
+            profileAvatarView=null;
             if(qrDialog!=null){
                 Dialog previousQr=qrDialog;
                 qrDialog=null;
