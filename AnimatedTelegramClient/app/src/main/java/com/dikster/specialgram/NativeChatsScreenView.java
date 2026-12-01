@@ -267,7 +267,26 @@ public final class NativeChatsScreenView extends FrameLayout {
     }
 
     public void update(State state,Listener listener){
+        // Keep folder identity by TDLib's stable numeric ID. Folder titles are editable,
+        // so retaining only the old title would incorrectly eject the user to All Chats
+        // after renaming a folder in Telegram or Specialgram.
+        List<TgChatFolder> previousFolders=this.state==null?null:this.state.folders;
+        int selectedFolderId=folderIdForTitle(previousFolders,folder);
+        int archivedReturnFolderId=folderIdForTitle(previousFolders,previousFolder);
         this.state=state;this.listener=listener;
+        if(selectedFolderId>0&&!archiveScreen){
+            String renamed=folderTitleForId(state.folders,selectedFolderId);
+            if(renamed!=null)folder=renamed;
+            else{
+                folder="Все чаты";
+                pendingFolderTransitionDirection=0;
+            }
+        }
+        if(archivedReturnFolderId>0){
+            String renamed=folderTitleForId(state.folders,archivedReturnFolderId);
+            if(renamed!=null)previousFolder=renamed;
+            else if(archiveScreen)previousFolder="Все чаты";
+        }
         // A selected Telegram folder can disappear after its settings are edited or
         // synchronized from another client. Return to All Chats instead of leaving
         // the UI on a tab that no longer exists.
@@ -469,6 +488,20 @@ public final class NativeChatsScreenView extends FrameLayout {
         super.dispatchTouchEvent(cancel);
         cancel.recycle();
         folderSwipeChildCancelled=true;
+    }
+
+    private static int folderIdForTitle(List<TgChatFolder> folders,String title){
+        if(folders==null||title==null)return 0;
+        for(TgChatFolder item:folders)
+            if(item!=null&&title.equals(item.getTitle()))return item.getId();
+        return 0;
+    }
+
+    private static String folderTitleForId(List<TgChatFolder> folders,int folderId){
+        if(folders==null||folderId<=0)return null;
+        for(TgChatFolder item:folders)
+            if(item!=null&&item.getId()==folderId)return item.getTitle();
+        return null;
     }
 
     private int folderIndex(String value){
