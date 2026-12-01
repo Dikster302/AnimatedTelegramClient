@@ -69,6 +69,28 @@ std::string normalizeVideoShape(const std::string& shape) {
 }
 
  
+std::vector<unsigned char> encodeVideoShapeMetadata(const std::string& requestedShape) {
+    const std::string shape = normalizeVideoShape(requestedShape);
+    if (shape == "circle") return {};
+
+    static const unsigned char userType[16] = {
+        0x53, 0x50, 0x47, 0x52, 0x41, 0x4D, 0x56, 0x4E,
+        0x4F, 0x54, 0x45, 0x53, 0x48, 0x41, 0x50, 0x45
+    };
+    const std::string payload = "SPECIALGRAM_VIDEONOTE_SHAPE:" + shape + ";";
+    const std::uint32_t boxSize = static_cast<std::uint32_t>(24 + payload.size());
+    std::vector<unsigned char> result;
+    result.reserve(boxSize);
+    result.push_back(static_cast<unsigned char>((boxSize >> 24) & 0xff));
+    result.push_back(static_cast<unsigned char>((boxSize >> 16) & 0xff));
+    result.push_back(static_cast<unsigned char>((boxSize >> 8) & 0xff));
+    result.push_back(static_cast<unsigned char>(boxSize & 0xff));
+    result.insert(result.end(), {'u', 'u', 'i', 'd'});
+    result.insert(result.end(), userType, userType + 16);
+    result.insert(result.end(), payload.begin(), payload.end());
+    return result;
+}
+
 std::string decodeVideoShapeMetadata(const unsigned char* bytes, std::size_t size) {
     // The writer appends one ISO BMFF UUID box as the final top-level box.
     // Accept only a complete, correctly sized box with our 16-byte user type.
