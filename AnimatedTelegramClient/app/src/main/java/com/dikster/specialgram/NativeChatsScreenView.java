@@ -361,7 +361,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         }else if(action==android.view.MotionEvent.ACTION_MOVE&&folderSwipeCandidate){
             float dx=event.getX()-folderSwipeStartX;
             float dy=event.getY()-folderSwipeStartY;
-            if(Math.abs(dx)>Math.max(dp(4),folderSwipeTouchSlop*.85f)&&Math.abs(dx)>Math.abs(dy)*1.10f){
+            if(Math.abs(dx)>Math.max(dp(3),folderSwipeTouchSlop*.45f)&&Math.abs(dx)>Math.abs(dy)*1.15f){
                 folderSwipeActive=true;folderSwipeCandidate=false;
                 performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
                 updateFolderPager(dx);
