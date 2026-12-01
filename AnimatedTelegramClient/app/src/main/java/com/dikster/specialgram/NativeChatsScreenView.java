@@ -268,7 +268,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         else if(selectedTab==2)renderSettings();
         else if(selectedTab==3)renderProfile();
         else renderChats();
-        if(selectedTab==3&&profileEditorPanel!=null){
+        if(!callsScreen&&selectedTab==3&&profileEditorPanel!=null){
             updateProfileEditorPanel();
             if(profileEditorPanel.getParent()!=contentHost)addContentWithTransition(profileEditorPanel);
             profileEditorPanel.bringToFront();
@@ -316,7 +316,7 @@ public final class NativeChatsScreenView extends FrameLayout {
             boolean hasArchived=false;
             if(state!=null&&state.chats!=null)for(TgChat chat:state.chats)
                 if(chat!=null&&chat.getArchived()){hasArchived=true;break;}
-            archivePullCandidate=selectedTab==0&&!archiveScreen&&hasArchived&&chatList!=null
+            archivePullCandidate=!callsScreen&&selectedTab==0&&!archiveScreen&&hasArchived&&chatList!=null
                     &&!chatList.canScrollVertically(-1)&&isWithinChatList(event);
             archivePullActive=false;
             archivePullStartY=event.getY();
@@ -801,6 +801,10 @@ public final class NativeChatsScreenView extends FrameLayout {
                 else {searchExpanded=!searchExpanded;update(state,listener);if(searchExpanded&&chatSearch!=null)chatSearch.focusSearch();}
             }
             @Override public void onToggleTheme(){
+                if(callsScreen&&callsPanel!=null){
+                    if(callsPanel.getParent()==contentHost)contentHost.removeView(callsPanel);
+                    callsPanel=null;
+                }
                 if(listener!=null)listener.onTheme("Midnight".equalsIgnoreCase(state.themeName)?"Светлая":"Midnight");
             }
             @Override public void onOpenCalls(){
