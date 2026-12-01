@@ -31,6 +31,23 @@ Java_com_dikster_specialgram_NativeCore_nativeCompareMessageOrder(
             secondDate, static_cast<long long>(secondId)));
 }
 
+extern "C" JNIEXPORT jint JNICALL
+Java_com_dikster_specialgram_NativeCore_nativeCompareStoryOrder(
+        JNIEnv*, jclass, jint firstDate, jint firstStoryId,
+        jint secondDate, jint secondStoryId) {
+    return static_cast<jint>(sg_compare_story_order(
+            firstDate, firstStoryId, secondDate, secondStoryId));
+}
+
+extern "C" JNIEXPORT jint JNICALL
+Java_com_dikster_specialgram_NativeCore_nativeCompareStoryGroupOrder(
+        JNIEnv*, jclass, jboolean firstUnread, jint firstLatestDate, jlong firstChatId,
+        jboolean secondUnread, jint secondLatestDate, jlong secondChatId) {
+    return static_cast<jint>(sg_compare_story_group_order(
+            firstUnread ? 1 : 0, firstLatestDate, static_cast<long long>(firstChatId),
+            secondUnread ? 1 : 0, secondLatestDate, static_cast<long long>(secondChatId)));
+}
+
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_dikster_specialgram_NativeCore_nativeUserStatusLabel(
         JNIEnv* env, jclass, jint category) {
