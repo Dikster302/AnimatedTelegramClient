@@ -49,14 +49,26 @@ public final class TdChatListFilter {
             }
             if (matches) result.add(chat);
         }
-        Comparator<TgChat> comparator = Comparator.comparing(TgChat::isPinned).reversed()
-                .thenComparing(Comparator.comparingLong(TgChat::getPinnedOrder).reversed());
-        comparator = newestFirst
-                ? comparator.thenComparing(Comparator.comparingInt(TgChat::getLastDate).reversed())
-                : comparator.thenComparing(chat -> {
-                    String title = chat.getTitle();
-                    return title == null ? "" : title.toLowerCase(Locale.ROOT);
-                });
+        Comparator<TgChat> comparator = (first, second) -> {
+            // Pinned chats always stay above regular chats. Their TDLib order is
+            // meaningful; for unpinned chats, use the selected user sort instead
+            // of the global ChatPosition order (which would mask A-Z sorting).
+            int byPinned = Boolean.compare(second.isPinned(), first.isPinned());
+            if (byPinned != 0) return byPinned;
+            if (first.isPinned()) {
+                int byPinnedOrder = Long.compare(second.getPinnedOrder(), first.getPinnedOrder());
+                if (byPinnedOrder != 0) return byPinnedOrder;
+            }
+            int bySelectedSort;
+            if (newestFirst) {
+                bySelectedSort = Integer.compare(second.getLastDate(), first.getLastDate());
+            } else {
+                String firstTitle = first.getTitle() == null ? "" : first.getTitle().toLowerCase(Locale.ROOT);
+                String secondTitle = second.getTitle() == null ? "" : second.getTitle().toLowerCase(Locale.ROOT);
+                bySelectedSort = firstTitle.compareTo(secondTitle);
+            }
+            return bySelectedSort != 0 ? bySelectedSort : Long.compare(first.getId(), second.getId());
+        };
         result.sort(comparator);
         return result;
     }
