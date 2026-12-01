@@ -13,6 +13,13 @@ Java_com_dikster_specialgram_NativeCore_nativeSanitizeDiagnosticRequest(
 }
 
 extern "C" JNIEXPORT jstring JNICALL
+Java_com_dikster_specialgram_NativeCore_nativeUserStatusLabel(
+        JNIEnv* env, jclass, jint category) {
+    const char* result = sg_user_status_label(static_cast<int>(category));
+    return env->NewStringUTF(result == nullptr ? "давно не был(а) в сети" : result);
+}
+
+extern "C" JNIEXPORT jstring JNICALL
 Java_com_dikster_specialgram_NativeCore_nativeEncodeVideoShape(
         JNIEnv* env, jclass, jstring shape) {
     const char* chars = shape == nullptr ? nullptr : env->GetStringUTFChars(shape, nullptr);
