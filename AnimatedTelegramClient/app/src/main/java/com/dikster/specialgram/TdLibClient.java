@@ -163,9 +163,18 @@ public final class TdLibClient implements AutoCloseable {
                     @Override public void onTextProgress(long chatId, long messageId, String text) {
                         mainHandler.post(() -> applyAnimatedTextProgress(chatId, messageId, text));
                     }
+                    @Override public void onTextProgressFinished(long chatId, long messageId, String text) {
+                        mainHandler.post(() -> {
+                            applyAnimatedTextProgress(chatId, messageId, text);
+                            pendingAnimatedText.remove(messageId, text);
+                        });
+                    }
                     @Override public void onTextProgressError(long chatId, long messageId, TdApi.Error error) {
-                        mainHandler.post(() -> reportOperationError(error == null || error.message == null
-                                ? "Не удалось завершить анимацию текста" : error.message));
+                        mainHandler.post(() -> {
+                            pendingAnimatedText.remove(messageId);
+                            reportOperationError(error == null || error.message == null
+                                    ? "Не удалось завершить анимацию текста" : error.message);
+                        });
                     }
                 });
 
@@ -503,6 +512,7 @@ public final class TdLibClient implements AutoCloseable {
                 setActiveMessages(next);
             }
             @Override public TgMessage mapMessage(TdApi.Message value, long marker) { return mapping.map(value, marker); }
+            @Override public String animatedText(long messageId) { return pendingAnimatedText.get(messageId); }
             @Override public void enqueueViewedMessages(long chatId, long[] ids) { messageViewQueue.enqueue(chatId, ids); }
             @Override public boolean shouldAutoDeleteIncoming(long chatId, int messageDate) {
                 return shouldAutoDeleteIncomingMessage(chatId, messageDate);
@@ -773,7 +783,7 @@ public final class TdLibClient implements AutoCloseable {
                 } else updated.add(item);
             }
             if (found) {
-                pendingAnimatedText.remove(messageId);
+                pendingAnimatedText.put(messageId, text);
                 setActiveMessages(updated);
                 return;
             }
@@ -790,7 +800,7 @@ public final class TdLibClient implements AutoCloseable {
                 return;
             }
             TgMessage refreshed = mapping.map((TdApi.Message) result, readMarkerForChat(chatId));
-            String latestText = pendingAnimatedText.remove(messageId);
+            String latestText = pendingAnimatedText.get(messageId);
             if (latestText != null && !latestText.equals(refreshed.getText()))
                 refreshed = copyWithText(refreshed, latestText);
             chatCacheRepository.upsertMessages(chatId, Collections.singletonList(refreshed));
