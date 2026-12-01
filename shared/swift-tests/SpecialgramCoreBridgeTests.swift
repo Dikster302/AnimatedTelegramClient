@@ -6,6 +6,8 @@ final class SpecialgramCoreBridgeTests: XCTestCase {
     func testStoryRetryAfterParsing() {
         XCTAssertEqual(SpecialgramCoreBridge.storyRetryAfterMs("retry after 200", fallbackMs: 60000), 200000)
         XCTAssertEqual(SpecialgramCoreBridge.storyRetryAfterMs("FLOOD_WAIT_15", fallbackMs: 60000), 15000)
+        XCTAssertEqual(SpecialgramCoreBridge.storyRetryAfterMs("retry after\n12", fallbackMs: 60000), 12000)
+        XCTAssertEqual(SpecialgramCoreBridge.storyRetryAfterMs("retry after12", fallbackMs: 60000), 60000)
         XCTAssertEqual(SpecialgramCoreBridge.storyRetryAfterMs("no retry", fallbackMs: 60000), 60000)
     }
 
