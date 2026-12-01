@@ -482,12 +482,14 @@ public final class NativeChatsScreenView extends FrameLayout {
                 LayoutParams.MATCH_PARENT,LayoutParams.MATCH_PARENT);
         contentHost.addView(folderPagerOverlay,overlayParams);
         FrameLayout.LayoutParams pageParams=new FrameLayout.LayoutParams(width,height);
-        pageParams.leftMargin=left+(direction>0?width:-width);
+        // Keep the neighbor at the current page origin; translation supplies the one-page offset.
+        // Applying the offset in both places pushed the preview two screens away.
+        pageParams.leftMargin=left;
         pageParams.topMargin=top;
         folderPagerOverlay.addView(folderPagerNeighbor,pageParams);
         folderPagerNeighbor.setVisibility(View.VISIBLE);
         folderPagerNeighbor.setAlpha(1f);
-        folderPagerNeighbor.setTranslationX(0f);
+        folderPagerNeighbor.setTranslationX(direction>0?width:-width);
         folderPagerOverlay.bringToFront();
         if(composeButton!=null&&composeButton.getParent()==contentHost)composeButton.bringToFront();
     }
@@ -1236,9 +1238,11 @@ public final class NativeChatsScreenView extends FrameLayout {
         List<TgStory> ownStories=new ArrayList<>();
         if(account!=null){
             for(TgStory story:state.stories){
-                if(story!=null&&account.getName()!=null
-                        &&account.getName().trim().equalsIgnoreCase(story.getOwnerName()==null?"":story.getOwnerName().trim()))
-                    ownStories.add(story);
+                if(story==null)continue;
+                boolean sameUser=state.myUserId>0L&&story.getChatId()==state.myUserId;
+                boolean sameName=account.getName()!=null&&account.getName().trim().equalsIgnoreCase(
+                        story.getOwnerName()==null?"":story.getOwnerName().trim());
+                if(sameUser||sameName)ownStories.add(story);
             }
         }
 
