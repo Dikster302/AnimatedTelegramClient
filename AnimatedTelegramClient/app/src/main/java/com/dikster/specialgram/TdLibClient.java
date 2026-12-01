@@ -1047,6 +1047,9 @@ public final class TdLibClient implements AutoCloseable {
             long archiveChatId = ((TdApi.Chat) chatResult).id;
             myChatId = archiveChatId;
             userToChat.put(userId, archiveChatId);
+            // The self chat isn't guaranteed to be present in the ordinary chat list.
+            // Fetch its active stories explicitly so "Моя история" is restored after relaunch.
+            storyQueue.enqueue(archiveChatId);
             loadMyArchivedStoryPage(userId, archiveChatId, 0, new ArrayList<>());
         }, error -> archivedStoriesRequested.set(false), false);
     }
