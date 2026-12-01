@@ -8,7 +8,7 @@ import java.util.concurrent.atomic.AtomicLong;
  */
 public final class TdStoryRateLimit {
     private static final long DEFAULT_BACKOFF_MS = 60_000L;
-    private static final AtomicLong blockedUntil = new AtomicLong(0L);
+    private static final AtomicLong blockedUntil = new AtomicLong(Long.MIN_VALUE);
     private static final AtomicLong nextRequestAt = new AtomicLong(0L);
     private static final long MIN_REQUEST_GAP_MS = 1_500L;
 
