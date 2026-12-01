@@ -7,6 +7,7 @@ import android.graphics.drawable.RippleDrawable;
 import android.content.res.ColorStateList;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -2192,6 +2193,11 @@ public final class NativeChatsScreenView extends FrameLayout {
                 icon=bottomProfileAvatar;
             }else{
                 icon=new NavIconView(getContext(),iconKinds[i],active?state.accent:state.muted);
+            }
+            // The profile avatar is reused between renders. Detach it from its previous
+            // (now detached) tab item before attaching it to the newly-created item.
+            if(icon.getParent() instanceof ViewGroup){
+                ((ViewGroup)icon.getParent()).removeView(icon);
             }
             item.addView(icon,new LinearLayout.LayoutParams(dp(24),dp(24)));
             TextView label=new TextView(getContext());label.setText(labels[i]);label.setTextSize(11);
