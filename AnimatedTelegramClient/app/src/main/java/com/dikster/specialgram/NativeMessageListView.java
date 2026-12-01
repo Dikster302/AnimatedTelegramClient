@@ -337,10 +337,10 @@ public final class NativeMessageListView extends LinearLayout {
             TgMessage previous=position>0?messages.get(position-1):null;
             TgMessage next=position+1<messages.size()?messages.get(position+1):null;
             boolean startsDay=!searchMode&&(previous==null||!NativeTextRows.isSameMessageDay(previous.getDate(),message.getDate()));
-            boolean groupedPrevious=previous!=null&&previous.getOutgoing()==message.getOutgoing()
+            boolean groupedPrevious=previous!=null&&sameSender(previous,message)
                     &&NativeTextRows.isSameMessageDay(previous.getDate(),message.getDate())
                     &&message.getDate()-previous.getDate()<300;
-            boolean groupedNext=next!=null&&next.getOutgoing()==message.getOutgoing()
+            boolean groupedNext=next!=null&&sameSender(message,next)
                     &&NativeTextRows.isSameMessageDay(next.getDate(),message.getDate())
                     &&next.getDate()-message.getDate()<300;
             if(startsDay){
@@ -369,6 +369,14 @@ public final class NativeMessageListView extends LinearLayout {
             bubble.update(message,Color.WHITE,0xFFD0D5DB,accentColor,incomingColor,outgoingColor,
                     panelColor,bubbleRadius,groupedPrevious,groupedNext,rowListener);
         }
+    }
+
+    private boolean sameSender(TgMessage first,TgMessage second){
+        if(first==null||second==null||first.getOutgoing()!=second.getOutgoing())return false;
+        long firstSender=first.getSenderId(),secondSender=second.getSenderId();
+        // Older locally-created rows may not carry sender identity; preserve their prior grouping.
+        return firstSender==0L||secondSender==0L?first.getOutgoing()==second.getOutgoing()
+                :firstSender==secondSender;
     }
 
     private void refreshPhotoGallery(){
