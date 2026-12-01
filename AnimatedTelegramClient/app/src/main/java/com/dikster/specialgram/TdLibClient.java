@@ -520,6 +520,10 @@ public final class TdLibClient implements AutoCloseable {
             }
             @Override public TgMessage mapMessage(TdApi.Message value, long marker) { return mapping.map(value, marker); }
             @Override public String animatedText(long messageId) { return pendingAnimatedText.get(messageId); }
+            @Override public void moveAnimatedText(long oldMessageId, long newMessageId) {
+                String text = pendingAnimatedText.remove(oldMessageId);
+                if (text != null) pendingAnimatedText.put(newMessageId, text);
+            }
             @Override public void enqueueViewedMessages(long chatId, long[] ids) { messageViewQueue.enqueue(chatId, ids); }
             @Override public boolean shouldAutoDeleteIncoming(long chatId, int messageDate) {
                 return shouldAutoDeleteIncomingMessage(chatId, messageDate);
