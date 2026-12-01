@@ -11,7 +11,7 @@ public final class TdUserStatusFormatter {
     private TdUserStatusFormatter() { }
 
     public static String format(TdApi.UserStatus status) {
-        if (status instanceof TdApi.UserStatusOnline) return "в сети";
+        if (status instanceof TdApi.UserStatusOnline) return NativeCore.userStatusLabel(0);
         if (status instanceof TdApi.UserStatusOffline) {
             int timestamp = ((TdApi.UserStatusOffline) status).wasOnline;
             Date lastSeen=new Date(timestamp*1000L);
@@ -26,9 +26,9 @@ public final class TdUserStatusFormatter {
             if(wasYesterday)return "был(а) в сети вчера в "+time;
             return "был(а) в сети "+time;
         }
-        if (status instanceof TdApi.UserStatusRecently) return "был(а) недавно";
-        if (status instanceof TdApi.UserStatusLastWeek) return "был(а) на этой неделе";
-        if (status instanceof TdApi.UserStatusLastMonth) return "был(а) в этом месяце";
-        return "давно не был(а) в сети";
+        if (status instanceof TdApi.UserStatusRecently) return NativeCore.userStatusLabel(1);
+        if (status instanceof TdApi.UserStatusLastWeek) return NativeCore.userStatusLabel(2);
+        if (status instanceof TdApi.UserStatusLastMonth) return NativeCore.userStatusLabel(3);
+        return NativeCore.userStatusLabel(4);
     }
 }
