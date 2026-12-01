@@ -22,11 +22,13 @@ public final class TdChatRegistrationController {
 
     public void updatePhoto(long chatId, TdApi.ChatPhotoInfo photo) {
         int fileId = photo == null || photo.small == null ? 0 : photo.small.id;
-        if (fileId <= 0) return;
-        List<TgChat> updated = new ArrayList<>(listener.chats().size());
+        List<TgChat> current = listener.chats();
+        List<TgChat> updated = new ArrayList<>(current == null ? 0 : current.size());
         boolean found = false;
-        for (TgChat chat : listener.chats()) {
+        if (current != null) for (TgChat chat : current) {
             if (chat.getId() == chatId) {
+                // Clear the previous local path immediately. This handles both a new
+                // photo (which will be downloaded below) and explicit photo removal.
                 updated.add(new TgChat(chat.getId(), chat.getTitle(), chat.getPreview(),
                         chat.getLastDate(), chat.getUnreadCount(), "", chat.getKind(),
                         chat.getArchived(), chat.getStatus(), chat.isOnline(), chat.isPremium(),
@@ -36,7 +38,7 @@ public final class TdChatRegistrationController {
             } else updated.add(chat);
         }
         if (found) listener.setChats(updated);
-        listener.onChatPhoto(fileId, chatId);
+        if (fileId > 0) listener.onChatPhoto(fileId, chatId);
     }
 
     public TgChat putChat(TdApi.Chat source, boolean archived) {
