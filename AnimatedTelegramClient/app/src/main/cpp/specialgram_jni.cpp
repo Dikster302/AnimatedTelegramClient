@@ -27,3 +27,12 @@ Java_com_dikster_specialgram_NativeCore_nativeDecodeVideoShape(
     if (chars != nullptr) env->ReleaseStringUTFChars(caption, chars);
     return env->NewStringUTF(result == nullptr ? "circle" : result);
 }
+
+extern "C" JNIEXPORT jstring JNICALL
+Java_com_dikster_specialgram_NativeCore_nativeNormalizeVideoShape(
+        JNIEnv* env, jclass, jstring shape) {
+    const char* chars = shape == nullptr ? nullptr : env->GetStringUTFChars(shape, nullptr);
+    const char* result = sg_normalize_video_shape(chars);
+    if (chars != nullptr) env->ReleaseStringUTFChars(shape, chars);
+    return env->NewStringUTF(result == nullptr ? "circle" : result);
+}
