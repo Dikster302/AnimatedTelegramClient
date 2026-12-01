@@ -52,8 +52,19 @@ public final class TdChatRegistrationController {
             }
         }
         TgChat item = TdChatMapper.map(source, archived, previous);
+        int photoId = TdChatMapper.photoFileId(source);
+        String completedPhotoPath = completedPhotoPath(source);
+        if (photoId > 0 && completedPhotoPath != null) {
+            // Persist before publishing the snapshot so the visible chat and disk cache
+            // both receive the durable path, not TDLib's temporary download location.
+            String persistentPath = listener.persistAvatar(photoId, completedPhotoPath);
+            if (persistentPath != null && !persistentPath.trim().isEmpty())
+                item = copyAvatar(item, persistentPath);
+        }
+
         List<TgChat> chats = new ArrayList<>();
-        for (TgChat chat : listener.chats()) {
+        List<TgChat> current = listener.chats();
+        if (current != null) for (TgChat chat : current) {
             if (chat.getId() != source.id) chats.add(chat);
         }
         chats.add(item);
@@ -66,15 +77,7 @@ public final class TdChatRegistrationController {
         Long userId = TdChatMapper.privateUserId(source);
         if (userId != null) listener.onPrivateChatUser(userId, source.id);
 
-        int photoId = TdChatMapper.photoFileId(source);
-        String completedPhotoPath = completedPhotoPath(source);
-        if (photoId > 0 && completedPhotoPath != null) {
-            // Persist the currently downloaded file, not just TDLib's temporary path.
-            // This also repairs avatar paths restored from an older transient cache.
-            String persistentPath = listener.persistAvatar(photoId, completedPhotoPath);
-            if (persistentPath != null && !persistentPath.trim().isEmpty())
-                item = copyAvatar(item, persistentPath);
-        } else if (photoId > 0) {
+        if (photoId > 0 && completedPhotoPath == null) {
             // Queue incomplete files even when a previous avatar path exists: it may
             // belong to an older photo and must not suppress the current download.
             listener.onChatPhoto(photoId, source.id);

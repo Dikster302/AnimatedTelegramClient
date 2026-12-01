@@ -9,8 +9,11 @@ public final class TdChatMapper {
     public static TgChat map(TdApi.Chat chat, boolean archived, TgChat previous) {
         TdApi.Message last = chat.lastMessage;
         String preview = last == null ? "" : TdMessageTextFormatter.preview(last.content);
-        String avatar = previous == null ? "" : previous.getAvatarPath();
-        if (avatar.isEmpty() && chat.photo != null && chat.photo.small != null
+        // An absent TDLib photo means the old avatar must be cleared. If a replacement
+        // exists but is still downloading, keep the current path until its file arrives.
+        String avatar = chat.photo == null || chat.photo.small == null
+                ? "" : previous == null ? "" : previous.getAvatarPath();
+        if (chat.photo != null && chat.photo.small != null
                 && chat.photo.small.local != null
                 && chat.photo.small.local.isDownloadingCompleted
                 && chat.photo.small.local.path != null
