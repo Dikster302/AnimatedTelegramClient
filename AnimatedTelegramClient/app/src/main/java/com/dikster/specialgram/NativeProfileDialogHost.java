@@ -309,13 +309,13 @@ public final class NativeProfileDialogHost extends FrameLayout {
                 }
             }
         });
-        body.addView(avatar,new LinearLayout.LayoutParams(dp(112),dp(112)));
-        TextView nameView=label(name,textColor,23,true);
+        body.addView(avatar,new LinearLayout.LayoutParams(dp(100),dp(100)));
+        TextView nameView=label(name,textColor,18,true);
         nameView.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams np=wrap();np.topMargin=dp(12);body.addView(nameView,np);
+        LinearLayout.LayoutParams np=wrap();np.topMargin=dp(10);body.addView(nameView,np);
 
         String status=currentProfile==null?"Загружаем информацию…":currentProfile.getStatus();
-        TextView statusView=label(status,currentProfile!=null&&currentProfile.isOnline()?0xFF35C759:mutedColor,16,true);
+        TextView statusView=label(status,currentProfile!=null&&currentProfile.isOnline()?0xFF35C759:mutedColor,14,true);
         statusView.setGravity(Gravity.CENTER);
         body.addView(statusView,wrap());
 
