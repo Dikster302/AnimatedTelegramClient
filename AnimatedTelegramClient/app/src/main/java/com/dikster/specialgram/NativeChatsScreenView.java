@@ -20,10 +20,16 @@ import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Set;
 
 /** Native Java coordinator for chats, folders, stories, contacts and settings. */
 public final class NativeChatsScreenView extends FrameLayout {
     private static final ExecutorService PROFILE_PHOTO_LOADER=Executors.newFixedThreadPool(2);
+    private static final String[] PROFILE_SECTION_NAMES={
+            "Публикации","Архив публикаций","Подарки","Фото","Медиа","Файлы",
+            "Ссылки","Музыка","Голосовые","Видеокружки","GIF","Закреплённые"
+    };
     public static final class State {
         public final List<TgChat> chats;
         public final List<TgContact> contacts;
@@ -142,6 +148,13 @@ public final class NativeChatsScreenView extends FrameLayout {
         void onPreviewChat(TgChat chat);
         void onSavedMessages();
         void onCreateGroup(String title,long[] userIds);
+        default void onLoadMyProfileSection(String tab,long fromMessageId,
+                NativeProfileDialogHost.SectionCallback callback){
+            if(callback!=null)callback.onResult(Collections.emptyList(),0L);
+        }
+        default void onOpenMyProfileMedia(TgMessage message) { }
+        default void onDownloadMyProfileMedia(TgMessage message) { }
+        default void onOpenMyProfileLink(String url) { }
     }
 
     private final LinearLayout root;
@@ -197,6 +210,12 @@ public final class NativeChatsScreenView extends FrameLayout {
     // Keep the decoded owner avatar attached across profile refreshes to prevent flicker.
     private NativeAvatarView ownerProfileAvatar;
     private NativeAvatarView bottomProfileAvatar;
+    private final Map<String,List<TgMessage>> ownProfileMaterialCache=new HashMap<>();
+    private final Map<String,Long> ownProfileMaterialCursors=new HashMap<>();
+    private final Map<String,Long> ownProfileMaterialTokens=new HashMap<>();
+    private final Set<String> ownProfileMaterialLoading=new HashSet<>();
+    private final Set<String> ownProfileMaterialFailed=new HashSet<>();
+    private long ownProfileMaterialRequestId;
 
     public NativeChatsScreenView(Context context,State state,Listener listener){
         super(context);
@@ -1098,7 +1117,13 @@ public final class NativeChatsScreenView extends FrameLayout {
                 +"|"+(account==null?"":account.getBio())
                 +"|"+(account==null?"":account.getAvatarPath())
                 +"|"+(account==null?"":account.getPhotoPaths().toString())+"|"+(account==null?"":account.getBirthdate())
-                +"|"+(account!=null&&account.isPremium())+"|"+(account!=null&&account.isVerified())+"|"+state.profileMusic+"|"+(account==null?"":account.getGifts().toString())+"|"+state.myUserId+"|"+state.myChatId+"|"+profileSection;
+                +"|"+(account!=null&&account.isPremium())+"|"+(account!=null&&account.isVerified())+"|"+state.profileMusic+"|"+(account==null?"":account.getGifts().toString())+"|"+state.myUserId+"|"+state.myChatId+"|"+
+                (profileSection>=4&&profileSection<PROFILE_SECTION_NAMES.length
+                        ?String.valueOf(ownProfileMaterialCache.get(PROFILE_SECTION_NAMES[profileSection]))+
+                        ownProfileMaterialLoading.contains(PROFILE_SECTION_NAMES[profileSection])+
+                        ownProfileMaterialFailed.contains(PROFILE_SECTION_NAMES[profileSection])+
+                        ownProfileMaterialCursors.get(PROFILE_SECTION_NAMES[profileSection]):"")+
+                "|"+profileSection;
         if(profilePanel!=null&&profileKey.equals(profileRenderKey))return;
         if(profilePanel!=null&&contentHost.getChildCount()>0&&preserveProfileScrollOnRender){
             View previousContent=contentHost.getChildAt(0);
@@ -1317,7 +1342,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         GradientDrawable tabsBg=new GradientDrawable();tabsBg.setColor(state.panel);
         tabsBg.setCornerRadius(dp(32));tabsBg.setStroke(dp(1),0x1FFFFFFF);
         tabs.setBackground(tabsBg);
-        String[] sectionNames={"Публикации","Архив публикаций","Подарки","Фото"};
+        String[] sectionNames=PROFILE_SECTION_NAMES;
         for(int i=0;i<sectionNames.length;i++){
             final int section=i;
             TextView tab=new TextView(getContext());
@@ -1334,7 +1359,10 @@ public final class NativeChatsScreenView extends FrameLayout {
             }
             // The tab is already visible; preserve the user's exact scroll position
             // instead of forcing the profile back to the section-tab header.
-            tab.setOnClickListener(v->selectProfileSection(section,false));
+            tab.setOnClickListener(v->{
+                selectProfileSection(section,false);
+                if(section>=4)requestOwnProfileMaterial(sectionNames[section],0L);
+            });
             LinearLayout.LayoutParams tabParams=new LinearLayout.LayoutParams(
                     LayoutParams.WRAP_CONTENT,LayoutParams.WRAP_CONTENT);
             tabParams.setMargins(dp(2),0,dp(2),0);tabs.addView(tab,tabParams);
@@ -1451,7 +1479,7 @@ public final class NativeChatsScreenView extends FrameLayout {
                 profilePanel.addView(giftGrid,new LinearLayout.LayoutParams(
                         LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
             }
-        }else{
+        }else if(profileSection==3){
             // Keep the owner photo collection reachable from the profile's own tab strip.
             if(photos.isEmpty()){
                 TextView emptyPhotos=new TextView(getContext());
@@ -1460,6 +1488,8 @@ public final class NativeChatsScreenView extends FrameLayout {
                 emptyPhotos.setPadding(dp(20),dp(18),dp(20),dp(24));
                 profilePanel.addView(emptyPhotos);
             }else addProfilePhotoGrid(photos);
+        }else if(profileSection>=4&&profileSection<PROFILE_SECTION_NAMES.length){
+            renderProfileMaterialSection(PROFILE_SECTION_NAMES[profileSection]);
         }
 
         android.widget.ScrollView profileScroll=new android.widget.ScrollView(getContext());
@@ -1481,7 +1511,7 @@ public final class NativeChatsScreenView extends FrameLayout {
             if(current instanceof android.widget.ScrollView)
                 profileScrollY=((android.widget.ScrollView)current).getScrollY();
         }
-        profileSection=section;
+        profileSection=Math.max(0,Math.min(PROFILE_SECTION_NAMES.length-1,section));
         preserveProfileScrollOnRender=true;
         profileRenderKey="";
         renderProfile();
@@ -1495,6 +1525,223 @@ public final class NativeChatsScreenView extends FrameLayout {
                 });
             }
         }
+    }
+
+    private void requestOwnProfileMaterial(String tab,long fromMessageId){
+        if(tab==null||tab.trim().isEmpty()||listener==null)return;
+        if(fromMessageId<=0L&&ownProfileMaterialCache.containsKey(tab))return;
+        if(ownProfileMaterialLoading.contains(tab))return;
+        long token=++ownProfileMaterialRequestId;
+        ownProfileMaterialTokens.put(tab,token);
+        ownProfileMaterialLoading.add(tab);
+        ownProfileMaterialFailed.remove(tab);
+        profileRenderKey="";
+        if(selectedTab==3&&profileSection>=4
+                &&profileSection<PROFILE_SECTION_NAMES.length
+                &&PROFILE_SECTION_NAMES[profileSection].equals(tab))renderProfile();
+        listener.onLoadMyProfileSection(tab,fromMessageId,(values,nextFromMessageId)->{
+            Long activeToken=ownProfileMaterialTokens.get(tab);
+            if(activeToken==null||activeToken!=token)return;
+            ownProfileMaterialLoading.remove(tab);
+            if(values==null){
+                ownProfileMaterialFailed.add(tab);
+            }else{
+                ownProfileMaterialFailed.remove(tab);
+                List<TgMessage> merged=new ArrayList<>();
+                if(fromMessageId>0L)merged.addAll(ownProfileMaterialCache.getOrDefault(tab,Collections.emptyList()));
+                merged.addAll(values);
+                Map<Long,TgMessage> unique=new java.util.LinkedHashMap<>();
+                for(TgMessage message:merged)if(message!=null)unique.putIfAbsent(message.getId(),message);
+                ownProfileMaterialCache.put(tab,new ArrayList<>(unique.values()));
+                ownProfileMaterialCursors.put(tab,nextFromMessageId);
+            }
+            if(selectedTab==3&&profileSection>=4
+                    &&profileSection<PROFILE_SECTION_NAMES.length
+                    &&PROFILE_SECTION_NAMES[profileSection].equals(tab)){
+                profileRenderKey="";
+                renderProfile();
+            }
+        });
+    }
+
+    private void renderProfileMaterialSection(String tab){
+        if(ownProfileMaterialLoading.contains(tab)){
+            addProfileMaterialHint("Загружаем материалы…");
+            return;
+        }
+        if(ownProfileMaterialFailed.contains(tab)){
+            addProfileMaterialHint("Не удалось загрузить раздел");
+            TextView retry=new TextView(getContext());
+            retry.setText("Повторить");retry.setTextColor(state.accent);retry.setTextSize(14);
+            retry.setGravity(Gravity.CENTER);retry.setPadding(dp(18),dp(12),dp(18),dp(12));
+            retry.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,state.panel,14f));
+            profilePanel.addView(retry,new LinearLayout.LayoutParams(
+                    LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
+            retry.setOnClickListener(v->requestOwnProfileMaterial(tab,0L));
+            return;
+        }
+        List<TgMessage> messages=ownProfileMaterialCache.getOrDefault(tab,Collections.emptyList());
+        if(messages.isEmpty()){
+            addProfileMaterialHint(emptyProfileMaterialLabel(tab));
+        }else{
+            LinearLayout rows=new LinearLayout(getContext());
+            rows.setOrientation(LinearLayout.VERTICAL);
+            rows.setPadding(dp(10),dp(2),dp(10),dp(8));
+            for(TgMessage message:messages){
+                if(message==null)continue;
+                String kind=message.getMediaKind()==null?"":message.getMediaKind();
+                String path=!emptyProfileString(message.getPhotoPath())?message.getPhotoPath():
+                        !emptyProfileString(message.getMediaPath())?message.getMediaPath():message.getVideoPath();
+                boolean local=path!=null&&!path.trim().isEmpty()&&new File(path).isFile();
+                String preview=!emptyProfileString(message.getMediaName())?message.getMediaName():
+                        !emptyProfileString(message.getText())?message.getText():profileMaterialKindLabel(kind);
+                LinearLayout item=new LinearLayout(getContext());
+                item.setGravity(Gravity.CENTER_VERTICAL);
+                item.setPadding(dp(8),dp(8),dp(8),dp(8));
+                item.setMinimumHeight(dp(68));
+                item.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,Color.TRANSPARENT,12f));
+                String photoPath=kind.toLowerCase(java.util.Locale.ROOT).contains("photo")?path:"";
+                if(local&&!emptyProfileString(photoPath)){
+                    ImageView thumb=new ImageView(getContext());
+                    thumb.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                    thumb.setTag(photoPath);
+                    GradientDrawable placeholder=new GradientDrawable();
+                    placeholder.setColor(state.panelLight);placeholder.setCornerRadius(dp(10));
+                    thumb.setBackground(placeholder);
+                    item.addView(thumb,new LinearLayout.LayoutParams(dp(54),dp(54)));
+                    loadProfileMaterialThumbnail(thumb,photoPath);
+                }else{
+                    TextView glyph=new TextView(getContext());
+                    glyph.setText(profileMaterialGlyph(kind));glyph.setTextColor(state.accent);
+                    glyph.setTextSize(18);glyph.setGravity(Gravity.CENTER);
+                    glyph.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,state.panel,10f));
+                    item.addView(glyph,new LinearLayout.LayoutParams(dp(54),dp(54)));
+                }
+                TextView title=new TextView(getContext());
+                title.setText(preview);title.setTextColor(state.text);title.setTextSize(14);
+                title.setMaxLines(2);title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                LinearLayout.LayoutParams titleParams=new LinearLayout.LayoutParams(0,
+                        LayoutParams.WRAP_CONTENT,1f);
+                titleParams.leftMargin=dp(12);item.addView(title,titleParams);
+                if("Ссылки".equals(tab)){
+                    String url=extractProfileMaterialUrl(message.getText());
+                    if(!url.isEmpty())item.setOnClickListener(v->{
+                        if(listener!=null)listener.onOpenMyProfileLink(url);
+                    });
+                }else if(local){
+                    item.setOnClickListener(v->{
+                        if(listener!=null)listener.onOpenMyProfileMedia(message);
+                    });
+                }else if(!emptyProfileString(kind)&&!"text".equalsIgnoreCase(kind)
+                        &&!"none".equalsIgnoreCase(kind)){
+                    TextView download=new TextView(getContext());
+                    download.setText("↓");download.setTextColor(state.accent);download.setTextSize(20);
+                    download.setGravity(Gravity.CENTER);
+                    item.addView(download,new LinearLayout.LayoutParams(dp(36),dp(44)));
+                    item.setOnClickListener(v->{
+                        if(listener!=null)listener.onDownloadMyProfileMedia(message);
+                    });
+                }
+                rows.addView(item,new LinearLayout.LayoutParams(
+                        LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
+            }
+            profilePanel.addView(rows,new LinearLayout.LayoutParams(
+                    LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
+        }
+        long next=ownProfileMaterialCursors.getOrDefault(tab,0L);
+        if(next>0L){
+            TextView more=new TextView(getContext());
+            more.setText("Загрузить ещё");more.setTextColor(state.accent);more.setTextSize(14);
+            more.setGravity(Gravity.CENTER);more.setPadding(dp(18),dp(14),dp(18),dp(14));
+            more.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,state.panel,14f));
+            profilePanel.addView(more,new LinearLayout.LayoutParams(
+                    LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
+            more.setOnClickListener(v->requestOwnProfileMaterial(tab,next));
+        }
+    }
+
+    private void addProfileMaterialHint(String value){
+        TextView hint=new TextView(getContext());
+        hint.setText(value);hint.setTextColor(state.muted);hint.setTextSize(14);
+        hint.setPadding(dp(20),dp(18),dp(20),dp(24));
+        profilePanel.addView(hint);
+    }
+
+    private String emptyProfileMaterialLabel(String tab){
+        switch(tab){
+            case "Медиа":return "Фото и видео пока не добавлены";
+            case "Файлы":return "Файлов пока нет";
+            case "Ссылки":return "Ссылок пока нет";
+            case "Музыка":return "Музыки пока нет";
+            case "Голосовые":return "Голосовых сообщений пока нет";
+            case "Видеокружки":return "Видеосообщений пока нет";
+            case "GIF":return "GIF пока нет";
+            default:return "Закреплённых сообщений пока нет";
+        }
+    }
+
+    private String profileMaterialKindLabel(String kind){
+        String value=kind==null?"":kind.toLowerCase(java.util.Locale.ROOT);
+        if(value.contains("photo"))return "Фото";
+        if(value.contains("video"))return "Видео";
+        if(value.contains("voice"))return "Голосовое сообщение";
+        if(value.contains("document")||value.contains("file"))return "Файл";
+        if(value.contains("animation")||value.contains("gif"))return "GIF";
+        if(value.contains("audio"))return "Аудио";
+        return "Материал";
+    }
+
+    private String profileMaterialGlyph(String kind){
+        String value=kind==null?"":kind.toLowerCase(java.util.Locale.ROOT);
+        if(value.contains("photo"))return "▧";
+        if(value.contains("video"))return "▶";
+        if(value.contains("voice"))return "◖";
+        if(value.contains("animation")||value.contains("gif"))return "GIF";
+        if(value.contains("audio"))return "♫";
+        if(value.contains("document")||value.contains("file"))return "▤";
+        return "•";
+    }
+
+    private void loadProfileMaterialThumbnail(ImageView target,String path){
+        int size=Math.max(1,dp(120));
+        PROFILE_PHOTO_LOADER.execute(()->{
+            android.graphics.Bitmap decoded=null;
+            try{
+                android.graphics.BitmapFactory.Options bounds=new android.graphics.BitmapFactory.Options();
+                bounds.inJustDecodeBounds=true;android.graphics.BitmapFactory.decodeFile(path,bounds);
+                if(bounds.outWidth>0&&bounds.outHeight>0){
+                    android.graphics.BitmapFactory.Options options=new android.graphics.BitmapFactory.Options();
+                    int source=Math.max(1,Math.min(bounds.outWidth,bounds.outHeight));
+                    options.inSampleSize=Math.max(1,source/size);
+                    decoded=android.graphics.BitmapFactory.decodeFile(path,options);
+                }
+            }catch(RuntimeException ignored){}
+            final android.graphics.Bitmap result=decoded;
+            target.post(()->{
+                if(result!=null&&!result.isRecycled()&&path.equals(target.getTag())
+                        &&target.getParent()!=null)target.setImageBitmap(result);
+                else if(result!=null&&!result.isRecycled())result.recycle();
+            });
+        });
+    }
+
+    private String extractProfileMaterialUrl(String value){
+        if(value==null||value.trim().isEmpty())return "";
+        java.util.regex.Matcher matcher=android.util.Patterns.WEB_URL.matcher(value);
+        if(!matcher.find())return "";
+        String candidate=matcher.group();
+        while(!candidate.isEmpty()&&".,;:!?)]}".indexOf(candidate.charAt(candidate.length()-1))>=0)
+            candidate=candidate.substring(0,candidate.length()-1);
+        if(candidate.isEmpty())return "";
+        if(!candidate.matches("(?i)^https?://.*"))candidate="https://"+candidate;
+        try{
+            android.net.Uri uri=android.net.Uri.parse(candidate);
+            return uri.getHost()==null?"":uri.toString();
+        }catch(RuntimeException ignored){return "";}
+    }
+
+    private boolean emptyProfileString(String value){
+        return value==null||value.trim().isEmpty();
     }
 
     private void appendUniquePhotoPath(List<String> destination,String path){
