@@ -28,6 +28,10 @@ public final class NativeContactsPanel extends LinearLayout {
 
     private final LinearLayout actionCard;
     private final TextView sectionTitle;
+    private final List<TextView> actionIcons=new ArrayList<>();
+    private final List<TextView> actionLabels=new ArrayList<>();
+    private final List<TextView> actionArrows=new ArrayList<>();
+    private final View actionDivider;
     private final EditText search;
     private final LinearLayout searchBox;
     private final SearchIconView searchIcon;
@@ -53,7 +57,7 @@ public final class NativeContactsPanel extends LinearLayout {
         actionParams.setMargins(dp(14),dp(10),dp(14),dp(8));
         addView(actionCard,actionParams);
         addQuickAction("♙","Пригласить друзей",true);
-        View actionDivider=new View(context);
+        actionDivider=new View(context);
         actionDivider.setBackgroundColor(Color.luminance(textColor)>.5f?0x22FFFFFF:0x22000000);
         LayoutParams actionDividerParams=new LayoutParams(LayoutParams.MATCH_PARENT,dp(1));
         actionDividerParams.leftMargin=dp(68);
@@ -138,6 +142,10 @@ public final class NativeContactsPanel extends LinearLayout {
         setBackgroundColor(background);
         sectionTitle.setTextColor(mutedColor);empty.setTextColor(mutedColor);
         actionCard.setBackground(rounded(panelColor,18));
+        actionDivider.setBackgroundColor(Color.luminance(textColor)>.5f?0x22FFFFFF:0x22000000);
+        for(TextView icon:actionIcons)icon.setBackground(rounded(accentColor,13));
+        for(TextView label:actionLabels)label.setTextColor(textColor);
+        for(TextView arrow:actionArrows)arrow.setTextColor(mutedColor);
         search.setTextColor(textColor);search.setHintTextColor(mutedColor);
         GradientDrawable searchBackground=new GradientDrawable();
         searchBackground.setColor(panelColor);searchBackground.setCornerRadius(dp(24));
@@ -169,13 +177,16 @@ public final class NativeContactsPanel extends LinearLayout {
         GradientDrawable iconBackground=new GradientDrawable();
         iconBackground.setColor(accentColor);iconBackground.setCornerRadius(dp(13));
         icon.setBackground(iconBackground);
+        actionIcons.add(icon);
         row.addView(icon,new LayoutParams(dp(42),dp(42)));
         TextView title=text(label,textColor,16,true);
+        actionLabels.add(title);
         LayoutParams titleParams=new LayoutParams(0,LayoutParams.WRAP_CONTENT,1f);
         titleParams.leftMargin=dp(14);
         row.addView(title,titleParams);
         TextView arrow=text("›",mutedColor,25,false);
         arrow.setGravity(Gravity.CENTER);
+        actionArrows.add(arrow);
         row.addView(arrow,new LayoutParams(dp(28),dp(42)));
         row.setContentDescription(label);
         row.setOnClickListener(v->{
