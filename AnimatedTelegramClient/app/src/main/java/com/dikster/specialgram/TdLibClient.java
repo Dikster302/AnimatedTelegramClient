@@ -86,6 +86,7 @@ public final class TdLibClient implements AutoCloseable {
     private volatile Long myUserId;
     private volatile Integer myPhotoFileId;
     private volatile Long myPhotoId;
+    private volatile Long myChatId;
     private final Client client;
     private final TdRequestGateway requestGateway;
     private final TdNotificationController notificationController;
@@ -995,6 +996,7 @@ public final class TdLibClient implements AutoCloseable {
     }
 
     public Long getMyUserId() { return myUserId; }
+    public Long getMyChatId() { return myChatId; }
     public TdLibClientState<Auth> getAuth() { return auth; }
     public TdLibClientState<List<TgChat>> getChats() { return chats; }
     public TdLibClientState<List<TgChatFolder>> getChatFolders() { return chatFolders; }
@@ -1042,6 +1044,7 @@ public final class TdLibClient implements AutoCloseable {
         send(new TdApi.CreatePrivateChat(userId, false), chatResult -> {
             if (!(chatResult instanceof TdApi.Chat)) { archivedStoriesRequested.set(false); return; }
             long archiveChatId = ((TdApi.Chat) chatResult).id;
+            myChatId = archiveChatId;
             send(new TdApi.GetChatArchivedStories(archiveChatId, 0, 100), result -> {
             if (!(result instanceof TdApi.Stories)) { archivedStoriesRequested.set(false); return; }
             TdApi.Story[] values = ((TdApi.Stories) result).stories;
