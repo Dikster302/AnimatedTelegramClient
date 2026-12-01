@@ -724,12 +724,6 @@ public final class MainActivity extends Activity implements LifecycleOwner {
             @Override public void onOpenProfileMedia(TgMessage message){
                 openProfileMedia(message);
             }
-            @Override public void onDownloadMessageMedia(TgMessage message){
-                if(message==null)return;
-                long targetChatId=chatId();
-                if(targetChatId<=0L||!td.downloadMessageMedia(targetChatId,message.getId()))
-                    Toast.makeText(MainActivity.this,"Файл уже загружается или недоступен",Toast.LENGTH_SHORT).show();
-            }
             @Override public void onOpenProfileLink(String url){
                 openProfileLink(url);
             }
