@@ -930,7 +930,8 @@ public final class NativeChatsScreenView extends FrameLayout {
             if(chatList!=null){listColumn.removeView(chatList);chatList=null;}
             NativeChatEmptyStateView.ListState emptyState=new NativeChatEmptyStateView.ListState(
                     state.chats.isEmpty()&&state.query.trim().isEmpty()&&unreadOnly==false&&"Все чаты".equals(folder),
-                    !state.query.trim().isEmpty()||unreadOnly||!"Все".equals(folder));
+                    !state.query.trim().isEmpty()||unreadOnly
+                            ||(!"Все".equals(folder)&&!"Все чаты".equals(folder)));
             if(chatEmpty==null){
                 chatEmpty=new NativeChatEmptyStateView(getContext(),emptyState,state.text,state.muted);
                 listColumn.addView(chatEmpty,new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,0,1f));
