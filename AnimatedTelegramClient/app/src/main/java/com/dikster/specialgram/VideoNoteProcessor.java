@@ -17,8 +17,6 @@ import androidx.media3.transformer.Transformer;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.RandomAccessFile;
-import java.nio.ByteBuffer;
-import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.Collections;
 
@@ -151,20 +149,11 @@ public final class VideoNoteProcessor {
 
     /** Stores the Specialgram-only shape in a standards-compliant MP4 UUID box. */
     private static boolean appendShapeMetadata(File file,String shape) {
-        if("circle".equals(shape))return true;
-        byte[] payload=("SPECIALGRAM_VIDEONOTE_SHAPE:"+shape+";")
-                .getBytes(StandardCharsets.US_ASCII);
-        byte[] userType=new byte[]{
-                0x53,0x50,0x47,0x52,0x41,0x4D,0x56,0x4E,
-                0x4F,0x54,0x45,0x53,0x48,0x41,0x50,0x45
-        };
+
+        byte[] metadata=NativeCore.encodeVideoShapeMetadata(shape);
+        if(metadata.length==0)return "circle".equals(shape);
         try(FileOutputStream stream=new FileOutputStream(file,true)){
-            ByteBuffer header=ByteBuffer.allocate(24);
-            header.putInt(24+payload.length);
-            header.putInt(0x75756964); // "uuid"
-            header.put(userType);
-            stream.write(header.array());
-            stream.write(payload);
+            stream.write(metadata);
             stream.flush();
             return true;
         }catch(Exception error){return false;}
