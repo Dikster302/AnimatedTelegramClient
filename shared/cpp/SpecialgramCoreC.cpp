@@ -34,6 +34,15 @@ extern "C" const char* sg_decode_video_shape(const char* caption) {
     return result.c_str();
 }
 
+extern "C" const char* sg_decode_video_shape_metadata(const unsigned char* bytes, size_t size) {
+    try {
+        result = specialgram::decodeVideoShapeMetadata(bytes, size);
+    } catch (...) {
+        result = "circle";
+    }
+    return result.c_str();
+}
+
 extern "C" const char* sg_normalize_video_shape(const char* shape) {
     try {
         result = specialgram::normalizeVideoShape(shape == nullptr ? "" : shape);
