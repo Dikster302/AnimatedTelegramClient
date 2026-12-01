@@ -28,7 +28,7 @@ public final class NativeChatsScreenView extends FrameLayout {
     private static final ExecutorService PROFILE_PHOTO_LOADER=Executors.newFixedThreadPool(2);
     private static final String[] PROFILE_SECTION_NAMES={
             "Публикации","Архив публикаций","Подарки","Фото","Медиа","Файлы",
-            "Ссылки","Музыка","Голосовые","Видеокружки","GIF","Закреплённые"
+            "Ссылки","Музыка","Голосовые","Видеокружки","GIF","Сохранённое","Закреплённые"
     };
     public static final class State {
         public final List<TgChat> chats;
@@ -1623,7 +1623,9 @@ public final class NativeChatsScreenView extends FrameLayout {
                 LinearLayout.LayoutParams titleParams=new LinearLayout.LayoutParams(0,
                         LayoutParams.WRAP_CONTENT,1f);
                 titleParams.leftMargin=dp(12);item.addView(title,titleParams);
-                if("Ссылки".equals(tab)){
+                if("Сохранённое".equals(tab)){
+                    item.setOnClickListener(v->{if(listener!=null)listener.onSavedMessages();});
+                }else if("Ссылки".equals(tab)){
                     String url=extractProfileMaterialUrl(message.getText());
                     if(!url.isEmpty())item.setOnClickListener(v->{
                         if(listener!=null)listener.onOpenMyProfileLink(url);
@@ -1672,6 +1674,7 @@ public final class NativeChatsScreenView extends FrameLayout {
             case "Медиа":return "Фото и видео пока не добавлены";
             case "Файлы":return "Файлов пока нет";
             case "Ссылки":return "Ссылок пока нет";
+            case "Сохранённое":return "Сохранённых сообщений пока нет";
             case "Музыка":return "Музыки пока нет";
             case "Голосовые":return "Голосовых сообщений пока нет";
             case "Видеокружки":return "Видеосообщений пока нет";
