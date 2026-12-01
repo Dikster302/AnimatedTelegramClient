@@ -947,6 +947,9 @@ public final class MainActivity extends Activity implements LifecycleOwner {
             if(contact!=null&&contact.getId()==userId&&contactName!=null&&!contactName.trim().isEmpty())
                 return contactName;
         }
+        List<TgChat> chats=td.getChats().getValue();
+        if(chats!=null)for(TgChat chat:chats)
+            if(chat!=null&&chat.getId()==userId&&!chat.getTitle().trim().isEmpty())return chat.getTitle();
         return "Звонок";
     }
 
