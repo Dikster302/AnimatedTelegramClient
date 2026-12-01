@@ -49,6 +49,7 @@ public final class NativePhotoGalleryDialog {
         image.setScaleType(ImageView.ScaleType.FIT_CENTER);
         root.addView(image,new FrameLayout.LayoutParams(-1,-1));
         final int[] index={Math.max(0,Math.min(initialIndex,paths.size()-1))};
+        final Runnable[] render=new Runnable[1];
         LinearLayout top=new LinearLayout(context);
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.setPadding(dp(context,12),dp(context,28),dp(context,12),dp(context,8));
@@ -73,6 +74,32 @@ public final class NativePhotoGalleryDialog {
             }
         });
         root.addView(top,new FrameLayout.LayoutParams(-1,-2,Gravity.TOP));
+        TextView previous=new TextView(context);
+        previous.setText("‹");previous.setTextColor(Color.WHITE);previous.setTextSize(38);
+        previous.setGravity(Gravity.CENTER);previous.setContentDescription("Предыдущая фотография");
+        previous.setVisibility(paths.size()>1?View.VISIBLE:View.GONE);
+        previous.setBackground(SpecialgramUi.ripple(context,0x33FFFFFF,0x44000000,28f));
+        FrameLayout.LayoutParams previousParams=new FrameLayout.LayoutParams(
+                dp(context,48),dp(context,68),Gravity.CENTER_VERTICAL|Gravity.LEFT);
+        previousParams.leftMargin=dp(context,8);root.addView(previous,previousParams);
+        TextView next=new TextView(context);
+        next.setText("›");next.setTextColor(Color.WHITE);next.setTextSize(38);
+        next.setGravity(Gravity.CENTER);next.setContentDescription("Следующая фотография");
+        next.setVisibility(paths.size()>1?View.VISIBLE:View.GONE);
+        next.setBackground(SpecialgramUi.ripple(context,0x33FFFFFF,0x44000000,28f));
+        FrameLayout.LayoutParams nextParams=new FrameLayout.LayoutParams(
+                dp(context,48),dp(context,68),Gravity.CENTER_VERTICAL|Gravity.RIGHT);
+        nextParams.rightMargin=dp(context,8);root.addView(next,nextParams);
+        previous.setOnClickListener(v->{
+            if(index[0]<=0||render[0]==null)return;
+            index[0]--;
+            image.animate().alpha(.25f).setDuration(75L).withEndAction(render[0]).start();
+        });
+        next.setOnClickListener(v->{
+            if(index[0]>=paths.size()-1||render[0]==null)return;
+            index[0]++;
+            image.animate().alpha(.25f).setDuration(75L).withEndAction(render[0]).start();
+        });
         dialog.setContentView(root);
         Window window=dialog.getWindow();
         if(window!=null){
@@ -85,7 +112,6 @@ public final class NativePhotoGalleryDialog {
         final int[] requestToken={0};
         final Bitmap[] displayedBitmap={null};
         final android.view.VelocityTracker[] gestureVelocity={null};
-        Runnable[] render=new Runnable[1];
         render[0]=()->{
             renderedIndex[0]=index[0];
             String path=paths.get(index[0]);
