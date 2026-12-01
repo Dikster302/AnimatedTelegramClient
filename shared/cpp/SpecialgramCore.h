@@ -1,12 +1,14 @@
 #pragma once
 #include <cstddef>
 #include <string>
+#include <cstdint>
 #include <vector>
 #include "SpecialgramCoreC.h"
 namespace specialgram {
 std::string sanitizeDiagnosticRequest(const std::string& request);
 // Stable status categories: 0 online, 1 recently, 2 last week, 3 last month.
 std::string userStatusLabel(int category);
+std::uint64_t storyRetryAfterMs(const std::string& message, std::uint64_t fallbackMs);
 std::string encodeVideoShape(const std::string& shape);
 std::string decodeVideoShape(const std::string& caption);
 std::string normalizeVideoShape(const std::string& shape);
