@@ -267,6 +267,13 @@ public final class NativeChatsScreenView extends FrameLayout {
 
     public void update(State state,Listener listener){
         this.state=state;this.listener=listener;
+        // A selected Telegram folder can disappear after its settings are edited or
+        // synchronized from another client. Return to All Chats instead of leaving
+        // the UI on a tab that no longer exists.
+        if(selectedTab==0&&!archiveScreen&&folderIndex(folder)<0){
+            folder="Все чаты";
+            pendingFolderTransitionDirection=0;
+        }
         orderedStories=TdStoryListFilter.ordered(state.stories);
         if(archiveScreen){
             java.util.HashSet<Long> archivedStoryChats=new java.util.HashSet<>();
