@@ -32,7 +32,6 @@ public final class NativeChatsHeaderView extends LinearLayout {
 
     private final TextView title;
     private final MenuButton menuButton;
-    private final SearchButton searchButton;
     private Listener listener;
     private String themeName="Telegram";
     private int selectedTab;
@@ -69,15 +68,6 @@ public final class NativeChatsHeaderView extends LinearLayout {
         brandText.addView(title,new LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
         addView(brandText,brandParams);
 
-        searchButton=new SearchButton(context,textColor);
-        searchButton.setContentDescription("Поиск по чатам и сообщениям");
-        searchButton.setMinimumWidth(dp(48));
-        searchButton.setMinimumHeight(dp(48));
-        searchButton.setBackground(ripple());
-        searchButton.setOnClickListener(v -> {
-            if (this.listener != null) this.listener.onSearch();
-        });
-        addView(searchButton,new LayoutParams(dp(48),dp(48)));
         addView(menuButton,new LayoutParams(dp(48),dp(48)));
 
         update(tab,count,unread,newest,textColor,account,this.themeName,listener);
@@ -95,8 +85,6 @@ public final class NativeChatsHeaderView extends LinearLayout {
         title.setContentDescription(title.getText());
         menuButton.setColor(textColor);
         menuButton.setVisibility(tab==0?VISIBLE:GONE);
-        searchButton.setColor(textColor);
-        searchButton.setVisibility(tab==0?VISIBLE:GONE);
     }
 
     private void showMenu(View anchor) {
@@ -289,23 +277,6 @@ public final class NativeChatsHeaderView extends LinearLayout {
         }
     }
 
-    private final class SearchButton extends View {
-        private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
-        private int color;
-        SearchButton(Context context,int color){
-            super(context);this.color=color;setClickable(true);setFocusable(true);
-        }
-        void setColor(int value){color=value;invalidate();}
-        @Override protected void onDraw(Canvas canvas){
-            super.onDraw(canvas);
-            float cx=getWidth()/2f,cy=getHeight()/2f;
-            paint.setColor(color);paint.setStyle(Paint.Style.STROKE);
-            paint.setStrokeWidth(dp(2));paint.setStrokeCap(Paint.Cap.ROUND);
-            canvas.drawCircle(cx-dp(2),cy-dp(2),dp(7),paint);
-            canvas.drawLine(cx+dp(3),cy+dp(3),cx+dp(9),cy+dp(9),paint);
-            paint.setStyle(Paint.Style.FILL);
-        }
-    }
 
     private int dp(int value){return Math.round(value*getResources().getDisplayMetrics().density);}
     private int dp(float value){return Math.round(value*getResources().getDisplayMetrics().density);}
