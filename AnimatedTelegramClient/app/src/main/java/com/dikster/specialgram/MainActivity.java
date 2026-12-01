@@ -740,8 +740,8 @@ public final class MainActivity extends Activity implements LifecycleOwner {
                     td.setPrivateChatMuted(targetChatId,enabled,new TdUserActionsController.Callback(){
                         @Override public void onResult(TdApi.Object result){
                             runOnUiThread(()->Toast.makeText(MainActivity.this,enabled
-                                    ?"Автоудаление входящих сообщений включено"
-                                    :"Автоудаление входящих сообщений выключено",Toast.LENGTH_LONG).show());
+                                    ?"Собеседник заблокирован; новые входящие сообщения будут удаляться"
+                                    :"Правило ./mute выключено",Toast.LENGTH_LONG).show());
                         }
                         @Override public void onError(TdApi.Error error){
                             runOnUiThread(()->Toast.makeText(MainActivity.this,
