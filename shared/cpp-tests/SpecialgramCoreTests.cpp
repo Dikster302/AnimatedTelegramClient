@@ -3,6 +3,26 @@
 
 #include <cassert>
 #include <string>
+#include <vector>
+#include <cstdint>
+
+static std::vector<unsigned char> makeMetadataBox(const std::string& shape) {
+    const std::string payload = "SPECIALGRAM_VIDEONOTE_SHAPE:" + shape + ";";
+    const std::uint32_t size = static_cast<std::uint32_t>(24 + payload.size());
+    std::vector<unsigned char> bytes;
+    bytes.push_back(static_cast<unsigned char>((size >> 24) & 0xff));
+    bytes.push_back(static_cast<unsigned char>((size >> 16) & 0xff));
+    bytes.push_back(static_cast<unsigned char>((size >> 8) & 0xff));
+    bytes.push_back(static_cast<unsigned char>(size & 0xff));
+    bytes.insert(bytes.end(), {'u', 'u', 'i', 'd'});
+    const unsigned char userType[16] = {
+        0x53,0x50,0x47,0x52,0x41,0x4D,0x56,0x4E,
+        0x4F,0x54,0x45,0x53,0x48,0x41,0x50,0x45
+    };
+    bytes.insert(bytes.end(), userType, userType + 16);
+    bytes.insert(bytes.end(), payload.begin(), payload.end());
+    return bytes;
+}
 
 int main() {
     using specialgram::decodeVideoShape;
@@ -41,6 +61,30 @@ int main() {
     assert(specialgram::normalizeVideoShape("") == "circle");
     assert(std::string(sg_normalize_video_shape("heart")) == "heart");
     assert(std::string(sg_normalize_video_shape(nullptr)) == "circle");
+
+    const char* metadataShapes[] = {"square", "rounded", "heart", "star", "hexagon"};
+    for (const char* shape : metadataShapes) {
+        const auto box = makeMetadataBox(shape);
+        assert(specialgram::decodeVideoShapeMetadata(box.data(), box.size()) == shape);
+        assert(std::string(sg_decode_video_shape_metadata(box.data(), box.size())) == shape);
+    }
+    const auto circleBox = makeMetadataBox("circle");
+    assert(specialgram::decodeVideoShapeMetadata(circleBox.data(), circleBox.size()) == "circle");
+    assert(specialgram::decodeVideoShapeMetadata(nullptr, 0) == "circle");
+    assert(specialgram::decodeVideoShapeMetadata(circleBox.data(), 12) == "circle");
+
+    auto badSize = makeMetadataBox("heart");
+    badSize[3]--;
+    assert(specialgram::decodeVideoShapeMetadata(badSize.data(), badSize.size()) == "circle");
+    auto badType = makeMetadataBox("heart");
+    badType[4] = 'm';
+    assert(specialgram::decodeVideoShapeMetadata(badType.data(), badType.size()) == "circle");
+    auto badShape = makeMetadataBox("triangle");
+    assert(specialgram::decodeVideoShapeMetadata(badShape.data(), badShape.size()) == "circle");
+    auto trailingGarbage = makeMetadataBox("heart");
+    trailingGarbage.push_back(0);
+    assert(specialgram::decodeVideoShapeMetadata(
+            trailingGarbage.data(), trailingGarbage.size()) == "circle");
 
     return 0;
 }
