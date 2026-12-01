@@ -934,13 +934,22 @@ public final class NativeProfileDialogHost extends FrameLayout {
 
         page.addView(new View(getContext()),new LinearLayout.LayoutParams(1,0,1f));
         LinearLayout bottom=new LinearLayout(getContext());bottom.setGravity(Gravity.CENTER_VERTICAL);
-        TextView share=label("Поделиться",textColor,14,true);
-        TextView save=label("Скачать QR-код",textColor,14,true);
-        bottom.addView(share,new LinearLayout.LayoutParams(0,dp(54),1));
-        bottom.addView(save,new LinearLayout.LayoutParams(0,dp(54),1));
+        TextView scan=label("Сканировать",textColor,13,true);
+        TextView share=label("Поделиться",textColor,13,true);
+        TextView save=label("Скачать",textColor,13,true);
+        TextView[] qrActions={scan,share,save};
+        for(TextView action:qrActions){
+            LinearLayout.LayoutParams actionParams=new LinearLayout.LayoutParams(0,dp(54),1f);
+            actionParams.leftMargin=dp(3);actionParams.rightMargin=dp(3);
+            bottom.addView(action,actionParams);
+            action.setGravity(Gravity.CENTER);
+            action.setFocusable(true);action.setClickable(true);
+            action.setBackground(SpecialgramUi.ripple(getContext(),
+                    isLightColor(textColor)?0x18000000:0x33FFFFFF,
+                    isLightColor(textColor)?0xFFE9EEF4:0xFF202832,12f));
+        }
         page.addView(bottom);
-        share.setBackground(SpecialgramUi.ripple(getContext(),isLightColor(textColor)?0x18000000:0x33FFFFFF,isLightColor(textColor)?0xFFE9EEF4:0xFF202832,12f));
-        save.setBackground(SpecialgramUi.ripple(getContext(),isLightColor(textColor)?0x18000000:0x33FFFFFF,isLightColor(textColor)?0xFFE9EEF4:0xFF202832,12f));
+        scan.setOnClickListener(v->NativeQrCodeDialog.scan(getContext()));
         share.setOnClickListener(v->shareQr(bitmap,address));
         save.setOnClickListener(v->saveQr(bitmap));
         Window w=qrDialog.getWindow();if(w!=null){w.setBackgroundDrawableResource(android.R.color.transparent);
