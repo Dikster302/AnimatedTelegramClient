@@ -1,8 +1,6 @@
 name: Build Android APK
 on:
-  push:
-    branches:
-      - feature/native-android-core
+  # Release APKs are built only when explicitly requested.
   workflow_dispatch:
 permissions:
   contents: read
