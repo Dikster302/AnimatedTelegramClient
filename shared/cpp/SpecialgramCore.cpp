@@ -57,5 +57,13 @@ std::string decodeVideoShape(const std::string& caption) {
     static const char* names[] = {"circle", "square", "rounded", "heart", "star", "hexagon"};
     return index < 6 ? names[index] : "circle";
 }
+ 
+std::string normalizeVideoShape(const std::string& shape) {
+    if (shape == "square" || shape == "rounded" || shape == "heart" ||
+        shape == "star" || shape == "hexagon") {
+        return shape;
+    }
+    return "circle";
+}
 
 }  // namespace specialgram
