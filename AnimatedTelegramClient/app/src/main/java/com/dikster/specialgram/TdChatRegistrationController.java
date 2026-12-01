@@ -38,7 +38,8 @@ public final class TdChatRegistrationController {
             } else updated.add(chat);
         }
         if (found) listener.setChats(updated);
-        if (fileId > 0) listener.onChatPhoto(fileId, chatId);
+        // Also notify with fileId=0 so an old in-flight download can be detached on removal.
+        listener.onChatPhoto(fileId, chatId);
     }
 
     public TgChat putChat(TdApi.Chat source, boolean archived) {
