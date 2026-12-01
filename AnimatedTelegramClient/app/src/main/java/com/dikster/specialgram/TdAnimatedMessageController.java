@@ -23,6 +23,7 @@ public final class TdAnimatedMessageController implements AutoCloseable {
     public interface TextProgressListener {
         void onTextProgress(long chatId, long messageId, String text);
         default void onTextProgressError(long chatId, long messageId, TdApi.Error error) { }
+        default void onTextProgressFinished(long chatId, long messageId, String text) { }
     }
 
     // User-requested typing cadence: one complete grapheme every 40 ms.
@@ -89,9 +90,12 @@ public final class TdAnimatedMessageController implements AutoCloseable {
                                     }
                                     if (progressListener != null)
                                         progressListener.onTextProgress(chatId, messageId, value);
-                                    if (index + 1 < characters.size())
+                                    if (index + 1 < characters.size()) {
                                         scheduleStep(chatId, messageId, characters, index + 1,
                                                 0, STEP_DELAY_MS);
+                                    } else if (progressListener != null) {
+                                        progressListener.onTextProgressFinished(chatId, messageId, value);
+                                    }
                                 }
 
                                 @Override public void onError(TdApi.Error error) {
@@ -149,8 +153,10 @@ public final class TdAnimatedMessageController implements AutoCloseable {
                             if (result instanceof TdApi.Error) {
                                 TdApi.Error failure = (TdApi.Error) result;
                                 if (isMessageAlreadyComplete(failure)) {
-                                    if (progressListener != null)
+                                    if (progressListener != null) {
                                         progressListener.onTextProgress(chatId, messageId, fullText);
+                                        progressListener.onTextProgressFinished(chatId, messageId, fullText);
+                                    }
                                 } else if (isRetryable(failure) && attempt < MAX_RETRIES) {
                                     retryFullText(chatId, messageId, characters, failure, attempt + 1);
                                 } else if (progressListener != null) {
@@ -158,6 +164,7 @@ public final class TdAnimatedMessageController implements AutoCloseable {
                                 }
                             } else if (progressListener != null) {
                                 progressListener.onTextProgress(chatId, messageId, fullText);
+                                progressListener.onTextProgressFinished(chatId, messageId, fullText);
                             }
                         }
 
