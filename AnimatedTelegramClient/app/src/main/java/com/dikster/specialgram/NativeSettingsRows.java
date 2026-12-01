@@ -52,7 +52,7 @@ public final class NativeSettingsRows {
 
     private static String navigationGlyph(String title){
         if(title==null)return "•";
-        if(title.contains("Внешний вид"))return "☷";
+        if(title.contains("Внешний вид")||title.contains("Настройки чатов"))return "☷";
         if(title.contains("Уведомления"))return "◖";
         if(title.contains("Конфиденциальность"))return "◆";
         if(title.contains("Данные"))return "◔";
@@ -69,7 +69,7 @@ public final class NativeSettingsRows {
 
     private static int navigationColor(String title){
         if(title==null)return 0xFF4388F5;
-        if(title.contains("Внешний вид"))return 0xFFF29B38;
+        if(title.contains("Внешний вид")||title.contains("Настройки чатов"))return 0xFFF29B38;
         if(title.contains("Уведомления"))return 0xFFE6534B;
         if(title.contains("Конфиденциальность"))return 0xFF2DBB70;
         if(title.contains("Данные"))return 0xFF3984E8;
