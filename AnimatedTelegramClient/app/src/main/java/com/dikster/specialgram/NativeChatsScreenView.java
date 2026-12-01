@@ -1424,6 +1424,7 @@ public final class NativeChatsScreenView extends FrameLayout {
     }
 
     // compile-only validation trigger: only completed local photo files enter the owner gallery.
+    // compile-only validation trigger: profile thumbnails decode outside the main thread.
     private void addProfilePhotoGrid(List<String> photos){
         List<String> available=new ArrayList<>();
         if(photos!=null)for(String path:photos)
