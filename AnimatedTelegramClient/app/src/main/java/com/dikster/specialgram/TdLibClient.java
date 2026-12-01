@@ -833,7 +833,7 @@ public final class TdLibClient implements AutoCloseable {
                 item.getReplyToMessageId(), item.getReplyToText(), item.getReactions(),
                 item.getPhotoPath(), item.getMediaKind(), item.getMediaPath(),
                 item.getMediaName(), item.getMediaMimeType(), item.getMediaDuration(),
-                item.getMediaSize(), item.isPinned());
+                item.getMediaSize(), item.isPinned()).withSenderId(item.getSenderId());
     }
 
     private long readMarkerForChat(long chatId) {
