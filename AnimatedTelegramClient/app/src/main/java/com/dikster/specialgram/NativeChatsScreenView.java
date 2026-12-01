@@ -658,6 +658,7 @@ public final class NativeChatsScreenView extends FrameLayout {
                 chatSearch.setAlpha(0f);
                 chatSearch.animate().alpha(1f).setDuration(150L).withLayer().start();
             }
+            // compile-only validation trigger: keep header order checked.
             // Keep the search row directly under the Specialgram title; stories follow it.
             if(chatSearch.getParent()==headerColumn&&headerColumn.indexOfChild(chatSearch)!=1){
                 headerColumn.removeView(chatSearch);
