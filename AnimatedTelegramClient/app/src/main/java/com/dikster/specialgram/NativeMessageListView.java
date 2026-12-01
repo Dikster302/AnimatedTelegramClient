@@ -374,9 +374,8 @@ public final class NativeMessageListView extends LinearLayout {
     private boolean sameSender(TgMessage first,TgMessage second){
         if(first==null||second==null||first.getOutgoing()!=second.getOutgoing())return false;
         long firstSender=first.getSenderId(),secondSender=second.getSenderId();
-        // Older locally-created rows may not carry sender identity; preserve their prior grouping.
-        return firstSender==0L||secondSender==0L?first.getOutgoing()==second.getOutgoing()
-                :firstSender==secondSender;
+        // Never merge unknown authors: this matters for older cached group history.
+        return firstSender!=0L&&firstSender==secondSender;
     }
 
     private void refreshPhotoGallery(){
