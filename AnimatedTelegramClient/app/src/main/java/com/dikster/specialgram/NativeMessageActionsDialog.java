@@ -204,6 +204,22 @@ public final class NativeMessageActionsDialog {
                 ||"audio".equals(kind)||"animation".equals(kind)||"gif".equals(kind);
     }
 
+    private static String editableCaption(TgMessage message){
+        if(message==null||message.getText()==null)return "";
+        String value=message.getText();
+        String kind=message.getMediaKind()==null?"":message.getMediaKind();
+        if("photo".equals(kind)&&"📷 Фото".equals(value))return "";
+        if("document".equals(kind)){
+            String name=message.getMediaName()==null||message.getMediaName().trim().isEmpty()
+                    ?"Файл":message.getMediaName();
+            if(value.equals("📎 "+name))return "";
+        }
+        if("video".equals(kind)&&value.startsWith("🎥 Видео · "))return "";
+        if("animation".equals(kind)&&"GIF".equals(value))return "";
+        if("audio".equals(kind)&&value.startsWith("🎵 "))return "";
+        return value;
+    }
+
     private static boolean canEditMessage(TgMessage message){
         if(message==null||!message.getOutgoing())return false;
         String kind=message.getMediaKind()==null?"":message.getMediaKind();
@@ -222,7 +238,7 @@ public final class NativeMessageActionsDialog {
         close.setContentDescription("Закрыть редактирование");
         close.setBackground(SpecialgramUi.ripple(context,dividerFor(textColor),Color.TRANSPARENT,20f));
         top.addView(close,new LinearLayout.LayoutParams(dp(context,48),dp(context,48)));root.addView(top);
-        EditText input=new EditText(context);input.setText(message.getText());input.setTextColor(textColor);
+        EditText input=new EditText(context);input.setText(editableCaption(message));input.setTextColor(textColor);
         input.setTextSize(15);input.setMinLines(2);input.setMaxLines(6);input.setSelection(input.length());
         input.setHintTextColor(mutedColor);input.setHint(captionEdit?"Подпись к медиафайлу":"Текст сообщения");input.setPadding(dp(context,12),dp(context,10),dp(context,12),dp(context,10));
         input.setBackground(background(altSurfaceFor(textColor),dp(context,12)));root.addView(input,new LinearLayout.LayoutParams(-1,-2));
