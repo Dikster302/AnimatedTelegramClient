@@ -46,7 +46,7 @@ public final class TdAnimatedMessageController implements AutoCloseable {
 
     public void sendAnimated(long chatId, String text, Long replyToMessageId, SendListener listener) {
         String value = text == null ? "" : text;
-        if (chatId <= 0 || value.trim().isEmpty()) return;
+        if (chatId == 0L || value.trim().isEmpty()) return;
         List<String> characters = splitGraphemes(value);
         if (characters.isEmpty()) return;
         TdApi.InputMessageReplyTo reply = replyToMessageId == null ? null
@@ -63,7 +63,7 @@ public final class TdAnimatedMessageController implements AutoCloseable {
     }
 
     public void schedule(long chatId, long messageId, List<String> characters) {
-        if (chatId <= 0 || messageId <= 0 || characters == null || characters.size() < 2) return;
+        if (chatId == 0L || messageId <= 0 || characters == null || characters.size() < 2) return;
         scheduleStep(chatId, messageId, characters, 1, 0, STEP_DELAY_MS);
     }
 
