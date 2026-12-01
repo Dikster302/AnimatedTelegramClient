@@ -13,9 +13,11 @@ public final class TdUserMapper {
     public static TgContact toContact(TdApi.User user) {
         String name = fullName(user);
         String username = username(user);
+        long lastSeen=user.status instanceof TdApi.UserStatusOffline
+                ?((TdApi.UserStatusOffline)user.status).wasOnline:0L;
         return new TgContact(user.id, name, username, safe(user.phoneNumber),
                 statusText(user.status), user.status instanceof TdApi.UserStatusOnline,
-                user.isPremium, avatarPath(user));
+                user.isPremium, avatarPath(user),lastSeen);
     }
 
     private static String avatarPath(TdApi.User user) {
