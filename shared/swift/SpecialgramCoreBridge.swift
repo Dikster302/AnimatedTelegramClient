@@ -26,6 +26,20 @@ public enum SpecialgramCoreBridge {
         }
     }
 
+    public static func encodeVideoShapeMetadata(_ shape: String) -> Data {
+        shape.withCString { value in
+            let required = sg_encode_video_shape_metadata(value, nil, 0)
+            guard required > 0 else { return Data() }
+            var bytes = [UInt8](repeating: 0, count: required)
+            let written = bytes.withUnsafeMutableBufferPointer { buffer -> Int in
+                guard let base = buffer.baseAddress else { return 0 }
+                return sg_encode_video_shape_metadata(value, base, buffer.count)
+            }
+            guard written == required else { return Data() }
+            return Data(bytes)
+        }
+    }
+
     public static func decodeVideoShapeMetadata(_ data: Data) -> String {
         data.withUnsafeBytes { rawBuffer in
             guard let bytes = rawBuffer.bindMemory(to: UInt8.self).baseAddress else {
