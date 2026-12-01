@@ -178,6 +178,7 @@ public final class NativeChatsScreenView extends FrameLayout {
     private boolean archiveScreen,navSwipeActive,folderSwipeCandidate,folderSwipeActive;
     private float navSwipeStartX;
     private boolean archivePullCandidate,archivePullActive;
+    private boolean folderSwipeChildCancelled;
     private float archivePullStartY,archivePullStartX;
     private int pendingFolderTransitionDirection;
     private float folderSwipeStartX,folderSwipeStartY;
@@ -371,12 +372,14 @@ public final class NativeChatsScreenView extends FrameLayout {
                 folderSwipeVelocity.addMovement(event);
             }
             folderSwipeActive=false;
+            folderSwipeChildCancelled=false;
             folderSwipeStartX=event.getX();folderSwipeStartY=event.getY();
         }else if(action==android.view.MotionEvent.ACTION_MOVE&&folderSwipeCandidate){
             float dx=event.getX()-folderSwipeStartX;
             float dy=event.getY()-folderSwipeStartY;
             if(Math.abs(dx)>Math.max(dp(3),folderSwipeTouchSlop*.45f)&&Math.abs(dx)>Math.abs(dy)*1.15f){
                 folderSwipeActive=true;folderSwipeCandidate=false;
+                cancelChildTouchForFolderSwipe(event);
                 performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
                 updateFolderPager(dx);
                 return true;
@@ -406,6 +409,16 @@ public final class NativeChatsScreenView extends FrameLayout {
             recycleFolderSwipeVelocity();
         }
         return super.dispatchTouchEvent(event);
+    }
+
+    /** Cancel the chat row press/long-press before the parent takes over a horizontal page swipe. */
+    private void cancelChildTouchForFolderSwipe(android.view.MotionEvent source){
+        if(folderSwipeChildCancelled||source==null)return;
+        android.view.MotionEvent cancel=android.view.MotionEvent.obtain(source);
+        cancel.setAction(android.view.MotionEvent.ACTION_CANCEL);
+        super.dispatchTouchEvent(cancel);
+        cancel.recycle();
+        folderSwipeChildCancelled=true;
     }
 
     private int folderIndex(String value){
