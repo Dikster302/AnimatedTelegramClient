@@ -1350,6 +1350,7 @@ public final class TdLibClient implements AutoCloseable {
         },null,false);
     }
 
+    // compile-only validation trigger: optional photo failures stay out of global error UI.
     private void loadMyProfilePhotoPage(long userId,int offset){
         if(myUserId==null||myUserId.longValue()!=userId||offset<0)return;
         send(new TdApi.GetUserProfilePhotos(userId,offset,100),result->{
