@@ -30,13 +30,23 @@ Functions returning `const char*` return a thread-local core-owned buffer. The p
 From the repository root:
 
 ```sh
+gcc -std=c11 -Wall -Wextra -Werror -I shared/cpp \
+  -c shared/cpp-tests/SpecialgramCoreCAbiSmoke.c \
+  -o /tmp/specialgram-c-abi-smoke.o
 g++ -std=c++17 -Wall -Wextra -Werror \
   -I shared/cpp \
   shared/cpp/SpecialgramCore.cpp \
   shared/cpp/SpecialgramCoreC.cpp \
   shared/cpp-tests/SpecialgramCoreTests.cpp \
   -o /tmp/specialgram-core-tests
+g++ -std=c++17 -Wall -Wextra -Werror \
+  -I shared/cpp \
+  shared/cpp/SpecialgramCore.cpp \
+  shared/cpp/SpecialgramCoreC.cpp \
+  /tmp/specialgram-c-abi-smoke.o \
+  -o /tmp/specialgram-c-abi-smoke
 /tmp/specialgram-core-tests
+/tmp/specialgram-c-abi-smoke
 swift test
 ```
 
