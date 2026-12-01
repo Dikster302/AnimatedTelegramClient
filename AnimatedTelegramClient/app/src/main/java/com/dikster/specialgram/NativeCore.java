@@ -13,6 +13,7 @@ public final class NativeCore {
     private static native String nativeSanitizeDiagnosticRequest(String request);
     private static native String nativeUserStatusLabel(int category);
     private static native long nativeStoryRetryAfterMs(String message, long fallbackMs);
+    private static native int nativeCompareMessageOrder(int firstDate, long firstId, int secondDate, long secondId);
     private static native String nativeEncodeVideoShape(String shape);
     private static native String nativeDecodeVideoShape(String caption);
     private static native String nativeNormalizeVideoShape(String shape);
@@ -52,6 +53,20 @@ public final class NativeCore {
         } catch (NumberFormatException ignored) {
             return Long.MAX_VALUE;
         }
+    }
+
+    public static int compareMessageOrder(int firstDate, long firstId, int secondDate, long secondId) {
+        if (AVAILABLE) {
+            try {
+                return nativeCompareMessageOrder(firstDate, firstId, secondDate, secondId);
+            } catch (LinkageError ignored) { }
+        }
+        int byDate = Integer.compare(firstDate, secondDate);
+        if (byDate != 0) return byDate;
+        if (firstId > 0L && secondId > 0L) return Long.compare(firstId, secondId);
+        if (firstId > 0L) return -1;
+        if (secondId > 0L) return 1;
+        return 0;
     }
 
     /** Shared labels for stable TDLib presence categories (0..3). */
