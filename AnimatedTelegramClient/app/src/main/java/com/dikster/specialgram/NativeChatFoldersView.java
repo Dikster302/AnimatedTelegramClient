@@ -99,7 +99,7 @@ public final class NativeChatFoldersView extends HorizontalScrollView {
             item.setSelected(active);
 
             TextView label=new TextView(getContext());
-            label.setText("Все чаты".equals(folder)?"Все":folder);
+            label.setText(folder);
             label.setTextColor(active?accentColor:mutedColor);
             label.setTextSize(14);
             label.setSingleLine(true);
