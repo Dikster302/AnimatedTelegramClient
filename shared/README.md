@@ -19,6 +19,7 @@ This directory contains platform-independent Specialgram business rules shared b
 - Video-note shape normalization and zero-width caption codec for legacy compatibility.
 - MP4 trailing UUID metadata codec for Specialgram-only video-note shapes. A regular circle emits no extension box.
 - Stable chronological message comparison: date first, then positive TDLib IDs; a positive server ID precedes a synthetic non-positive local ID on a same-second tie; two synthetic IDs compare equal so stable collection order is retained.
+- Story ordering: stories within an owner are chronological; owner groups with unviewed stories come first, then newest active story, then chat ID for deterministic ties. Android's story state and strip both consume this shared ordering.
 
 ## C ABI lifetime
 
