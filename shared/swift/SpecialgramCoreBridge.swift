@@ -3,6 +3,12 @@ import SpecialgramCore
 
 /// Swift-facing API for the portable C++ core used by Specialgram clients.
 public enum SpecialgramCoreBridge {
+    public static func storyRetryAfterMs(_ message: String, fallbackMs: UInt64) -> UInt64 {
+        message.withCString { value in
+            UInt64(sg_story_retry_after_ms(value, fallbackMs))
+        }
+    }
+
     public static func userStatusLabel(_ category: Int32) -> String {
         let result = sg_user_status_label(category)
         guard let result else { return "давно не был(а) в сети" }
