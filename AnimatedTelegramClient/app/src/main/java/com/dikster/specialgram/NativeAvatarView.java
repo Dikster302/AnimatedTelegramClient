@@ -38,6 +38,8 @@ public final class NativeAvatarView extends View {
     private String photoPath = "";
     private String loadingPath = "";
     private String loadedPath = "";
+    // Invalidates decodes started for an older path when the profile/avatar changes quickly.
+    private long loadGeneration;
     private String fallback = "";
     private long identity;
     private int requestedSize;
@@ -60,6 +62,8 @@ public final class NativeAvatarView extends View {
         this.identity = id;
         if (!safePath.equals(photoPath)) {
             photoPath = safePath;
+            loadGeneration++;
+            loadingPath = "";
             if (photoPath.isEmpty()) {
                 if (bitmap != null && !bitmap.isRecycled()) bitmap.recycle();
                 bitmap = null;
@@ -71,6 +75,7 @@ public final class NativeAvatarView extends View {
         if (!photoPath.isEmpty() && !photoPath.equals(loadingPath)
                 && !photoPath.equals(loadedPath)) {
             final String requestedPath=photoPath;
+            final long requestedGeneration=loadGeneration;
             final int target=Math.max(1,dp(requestedSize)*2);
             loadingPath=requestedPath;
             AVATAR_LOADER.execute(()->{
@@ -94,6 +99,12 @@ public final class NativeAvatarView extends View {
                 }catch(RuntimeException ignored){decoded=null;}
                 final Bitmap result=decoded;
                 MAIN_HANDLER.post(()->{
+                    // A stale decode must never clear the current request or replace
+                    // a newer avatar after rapid profile/chat switching.
+                    if(requestedGeneration!=loadGeneration){
+                        if(result!=null&&!result.isRecycled())result.recycle();
+                        return;
+                    }
                     if(requestedPath.equals(loadingPath))loadingPath="";
                     if(requestedPath.equals(photoPath)&&result!=null&&!result.isRecycled()){
                         if(bitmap!=null&&bitmap!=result&&!bitmap.isRecycled())bitmap.recycle();
