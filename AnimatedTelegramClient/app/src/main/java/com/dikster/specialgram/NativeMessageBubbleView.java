@@ -199,10 +199,13 @@ public final class NativeMessageBubbleView extends LinearLayout {
             TextView reply = text(empty(message.getReplyToText())
                     ? "Сообщение" : message.getReplyToText(), accentColor, 12, false);
             reply.setMaxLines(2);
+            reply.setMaxWidth(Math.min(dp(260),
+                    Math.round(getResources().getDisplayMetrics().widthPixels * 0.62f)));
             reply.setEllipsize(android.text.TextUtils.TruncateAt.END);
             reply.setPadding(dp(7), dp(2), 0, dp(2));
-            replyRow.addView(reply, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
-            LayoutParams replyParams = new LayoutParams(LayoutParams.MATCH_PARENT,
+            replyRow.addView(reply, new LayoutParams(LayoutParams.WRAP_CONTENT,
+                    LayoutParams.WRAP_CONTENT));
+            LayoutParams replyParams = new LayoutParams(LayoutParams.WRAP_CONTENT,
                     LayoutParams.WRAP_CONTENT);
             replyParams.bottomMargin = dp(5);
             bubble.addView(replyRow, replyParams);
