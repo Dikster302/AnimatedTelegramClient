@@ -1805,9 +1805,28 @@ public final class TdLibClient implements AutoCloseable {
                     && story.getPath().isEmpty() ? story.withPath("unsupported") : story);
         }
         archivedStories.setValue(archivedUpdated);
+        failStoryAlbumFile(fileId);
         DiagnosticsJournal.record(app, "StoryMediaDownload", 500,
                 reason == null || reason.trim().isEmpty()
                         ? "Не удалось загрузить медиа истории" : reason);
+    }
+
+    /** Completes album waiters immediately when TDLib permanently rejects a media file. */
+    private void failStoryAlbumFile(int fileId) {
+        List<StoryAlbumFileWaiter> waiters = storyAlbumFileWaiters.remove(fileId);
+        if (waiters == null) return;
+        synchronized (waiters) {
+            for (StoryAlbumFileWaiter waiter : waiters) {
+                StoryAlbumLoad load = waiter.load;
+                if (load.finished.get()) continue;
+                TgStory story = load.stories[waiter.index];
+                if (story != null && story.getPath().isEmpty())
+                    load.stories[waiter.index] = story.withPath("unsupported");
+                load.fileIds.remove(fileId);
+                if (load.pending.decrementAndGet() <= 0 && load.sealed.get())
+                    finishStoryAlbumLoad(load, false);
+            }
+        }
     }
 
     private String reasonForStoryDownloadFailure(int fileId) {
