@@ -47,7 +47,8 @@ public final class MainActivity extends Activity implements LifecycleOwner {
     @Override public Lifecycle getLifecycle(){return lifecycleRegistry;}
     private static final int PICK_PROFILE=11, PICK_HEADER=12, PICK_CHAT_PHOTO=13,
             PICK_DOCUMENT=14, PICK_STORY_PHOTO=15, PICK_STORY_VIDEO=16, PICK_CHAT_GIF=18, PICK_CHAT_STICKER=19,
-            CAPTURE_STORY_PHOTO=20, CAPTURE_STORY_VIDEO=21, REQUEST_ATTACHMENT_ACCESS=2003;
+            CAPTURE_STORY_PHOTO=20, CAPTURE_STORY_VIDEO=21, REQUEST_ATTACHMENT_ACCESS=2003,
+            REQUEST_PROFILE_PHOTO_ACCESS=2004;
     // Default dark palette is shared with native views through SpecialgramTheme.
     private static final int BG=SpecialgramTheme.BACKGROUND, PANEL=SpecialgramTheme.SURFACE,
             PANEL_LIGHT=SpecialgramTheme.SURFACE_ELEVATED, TEXT=SpecialgramTheme.TEXT_PRIMARY,
@@ -579,7 +580,7 @@ public final class MainActivity extends Activity implements LifecycleOwner {
             @Override public void onSort(boolean value){sortNewest=value;refreshNow();}
             @Override public void onCompactChats(boolean value){compactChats=value;savePreferences();refreshNow();}
             @Override public void onSaveMyProfile(String first,String last,String username,String bio){td.updateMyProfile(first,last,username,bio);}
-            @Override public void onPickProfilePhoto(){pick(PICK_PROFILE,"image/*");}
+            @Override public void onPickProfilePhoto(){openProfilePhotoPicker();}
             @Override public void onLoadMyProfilePhotos(){td.loadMyProfilePhotos();}
             @Override public void onSetMainProfilePhoto(String path){td.setMyProfilePhoto(path);}
             @Override public void onDismissOperationError(){td.clearOperationError();}
@@ -1014,6 +1015,11 @@ public final class MainActivity extends Activity implements LifecycleOwner {
     }
     @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults){
         super.onRequestPermissionsResult(requestCode,permissions,grantResults);
+        if(requestCode==REQUEST_PROFILE_PHOTO_ACCESS){
+            if(hasProfilePhotoAccess())showProfilePhotoPicker();
+            else Toast.makeText(this,"Разрешите доступ к фотографиям, чтобы открыть медиатеку Specialgram",Toast.LENGTH_LONG).show();
+            return;
+        }
         if(requestCode==REQUEST_ATTACHMENT_ACCESS){
             boolean granted=false;
             if(grantResults!=null)for(int result:grantResults)
@@ -1198,6 +1204,42 @@ public final class MainActivity extends Activity implements LifecycleOwner {
             return false;
         }finally{try{extractor.release();}catch(Exception ignored){}}
         return false;
+    }
+
+    private boolean hasProfilePhotoAccess(){
+        if(Build.VERSION.SDK_INT>=34){
+            return checkSelfPermission(android.Manifest.permission.READ_MEDIA_IMAGES)==android.content.pm.PackageManager.PERMISSION_GRANTED
+                    ||checkSelfPermission(android.Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)==android.content.pm.PackageManager.PERMISSION_GRANTED;
+        }
+        if(Build.VERSION.SDK_INT>=33)
+            return checkSelfPermission(android.Manifest.permission.READ_MEDIA_IMAGES)==android.content.pm.PackageManager.PERMISSION_GRANTED;
+        return checkSelfPermission(android.Manifest.permission.READ_EXTERNAL_STORAGE)==android.content.pm.PackageManager.PERMISSION_GRANTED;
+    }
+
+    private void openProfilePhotoPicker(){
+        if(hasProfilePhotoAccess()){
+            showProfilePhotoPicker();
+            return;
+        }
+        String[] permissions=Build.VERSION.SDK_INT>=34
+                ?new String[]{android.Manifest.permission.READ_MEDIA_IMAGES,android.Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED}
+                :Build.VERSION.SDK_INT>=33
+                ?new String[]{android.Manifest.permission.READ_MEDIA_IMAGES}
+                :new String[]{android.Manifest.permission.READ_EXTERNAL_STORAGE};
+        requestPermissions(permissions,REQUEST_PROFILE_PHOTO_ACCESS);
+    }
+
+    private void showProfilePhotoPicker(){
+        if(td==null||isFinishing()||isDestroyed())return;
+        NativeAttachmentPickerDialog.show(this,screenPanel(),screenPanelLight(),screenText(),screenMuted(),accentColor(),"photo",
+                (uri,kind,mime,name)->{
+                    try{
+                        File prepared=MediaPreparation.prepareProfilePhoto(this,uri);
+                        if(td!=null&&!isFinishing())td.setMyProfilePhoto(prepared.getAbsolutePath());
+                    }catch(Exception error){
+                        if(td!=null)td.reportOperationError("Не удалось подготовить фотографию профиля: "+safeMessage(error));
+                    }
+                });
     }
 
     private void pick(int request,String mime){
