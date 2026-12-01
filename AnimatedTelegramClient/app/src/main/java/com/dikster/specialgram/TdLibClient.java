@@ -1045,6 +1045,7 @@ public final class TdLibClient implements AutoCloseable {
             if (!(chatResult instanceof TdApi.Chat)) { archivedStoriesRequested.set(false); return; }
             long archiveChatId = ((TdApi.Chat) chatResult).id;
             myChatId = archiveChatId;
+            userToChat.put(userId, archiveChatId);
             send(new TdApi.GetChatArchivedStories(archiveChatId, 0, 100), result -> {
             if (!(result instanceof TdApi.Stories)) { archivedStoriesRequested.set(false); return; }
             TdApi.Story[] values = ((TdApi.Stories) result).stories;
