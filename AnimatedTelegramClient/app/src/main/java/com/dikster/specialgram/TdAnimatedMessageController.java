@@ -7,8 +7,6 @@ import java.util.Locale;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /** Schedules incremental edits at the requested 40 ms per grapheme for animated text sending. */
 public final class TdAnimatedMessageController implements AutoCloseable {
@@ -31,8 +29,6 @@ public final class TdAnimatedMessageController implements AutoCloseable {
     private static final long STEP_DELAY_MS = 40L;
     private static final long MAX_RETRY_DELAY_MS = 900_000L;
     private static final int MAX_RETRIES = 5;
-    private static final Pattern RETRY_AFTER =
-            Pattern.compile("(?:retry after\\s+|FLOOD_WAIT_)(\\d+)", Pattern.CASE_INSENSITIVE);
     private final Requester requester;
     private final TextProgressListener progressListener;
     private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor(task -> {
@@ -208,20 +204,10 @@ public final class TdAnimatedMessageController implements AutoCloseable {
     }
 
     private static long retryDelay(String message, int attempt) {
-        if (message != null) {
-            Matcher matcher = RETRY_AFTER.matcher(message);
-            if (matcher.find()) {
-                try {
-                    long seconds = Long.parseLong(matcher.group(1));
-                    // Explicit Telegram flood waits are authoritative; only locally
-                    // calculated exponential delays use MAX_RETRY_DELAY_MS.
-                    long serverDelay = seconds > Long.MAX_VALUE / 1_000L
-                            ? Long.MAX_VALUE : seconds * 1_000L;
-                    return Math.max(1_000L, serverDelay);
-                } catch (NumberFormatException ignored) { }
-            }
-        }
-        return Math.min(MAX_RETRY_DELAY_MS, 500L << Math.min(attempt, 7));
+        // Keep the existing local exponential schedule; Telegram's explicit flood wait
+        // overrides it and is parsed by the portable shared core.
+        long fallback = Math.min(MAX_RETRY_DELAY_MS, 500L << Math.min(attempt, 7));
+        return Math.max(1_000L, NativeCore.storyRetryAfterMs(message, fallback));
     }
 
     @Override public void close() {
