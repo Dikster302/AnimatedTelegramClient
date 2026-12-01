@@ -1141,11 +1141,19 @@ public final class NativeChatsScreenView extends FrameLayout {
 
         String name=account==null?"Мой аккаунт":account.getName();
         String ownerAvatarPath=account==null?"":account.getAvatarPath();
+        boolean ownStory=false,ownStoryViewed=true;
+        if(state.myChatId>0L)for(TgStory story:state.stories){
+            if(story!=null&&story.getChatId()==state.myChatId){
+                ownStory=true;
+                if(!story.isViewed())ownStoryViewed=false;
+            }
+        }
         if(ownerProfileAvatar==null){
-            ownerProfileAvatar=new NativeAvatarView(getContext(),ownerAvatarPath,first(name),0L,104,
-                    false,false,false,state.panelLight);
+            ownerProfileAvatar=new NativeAvatarView(getContext(),ownerAvatarPath,first(name),
+                    state.myChatId,104,false,ownStory,ownStory&&ownStoryViewed,state.panelLight);
         }else{
-            ownerProfileAvatar.update(ownerAvatarPath,first(name),0L,104,false,false,false,state.panelLight);
+            ownerProfileAvatar.update(ownerAvatarPath,first(name),state.myChatId,104,
+                    false,ownStory,ownStory&&ownStoryViewed,state.panelLight);
         }
         NativeAvatarView avatar=ownerProfileAvatar;
         if(avatar.getParent() instanceof android.view.ViewGroup)
