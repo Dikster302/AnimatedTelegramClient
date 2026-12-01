@@ -9,7 +9,7 @@ import java.util.concurrent.atomic.AtomicLong;
 public final class TdStoryRateLimit {
     private static final long DEFAULT_BACKOFF_MS = 60_000L;
     private static final AtomicLong blockedUntil = new AtomicLong(Long.MIN_VALUE);
-    private static final AtomicLong nextRequestAt = new AtomicLong(0L);
+    private static final AtomicLong nextRequestAt = new AtomicLong(Long.MIN_VALUE);
     private static final long MIN_REQUEST_GAP_MS = 1_500L;
 
     private TdStoryRateLimit() { }
@@ -37,14 +37,22 @@ public final class TdStoryRateLimit {
     public static long remainingDelayMs() {
         long now = System.nanoTime() / 1_000_000L;
         long deadline = blockedUntil.get();
+        return remainingUntil(deadline, now);
+    }
+
+    private static long remainingUntil(long deadline, long now) {
         if (deadline <= now) return 0L;
+        // A monotonic clock may have a negative origin; saturate a very large
+        // positive distance instead of overflowing subtraction.
+        if (now < 0L && deadline > Long.MAX_VALUE + now) return Long.MAX_VALUE;
         return deadline - now;
     }
 
     public static synchronized long reserveRequestSlot() {
         long now = (System.nanoTime() / 1_000_000L);
         long waitUntil = Math.max(blockedUntil.get(), nextRequestAt.get());
-        if (waitUntil > now) return waitUntil - now;
+        long waitMs = remainingUntil(waitUntil, now);
+        if (waitMs > 0L) return waitMs;
         nextRequestAt.set(deadlineAfter(now, MIN_REQUEST_GAP_MS));
         return 0L;
     }
