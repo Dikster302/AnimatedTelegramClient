@@ -9,6 +9,7 @@ extern "C" {
 const char* sg_sanitize_diagnostic_request(const char* request);
 const char* sg_encode_video_shape(const char* shape);
 const char* sg_decode_video_shape(const char* caption);
+const char* sg_normalize_video_shape(const char* shape);
 
 #ifdef __cplusplus
 }
