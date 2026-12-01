@@ -12,6 +12,7 @@ on:
       - ".github/workflows/shared-core-swift.yml"
   workflow_dispatch:
 
+# Shared-core validation: C++, Android JNI/Java, and Swift bridge.
 permissions:
   contents: read
 
