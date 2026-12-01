@@ -13,6 +13,7 @@ public final class NativeCore {
     private static native String nativeSanitizeDiagnosticRequest(String request);
     private static native String nativeEncodeVideoShape(String shape);
     private static native String nativeDecodeVideoShape(String caption);
+    private static native String nativeNormalizeVideoShape(String shape);
 
     public static String sanitizeDiagnosticRequest(String request) {
         String value = request == null ? "" : request;
@@ -48,6 +49,20 @@ public final class NativeCore {
         for (int i = 0; i < bits.length(); i++)
             result.append(bits.charAt(i) == '1' ? '\u200c' : '\u200b');
         return result.append('\u2063').toString();
+    }
+
+    /** Returns one of the six supported Specialgram video-note shape identifiers. */
+    public static String normalizeVideoShape(String shape) {
+        String value = shape == null ? "" : shape;
+        if (AVAILABLE) {
+            try {
+                String normalized = nativeNormalizeVideoShape(value);
+                if (normalized != null && !normalized.isEmpty()) return normalized;
+            } catch (LinkageError ignored) { }
+        }
+        if ("square".equals(value) || "rounded".equals(value) || "heart".equals(value)
+                || "star".equals(value) || "hexagon".equals(value)) return value;
+        return "circle";
     }
 
     public static String decodeVideoShape(String caption) {
