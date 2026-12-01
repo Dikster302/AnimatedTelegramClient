@@ -440,11 +440,23 @@ public final class NativeProfileDialogHost extends FrameLayout {
             cp.rightMargin=dp(7);tabs.addView(chip,cp);
             chip.setOnClickListener(v->{
                 com.dikster.specialgram.anim.SpecialgramAnimations.animateTabSelection(chip);
-                activeTab=tab;render();requestSection(tab);
+                activeTab=tab;
+                render();
+                // Bring the selected section into view instead of preserving an
+                // unrelated scroll offset from the previous profile section.
+                if(profileScroll!=null){
+                    profileScroll.post(()->{
+                        View selectedContent=findViewWithTag("profile_section_content");
+                        if(selectedContent!=null&&profileScroll!=null)
+                            profileScroll.smoothScrollTo(0,Math.max(0,selectedContent.getTop()-dp(18)));
+                    });
+                }
+                requestSection(tab);
             });
         }
         body.addView(tabsScroll,new LinearLayout.LayoutParams(-1,dp(48)));
         LinearLayout contentCard=cardColumn();
+        contentCard.setTag("profile_section_content");
         List<TgMessage> sectionMessages=messagesForTab(activeTab);
         if(loadingTabs.contains(activeTab)){
             TextView loading=label("Загружаем материалы…",mutedColor,13,false);
