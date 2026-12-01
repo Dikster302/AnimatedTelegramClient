@@ -25,6 +25,9 @@ public final class TdProfileController {
     private final Listener listener;
     // Exclude the current avatar from the additional-photo gallery.
     private long activeMainPhotoId;
+    private boolean activeUserResolved;
+    private TdApi.UserFullInfo pendingFullInfo;
+    private long pendingFullInfoUserId;
 
     public TdProfileController(TdUserActionsController userActions,
                                TdProfileSessionController session,
@@ -37,6 +40,9 @@ public final class TdProfileController {
     public void openProfile(long chatId) {
         final int generation = session.open();
         activeMainPhotoId = 0L;
+        activeUserResolved = false;
+        pendingFullInfo = null;
+        pendingFullInfoUserId = 0L;
         userActions.loadProfile(chatId, new TdUserActionsController.ProfileListener() {
             @Override public void onChat(TdApi.Chat chat) {
                 if (!session.isCurrent(generation)) return;
@@ -56,8 +62,14 @@ public final class TdProfileController {
             @Override public void onUser(TdApi.User user) {
                 if (!session.isCurrent(generation) || !session.isActiveUser(user.id)) return;
                 activeMainPhotoId = user.profilePhoto == null ? 0L : user.profilePhoto.id;
+                activeUserResolved = true;
                 listener.setProfile(TdUserMapper.updateProfile(user, listener.profile()));
                 listener.onProfileUser(user, chatId);
+                if(pendingFullInfo!=null&&pendingFullInfoUserId==user.id){
+                    TdApi.UserFullInfo ready=pendingFullInfo;
+                    pendingFullInfo=null;pendingFullInfoUserId=0L;
+                    applyFullInfo(user.id,chatId,ready,generation);
+                }
             }
 
             @Override public void onPhotos(long userId,TdApi.ChatPhotos photos){
@@ -81,27 +93,37 @@ public final class TdProfileController {
 
             @Override public void onFullInfo(long userId, TdApi.UserFullInfo info) {
                 if (!session.isCurrent(generation) || !session.isActiveUser(userId)) return;
-                TgProfile current = listener.profile();
-                if (current == null) return;
-                String birthday = "";
-                if (info.birthdate != null && info.birthdate.month > 0 && info.birthdate.day > 0) {
-                    birthday = info.birthdate.year > 0
-                            ? String.format(Locale.ROOT,"%02d.%02d.%04d",info.birthdate.day,info.birthdate.month,info.birthdate.year)
-                            : String.format(Locale.ROOT,"%02d.%02d",info.birthdate.day,info.birthdate.month);
+                // GetUser and GetUserFullInfo are independent TDLib requests. Full info can
+                // arrive first; defer photo processing until GetUser supplies the main photo ID.
+                if(!activeUserResolved){
+                    pendingFullInfo=info;
+                    pendingFullInfoUserId=userId;
+                    return;
                 }
-                listener.setProfile(new TgProfile(current.getChatId(), current.getName(), current.getKind(),
-                        current.getPhone(), info.bio == null ? "" : info.bio.text,
-                        current.getAvatarPath(), current.getUsername(), current.getStatus(),
-                        current.isOnline(), current.isPremium(), current.isVerified(),
-                        info.groupInCommonCount,birthday,info.giftCount,info.canBeCalled,
-                        info.supportsVideoCalls,current.getGifts(),current.getUserId(),current.getPhotoPaths()).withBlocked(info.blockList instanceof TdApi.BlockListMain));
-                listener.onProfileExtraPhotos(userId,
-                        withoutCurrentMainPhoto(info.personalPhoto),
-                        withoutCurrentMainPhoto(info.photo),
-                        withoutCurrentMainPhoto(info.publicPhoto));
-                loadProfileGiftsPage(userId,"",generation,chatId,new ArrayList<>());
+                applyFullInfo(userId,chatId,info,generation);
             }
         });
+    }
+
+    private void applyFullInfo(long userId,long chatId,TdApi.UserFullInfo info,int generation){
+        if(!session.isCurrent(generation)||!session.isActiveUser(userId)||info==null)return;
+        TgProfile current=listener.profile();
+        if(current==null||current.getChatId()!=chatId)return;
+        String birthday="";
+        if(info.birthdate!=null&&info.birthdate.month>0&&info.birthdate.day>0){
+            birthday=info.birthdate.year>0
+                    ?String.format(Locale.ROOT,"%02d.%02d.%04d",info.birthdate.day,info.birthdate.month,info.birthdate.year)
+                    :String.format(Locale.ROOT,"%02d.%02d",info.birthdate.day,info.birthdate.month);
+        }
+        listener.setProfile(new TgProfile(current.getChatId(),current.getName(),current.getKind(),
+                current.getPhone(),info.bio==null?"":info.bio.text,current.getAvatarPath(),
+                current.getUsername(),current.getStatus(),current.isOnline(),current.isPremium(),
+                current.isVerified(),info.groupInCommonCount,birthday,info.giftCount,
+                info.canBeCalled,info.supportsVideoCalls,current.getGifts(),current.getUserId(),
+                current.getPhotoPaths()).withBlocked(info.blockList instanceof TdApi.BlockListMain));
+        listener.onProfileExtraPhotos(userId,withoutCurrentMainPhoto(info.personalPhoto),
+                withoutCurrentMainPhoto(info.photo),withoutCurrentMainPhoto(info.publicPhoto));
+        loadProfileGiftsPage(userId,"",generation,chatId,new ArrayList<>());
     }
 
     private void loadProfilePhotosPage(long userId,int offset,int generation){
@@ -192,6 +214,8 @@ public final class TdProfileController {
 
     public void closeProfile() {
         session.close();
+        activeMainPhotoId=0L;activeUserResolved=false;
+        pendingFullInfo=null;pendingFullInfoUserId=0L;
         listener.setProfile(null);
     }
 }
