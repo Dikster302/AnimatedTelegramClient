@@ -51,6 +51,13 @@ int main() {
     assert(std::string(sg_decode_video_shape(nullptr)) == "circle");
     assert(std::string(sg_decode_video_shape(sg_encode_video_shape(nullptr))) == "circle");
     assert(sanitizeDiagnosticRequest("123") == "123");
+    assert(specialgram::userStatusLabel(0) == "в сети");
+    assert(specialgram::userStatusLabel(1) == "был(а) недавно");
+    assert(specialgram::userStatusLabel(2) == "был(а) на этой неделе");
+    assert(specialgram::userStatusLabel(3) == "был(а) в этом месяце");
+    assert(specialgram::userStatusLabel(4) == "давно не был(а) в сети");
+    assert(std::string(sg_user_status_label(0)) == "в сети");
+    assert(std::string(sg_user_status_label(99)) == "давно не был(а) в сети");
     assert(specialgram::normalizeVideoShape("circle") == "circle");
     assert(specialgram::normalizeVideoShape("square") == "square");
     assert(specialgram::normalizeVideoShape("rounded") == "rounded");
