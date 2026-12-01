@@ -113,6 +113,7 @@ public final class NativeMessageBubbleView extends LinearLayout {
     private boolean isPlainTextOnlyChange(TgMessage oldValue,TgMessage newValue){
         if(oldValue==null||newValue==null||oldValue.getText().equals(newValue.getText()))return false;
         return oldValue.getId()==newValue.getId()
+                &&oldValue.getSenderId()==newValue.getSenderId()
                 &&oldValue.isOutgoing()==newValue.isOutgoing()
                 &&oldValue.getDate()==newValue.getDate()
                 &&oldValue.isRead()==newValue.isRead()
