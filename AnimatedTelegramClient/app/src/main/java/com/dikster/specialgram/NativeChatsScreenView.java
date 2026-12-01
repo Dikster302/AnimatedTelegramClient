@@ -1793,7 +1793,7 @@ public final class NativeChatsScreenView extends FrameLayout {
             }
 
             View icon;
-            if(tab==3&&state.account!=null&&!state.account.getAvatarPath().trim().isEmpty()){
+            if(tab==3&&state.account!=null){
                 String avatarPath=state.account.getAvatarPath();
                 boolean ownStory=false,ownUnviewedStory=false;
                 if(state.myChatId>0L&&state.stories!=null){
