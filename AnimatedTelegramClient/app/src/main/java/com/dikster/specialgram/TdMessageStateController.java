@@ -21,6 +21,7 @@ public final class TdMessageStateController {
         void replaceCachedMessage(long chatId, long oldMessageId, TgMessage confirmedMessage);
         TgMessage mapMessage(TdApi.Message message, long readMarker);
         String animatedText(long messageId);
+        void moveAnimatedText(long oldMessageId, long newMessageId);
         void enqueueViewedMessages(long chatId, long[] messageIds);
         boolean shouldAutoDeleteIncoming(long chatId, int messageDate);
         void deleteIncomingForEveryone(long chatId, TdApi.Message message);
@@ -137,8 +138,16 @@ public final class TdMessageStateController {
                 characters = pendingEdits.remove(oldId);
                 if (characters != null) confirmedIds.remove(oldId);
             }
-            listener.replaceCachedMessage(value.message.chatId, oldId,
-                    listener.mapMessage(value.message, readMarker(value.message.chatId)));
+            // The local animated text is keyed by TDLib's temporary ID until
+            // send confirmation. Move it before replacing the row with the server ID,
+            // otherwise the confirmation can briefly restore the initial one-grapheme text.
+            listener.moveAnimatedText(oldId, newId);
+            TgMessage confirmed = listener.mapMessage(value.message, readMarker(value.message.chatId));
+            String animatedText = listener.animatedText(newId);
+            if (animatedText != null && !animatedText.equals(confirmed.getText()))
+                confirmed = copy(confirmed, animatedText, confirmed.isRead(),
+                        confirmed.getReplyToText(), confirmed.isPinned(), confirmed.getReactions());
+            listener.replaceCachedMessage(value.message.chatId, oldId, confirmed);
             if (characters != null)
                 animatedMessages.schedule(value.message.chatId, newId, characters);
             return true;
