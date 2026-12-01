@@ -54,9 +54,11 @@ javac -d /tmp/specialgram-java-tests \
   AnimatedTelegramClient/app/src/main/java/com/dikster/specialgram/TdStoryContentQueue.java \
   shared/java-tests/org/drinkless/tdlib/TdApi.java \
   shared/java-tests/NativeCoreFallbackSmoke.java \
-  shared/java-tests/TdStoryContentQueueSmoke.java
+  shared/java-tests/TdStoryContentQueueSmoke.java \\
+  shared/java-tests/TdStoryRateLimitSmoke.java
 java -cp /tmp/specialgram-java-tests com.dikster.specialgram.NativeCoreFallbackSmoke
 java -cp /tmp/specialgram-java-tests com.dikster.specialgram.TdStoryContentQueueSmoke
+java -cp /tmp/specialgram-java-tests com.dikster.specialgram.TdStoryRateLimitSmoke
 mkdir -p /tmp/specialgram-jni
 g++ -std=c++17 -Wall -Wextra -Werror -fPIC -shared \
   -I shared/cpp \
