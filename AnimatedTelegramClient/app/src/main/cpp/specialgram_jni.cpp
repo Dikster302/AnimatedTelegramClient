@@ -1,4 +1,5 @@
 #include <jni.h>
+#include <cstddef>
 #include "SpecialgramCoreC.h"
 
 extern "C" JNIEXPORT jstring JNICALL
