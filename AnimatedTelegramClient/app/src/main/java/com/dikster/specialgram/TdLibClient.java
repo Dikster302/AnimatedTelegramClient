@@ -1083,6 +1083,9 @@ public final class TdLibClient implements AutoCloseable {
                     }
                 }
             }
+            // Publish each fetched page so completed media downloads can update visible archive items.
+            if (myUserId != null && myUserId.longValue() == userId)
+                archivedStories.setValue(new ArrayList<>(accumulated));
             int nextOffset = offset + count;
             if (count > 0 && nextOffset > offset && nextOffset < page.totalCount) {
                 loadMyArchivedStoryPage(userId, chatId, nextOffset, accumulated);
