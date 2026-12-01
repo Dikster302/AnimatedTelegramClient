@@ -1043,7 +1043,8 @@ public final class NativeChatsScreenView extends FrameLayout {
         }
         TgAccount account=state.account;
         String profileKey=state.background+"|"+state.panel+"|"+state.panelLight+"|"+state.text+"|"+state.muted
-                +"|"+state.accent+"|"+(account==null?"":account.getName())
+                +"|"+state.accent+"|"+(profileSection==0?state.stories.hashCode():0)
+                +"|"+(profileSection==1?state.archivedStories.hashCode():0)+"|"+(account==null?"":account.getName())
                 +"|"+(account==null?"":account.getUsername())
                 +"|"+(account==null?"":account.getPhone())
                 +"|"+(account==null?"":account.getBio())
@@ -1272,7 +1273,7 @@ public final class NativeChatsScreenView extends FrameLayout {
                 selected.setColor((state.accent&0x00FFFFFF)|0x25200000);
                 selected.setCornerRadius(dp(26));tab.setBackground(selected);
             }
-            tab.setOnClickListener(v->selectProfileSection(section));
+            tab.setOnClickListener(v->selectProfileSection(section,true));
             LinearLayout.LayoutParams tabParams=new LinearLayout.LayoutParams(
                     LayoutParams.WRAP_CONTENT,LayoutParams.WRAP_CONTENT);
             tabParams.setMargins(dp(2),0,dp(2),0);tabs.addView(tab,tabParams);
@@ -1472,7 +1473,7 @@ public final class NativeChatsScreenView extends FrameLayout {
             android.widget.GridLayout.LayoutParams params=new android.widget.GridLayout.LayoutParams();
             params.width=size;params.height=size;params.setMargins(dp(1),dp(1),dp(1),dp(1));
             grid.addView(tile,params);
-            tile.setOnClickListener(v->{if(listener!=null)listener.onOpenStory(story);});
+            tile.setOnClickListener(v->openStory(story));
         }
         profilePanel.addView(grid,new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
     }
@@ -1848,7 +1849,29 @@ public final class NativeChatsScreenView extends FrameLayout {
     }
 
     private void openStory(TgStory story){
-        viewingStory=story;if(listener!=null)listener.onOpenStory(story);renderStoryViewer();
+        if(story==null)return;
+        boolean present=false;
+        for(TgStory item:orderedStories){
+            if(item.getChatId()==story.getChatId()&&item.getStoryId()==story.getStoryId()){
+                present=true;break;
+            }
+        }
+        // Archived profile publications are not part of the active-story strip.
+        // Include the archived set in the viewer source before resolving its page index.
+        if(!present){
+            List<TgStory> combined=new ArrayList<>(orderedStories);
+            for(TgStory archived:state.archivedStories){
+                if(archived==null)continue;
+                boolean duplicate=false;
+                for(TgStory item:combined)if(item.getChatId()==archived.getChatId()
+                        &&item.getStoryId()==archived.getStoryId()){duplicate=true;break;}
+                if(!duplicate)combined.add(archived);
+            }
+            orderedStories=TdStoryListFilter.ordered(combined);
+        }
+        viewingStory=story;
+        if(listener!=null)listener.onOpenStory(story);
+        renderStoryViewer();
     }
     private TgStory findStory(long chatId,int storyId){
         for(TgStory story:orderedStories)if(story.getChatId()==chatId&&story.getStoryId()==storyId)return story;
