@@ -1510,9 +1510,9 @@ public final class NativeChatsScreenView extends FrameLayout {
         final int restoreTabsScrollX=profileTabsScrollX;
         profileScroll.post(()->{
             profileScroll.scrollTo(0,restoreScrollY);
-            View tabs=profileScroll.findViewWithTag("profile_section_tabs");
-            if(tabs instanceof android.widget.HorizontalScrollView)
-                tabs.scrollTo(restoreTabsScrollX,0);
+            View restoredTabs=profileScroll.findViewWithTag("profile_section_tabs");
+            if(restoredTabs instanceof android.widget.HorizontalScrollView)
+                restoredTabs.scrollTo(restoreTabsScrollX,0);
         });
     }
 
