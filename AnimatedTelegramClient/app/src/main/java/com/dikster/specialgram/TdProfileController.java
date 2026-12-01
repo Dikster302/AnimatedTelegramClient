@@ -62,6 +62,7 @@ public final class TdProfileController {
 
             @Override public void onPhotos(long userId,TdApi.ChatPhotos photos){
                 if(!session.isCurrent(generation)||!session.isActiveUser(userId))return;
+                // Pagination offsets are based on the unfiltered server page size.
                 int count=photos==null||photos.photos==null?0:photos.photos.length;
                 removeCurrentMainPhoto(photos);
                 listener.onProfilePhotos(userId,photos);
@@ -113,10 +114,11 @@ public final class TdProfileController {
                     return;
                 }
                 TdApi.ChatPhotos photos=(TdApi.ChatPhotos)result;
+                // Do not derive the next server offset from the filtered gallery page.
                 int count=photos.photos==null?0:photos.photos.length;
+                int nextOffset=offset+count;
                 removeCurrentMainPhoto(photos);
                 listener.onProfilePhotos(userId,photos);
-                int nextOffset=offset+count;
                 if(count>0&&nextOffset<photos.totalCount)
                     loadProfilePhotosPage(userId,nextOffset,generation);
             }
