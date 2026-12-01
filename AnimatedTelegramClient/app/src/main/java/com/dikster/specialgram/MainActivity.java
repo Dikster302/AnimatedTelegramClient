@@ -660,6 +660,12 @@ public final class MainActivity extends Activity implements LifecycleOwner {
             @Override public void onClearHeaderWallpaper(){headerWallpaper=null;savePreferences();refreshNow();}
             @Override public void onSelectCover(String preset){headerWallpaper=preset;savePreferences();refreshNow();}
             @Override public void onOpen(TgChat chat){selectedChat=chat;td.openChat(chat.getId());refreshNow();}
+            @Override public void onInviteFriends(){
+                Intent invite=new Intent(Intent.ACTION_SEND);
+                invite.setType("text/plain");
+                invite.putExtra(Intent.EXTRA_TEXT,"Давай общаться в Specialgram!");
+                startActivity(Intent.createChooser(invite,"Пригласить друзей"));
+            }
             @Override public void onOpenContact(TgContact contact){
                 td.openContact(contact.getId(),new TdContactReadyListener(){
                     @Override public void onReady(TgChat chat){selectedChat=chat;td.openChat(chat.getId());refreshNow();}
