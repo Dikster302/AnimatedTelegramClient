@@ -22,7 +22,6 @@ import android.widget.TextView;
 import android.widget.Toast;
 import androidx.core.content.FileProvider;
 import com.dikster.specialgram.anim.SpecialgramAnimations;
-import com.google.android.gms.tasks.Task;
 import com.google.mlkit.vision.codescanner.GmsBarcodeScanning;
 import com.google.zxing.BarcodeFormat;
 import com.google.zxing.MultiFormatWriter;
