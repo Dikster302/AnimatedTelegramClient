@@ -263,9 +263,9 @@ public final class NativeProfileDialogHost extends FrameLayout {
                 ?currentProfile.getAvatarPath():currentChat.getAvatarPath();
         if(profileAvatarView==null){
             profileAvatarView=new NativeAvatarView(getContext(),avatarPath,first(name),
-                    currentChat.getId(),112,currentProfile!=null&&currentProfile.isOnline(),false,false,panelColor);
+                    currentChat.getId(),100,currentProfile!=null&&currentProfile.isOnline(),false,false,panelColor);
         }else{
-            profileAvatarView.update(avatarPath,first(name),currentChat.getId(),112,
+            profileAvatarView.update(avatarPath,first(name),currentChat.getId(),100,
                     currentProfile!=null&&currentProfile.isOnline(),false,false,panelColor);
         }
         NativeAvatarView avatar=profileAvatarView;
