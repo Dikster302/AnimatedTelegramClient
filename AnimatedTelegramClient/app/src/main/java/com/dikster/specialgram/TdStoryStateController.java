@@ -2,7 +2,6 @@ package com.dikster.specialgram;
 
 import org.drinkless.tdlib.TdApi;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
 
 /** Owns story list state, viewed flags and story-media download handoff. */
@@ -59,7 +58,7 @@ public final class TdStoryStateController {
             if (reconciled != story) storiesChanged = true;
             reconciledStories.add(reconciled);
         }
-        if (storiesChanged) listener.setStories(reconciledStories);
+        if (storiesChanged) listener.setStories(TdStoryListFilter.ordered(reconciledStories));
 
         List<TgChat> chats = new ArrayList<>();
         for (TgChat chat : listener.chats()) {
@@ -101,8 +100,7 @@ public final class TdStoryStateController {
             }
         }
         stories.add(item);
-        stories.sort(Comparator.comparingInt(TgStory::getDate));
-        listener.setStories(stories);
+        listener.setStories(TdStoryListFilter.ordered(stories));
 
         TdApi.File file = mapped.mediaFile;
         if (file != null && (file.local == null || !file.local.isDownloadingCompleted
@@ -122,7 +120,7 @@ public final class TdStoryStateController {
         for (TgStory story : listener.stories()) {
             if (story.getChatId() != chatId || story.getStoryId() != storyId) stories.add(story);
         }
-        listener.setStories(stories);
+        listener.setStories(TdStoryListFilter.ordered(stories));
         updateChatStoryFlags(chatId, stories);
     }
 
@@ -139,7 +137,7 @@ public final class TdStoryStateController {
                 stories.add(story);
             }
         }
-        listener.setStories(stories);
+        listener.setStories(TdStoryListFilter.ordered(stories));
         updateChatUnviewedFlag(chatId, stories);
     }
 
