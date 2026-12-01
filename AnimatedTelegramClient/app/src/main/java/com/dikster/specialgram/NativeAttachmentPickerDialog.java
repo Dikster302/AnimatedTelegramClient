@@ -107,7 +107,7 @@ public final class NativeAttachmentPickerDialog {
         LinearLayout root=new LinearLayout(activity);root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(16),dp(12),dp(16),dp(10));root.setBackground(round(panel,dp(22)));
         LinearLayout header=new LinearLayout(activity);header.setGravity(Gravity.CENTER_VERTICAL);
-        TextView title=label("Прикрепить",19,true);header.addView(title,new LinearLayout.LayoutParams(0,dp(42),1));
+        TextView title=label(singleSelection?"Выбрать фотографию":"Прикрепить",19,true);header.addView(title,new LinearLayout.LayoutParams(0,dp(42),1));
         TextView close=label("✕",20,false);close.setGravity(Gravity.CENTER);
         header.addView(close,new LinearLayout.LayoutParams(dp(42),dp(42)));
         close.setOnClickListener(v->dialog.dismiss());root.addView(header);
@@ -120,6 +120,7 @@ public final class NativeAttachmentPickerDialog {
             cp.setMargins(dp(2),dp(5),dp(2),dp(8));tabs.addView(chip,cp);
             chip.setOnClickListener(v->{selectedTab=tab;filterKind="";updateSelectionAction();load();});
         }
+        if(singleSelection)tabs.setVisibility(View.GONE);
         root.addView(tabs);
         FrameLayout content=new FrameLayout(activity);
         grid=new GridView(activity);grid.setNumColumns(selectedTab==TAB_PHOTOS||selectedTab==TAB_VIDEOS?3:1);grid.setHorizontalSpacing(dp(5));
