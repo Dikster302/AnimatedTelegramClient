@@ -1236,7 +1236,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         heroContent.addView(avatar,avatarParams);
 
         TextView accountName=new TextView(getContext());
-        accountName.setText(name);
+        accountName.setText(name+(account!=null&&account.isPremium()?" ✦":""));
         accountName.setTextColor(state.text);
         accountName.setTextSize(18);
         accountName.setGravity(Gravity.CENTER);
@@ -1249,8 +1249,8 @@ public final class NativeChatsScreenView extends FrameLayout {
         heroContent.addView(accountName,nameParams);
 
         TextView status=new TextView(getContext());
-        status.setText(account!=null&&account.isPremium()?"✦ Telegram Premium":"В сети");
-        status.setTextColor(account!=null&&account.isPremium()?0xFFB58CFF:state.muted);
+        status.setText("В сети");
+        status.setTextColor(state.muted);
         status.setTextSize(14);
         status.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams statusParams=new LinearLayout.LayoutParams(
@@ -1309,7 +1309,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         infoParams.setMargins(dp(16),dp(16),dp(16),dp(12));
         profilePanel.addView(info,infoParams);
 
-        String phone=account==null?"":account.getPhone();
+        String phone=account==null?"":formatProfilePhone(account.getPhone());
         String bio=account==null?"":account.getBio();
         String username=account==null?"":account.getUsername();
         List<String[]> infoRows=new ArrayList<>();
@@ -2002,6 +2002,22 @@ public final class NativeChatsScreenView extends FrameLayout {
         parent.addView(item,params);
         item.setFocusable(true);item.setClickable(true);
         item.setOnClickListener(v->{SpecialgramAnimations.animateTabSelection(item);action.run();});
+    }
+
+    private String formatProfilePhone(String value){
+        if(value==null||value.trim().isEmpty())return "";
+        String raw=value.trim();
+        String digits=raw.replaceAll("[^0-9]","");
+        if(digits.length()==11&&(digits.startsWith("7")||digits.startsWith("8"))){
+            if(digits.startsWith("8"))digits="7"+digits.substring(1);
+            return "+7 ("+digits.substring(1,4)+") "+digits.substring(4,7)+"-"
+                    +digits.substring(7,9)+"-"+digits.substring(9,11);
+        }
+        if(digits.length()==10){
+            return "+7 ("+digits.substring(0,3)+") "+digits.substring(3,6)+"-"
+                    +digits.substring(6,8)+"-"+digits.substring(8,10);
+        }
+        return raw.startsWith("+")?raw:(digits.isEmpty()?raw:"+"+digits);
     }
 
     private String formatProfileBirthday(String value){
