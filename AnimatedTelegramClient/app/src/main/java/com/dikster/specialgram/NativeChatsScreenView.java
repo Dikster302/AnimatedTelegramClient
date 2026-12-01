@@ -182,6 +182,7 @@ public final class NativeChatsScreenView extends FrameLayout {
     private LinearLayout profilePanel,callsPanel;
     private String profileRenderKey="";
     private int profileSection;
+    private int profileTabsScrollX;
     private NativeStoryViewerDialogHost storyViewer;
     private NativeActionGlyphView composeButton;
     private TgStory viewingStory;
@@ -1128,8 +1129,13 @@ public final class NativeChatsScreenView extends FrameLayout {
         if(profilePanel!=null&&profileKey.equals(profileRenderKey))return;
         if(profilePanel!=null&&contentHost.getChildCount()>0&&preserveProfileScrollOnRender){
             View previousContent=contentHost.getChildAt(0);
-            if(previousContent instanceof android.widget.ScrollView)
-                profileScrollY=((android.widget.ScrollView)previousContent).getScrollY();
+            if(previousContent instanceof android.widget.ScrollView){
+                android.widget.ScrollView previousScroll=(android.widget.ScrollView)previousContent;
+                profileScrollY=previousScroll.getScrollY();
+                View previousTabs=previousScroll.findViewWithTag("profile_section_tabs");
+                if(previousTabs instanceof android.widget.HorizontalScrollView)
+                    profileTabsScrollX=previousTabs.getScrollX();
+            }
         }
         preserveProfileScrollOnRender=true;
         profileRenderKey=profileKey;
@@ -1501,7 +1507,13 @@ public final class NativeChatsScreenView extends FrameLayout {
                 LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
         addContentWithTransition(profileScroll);
         final int restoreScrollY=profileScrollY;
-        profileScroll.post(()->profileScroll.scrollTo(0,restoreScrollY));
+        final int restoreTabsScrollX=profileTabsScrollX;
+        profileScroll.post(()->{
+            profileScroll.scrollTo(0,restoreScrollY);
+            View tabs=profileScroll.findViewWithTag("profile_section_tabs");
+            if(tabs instanceof android.widget.HorizontalScrollView)
+                tabs.scrollTo(restoreTabsScrollX,0);
+        });
     }
 
     private void selectProfileSection(int section){selectProfileSection(section,false);}
