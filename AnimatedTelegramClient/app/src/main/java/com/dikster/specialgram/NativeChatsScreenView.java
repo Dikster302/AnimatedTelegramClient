@@ -285,7 +285,9 @@ public final class NativeChatsScreenView extends FrameLayout {
         }
         renderHeader();
         if(selectedTab!=renderedTab||(selectedTab==0&&!folder.equals(renderedFolder))){
-            contentHost.removeAllViews();listColumn=null;folders=null;heading=null;
+            contentHost.removeAllViews();listColumn=null;
+            if(folders!=null&&folders.getParent()==headerColumn)headerColumn.removeView(folders);
+            folders=null;heading=null;
             chatList=null;chatEmpty=null;archivePreview=null;archivePeekVisible=false;contactsPanel=null;settingsPanel=null;profileEditorPanel=null;profilePanel=null;
             profileRenderKey="";callsPanel=null;
             renderedTab=selectedTab;renderedFolder=folder;
@@ -739,11 +741,17 @@ public final class NativeChatsScreenView extends FrameLayout {
                 searchOrderParams.setMargins(dp(16),dp(2),dp(16),dp(8));
                 headerColumn.addView(chatSearch,1,searchOrderParams);
             }
+            if(folders!=null&&folders.getParent()!=headerColumn){
+                if(folders.getParent() instanceof ViewGroup)((ViewGroup)folders.getParent()).removeView(folders);
+                headerColumn.addView(folders,Math.min(2,headerColumn.getChildCount()),
+                        new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,dp(48)));
+            }
+            int storiesIndex=folders!=null&&folders.getParent()==headerColumn?3:2;
             if(storyStrip!=null&&storyStrip.getParent()==headerColumn
-                    &&headerColumn.indexOfChild(storyStrip)!=2){
+                    &&headerColumn.indexOfChild(storyStrip)!=storiesIndex){
                 headerColumn.removeView(storyStrip);
-                headerColumn.addView(storyStrip,2,new LinearLayout.LayoutParams(
-                        LayoutParams.MATCH_PARENT,dp(92)));
+                headerColumn.addView(storyStrip,Math.min(storiesIndex,headerColumn.getChildCount()),
+                        new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,dp(92)));
             }
         }else{
             searchExpanded=false;
@@ -901,12 +909,9 @@ public final class NativeChatsScreenView extends FrameLayout {
                                 update(state,listener);
                             }
                         });
-                listColumn.addView(folders,new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,dp(48)));
             }else{
-                if(folders.getParent()!=listColumn){
-                    if(folders.getParent() instanceof android.view.ViewGroup)
-                        ((android.view.ViewGroup)folders.getParent()).removeView(folders);
-                    listColumn.addView(folders,0,new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,dp(48)));
+                if(folders.getParent()!=headerColumn){
+                    if(folders.getParent() instanceof ViewGroup)((ViewGroup)folders.getParent()).removeView(folders);
                 }
                 folders.update(folder,state.folders,state.text,state.muted,state.accent,state.panel,
                         value->{
@@ -918,8 +923,16 @@ public final class NativeChatsScreenView extends FrameLayout {
                             }
                         });
             }
-        }else if(folders!=null&&folders.getParent()==listColumn){
-            listColumn.removeView(folders);
+            if(folders.getParent()!=headerColumn)
+                headerColumn.addView(folders,Math.min(2,headerColumn.getChildCount()),
+                        new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,dp(48)));
+            else if(headerColumn.indexOfChild(folders)!=2){
+                headerColumn.removeView(folders);
+                headerColumn.addView(folders,Math.min(2,headerColumn.getChildCount()),
+                        new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,dp(48)));
+            }
+        }else if(folders!=null){
+            if(folders.getParent() instanceof ViewGroup)((ViewGroup)folders.getParent()).removeView(folders);
         }
         int archivedCount=0;
         for(TgChat chat:state.chats)if(chat!=null&&chat.getArchived())archivedCount++;
