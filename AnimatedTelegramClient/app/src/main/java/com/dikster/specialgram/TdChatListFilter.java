@@ -8,7 +8,7 @@ import java.util.Locale;
 /** Search, folder filtering and ordering for the Telegram-style chat list. */
 public final class TdChatListFilter {
     /** Internal marker for the system archive; never use a visible folder name as identity. */
-    public static final String ARCHIVE_LIST_TOKEN = "\u0000archive";
+    public static final String ARCHIVE_LIST_TOKEN = "\0archive";
 
     private TdChatListFilter() { }
 
