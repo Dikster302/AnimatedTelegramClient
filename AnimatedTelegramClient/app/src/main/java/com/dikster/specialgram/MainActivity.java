@@ -771,7 +771,7 @@ public final class MainActivity extends Activity implements LifecycleOwner {
             }
             @Override public void onDeleteMessage(TgMessage message,boolean everyone){td.deleteMessage(chatId(),message.getId(),everyone);}
             @Override public void onClearHistory(boolean everyone){td.clearHistory(chatId(),everyone);}
-            @Override public void onEditMessage(TgMessage message,String value){td.editMessage(chatId(),message.getId(),value);}
+            @Override public void onEditMessage(TgMessage message,String value){td.editMessage(chatId(),message,value);}
             @Override public void onReactToMessage(TgMessage message,String emoji){td.reactToMessage(chatId(),message.getId(),emoji);}
             @Override public void onForwardMessage(TgMessage message,TgChat destination){td.forwardMessage(chatId(),destination.getId(),message.getId());}
             @Override public void onPinMessage(TgMessage message){td.pinMessage(chatId(),message.getId(),!message.isPinned());}
