@@ -708,7 +708,7 @@ public final class NativeChatsScreenView extends FrameLayout {
                 headerColumn.addView(toolbar,new LinearLayout.LayoutParams(
                         LayoutParams.MATCH_PARENT,dp(56)));
             }
-            if(!"Архив".equals(folder)){
+            if(!archiveScreen){
                 if(storyStrip==null){
                     storyStrip=new NativeStoryStripView(getContext(),state.stories,state.chats,state.text,state.accent,
                             state.panelLight,state.account,true,state.myChatId,storyStripListener());
@@ -955,7 +955,7 @@ public final class NativeChatsScreenView extends FrameLayout {
             if(archivePreview.getParent()==listColumn)listColumn.removeView(archivePreview);
             archivePreview=null;archivePeekVisible=false;
         }
-        List<TgChat> filtered=TdChatListFilter.filter(state.chats,archiveScreen?"":state.query,state.sortNewest,archiveScreen?false:unreadOnly,folder,state.folders);
+        List<TgChat> filtered=TdChatListFilter.filter(state.chats,archiveScreen?"":state.query,state.sortNewest,archiveScreen?false:unreadOnly,archiveScreen?TdChatListFilter.ARCHIVE_LIST_TOKEN:folder,state.folders);
         if(filtered.isEmpty()){
             if(chatList!=null){listColumn.removeView(chatList);chatList=null;}
             NativeChatEmptyStateView.ListState emptyState=new NativeChatEmptyStateView.ListState(
@@ -993,7 +993,7 @@ public final class NativeChatsScreenView extends FrameLayout {
     }
     /** Floating compose action opens the contact picker, like Telegram's new-message flow. */
     private void renderComposeButton(){
-        if(callsScreen||selectedTab!=0||archiveScreen||"Архив".equals(folder)){
+        if(callsScreen||selectedTab!=0||archiveScreen){
             if(composeButton!=null&&composeButton.getParent()==contentHost)contentHost.removeView(composeButton);
             return;
         }

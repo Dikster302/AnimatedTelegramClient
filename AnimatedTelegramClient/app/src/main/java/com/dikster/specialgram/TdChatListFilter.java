@@ -7,6 +7,9 @@ import java.util.Locale;
 
 /** Search, folder filtering and ordering for the Telegram-style chat list. */
 public final class TdChatListFilter {
+    /** Internal marker for the system archive; never use a visible folder name as identity. */
+    public static final String ARCHIVE_LIST_TOKEN = "\u0000archive";
+
     private TdChatListFilter() { }
 
     public static List<TgChat> filter(List<TgChat> chats, String query,
@@ -32,7 +35,7 @@ public final class TdChatListFilter {
             boolean matches;
             if ("Все".equals(selected) || "Все чаты".equals(selected)) {
                 matches = !archived;
-            } else if ("Архив".equals(selected)) {
+            } else if (ARCHIVE_LIST_TOKEN.equals(selected)) {
                 matches = archived;
             } else {
                 // Named folders are never synthesized locally. Their membership comes
