@@ -1239,14 +1239,17 @@ public final class TdLibClient implements AutoCloseable {
                 boolean hadPreviousBlock=preferences.getBoolean(previousBlockKey,false);
                 boolean commandOwnedBlock=preferences.contains(previousBlockKey)&&!hadPreviousBlock;
                 setAutoDeleteIncomingMessages(chatId,false);
-                preferences.edit().remove(previousBlockKey).apply();
                 if(!commandOwnedBlock){
+                    preferences.edit().remove(previousBlockKey).apply();
+                    if(hadPreviousBlock)updateCurrentProfileBlockState(userId,true);
                     if(callback!=null)callback.onResult(new TdApi.Ok());
                     return;
                 }
                 send(new TdApi.SetMessageSenderBlockList(new TdApi.MessageSenderUser(userId),null),
                         result->{
                             if(result instanceof TdApi.Ok){
+                                preferences.edit().remove(previousBlockKey).apply();
+                                updateCurrentProfileBlockState(userId,false);
                                 if(callback!=null)callback.onResult(result);
                             }else if(callback!=null)callback.onError(new TdApi.Error(500,
                                     "Telegram не подтвердил снятие блокировки"));
@@ -1267,6 +1270,7 @@ public final class TdLibClient implements AutoCloseable {
                     preferences.edit().putBoolean(previousBlockKey,alreadyBlocked).apply();
                 if(!autoDeleteWasEnabled)setAutoDeleteIncomingMessages(chatId,true);
                 if(alreadyBlocked){
+                    updateCurrentProfileBlockState(userId,true);
                     if(callback!=null)callback.onResult(new TdApi.Ok());
                     return;
                 }
@@ -1274,6 +1278,7 @@ public final class TdLibClient implements AutoCloseable {
                                 new TdApi.BlockListMain()),
                         result->{
                             if(result instanceof TdApi.Ok){
+                                updateCurrentProfileBlockState(userId,true);
                                 if(callback!=null)callback.onResult(result);
                             }else{
                                 if(!autoDeleteWasEnabled)setAutoDeleteIncomingMessages(chatId,false);
@@ -1288,6 +1293,12 @@ public final class TdLibClient implements AutoCloseable {
                         },true);
             },error->{if(callback!=null)callback.onError(error);},false);
         },error->{if(callback!=null)callback.onError(error);},false);
+    }
+
+    private void updateCurrentProfileBlockState(long userId,boolean blocked){
+        TgProfile current=profile.getValue();
+        if(current!=null&&current.getUserId()==userId)
+            profile.setValue(current.withBlocked(blocked));
     }
 
     private boolean isPrivateChatId(long chatId) {
