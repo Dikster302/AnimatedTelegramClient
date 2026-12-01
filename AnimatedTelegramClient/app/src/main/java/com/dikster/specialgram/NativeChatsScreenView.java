@@ -190,7 +190,7 @@ public final class NativeChatsScreenView extends FrameLayout {
     private String folderPagerTarget;
     private final int folderSwipeTouchSlop;
     private int bottomSystemInset;
-    private boolean myProfilePhotosRequested;
+    private long myProfilePhotosRequestedForUserId;
     private int profileScrollY;
     private boolean preserveProfileScrollOnRender=true;
     // Keep the decoded owner avatar attached across profile refreshes to prevent flicker.
@@ -1065,8 +1065,11 @@ public final class NativeChatsScreenView extends FrameLayout {
 
 
     private void renderProfile(){
-        if(!myProfilePhotosRequested&&state.account!=null){
-            myProfilePhotosRequested=true;
+        // Request the collection once per signed-in account. The user ID can arrive
+        // slightly after the account snapshot; do not consume the request before it exists.
+        if(state.account!=null&&state.myUserId>0L
+                &&myProfilePhotosRequestedForUserId!=state.myUserId){
+            myProfilePhotosRequestedForUserId=state.myUserId;
             if(listener!=null)listener.onLoadMyProfilePhotos();
         }
         TgAccount account=state.account;
