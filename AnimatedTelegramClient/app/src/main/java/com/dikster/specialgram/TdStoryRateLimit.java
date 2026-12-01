@@ -26,17 +26,7 @@ public final class TdStoryRateLimit {
     }
 
     public static void blockFromError(String message) {
-        long delay = DEFAULT_BACKOFF_MS;
-        if (message != null) {
-            Matcher matcher = RETRY_AFTER.matcher(message);
-            if (matcher.find()) {
-                try {
-                    long seconds = Long.parseLong(matcher.group(1));
-                    delay = seconds > Long.MAX_VALUE / 1_000L
-                            ? Long.MAX_VALUE : seconds * 1_000L;
-                } catch (NumberFormatException ignored) { }
-            }
-        }
+        long delay = NativeCore.storyRetryAfterMs(message, DEFAULT_BACKOFF_MS);
         blockFor(delay);
     }
 
