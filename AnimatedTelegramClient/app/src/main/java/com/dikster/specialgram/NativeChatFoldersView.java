@@ -62,9 +62,10 @@ public final class NativeChatFoldersView extends HorizontalScrollView {
         accentColor=accent;
         panelColor=panel;
         GradientDrawable glassRow=new GradientDrawable();
-        glassRow.setColor((panelColor&0x00FFFFFF)|(Color.luminance(textColor)>.5f?0xD9000000:0xD9FFFFFF));
+        // Telegram uses a quiet neutral capsule behind folder labels, not a bright outlined glass frame.
+        // Keep the active folder accent customizable.
+        glassRow.setColor(Color.luminance(textColor)>.5f?0xFF292929:0xFFF0F0F0);
         glassRow.setCornerRadius(dp(28));
-        glassRow.setStroke(dp(1),(textColor&0x00FFFFFF)|0x26000000);
         setBackground(glassRow);
         content.removeAllViews();
         boolean distributeTabs=folderNames.size()<=6;
@@ -79,17 +80,16 @@ public final class NativeChatFoldersView extends HorizontalScrollView {
             item.setMinimumHeight(dp(40));
             item.setPadding(dp(9),0,dp(9),0);
             SpecialgramUi.ensureTouchTarget(item,40);
-            int pillColor=active?((accentColor&0x00FFFFFF)|0x3A000000):0x00000000;
+            int pillColor=active?((accentColor&0x00FFFFFF)|0x28000000):0x00000000;
             if(active){
                 GradientDrawable selectedPill=new GradientDrawable();
                 selectedPill.setColor(pillColor);
                 selectedPill.setCornerRadius(dp(28));
-                selectedPill.setStroke(dp(1),(accentColor&0x00FFFFFF)|0x55000000);
                 GradientDrawable mask=new GradientDrawable();
                 mask.setColor(0xFFFFFFFF);
                 mask.setCornerRadius(dp(22));
                 item.setBackground(new android.graphics.drawable.RippleDrawable(
-                        android.content.res.ColorStateList.valueOf(0x33FFFFFF),selectedPill,mask));
+                        android.content.res.ColorStateList.valueOf(0x22FFFFFF),selectedPill,mask));
             }else{
                 item.setBackground(SpecialgramUi.ripple(getContext(),0x18FFFFFF,0x00000000,22f));
             }
