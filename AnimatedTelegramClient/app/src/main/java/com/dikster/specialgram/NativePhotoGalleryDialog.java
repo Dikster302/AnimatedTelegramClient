@@ -83,20 +83,20 @@ public final class NativePhotoGalleryDialog {
         FrameLayout.LayoutParams previousParams=new FrameLayout.LayoutParams(
                 dp(context,48),dp(context,68),Gravity.CENTER_VERTICAL|Gravity.LEFT);
         previousParams.leftMargin=dp(context,8);root.addView(previous,previousParams);
-        TextView next=new TextView(context);
-        next.setText("›");next.setTextColor(Color.WHITE);next.setTextSize(38);
-        next.setGravity(Gravity.CENTER);next.setContentDescription("Следующая фотография");
-        next.setVisibility(paths.size()>1?View.VISIBLE:View.GONE);
-        next.setBackground(SpecialgramUi.ripple(context,0x33FFFFFF,0x44000000,28f));
+        TextView nextButton=new TextView(context);
+        nextButton.setText("›");nextButton.setTextColor(Color.WHITE);nextButton.setTextSize(38);
+        nextButton.setGravity(Gravity.CENTER);nextButton.setContentDescription("Следующая фотография");
+        nextButton.setVisibility(paths.size()>1?View.VISIBLE:View.GONE);
+        nextButton.setBackground(SpecialgramUi.ripple(context,0x33FFFFFF,0x44000000,28f));
         FrameLayout.LayoutParams nextParams=new FrameLayout.LayoutParams(
                 dp(context,48),dp(context,68),Gravity.CENTER_VERTICAL|Gravity.RIGHT);
-        nextParams.rightMargin=dp(context,8);root.addView(next,nextParams);
+        nextParams.rightMargin=dp(context,8);root.addView(nextButton,nextParams);
         previous.setOnClickListener(v->{
             if(index[0]<=0||render[0]==null)return;
             index[0]--;
             image.animate().alpha(.25f).setDuration(75L).withEndAction(render[0]).start();
         });
-        next.setOnClickListener(v->{
+        nextButton.setOnClickListener(v->{
             if(index[0]>=paths.size()-1||render[0]==null)return;
             index[0]++;
             image.animate().alpha(.25f).setDuration(75L).withEndAction(render[0]).start();
