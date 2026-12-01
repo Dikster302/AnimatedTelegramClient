@@ -72,13 +72,12 @@ public final class TdChatListFilter {
 
             int bySelectedSort;
             if (newestFirst) {
-                // In a custom folder TDLib's ChatPosition.order is the actual order
-                // shown by Telegram, including the folder's own pinned rows.
-                bySelectedSort = folderPositions == null ? 0
+                // Custom folders follow TDLib's per-folder order. All Chats and Archive
+                // use the selected date sort rather than silently reverting to TDLib's
+                // global position order when the user changes the sort setting.
+                bySelectedSort = folderPositions == null
+                        ? Integer.compare(second.getLastDate(), first.getLastDate())
                         : Long.compare(secondOrder, firstOrder);
-                if (bySelectedSort == 0) {
-                    bySelectedSort = Integer.compare(second.getLastDate(), first.getLastDate());
-                }
             } else {
                 String firstTitle = first.getTitle() == null
                         ? "" : first.getTitle().toLowerCase(Locale.ROOT);
