@@ -57,6 +57,8 @@ public final class TdLibClient implements AutoCloseable {
     private final TdLibClientState<List<TgStory>> archivedStories = new TdLibClientState<>(Collections.emptyList());
     private final TdLibClientState<String> profileMusic = new TdLibClientState<>("");
     private final AtomicBoolean archivedStoriesRequested = new AtomicBoolean(false);
+    private final java.util.concurrent.atomic.AtomicLong profileGiftsRequestedForUser =
+            new java.util.concurrent.atomic.AtomicLong(0L);
     private final TdLibClientState<List<TgContact>> contacts = new TdLibClientState<>(Collections.emptyList());
     private final TdLibClientState<TgProfile> profile = new TdLibClientState<>(null);
     private final TdLibClientState<TgAccount> account = new TdLibClientState<>(null);
@@ -1010,6 +1012,8 @@ public final class TdLibClient implements AutoCloseable {
     /** Loads all received gifts for the current account, following TDLib pagination. */
     private void loadMyProfileGifts(long userId) {
         if (userId <= 0L) return;
+        long previous=profileGiftsRequestedForUser.getAndSet(userId);
+        if(previous==userId)return;
         loadMyProfileGiftsPage(userId,"",new ArrayList<>());
     }
 
@@ -1041,7 +1045,10 @@ public final class TdLibClient implements AutoCloseable {
                 publishMyProfileGifts(userId,items);
             }
             @Override public void onError(TdApi.Error error){
-                if(myUserId!=null&&myUserId.longValue()==userId)publishMyProfileGifts(userId,items);
+                if(myUserId!=null&&myUserId.longValue()==userId){
+                    publishMyProfileGifts(userId,items);
+                    profileGiftsRequestedForUser.compareAndSet(userId,0L);
+                }
                 // Keep the profile usable when gifts are unavailable or hidden by privacy settings.
             }
         });
