@@ -1127,11 +1127,11 @@ public final class NativeChatsScreenView extends FrameLayout {
                         ownProfileMaterialCursors.get(PROFILE_SECTION_NAMES[profileSection]):"")+
                 "|"+profileSection;
         if(profilePanel!=null&&profileKey.equals(profileRenderKey))return;
-        if(profilePanel!=null&&contentHost.getChildCount()>0&&preserveProfileScrollOnRender){
+        if(profilePanel!=null&&contentHost.getChildCount()>0){
             View previousContent=contentHost.getChildAt(0);
             if(previousContent instanceof android.widget.ScrollView){
                 android.widget.ScrollView previousScroll=(android.widget.ScrollView)previousContent;
-                profileScrollY=previousScroll.getScrollY();
+                if(preserveProfileScrollOnRender)profileScrollY=previousScroll.getScrollY();
                 View previousTabs=previousScroll.findViewWithTag("profile_section_tabs");
                 if(previousTabs instanceof android.widget.HorizontalScrollView)
                     profileTabsScrollX=previousTabs.getScrollX();
