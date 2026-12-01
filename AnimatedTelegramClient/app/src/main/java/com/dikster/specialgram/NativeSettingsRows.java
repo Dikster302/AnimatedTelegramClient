@@ -32,7 +32,7 @@ public final class NativeSettingsRows {
         iconBackground.setColor(navigationColor(title));
         iconBackground.setCornerRadius(dp(c,13));
         icon.setBackground(iconBackground);
-        LayoutParams iconParams=new LayoutParams(dp(c,44),dp(c,44));
+        LinearLayout.LayoutParams iconParams=new LinearLayout.LayoutParams(dp(c,44),dp(c,44));
         iconParams.rightMargin=dp(c,14);
         row.addView(icon,iconParams);
         TextView heading = text(c, title, textColor, 15, true);
