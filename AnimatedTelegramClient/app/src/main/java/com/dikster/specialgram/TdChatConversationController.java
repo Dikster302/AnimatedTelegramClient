@@ -269,7 +269,9 @@ public final class TdChatConversationController {
                 for (TdApi.Message message : loaded) combined.add(listener.mapMessage(message, readMarker));
                 combined.addAll(current);
                 Map<Long, TgMessage> unique = new LinkedHashMap<>();
-                for (TgMessage item : combined) unique.putIfAbsent(item.getId(), item);
+                // Prefer the already-rendered copy when a pagination page overlaps the active window;
+                // it may contain newer animated text, read state, reactions, or media metadata.
+                for (TgMessage item : combined) unique.put(item.getId(), item);
                 combined = new ArrayList<>(unique.values());
                 combined.sort(TgMessageOrder.CHRONOLOGICAL);
                 Map<Long, TgMessage> byId = indexById(combined);
