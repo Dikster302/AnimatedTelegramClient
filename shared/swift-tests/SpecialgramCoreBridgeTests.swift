@@ -18,6 +18,24 @@ final class SpecialgramCoreBridgeTests: XCTestCase {
         XCTAssertEqual(SpecialgramCoreBridge.normalizeVideoShape("rect"), "circle")
     }
 
+    func testMP4VideoShapeMetadataDecoding() {
+        let userType: [UInt8] = [
+            0x53,0x50,0x47,0x52,0x41,0x4D,0x56,0x4E,
+            0x4F,0x54,0x45,0x53,0x48,0x41,0x50,0x45
+        ]
+        for shape in ["square", "rounded", "heart", "star", "hexagon"] {
+            let payload = Array("SPECIALGRAM_VIDEONOTE_SHAPE:\(shape);".utf8)
+            let boxSize = UInt32(24 + payload.count).bigEndian
+            var data = Data()
+            withUnsafeBytes(of: boxSize) { data.append(contentsOf: $0) }
+            data.append(contentsOf: Array("uuid".utf8))
+            data.append(contentsOf: userType)
+            data.append(contentsOf: payload)
+            XCTAssertEqual(SpecialgramCoreBridge.decodeVideoShapeMetadata(data), shape)
+        }
+        XCTAssertEqual(SpecialgramCoreBridge.decodeVideoShapeMetadata(Data()), "circle")
+    }
+
     func testUnknownVideoShapeFallsBackToCircle() {
         let encoded = SpecialgramCoreBridge.encodeVideoShape("unknown")
         XCTAssertEqual(SpecialgramCoreBridge.decodeVideoShape(encoded), "circle")
