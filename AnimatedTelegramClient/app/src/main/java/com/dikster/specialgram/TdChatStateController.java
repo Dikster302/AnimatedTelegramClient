@@ -229,6 +229,6 @@ public final class TdChatStateController {
                 m.getVideoShape(), m.getVideoPath(), m.getReplyToMessageId(), m.getReplyToText(),
                 m.getReactions(), m.getPhotoPath(), m.getMediaKind(), m.getMediaPath(),
                 m.getMediaName(), m.getMediaMimeType(), m.getMediaDuration(), m.getMediaSize(),
-                m.isPinned());
+                m.isPinned()).withSenderId(m.getSenderId());
     }
 }
