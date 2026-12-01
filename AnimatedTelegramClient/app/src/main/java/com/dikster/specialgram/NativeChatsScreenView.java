@@ -1044,7 +1044,7 @@ public final class NativeChatsScreenView extends FrameLayout {
             paint.setColor(Color.WHITE);
             canvas.drawCircle(cx,cy,dp(7),paint);
             paint.setStyle(android.graphics.Paint.Style.STROKE);
-            paint.setStrokeWidth(dp(1.6f));
+            paint.setStrokeWidth(dp(2));
             paint.setStrokeCap(android.graphics.Paint.Cap.ROUND);
             paint.setStrokeJoin(android.graphics.Paint.Join.ROUND);
             paint.setColor(ready?0xFF3977D5:0xFF3B3B3B);
