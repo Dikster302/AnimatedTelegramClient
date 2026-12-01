@@ -407,7 +407,9 @@ public final class NativeChatsScreenView extends FrameLayout {
             hideArchivePullHint(false);
             folderSwipeCandidate=false;folderSwipeActive=false;
             recycleFolderSwipeVelocity();
-            openArchiveScreen();
+            // Telegram's pull gesture reveals the Archive row; opening the archive
+            // itself remains a separate tap on that row.
+            revealArchivePreview();
             return true;
         }else if(action==android.view.MotionEvent.ACTION_UP&&archivePullCandidate){
             archivePullCandidate=false;archivePullReady=false;
