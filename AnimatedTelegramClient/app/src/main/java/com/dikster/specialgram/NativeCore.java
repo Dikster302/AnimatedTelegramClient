@@ -12,6 +12,7 @@ public final class NativeCore {
     private NativeCore() { }
     private static native String nativeSanitizeDiagnosticRequest(String request);
     private static native String nativeUserStatusLabel(int category);
+    private static native long nativeStoryRetryAfterMs(String message, long fallbackMs);
     private static native String nativeEncodeVideoShape(String shape);
     private static native String nativeDecodeVideoShape(String caption);
     private static native String nativeNormalizeVideoShape(String shape);
@@ -33,6 +34,24 @@ public final class NativeCore {
                     (c >= '0' && c <= '9') || c == '_') result.append(c);
         }
         return result.length() == 0 ? "UnknownRequest" : result.toString();
+    }
+
+    public static long storyRetryAfterMs(String message, long fallbackMs) {
+        if (AVAILABLE) {
+            try { return nativeStoryRetryAfterMs(message == null ? "" : message, fallbackMs); }
+            catch (LinkageError ignored) { }
+        }
+        if (message == null) return fallbackMs;
+        java.util.regex.Matcher matcher = java.util.regex.Pattern
+                .compile("(?:retry after\\s+|FLOOD_WAIT_)(\\d+)",
+                        java.util.regex.Pattern.CASE_INSENSITIVE).matcher(message);
+        if (!matcher.find()) return fallbackMs;
+        try {
+            long seconds = Long.parseLong(matcher.group(1));
+            return seconds > Long.MAX_VALUE / 1000L ? Long.MAX_VALUE : seconds * 1000L;
+        } catch (NumberFormatException ignored) {
+            return Long.MAX_VALUE;
+        }
     }
 
     /** Shared labels for stable TDLib presence categories (0..3). */
