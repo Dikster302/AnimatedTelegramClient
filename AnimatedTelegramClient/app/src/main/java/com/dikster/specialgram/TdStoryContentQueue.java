@@ -48,6 +48,8 @@ public final class TdStoryContentQueue implements AutoCloseable {
     private final ArrayDeque<Item> pending = new ArrayDeque<>();
     private final Set<String> queued = new HashSet<>();
     private final Set<String> completed = new LinkedHashSet<>();
+    private final Set<String> refreshAfterCurrent = new HashSet<>();
+    private String activeKey;
     private boolean inFlight;
     private boolean closed;
 
@@ -73,7 +75,14 @@ public final class TdStoryContentQueue implements AutoCloseable {
             if (closed || chatId <= 0 || storyId <= 0) return;
             Item item = new Item(chatId, storyId, viewed);
             if (refresh) completed.remove(item.key());
-            if (completed.contains(item.key()) || !queued.add(item.key())) return;
+            if (completed.contains(item.key())) return;
+            if (!queued.add(item.key())) {
+                // If this exact item is already in flight, schedule one fresh read
+                // after it completes so a pre-mutation response cannot win the race.
+                if (refresh && item.key().equals(activeKey))
+                    refreshAfterCurrent.add(item.key());
+                return;
+            }
             pending.addLast(item);
             schedule = !inFlight;
             if (schedule) inFlight = true;
@@ -92,13 +101,16 @@ public final class TdStoryContentQueue implements AutoCloseable {
             }
             item = pending.pollFirst();
             if (item == null) { inFlight = false; return; }
+            activeKey = item.key();
         }
         try {
             requester.send(new TdApi.GetStory(item.chatId, item.storyId, false), new Callback() {
                 @Override public void onResult(TdApi.Object result) {
                     synchronized (TdStoryContentQueue.this) {
                         if (closed) { inFlight = false; return; }
+                        activeKey = null;
                         queued.remove(item.key());
+                        boolean refreshAgain = refreshAfterCurrent.remove(item.key());
                         if (result instanceof TdApi.Story) {
                             completed.add(item.key());
                             while (completed.size() > MAX_COMPLETED_STORIES) {
@@ -107,6 +119,8 @@ public final class TdStoryContentQueue implements AutoCloseable {
                                 iterator.next();
                                 iterator.remove();
                             }
+                            if (refreshAgain && queued.add(item.key()))
+                                pending.addLast(new Item(item.chatId, item.storyId, false));
                         }
                     }
                     try {
@@ -128,6 +142,10 @@ public final class TdStoryContentQueue implements AutoCloseable {
                     boolean exhausted = false;
                     synchronized (TdStoryContentQueue.this) {
                         if (closed) { inFlight = false; return; }
+                        activeKey = null;
+                        // Flood/transient retries already reissue this same item after
+                        // the current request; a second forced copy is not necessary.
+                        refreshAfterCurrent.remove(item.key());
                         if (floodWait) {
                             // Flood waits are server-directed pacing, not a finite failure.
                             // Keep the story queued and retry only after the shared TDLib gate opens.
@@ -157,7 +175,7 @@ public final class TdStoryContentQueue implements AutoCloseable {
                 }
             });
         } catch (RuntimeException failure) {
-            synchronized (this) { queued.remove(item.key()); }
+            synchronized (this) { activeKey = null; queued.remove(item.key()); refreshAfterCurrent.remove(item.key()); }
             try {
                 listener.onError(new TdApi.Error(500, failure.getMessage() == null
                         ? "Не удалось отправить запрос истории" : failure.getMessage()));
@@ -215,6 +233,8 @@ public final class TdStoryContentQueue implements AutoCloseable {
         pending.clear();
         queued.clear();
         completed.clear();
+        refreshAfterCurrent.clear();
+        activeKey = null;
         inFlight = false;
         scheduler.shutdownNow();
     }
