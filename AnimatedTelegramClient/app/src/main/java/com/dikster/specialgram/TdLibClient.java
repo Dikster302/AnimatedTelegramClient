@@ -1787,7 +1787,7 @@ public final class TdLibClient implements AutoCloseable {
     }
 
     private void markStoryMediaUnavailable(int fileId, String reason) {
-        TdPair<Long, Integer> key = storyFileToKey.remove(fileId);
+        TdPair<Long, Integer> key = storyFileToKey.get(fileId);
         if (key == null) return;
         long chatId = key.getFirst();
         int storyId = key.getSecond();
