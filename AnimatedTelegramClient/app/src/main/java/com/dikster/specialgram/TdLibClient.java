@@ -515,7 +515,7 @@ public final class TdLibClient implements AutoCloseable {
                     reconciled.put(confirmedMessage.getId(), confirmedMessage);
 
                 List<TgMessage> next = new ArrayList<>(reconciled.values());
-                next.sort((left, right) -> Integer.compare(left.getDate(), right.getDate()));
+                next.sort(TgMessageOrder.CHRONOLOGICAL);
                 setActiveMessages(next);
             }
             @Override public TgMessage mapMessage(TdApi.Message value, long marker) { return mapping.map(value, marker); }
@@ -829,7 +829,7 @@ public final class TdLibClient implements AutoCloseable {
                 }
             }
             if (!replaced) latest.add(refreshed);
-            latest.sort((left, right) -> Integer.compare(left.getDate(), right.getDate()));
+            latest.sort(TgMessageOrder.CHRONOLOGICAL);
             setActiveMessages(latest);
             if (latestText != null) pendingAnimatedText.remove(messageId, latestText);
         }, error -> {
@@ -1413,7 +1413,7 @@ public final class TdLibClient implements AutoCloseable {
             if (item.getId() == restored.getId()) { present = true; break; }
         }
         if (!present) next.add(restored);
-        next.sort((left, right) -> Integer.compare(left.getDate(), right.getDate()));
+        next.sort(TgMessageOrder.CHRONOLOGICAL);
         setActiveMessages(next);
     }
 
