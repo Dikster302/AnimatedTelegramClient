@@ -2273,6 +2273,17 @@ public final class NativeChatsScreenView extends FrameLayout {
             List<TgStory> combined=new ArrayList<>(orderedStories);
             for(TgStory archived:state.archivedStories){
                 if(archived==null)continue;
+                // The shared archive cache contains stories from other chats too.
+                // The profile viewer must only navigate through this account's archive.
+                boolean ownArchiveStory;
+                if(state.myChatId>0L){
+                    ownArchiveStory=archived.getChatId()==state.myChatId;
+                }else{
+                    String ownName=state.account==null?"":safe(state.account.getName()).trim();
+                    ownArchiveStory=!ownName.isEmpty()
+                            &&ownName.equalsIgnoreCase(safe(archived.getOwnerName()).trim());
+                }
+                if(!ownArchiveStory)continue;
                 boolean duplicate=false;
                 for(TgStory item:combined)if(item.getChatId()==archived.getChatId()
                         &&item.getStoryId()==archived.getStoryId()){duplicate=true;break;}
