@@ -22,9 +22,12 @@ public final class NativeContactsPanel extends LinearLayout {
     public interface Listener {
         void onQuery(String query);
         void onOpen(TgContact contact);
+        default void onInviteFriends() { }
+        default void onOpenRecentCalls() { }
     }
 
-    private final TextView title,count;
+    private final LinearLayout actionCard;
+    private final TextView sectionTitle;
     private final EditText search;
     private final LinearLayout searchBox;
     private final SearchIconView searchIcon;
@@ -43,14 +46,19 @@ public final class NativeContactsPanel extends LinearLayout {
         setOrientation(VERTICAL);
         this.textColor=text; this.mutedColor=muted; this.accentColor=accent; this.panelColor=panel;
         setBackgroundColor(background);
-        LinearLayout header = new LinearLayout(context);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(dp(18), dp(12), dp(18), dp(12));
-        title = text("Контакты", textColor, 18, true);
-        header.addView(title, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
-        count = text("0", mutedColor, 13, false);
-        header.addView(count);
-        addView(header);
+        actionCard=new LinearLayout(context);
+        actionCard.setOrientation(VERTICAL);
+        actionCard.setBackground(rounded(panelColor,18));
+        LayoutParams actionParams=new LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT);
+        actionParams.setMargins(dp(14),dp(10),dp(14),dp(8));
+        addView(actionCard,actionParams);
+        addQuickAction("♙","Пригласить друзей",true);
+        View actionDivider=new View(context);
+        actionDivider.setBackgroundColor(Color.luminance(textColor)>.5f?0x22FFFFFF:0x22000000);
+        LayoutParams actionDividerParams=new LayoutParams(LayoutParams.MATCH_PARENT,dp(1));
+        actionDividerParams.leftMargin=dp(68);
+        actionCard.addView(actionDivider,actionDividerParams);
+        addQuickAction("☎","Недавние звонки",false);
 
         searchBox=new LinearLayout(context);
         searchBox.setOrientation(HORIZONTAL);
@@ -78,6 +86,10 @@ public final class NativeContactsPanel extends LinearLayout {
         searchParams.leftMargin=dp(12); searchParams.rightMargin=dp(12);
         searchParams.topMargin=dp(5); searchParams.bottomMargin=dp(8);
         addView(searchBox, searchParams);
+
+        sectionTitle=text("По времени захода",mutedColor,13,true);
+        sectionTitle.setPadding(dp(18),dp(8),dp(18),dp(8));
+        addView(sectionTitle,new LayoutParams(LayoutParams.MATCH_PARENT,dp(38)));
 
         android.widget.FrameLayout content = new android.widget.FrameLayout(context);
         list = new ListView(context);
@@ -124,7 +136,8 @@ public final class NativeContactsPanel extends LinearLayout {
                 || accentColor != accent || panelColor != panel;
         this.textColor=text; this.mutedColor=muted; this.accentColor=accent; this.panelColor=panel;
         setBackgroundColor(background);
-        title.setTextColor(textColor);count.setTextColor(mutedColor);empty.setTextColor(mutedColor);
+        sectionTitle.setTextColor(mutedColor);empty.setTextColor(mutedColor);
+        actionCard.setBackground(rounded(panelColor,18));
         search.setTextColor(textColor);search.setHintTextColor(mutedColor);
         GradientDrawable searchBackground=new GradientDrawable();
         searchBackground.setColor(panelColor);searchBackground.setCornerRadius(dp(24));
@@ -137,13 +150,45 @@ public final class NativeContactsPanel extends LinearLayout {
             changingText=false;
         }
         List<TgContact> next = values == null ? new ArrayList<>() : new ArrayList<>(values);
-        count.setText(String.valueOf(next.size()));
-        count.setContentDescription("Контактов: "+next.size());
         if (styleChanged || !next.equals(contacts)) {
             contacts=next;
             adapter.notifyDataSetChanged();
         }
         empty.setVisibility(contacts.isEmpty() ? VISIBLE : GONE);
+    }
+
+    private void addQuickAction(String glyph,String label,boolean invite){
+        LinearLayout row=new LinearLayout(getContext());
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(14),dp(8),dp(14),dp(8));
+        row.setMinimumHeight(dp(76));
+        row.setFocusable(true);row.setClickable(true);
+        row.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,Color.TRANSPARENT,12f));
+        TextView icon=text(glyph,Color.WHITE,21,true);
+        icon.setGravity(Gravity.CENTER);
+        GradientDrawable iconBackground=new GradientDrawable();
+        iconBackground.setColor(accentColor);iconBackground.setCornerRadius(dp(13));
+        icon.setBackground(iconBackground);
+        row.addView(icon,new LayoutParams(dp(42),dp(42)));
+        TextView title=text(label,textColor,16,true);
+        LayoutParams titleParams=new LayoutParams(0,LayoutParams.WRAP_CONTENT,1f);
+        titleParams.leftMargin=dp(14);
+        row.addView(title,titleParams);
+        TextView arrow=text("›",mutedColor,25,false);
+        arrow.setGravity(Gravity.CENTER);
+        row.addView(arrow,new LayoutParams(dp(28),dp(42)));
+        row.setContentDescription(label);
+        row.setOnClickListener(v->{
+            if(listener==null)return;
+            if(invite)listener.onInviteFriends();else listener.onOpenRecentCalls();
+        });
+        actionCard.addView(row,new LayoutParams(LayoutParams.MATCH_PARENT,dp(76)));
+    }
+
+    private GradientDrawable rounded(int color,int radius){
+        GradientDrawable drawable=new GradientDrawable();
+        drawable.setColor(color);drawable.setCornerRadius(dp(radius));
+        return drawable;
     }
 
     private final class SearchIconView extends View {
