@@ -35,18 +35,18 @@ std::uint64_t storyRetryAfterMs(const std::string& message, std::uint64_t fallba
                     match = false; break;
                 }
             if (match) {
-                digits = i + retryToken.size();
-                const std::size_t whitespaceStart = digits;
-                while (digits < message.size() &&
-                       (message[digits] == ' ' || message[digits] == '\t' ||
-                        message[digits] == '\n' || message[digits] == '\r' ||
-                        message[digits] == '\f' || message[digits] == '\v')) ++digits;
-                // Match Java's retry-after parser: at least one whitespace is required.
-                if (digits == whitespaceStart) {
-                    digits = std::string::npos;
-                    continue;
+                std::size_t candidate = i + retryToken.size();
+                const std::size_t whitespaceStart = candidate;
+                while (candidate < message.size() &&
+                       (message[candidate] == ' ' || message[candidate] == '\t' ||
+                        message[candidate] == '\n' || message[candidate] == '\r' ||
+                        message[candidate] == '\f' || message[candidate] == '\v')) ++candidate;
+                // Match Java's retry-after parser: whitespace and at least one digit are required.
+                if (candidate > whitespaceStart && candidate < message.size() &&
+                    message[candidate] >= '0' && message[candidate] <= '9') {
+                    digits = candidate;
+                    break;
                 }
-                break;
             }
         }
         if (i + floodToken.size() <= message.size()) {
@@ -55,7 +55,14 @@ std::uint64_t storyRetryAfterMs(const std::string& message, std::uint64_t fallba
                 if (lower(static_cast<unsigned char>(message[i + j])) != floodToken[j]) {
                     match = false; break;
                 }
-            if (match) { digits = i + floodToken.size(); break; }
+            if (match) {
+                const std::size_t candidate = i + floodToken.size();
+                if (candidate < message.size() &&
+                    message[candidate] >= '0' && message[candidate] <= '9') {
+                    digits = candidate;
+                    break;
+                }
+            }
         }
     }
     if (digits == std::string::npos || digits >= message.size() ||
