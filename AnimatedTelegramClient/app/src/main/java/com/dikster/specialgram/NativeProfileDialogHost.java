@@ -214,6 +214,12 @@ public final class NativeProfileDialogHost extends FrameLayout {
 
     private void render(){
         int previousScrollY=profileScroll==null?0:profileScroll.getScrollY();
+        int previousTabsScrollX=0;
+        if(profileScroll!=null){
+            View previousTabs=profileScroll.findViewWithTag("profile_section_tabs");
+            if(previousTabs instanceof HorizontalScrollView)
+                previousTabsScrollX=previousTabs.getScrollX();
+        }
         removeAllViews();
         setBackgroundColor(panelColor | 0xFF000000);
         LinearLayout page=new LinearLayout(getContext());
@@ -417,6 +423,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
         TextView tabsTitle=label("Материалы",textColor,17,true);
         LinearLayout.LayoutParams tp=wrap();tp.topMargin=dp(22);tp.bottomMargin=dp(10);body.addView(tabsTitle,tp);
         HorizontalScrollView tabsScroll=new HorizontalScrollView(getContext());
+        tabsScroll.setTag("profile_section_tabs");
         tabsScroll.setHorizontalScrollBarEnabled(false);
         LinearLayout tabs=new LinearLayout(getContext());tabs.setGravity(Gravity.CENTER_VERTICAL);
         tabsScroll.addView(tabs);
@@ -587,7 +594,13 @@ public final class NativeProfileDialogHost extends FrameLayout {
         LinearLayout.LayoutParams emptyParams=wrap();emptyParams.topMargin=dp(10);
         body.addView(contentCard,emptyParams);
         final int restoreScrollY=previousScrollY;
-        scroll.post(()->scroll.scrollTo(0,restoreScrollY));
+        final int restoreTabsScrollX=previousTabsScrollX;
+        scroll.post(()->{
+            scroll.scrollTo(0,restoreScrollY);
+            View restoredTabs=scroll.findViewWithTag("profile_section_tabs");
+            if(restoredTabs instanceof HorizontalScrollView)
+                restoredTabs.scrollTo(restoreTabsScrollX,0);
+        });
     }
 
     private void loadProfileThumbnail(ImageView target,String path){
