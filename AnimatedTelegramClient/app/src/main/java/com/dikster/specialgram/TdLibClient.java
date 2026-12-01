@@ -267,6 +267,7 @@ public final class TdLibClient implements AutoCloseable {
             @Override public void setMyPhotoId(Long value) { myPhotoId = value; }
             @Override public void enqueueUserFullInfo(long userId) { userFullInfoQueue.enqueue(userId); }
             @Override public void enqueueFileDownload(int fileId) { fileDownloadQueue.enqueue(fileId); }
+            @Override public String persistAvatar(int fileId,String sourcePath) { return PersistentAvatarStore.persist(app,fileId,sourcePath); }
         });
 
         messageViewQueue = new TdMessageViewQueue((function, callback) ->
