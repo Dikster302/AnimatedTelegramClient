@@ -1647,18 +1647,22 @@ public final class NativeChatsScreenView extends FrameLayout {
                     if(!url.isEmpty())item.setOnClickListener(v->{
                         if(listener!=null)listener.onOpenMyProfileLink(url);
                     });
-                }else if(local){
-                    item.setOnClickListener(v->{
-                        if(listener!=null)listener.onOpenMyProfileMedia(message);
-                    });
                 }else if(!emptyProfileString(kind)&&!"text".equalsIgnoreCase(kind)
                         &&!"none".equalsIgnoreCase(kind)){
-                    TextView download=new TextView(getContext());
-                    download.setText("↓");download.setTextColor(state.accent);download.setTextSize(20);
-                    download.setGravity(Gravity.CENTER);
-                    item.addView(download,new LinearLayout.LayoutParams(dp(36),dp(44)));
+                    if(!local){
+                        TextView download=new TextView(getContext());
+                        download.setText("↓");download.setTextColor(state.accent);download.setTextSize(20);
+                        download.setGravity(Gravity.CENTER);
+                        item.addView(download,new LinearLayout.LayoutParams(dp(36),dp(44)));
+                    }
                     item.setOnClickListener(v->{
-                        if(listener!=null)listener.onDownloadMyProfileMedia(message);
+                        // The file may finish downloading after this row was rendered.
+                        // Re-check the actual path at tap time instead of using stale UI state.
+                        if(path!=null&&new File(path).isFile()){
+                            if(listener!=null)listener.onOpenMyProfileMedia(message);
+                        }else if(listener!=null){
+                            listener.onDownloadMyProfileMedia(message);
+                        }
                     });
                 }
                 rows.addView(item,new LinearLayout.LayoutParams(
