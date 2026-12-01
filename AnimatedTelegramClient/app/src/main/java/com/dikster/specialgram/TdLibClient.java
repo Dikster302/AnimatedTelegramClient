@@ -1210,10 +1210,9 @@ public final class TdLibClient implements AutoCloseable {
     }
 
     /**
-     * ./mute is a chat-local automatic revoke-delete rule, not a Telegram block.
-     * It never changes the peer's block-list status or prevents opening the chat.
-     * Incoming messages are intercepted by TdMessageStateController and deleted
-     * for both participants as soon as TDLib delivers them.
+     * ./mute blocks the peer from sending new messages and revoke-deletes any
+     * incoming messages that race with the block. The previous block state is
+     * persisted so ./unmute never removes a block that existed before this command.
      */
     public void setPrivateChatMuted(long chatId, boolean muted,
                                     TdUserActionsController.Callback callback) {
@@ -1221,13 +1220,74 @@ public final class TdLibClient implements AutoCloseable {
             if (callback != null) callback.onError(new TdApi.Error(400, "Некорректный чат"));
             return;
         }
-        if (muted && !isPrivateChatId(chatId)) {
-            if (callback != null) callback.onError(new TdApi.Error(400,
-                    "Команда ./mute доступна только в личной переписке"));
-            return;
-        }
-        setAutoDeleteIncomingMessages(chatId, muted);
-        if (callback != null) callback.onResult(new TdApi.Ok());
+        send(new TdApi.GetChat(chatId), chatResult -> {
+            if (!(chatResult instanceof TdApi.Chat)
+                    || !(((TdApi.Chat) chatResult).type instanceof TdApi.ChatTypePrivate)) {
+                if (callback != null) callback.onError(new TdApi.Error(400,
+                        "Команда ./mute доступна только в личной переписке"));
+                return;
+            }
+            long userId=((TdApi.ChatTypePrivate)((TdApi.Chat)chatResult).type).userId;
+            if(userId<=0L){
+                if(callback!=null)callback.onError(new TdApi.Error(400,"Не удалось определить собеседника"));
+                return;
+            }
+            android.content.SharedPreferences preferences=
+                    app.getSharedPreferences("message_commands",Context.MODE_PRIVATE);
+            String previousBlockKey="mute_preexisting_block_"+chatId;
+            if(!muted){
+                boolean hadPreviousBlock=preferences.getBoolean(previousBlockKey,false);
+                boolean commandOwnedBlock=preferences.contains(previousBlockKey)&&!hadPreviousBlock;
+                setAutoDeleteIncomingMessages(chatId,false);
+                preferences.edit().remove(previousBlockKey).apply();
+                if(!commandOwnedBlock){
+                    if(callback!=null)callback.onResult(new TdApi.Ok());
+                    return;
+                }
+                send(new TdApi.SetMessageSenderBlockList(new TdApi.MessageSenderUser(userId),null),
+                        result->{
+                            if(result instanceof TdApi.Ok){
+                                if(callback!=null)callback.onResult(result);
+                            }else if(callback!=null)callback.onError(new TdApi.Error(500,
+                                    "Telegram не подтвердил снятие блокировки"));
+                        },error->{if(callback!=null)callback.onError(error);},true);
+                return;
+            }
+
+            boolean autoDeleteWasEnabled=isAutoDeleteIncomingEnabled(chatId);
+            send(new TdApi.GetUserFullInfo(userId),fullInfoResult->{
+                if(!(fullInfoResult instanceof TdApi.UserFullInfo)){
+                    if(callback!=null)callback.onError(new TdApi.Error(500,
+                            "Не удалось проверить состояние блокировки собеседника"));
+                    return;
+                }
+                boolean alreadyBlocked=((TdApi.UserFullInfo)fullInfoResult).blockList
+                        instanceof TdApi.BlockListMain;
+                if(!preferences.contains(previousBlockKey))
+                    preferences.edit().putBoolean(previousBlockKey,alreadyBlocked).apply();
+                if(!autoDeleteWasEnabled)setAutoDeleteIncomingMessages(chatId,true);
+                if(alreadyBlocked){
+                    if(callback!=null)callback.onResult(new TdApi.Ok());
+                    return;
+                }
+                send(new TdApi.SetMessageSenderBlockList(new TdApi.MessageSenderUser(userId),
+                                new TdApi.BlockListMain()),
+                        result->{
+                            if(result instanceof TdApi.Ok){
+                                if(callback!=null)callback.onResult(result);
+                            }else{
+                                if(!autoDeleteWasEnabled)setAutoDeleteIncomingMessages(chatId,false);
+                                preferences.edit().remove(previousBlockKey).apply();
+                                if(callback!=null)callback.onError(new TdApi.Error(500,
+                                        "Telegram не подтвердил блокировку собеседника"));
+                            }
+                        },error->{
+                            if(!autoDeleteWasEnabled)setAutoDeleteIncomingMessages(chatId,false);
+                            preferences.edit().remove(previousBlockKey).apply();
+                            if(callback!=null)callback.onError(error);
+                        },true);
+            },error->{if(callback!=null)callback.onError(error);},false);
+        },error->{if(callback!=null)callback.onError(error);},false);
     }
 
     private boolean isPrivateChatId(long chatId) {
