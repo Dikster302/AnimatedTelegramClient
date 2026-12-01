@@ -1979,6 +1979,12 @@ public final class TdLibClient implements AutoCloseable {
         send(new TdApi.DeleteStory(chatId, storyId), result -> {
             if (result instanceof TdApi.Ok) {
                 storyStateController.deleteStory(chatId, storyId);
+                List<TgStory> remainingArchived=new ArrayList<>();
+                for(TgStory archived:archivedStories.getValue()){
+                    if(archived.getChatId()!=chatId||archived.getStoryId()!=storyId)
+                        remainingArchived.add(archived);
+                }
+                archivedStories.setValue(remainingArchived);
             } else {
                 reportOperationError("Telegram не подтвердил удаление истории");
             }
