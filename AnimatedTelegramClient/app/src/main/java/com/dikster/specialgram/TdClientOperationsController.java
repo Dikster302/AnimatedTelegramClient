@@ -365,7 +365,10 @@ public final class TdClientOperationsController {
         listener.clearOperationError();
         String kind=message.getMediaKind()==null?"":message.getMediaKind();
         switch(kind){
-            case "photo":case "video":case "document":case "audio":case "animation":case "gif":
+            case "video":
+                messageActions.editCaption(chatId,message.getId(),text,message.getVideoShape());
+                break;
+            case "photo":case "document":case "audio":case "animation":case "gif":
                 messageActions.editCaption(chatId,message.getId(),text);
                 break;
             default:
