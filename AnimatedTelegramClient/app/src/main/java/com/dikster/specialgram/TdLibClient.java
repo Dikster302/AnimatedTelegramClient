@@ -660,8 +660,12 @@ public final class TdLibClient implements AutoCloseable {
             @Override public void onChatPhoto(int fileId, long chatId) {
                 // Invalidate every older avatar download for this chat before accepting
                 // the new photo. A late TDLib completion must not restore a stale image.
-                fileToChat.entrySet().removeIf(entry ->
-                        entry.getValue() != null && entry.getValue() == chatId);
+                for (Map.Entry<Integer, Long> entry : fileToChat.entrySet()) {
+                    Long mappedChatId = entry.getValue();
+                    if (mappedChatId != null && mappedChatId == chatId) {
+                        fileToChat.remove(entry.getKey(), mappedChatId);
+                    }
+                }
                 if (fileId > 0) {
                     fileToChat.put(fileId, chatId);
                     fileDownloadQueue.enqueue(fileId);
