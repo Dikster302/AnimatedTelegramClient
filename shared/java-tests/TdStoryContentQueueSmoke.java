@@ -13,6 +13,7 @@ public final class TdStoryContentQueueSmoke {
     public static void main(String[] args) throws Exception {
         testRefreshDuringSuccessfulRequest();
         testRefreshSurvivesSynchronousSendFailure();
+        testRefreshSurvivesUnexpectedResponse();
         System.out.println("Specialgram story queue smoke tests passed");
     }
 
@@ -77,6 +78,45 @@ public final class TdStoryContentQueueSmoke {
                     "forced refresh after synchronous send failure");
             check(sends.get() >= 2, "request retried after synchronous failure");
             check(metadataCallbacks.get() == 1, "retry delivered metadata-only callback");
+        } finally {
+            queue.close();
+        }
+    }
+
+    private static void testRefreshSurvivesUnexpectedResponse() throws Exception {
+        AtomicReference<TdStoryContentQueue> queueRef = new AtomicReference<>();
+        AtomicInteger sends = new AtomicInteger();
+        AtomicInteger metadataCallbacks = new AtomicInteger();
+        AtomicInteger errors = new AtomicInteger();
+        CountDownLatch metadataReady = new CountDownLatch(1);
+
+        TdStoryContentQueue queue = new TdStoryContentQueue((function, callback) -> {
+            if (sends.incrementAndGet() == 1) {
+                queueRef.get().enqueueRefresh(12L, 22);
+                callback.onResult(new TdApi.Error(500, "unexpected response"));
+            } else {
+                callback.onResult(new TdApi.Story());
+            }
+        }, new TdStoryContentQueue.Listener() {
+            @Override public void onStory(TdApi.Story story, boolean viewed) {
+                throw new AssertionError("forced refresh must remain metadata-only");
+            }
+            @Override public void onStoryMetadata(TdApi.Story story) {
+                metadataCallbacks.incrementAndGet();
+                metadataReady.countDown();
+            }
+            @Override public void onError(TdApi.Error error) {
+                errors.incrementAndGet();
+            }
+        });
+        queueRef.set(queue);
+        try {
+            queue.enqueue(12L, 22, false);
+            check(metadataReady.await(6, TimeUnit.SECONDS),
+                    "forced refresh after unexpected response");
+            check(sends.get() >= 2, "forced read retried after unexpected response");
+            check(metadataCallbacks.get() == 1, "unexpected response retry stayed metadata-only");
+            check(errors.get() == 1, "unexpected response was reported once");
         } finally {
             queue.close();
         }
