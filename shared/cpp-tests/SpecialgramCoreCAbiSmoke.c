@@ -7,6 +7,8 @@ int main(void) {
     assert(strcmp(sg_sanitize_diagnostic_request("Send-Message"), "SendMessage") == 0);
     assert(strcmp(sg_user_status_label(0), "в сети") == 0);
     assert(sg_story_retry_after_ms("retry after 7", 60000ULL) == 7000ULL);
+    assert(sg_story_retry_after_ms("retry after\n7", 60000ULL) == 7000ULL);
+    assert(sg_story_retry_after_ms("retry after7", 60000ULL) == 60000ULL);
     assert(sg_compare_message_order(100, 10, 100, 20) == -1);
     assert(sg_compare_story_order(100, 1, 100, 2) == -1);
     assert(sg_compare_story_group_order(1, 10, 5, 0, 99, 1) == -1);
