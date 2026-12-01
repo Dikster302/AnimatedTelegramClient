@@ -1316,6 +1316,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         tabsParams.setMargins(dp(12),dp(16),dp(12),dp(12));
         profilePanel.addView(tabsScroll,tabsParams);
 
+        if(profileSection==0||profileSection==1){
         LinearLayout albumTools=new LinearLayout(getContext());
         albumTools.setOrientation(LinearLayout.HORIZONTAL);
         albumTools.setGravity(Gravity.CENTER_VERTICAL);
@@ -1344,6 +1345,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         albumTools.setOnClickListener(v->{
             if(listener!=null)listener.onManageStoryAlbums(null);
         });
+        }
 
         if(profileSection==0){
             if(ownStories.isEmpty()){
