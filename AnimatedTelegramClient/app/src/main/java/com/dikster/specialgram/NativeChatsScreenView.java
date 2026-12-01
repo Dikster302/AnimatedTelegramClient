@@ -192,7 +192,8 @@ public final class NativeChatsScreenView extends FrameLayout {
     private List<TgStory> orderedStories=Collections.emptyList();
     private List<TgStory> viewerStories=Collections.emptyList();
     private LinearLayout archiveToolbar,archivePreview,archivePullHint;
-    private TextView archivePullHintLabel,archivePullHintIcon;
+    private TextView archivePullHintLabel;
+    private ArchivePullHintGlyph archivePullHintIcon;
     private boolean archivePeekVisible,archivePullReady;
     private String previousFolder="Все чаты";
     private boolean archiveScreen,navSwipeActive,folderSwipeCandidate,folderSwipeActive;
@@ -970,14 +971,10 @@ public final class NativeChatsScreenView extends FrameLayout {
             archivePullHint=new LinearLayout(getContext());
             archivePullHint.setOrientation(LinearLayout.HORIZONTAL);
             archivePullHint.setGravity(Gravity.CENTER_VERTICAL);
-            archivePullHint.setPadding(dp(18),0,dp(18),0);
+            archivePullHint.setPadding(dp(8),0,dp(18),0);
             archivePullHint.setVisibility(View.GONE);
-            archivePullHintIcon=new TextView(getContext());
-            archivePullHintIcon.setText("↓");
-            archivePullHintIcon.setTextSize(18);
-            archivePullHintIcon.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-            archivePullHintIcon.setGravity(Gravity.CENTER);
-            archivePullHint.addView(archivePullHintIcon,new LinearLayout.LayoutParams(dp(32),dp(32)));
+            archivePullHintIcon=new ArchivePullHintGlyph(getContext());
+            archivePullHint.addView(archivePullHintIcon,new LinearLayout.LayoutParams(dp(40),dp(44)));
             archivePullHintLabel=new TextView(getContext());
             archivePullHintLabel.setTextSize(14);
             archivePullHintLabel.setTypeface(android.graphics.Typeface.create(
@@ -1004,11 +1001,8 @@ public final class NativeChatsScreenView extends FrameLayout {
     private void showArchivePullHint(boolean ready){
         if(archivePullHint==null||state==null)return;
         archivePullReady=ready;
-        GradientDrawable background=new GradientDrawable();
-        background.setColor(ready?state.accent:state.panel);
-        background.setCornerRadius(dp(10));
-        archivePullHint.setBackground(background);
-        archivePullHintIcon.setTextColor(ready?Color.WHITE:state.muted);
+        archivePullHint.setBackgroundColor(ready?state.accent:state.panel);
+        archivePullHintIcon.setReady(ready);
         archivePullHintLabel.setText(ready?"Отпустите для архива":"Тяните для вывода архива");
         archivePullHintLabel.setTextColor(ready?Color.WHITE:state.text);
         if(archivePullHint.getVisibility()!=View.VISIBLE){
@@ -1028,6 +1022,37 @@ public final class NativeChatsScreenView extends FrameLayout {
         }else{
             archivePullHint.setAlpha(1f);
             archivePullHint.setVisibility(View.GONE);
+        }
+    }
+
+    /** Telegram's archive-pull indicator: a vertical track and direction-changing button. */
+    private final class ArchivePullHintGlyph extends View {
+        private final android.graphics.Paint paint=new android.graphics.Paint(
+                android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private boolean ready;
+        ArchivePullHintGlyph(Context context){super(context);}
+        void setReady(boolean value){ready=value;invalidate();}
+        @Override protected void onDraw(android.graphics.Canvas canvas){
+            super.onDraw(canvas);
+            float cx=getWidth()/2f;
+            float trackTop=dp(2),trackBottom=getHeight()-dp(2);
+            paint.setStyle(android.graphics.Paint.Style.FILL);
+            paint.setColor(0x66FFFFFF);
+            canvas.drawRoundRect(cx-dp(8),trackTop,cx+dp(8),trackBottom,
+                    dp(8),dp(8),paint);
+            float cy=trackBottom-dp(9);
+            paint.setColor(Color.WHITE);
+            canvas.drawCircle(cx,cy,dp(7),paint);
+            paint.setStyle(android.graphics.Paint.Style.STROKE);
+            paint.setStrokeWidth(dp(1.6f));
+            paint.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+            paint.setStrokeJoin(android.graphics.Paint.Join.ROUND);
+            paint.setColor(ready?0xFF3977D5:0xFF3B3B3B);
+            float direction=ready?-1f:1f;
+            canvas.drawLine(cx,cy-dp(3)*direction,cx,cy+dp(2)*direction,paint);
+            canvas.drawLine(cx-dp(3),cy+dp(0)*direction,cx,cy+dp(3)*direction,paint);
+            canvas.drawLine(cx,cy+dp(3)*direction,cx+dp(3),cy+dp(0)*direction,paint);
+            paint.setStyle(android.graphics.Paint.Style.FILL);
         }
     }
 
