@@ -8,16 +8,28 @@ thread_local std::string result;
 }
 
 extern "C" const char* sg_sanitize_diagnostic_request(const char* request) {
-    result = specialgram::sanitizeDiagnosticRequest(request == nullptr ? "" : request);
+    try {
+        result = specialgram::sanitizeDiagnosticRequest(request == nullptr ? "" : request);
+    } catch (...) {
+        result = "UnknownRequest";
+    }
     return result.c_str();
 }
 
 extern "C" const char* sg_encode_video_shape(const char* shape) {
-    result = specialgram::encodeVideoShape(shape == nullptr ? "circle" : shape);
+    try {
+        result = specialgram::encodeVideoShape(shape == nullptr ? "circle" : shape);
+    } catch (...) {
+        result.clear();
+    }
     return result.c_str();
 }
 
 extern "C" const char* sg_decode_video_shape(const char* caption) {
-    result = specialgram::decodeVideoShape(caption == nullptr ? "" : caption);
+    try {
+        result = specialgram::decodeVideoShape(caption == nullptr ? "" : caption);
+    } catch (...) {
+        result = "circle";
+    }
     return result.c_str();
 }
