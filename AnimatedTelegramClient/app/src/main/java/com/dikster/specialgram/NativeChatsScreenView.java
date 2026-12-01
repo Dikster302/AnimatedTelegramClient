@@ -1790,17 +1790,10 @@ public final class NativeChatsScreenView extends FrameLayout {
 
             View icon;
             if(tab==3&&state.account!=null&&!state.account.getAvatarPath().trim().isEmpty()){
-                ImageView avatar=new ImageView(getContext());
-                avatar.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                GradientDrawable oval=new GradientDrawable();oval.setShape(GradientDrawable.OVAL);
-                oval.setColor(state.panelLight);avatar.setBackground(oval);avatar.setClipToOutline(true);
-                try{
-                    android.graphics.Bitmap bitmap=android.graphics.BitmapFactory.decodeFile(state.account.getAvatarPath());
-                    if(bitmap!=null)avatar.setImageBitmap(bitmap);
-                }catch(Exception ignored){}
-                if(avatar.getDrawable()==null){
-                    icon=new NavIconView(getContext(),iconKinds[i],active?state.accent:state.muted);
-                }else icon=avatar;
+                NativeAvatarView avatar=new NativeAvatarView(getContext(),state.account.getAvatarPath(),
+                        first(state.account.getName()),0L,24,false,false,false,state.panelLight);
+                avatar.setContentDescription("Фотография профиля");
+                icon=avatar;
             }else{
                 icon=new NavIconView(getContext(),iconKinds[i],active?state.accent:state.muted);
             }
