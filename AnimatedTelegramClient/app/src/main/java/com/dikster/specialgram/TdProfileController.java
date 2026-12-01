@@ -23,6 +23,8 @@ public final class TdProfileController {
     private final TdUserActionsController userActions;
     private final TdProfileSessionController session;
     private final Listener listener;
+    // Exclude the current avatar from the additional-photo gallery.
+    private long activeMainPhotoId;
 
     public TdProfileController(TdUserActionsController userActions,
                                TdProfileSessionController session,
@@ -34,6 +36,7 @@ public final class TdProfileController {
 
     public void openProfile(long chatId) {
         final int generation = session.open();
+        activeMainPhotoId = 0L;
         userActions.loadProfile(chatId, new TdUserActionsController.ProfileListener() {
             @Override public void onChat(TdApi.Chat chat) {
                 if (!session.isCurrent(generation)) return;
@@ -52,14 +55,16 @@ public final class TdProfileController {
 
             @Override public void onUser(TdApi.User user) {
                 if (!session.isCurrent(generation) || !session.isActiveUser(user.id)) return;
+                activeMainPhotoId = user.profilePhoto == null ? 0L : user.profilePhoto.id;
                 listener.setProfile(TdUserMapper.updateProfile(user, listener.profile()));
                 listener.onProfileUser(user, chatId);
             }
 
             @Override public void onPhotos(long userId,TdApi.ChatPhotos photos){
                 if(!session.isCurrent(generation)||!session.isActiveUser(userId))return;
-                listener.onProfilePhotos(userId,photos);
                 int count=photos==null||photos.photos==null?0:photos.photos.length;
+                removeCurrentMainPhoto(photos);
+                listener.onProfilePhotos(userId,photos);
                 if(count>0&&count<photos.totalCount)
                     loadProfilePhotosPage(userId,count,generation);
             }
@@ -89,7 +94,10 @@ public final class TdProfileController {
                         current.isOnline(), current.isPremium(), current.isVerified(),
                         info.groupInCommonCount,birthday,info.giftCount,info.canBeCalled,
                         info.supportsVideoCalls,current.getGifts(),current.getUserId(),current.getPhotoPaths()).withBlocked(info.blockList instanceof TdApi.BlockListMain));
-                listener.onProfileExtraPhotos(userId,info.personalPhoto,info.photo,info.publicPhoto);
+                listener.onProfileExtraPhotos(userId,
+                        withoutCurrentMainPhoto(info.personalPhoto),
+                        withoutCurrentMainPhoto(info.photo),
+                        withoutCurrentMainPhoto(info.publicPhoto));
                 loadProfileGiftsPage(userId,"",generation,chatId,new ArrayList<>());
             }
         });
@@ -105,8 +113,9 @@ public final class TdProfileController {
                     return;
                 }
                 TdApi.ChatPhotos photos=(TdApi.ChatPhotos)result;
-                listener.onProfilePhotos(userId,photos);
                 int count=photos.photos==null?0:photos.photos.length;
+                removeCurrentMainPhoto(photos);
+                listener.onProfilePhotos(userId,photos);
                 int nextOffset=offset+count;
                 if(count>0&&nextOffset<photos.totalCount)
                     loadProfilePhotosPage(userId,nextOffset,generation);
@@ -154,6 +163,24 @@ public final class TdProfileController {
                 // and do not show the global connection-error dialog for this failure.
             }
         });
+    }
+
+
+    private void removeCurrentMainPhoto(TdApi.ChatPhotos photos){
+        if(photos==null||photos.photos==null||activeMainPhotoId<=0L)return;
+        int kept=0;
+        for(TdApi.ChatPhoto photo:photos.photos)
+            if(photo!=null&&photo.id!=activeMainPhotoId)kept++;
+        if(kept==photos.photos.length)return;
+        TdApi.ChatPhoto[] filtered=new TdApi.ChatPhoto[kept];
+        int index=0;
+        for(TdApi.ChatPhoto photo:photos.photos)
+            if(photo!=null&&photo.id!=activeMainPhotoId)filtered[index++]=photo;
+        photos.photos=filtered;
+    }
+
+    private TdApi.ChatPhoto withoutCurrentMainPhoto(TdApi.ChatPhoto photo){
+        return photo!=null&&activeMainPhotoId>0L&&photo.id==activeMainPhotoId?null:photo;
     }
 
     public void updateUser(TdApi.User user) {
