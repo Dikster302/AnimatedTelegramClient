@@ -1335,7 +1335,7 @@ public final class NativeChatsScreenView extends FrameLayout {
                 boolean sameName=state.myChatId<=0L&&account.getName()!=null
                         &&account.getName().trim().equalsIgnoreCase(
                         story.getOwnerName()==null?"":story.getOwnerName().trim());
-                if(sameUser||sameName)ownStories.add(story);
+                if((sameUser||sameName)&&story.isPostedToProfile())ownStories.add(story);
             }
         }
 
