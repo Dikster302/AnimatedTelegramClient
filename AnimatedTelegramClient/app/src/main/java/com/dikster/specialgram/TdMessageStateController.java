@@ -20,6 +20,7 @@ public final class TdMessageStateController {
         void refreshCachedMessage(long chatId, long messageId);
         void replaceCachedMessage(long chatId, long oldMessageId, TgMessage confirmedMessage);
         TgMessage mapMessage(TdApi.Message message, long readMarker);
+        String animatedText(long messageId);
         void enqueueViewedMessages(long chatId, long[] messageIds);
         boolean shouldAutoDeleteIncoming(long chatId, int messageDate);
         void deleteIncomingForEveryone(long chatId, TdApi.Message message);
@@ -89,7 +90,9 @@ public final class TdMessageStateController {
         if (update instanceof TdApi.UpdateMessageContent) {
             TdApi.UpdateMessageContent value = (TdApi.UpdateMessageContent) update;
             if (isActive(value.chatId)) {
-                String text = TdMessageTextFormatter.display(value.newContent);
+                String animatedText = listener.animatedText(value.messageId);
+                String text = animatedText == null
+                        ? TdMessageTextFormatter.display(value.newContent) : animatedText;
                 updateMessage(value.chatId, value.messageId, text, null, null, null);
             } else {
                 listener.refreshCachedMessage(value.chatId, value.messageId);
