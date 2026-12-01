@@ -918,7 +918,22 @@ public final class MainActivity extends Activity implements LifecycleOwner {
             });
             callDialog.show();
         }
-        callDialog.update(value,resolveCallDisplayName(value.userId));
+        callDialog.update(value,resolveCallDisplayName(value.userId),resolveCallAvatarPath(value.userId));
+    }
+
+    private String resolveCallAvatarPath(long userId){
+        TgProfile profile=td.getProfile().getValue();
+        if(profile!=null&&profile.getUserId()==userId&&!profile.getAvatarPath().trim().isEmpty())
+            return profile.getAvatarPath();
+        List<TgContact> contacts=td.getContacts().getValue();
+        if(contacts!=null)for(TgContact contact:contacts)
+            if(contact!=null&&contact.getId()==userId&&!contact.getAvatarPath().trim().isEmpty())
+                return contact.getAvatarPath();
+        List<TgChat> chats=td.getChats().getValue();
+        if(chats!=null)for(TgChat chat:chats)
+            if(chat!=null&&chat.getId()==userId&&!chat.getAvatarPath().trim().isEmpty())
+                return chat.getAvatarPath();
+        return "";
     }
 
     private String resolveCallDisplayName(long userId){
