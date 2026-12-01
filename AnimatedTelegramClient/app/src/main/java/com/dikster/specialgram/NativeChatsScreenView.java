@@ -359,7 +359,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         }else if(action==android.view.MotionEvent.ACTION_MOVE&&folderSwipeCandidate){
             float dx=event.getX()-folderSwipeStartX;
             float dy=event.getY()-folderSwipeStartY;
-            if(Math.abs(dx)>folderSwipeTouchSlop*1.5f&&Math.abs(dx)>Math.abs(dy)*1.25f){
+            if(Math.abs(dx)>Math.max(dp(4),folderSwipeTouchSlop*.85f)&&Math.abs(dx)>Math.abs(dy)*1.10f){
                 folderSwipeActive=true;folderSwipeCandidate=false;
                 performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
                 updateFolderPager(dx);
@@ -462,6 +462,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         folderPagerOverlay.setClipChildren(false);
         folderPagerOverlay.setClipToPadding(false);
         folderPagerOverlay.setClickable(false);
+        folderPagerOverlay.setBackgroundColor(Color.TRANSPARENT);
         folderPagerNeighbor=null;
         List<TgChat> adjacent=TdChatListFilter.filter(state.chats,state.query,state.sortNewest,
                 unreadOnly,folderPagerTarget,state.folders);
@@ -482,6 +483,8 @@ public final class NativeChatsScreenView extends FrameLayout {
         pageParams.leftMargin=left+(direction>0?width:-width);
         pageParams.topMargin=top;
         folderPagerOverlay.addView(folderPagerNeighbor,pageParams);
+        folderPagerNeighbor.setVisibility(View.VISIBLE);
+        folderPagerNeighbor.setAlpha(1f);
         folderPagerNeighbor.setTranslationX(0f);
         folderPagerOverlay.bringToFront();
         if(composeButton!=null&&composeButton.getParent()==contentHost)composeButton.bringToFront();
@@ -1042,7 +1045,7 @@ public final class NativeChatsScreenView extends FrameLayout {
                 +"|"+(account==null?"":account.getBio())
                 +"|"+(account==null?"":account.getAvatarPath())
                 +"|"+(account==null?"":account.getPhotoPaths().toString())+"|"+(account==null?"":account.getBirthdate())
-                +"|"+(account!=null&&account.isPremium())+"|"+(account!=null&&account.isVerified())+"|"+(profileSection==0?state.stories.hashCode():0)+"|"+(profileSection==1?state.archivedStories.hashCode():0)+"|"+state.profileMusic+"|"+(account==null?"":account.getGifts().toString())+"|"+profileSection;
+                +"|"+(account!=null&&account.isPremium())+"|"+(account!=null&&account.isVerified())+"|"+state.profileMusic+"|"+(account==null?"":account.getGifts().toString())+"|"+profileSection;
         if(profilePanel!=null&&profileKey.equals(profileRenderKey))return;
         if(profilePanel!=null&&contentHost.getChildCount()>0&&preserveProfileScrollOnRender){
             View previousContent=contentHost.getChildAt(0);
