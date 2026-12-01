@@ -9,6 +9,17 @@ final class SpecialgramCoreBridgeTests: XCTestCase {
         XCTAssertEqual(SpecialgramCoreBridge.storyRetryAfterMs("no retry", fallbackMs: 60000), 60000)
     }
 
+    func testSharedMessageOrdering() {
+        XCTAssertEqual(SpecialgramCoreBridge.compareMessageOrder(
+            firstDate: 100, firstId: 10, secondDate: 101, secondId: 1), -1)
+        XCTAssertEqual(SpecialgramCoreBridge.compareMessageOrder(
+            firstDate: 100, firstId: 10, secondDate: 100, secondId: 20), -1)
+        XCTAssertEqual(SpecialgramCoreBridge.compareMessageOrder(
+            firstDate: 100, firstId: -1, secondDate: 100, secondId: 10), 1)
+        XCTAssertEqual(SpecialgramCoreBridge.compareMessageOrder(
+            firstDate: 100, firstId: -1, secondDate: 100, secondId: -2), 0)
+    }
+
     func testSharedUserStatusLabels() {
         XCTAssertEqual(SpecialgramCoreBridge.userStatusLabel(0), "в сети")
         XCTAssertEqual(SpecialgramCoreBridge.userStatusLabel(1), "был(а) недавно")
