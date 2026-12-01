@@ -1368,7 +1368,7 @@ public final class NativeChatsScreenView extends FrameLayout {
                         LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
             }
         }else{
-            // compile-only validation trigger: keep the owner photo tab wired to the gallery.
+            // Keep the owner photo collection reachable from the profile's own tab strip.
             if(photos.isEmpty()){
                 TextView emptyPhotos=new TextView(getContext());
                 emptyPhotos.setText("Фотографии профиля пока не добавлены");
