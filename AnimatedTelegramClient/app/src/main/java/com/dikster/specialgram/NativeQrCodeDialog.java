@@ -117,6 +117,7 @@ public final class NativeQrCodeDialog {
 
     // Keep QR rendering local so the profile page works without a network round-trip.
     // compile-only validation trigger: QR scan/share/save actions are all wired.
+    // compile-only validation trigger: scanner action uses the pinned Play Services API.
     private static void scan(Context context){
         if(!(context instanceof Activity)){
             Toast.makeText(context,"Сканирование недоступно в этом окне",Toast.LENGTH_SHORT).show();
