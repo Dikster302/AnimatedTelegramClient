@@ -103,8 +103,8 @@ public final class NativeStoryStripView extends HorizontalScrollView {
             itemView.setGravity(Gravity.CENTER_HORIZONTAL);
             itemView.setPadding(dp(2),0,dp(2),0);
             NativeAvatarView avatar=new NativeAvatarView(getContext(),path,first(name),
-                    story.getChatId(),62,false,true,viewed,panelColor);
-            itemView.addView(avatar,new LinearLayout.LayoutParams(dp(62),dp(62)));
+                    story.getChatId(),48,false,true,viewed,panelColor);
+            itemView.addView(avatar,new LinearLayout.LayoutParams(dp(48),dp(48)));
             TextView label=text(shortName(name),textColor,11,false);
             label.setGravity(Gravity.CENTER);
             label.setIncludeFontPadding(false);
@@ -183,7 +183,7 @@ public final class NativeStoryStripView extends HorizontalScrollView {
         ring.setStroke(hasOwnStory?0:dp(2),hasOwnStory?Color.TRANSPARENT:accentColor);
         circle.setBackground(ring);
         String ownName=account==null?"Мой аккаунт":account.getName();
-        int ownAvatarSize=hasOwnStory?62:54;
+        int ownAvatarSize=48;
         NativeAvatarView ownAvatar=new NativeAvatarView(getContext(),
                 account==null?"":account.getAvatarPath(),first(ownName),0L,ownAvatarSize,
                 false,hasOwnStory,hasOwnStory&&existingStory.isViewed(),panelColor);
@@ -194,7 +194,7 @@ public final class NativeStoryStripView extends HorizontalScrollView {
         plusBadge.setColor(accentColor);
         plusBadge.setShape(GradientDrawable.OVAL);
         plus.setBackground(plusBadge);
-        FrameLayout.LayoutParams plusParams=new FrameLayout.LayoutParams(dp(23),dp(23),
+        FrameLayout.LayoutParams plusParams=new FrameLayout.LayoutParams(dp(20),dp(20),
                 Gravity.RIGHT|Gravity.BOTTOM);
         plusParams.rightMargin=dp(1);
         plusParams.bottomMargin=dp(1);
@@ -202,7 +202,7 @@ public final class NativeStoryStripView extends HorizontalScrollView {
         circle.setContentDescription("Добавить историю");
         item.setContentDescription(existingStory == null
                 ? "Моя история — добавить фото или видео" : "Открыть мою историю");
-        item.addView(circle,new LinearLayout.LayoutParams(dp(62),dp(62)));
+        item.addView(circle,new LinearLayout.LayoutParams(dp(56),dp(56)));
         TextView label=text("Моя история",textColor,11,false);
         label.setIncludeFontPadding(false);
         label.setPadding(0, dp(4), 0, 0);
