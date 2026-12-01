@@ -666,9 +666,9 @@ public final class NativeChatsScreenView extends FrameLayout {
             if(!"Архив".equals(folder)){
                 if(storyStrip==null){
                     storyStrip=new NativeStoryStripView(getContext(),state.stories,state.chats,state.text,state.accent,
-                            state.panelLight,state.account,true,state.myUserId,storyStripListener());
+                            state.panelLight,state.account,true,state.myChatId,storyStripListener());
                 }else storyStrip.update(state.stories,state.chats,state.text,state.accent,
-                        state.panelLight,state.account,true,state.myUserId,storyStripListener());
+                        state.panelLight,state.account,true,state.myChatId,storyStripListener());
                 if(storyStrip.getParent()!=headerColumn){
                     if(storyStrip.getParent() instanceof android.view.ViewGroup)
                         ((android.view.ViewGroup)storyStrip.getParent()).removeView(storyStrip);
