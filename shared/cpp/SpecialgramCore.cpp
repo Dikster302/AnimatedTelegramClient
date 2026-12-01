@@ -77,6 +77,24 @@ int compareMessageOrder(int firstDate, std::int64_t firstId,
     return 0;
 }
 
+int compareStoryOrder(int firstDate, int firstStoryId, int secondDate, int secondStoryId) {
+    if (firstDate < secondDate) return -1;
+    if (firstDate > secondDate) return 1;
+    if (firstStoryId < secondStoryId) return -1;
+    if (firstStoryId > secondStoryId) return 1;
+    return 0;
+}
+
+int compareStoryGroupOrder(bool firstUnread, int firstLatestDate, std::int64_t firstChatId,
+                            bool secondUnread, int secondLatestDate, std::int64_t secondChatId) {
+    if (firstUnread != secondUnread) return firstUnread ? -1 : 1;
+    if (firstLatestDate > secondLatestDate) return -1;
+    if (firstLatestDate < secondLatestDate) return 1;
+    if (firstChatId < secondChatId) return -1;
+    if (firstChatId > secondChatId) return 1;
+    return 0;
+}
+
 std::string userStatusLabel(int category) {
     switch (category) {
         case 0: return "в сети";
