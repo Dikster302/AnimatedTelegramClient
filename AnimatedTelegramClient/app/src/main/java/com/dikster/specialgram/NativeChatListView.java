@@ -62,6 +62,7 @@ public final class NativeChatListView extends LinearLayout {
     public void update(List<TgChat> values,boolean compact,int text,int muted,int accent,
                        int panel,TgChatFolder selectedFolder,Listener callback){
         listener=callback;
+        boolean folderStateChanged=this.selectedFolder!=selectedFolder;
         this.selectedFolder=selectedFolder;
         boolean styleChanged=this.compact!=compact||textColor!=text||mutedColor!=muted
                 ||accentColor!=accent||panelColor!=panel;
@@ -77,7 +78,7 @@ public final class NativeChatListView extends LinearLayout {
         this.compact=compact;textColor=text;mutedColor=muted;accentColor=accent;panelColor=panel;
         boolean newTopArrived=oldFirst==0&&!next.isEmpty()&&next.get(0).getId()!=oldTopChatId;
         if(dataChanged)chats=next;
-        if(dataChanged||styleChanged){
+        if(dataChanged||styleChanged||folderStateChanged){
             adapter.notifyDataSetChanged();
             list.post(()->{
                 if(chats.isEmpty())return;
