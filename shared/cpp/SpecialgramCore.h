@@ -5,6 +5,8 @@
 #include "SpecialgramCoreC.h"
 namespace specialgram {
 std::string sanitizeDiagnosticRequest(const std::string& request);
+// Stable status categories: 0 online, 1 recently, 2 last week, 3 last month.
+std::string userStatusLabel(int category);
 std::string encodeVideoShape(const std::string& shape);
 std::string decodeVideoShape(const std::string& caption);
 std::string normalizeVideoShape(const std::string& shape);
