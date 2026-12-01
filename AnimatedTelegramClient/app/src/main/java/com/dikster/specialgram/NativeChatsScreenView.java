@@ -1324,8 +1324,10 @@ public final class NativeChatsScreenView extends FrameLayout {
             appendUniquePhotoPath(photos,account.getAvatarPath());
             for(String photo:account.getPhotoPaths())appendUniquePhotoPath(photos,photo);
         }
-        // Only real stories belonging to this account are displayed as publications.
+        // Only real stories belonging to this account are displayed as publications
+        // or in the profile archive. The global archive state also contains other chats.
         List<TgStory> ownStories=new ArrayList<>();
+        List<TgStory> ownArchivedStories=new ArrayList<>();
         if(account!=null){
             for(TgStory story:state.stories){
                 if(story==null)continue;
@@ -1336,6 +1338,14 @@ public final class NativeChatsScreenView extends FrameLayout {
                         &&account.getName().trim().equalsIgnoreCase(
                         story.getOwnerName()==null?"":story.getOwnerName().trim());
                 if((sameUser||sameName)&&story.isPostedToProfile())ownStories.add(story);
+            }
+            for(TgStory story:state.archivedStories){
+                if(story==null)continue;
+                boolean sameUser=state.myChatId>0L&&story.getChatId()==state.myChatId;
+                boolean sameName=state.myChatId<=0L&&account.getName()!=null
+                        &&account.getName().trim().equalsIgnoreCase(
+                        story.getOwnerName()==null?"":story.getOwnerName().trim());
+                if(sameUser||sameName)ownArchivedStories.add(story);
             }
         }
 
@@ -1422,13 +1432,13 @@ public final class NativeChatsScreenView extends FrameLayout {
                 profilePanel.addView(emptyStories);
             }else addProfileStoryGrid(ownStories);
         }else if(profileSection==1){
-            if(state.archivedStories.isEmpty()){
+            if(ownArchivedStories.isEmpty()){
                 TextView archiveHint=new TextView(getContext());
                 archiveHint.setText("Архив публикаций пуст");
                 archiveHint.setTextColor(state.muted);archiveHint.setTextSize(14);
                 archiveHint.setPadding(dp(20),dp(18),dp(20),dp(24));
                 profilePanel.addView(archiveHint);
-            }else addProfileStoryGrid(state.archivedStories);
+            }else addProfileStoryGrid(ownArchivedStories);
         }else if(profileSection==2){
             List<String> gifts=account==null?Collections.emptyList():account.getGifts();
             if(gifts.isEmpty()){
