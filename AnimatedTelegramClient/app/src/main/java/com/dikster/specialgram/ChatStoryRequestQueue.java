@@ -8,8 +8,6 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /** Serializes story lookups and respects TDLib flood-control responses. */
 public final class ChatStoryRequestQueue implements AutoCloseable {
@@ -24,8 +22,6 @@ public final class ChatStoryRequestQueue implements AutoCloseable {
         void onResult(TdApi.Object result);
     }
 
-    private static final Pattern RETRY_AFTER =
-            Pattern.compile("(?:retry after\\s+|FLOOD_WAIT_)(\\d+)", Pattern.CASE_INSENSITIVE);
     // Story lookups are deliberately paced to avoid flooding Telegram while a large chat list loads.
     private static final long NORMAL_DELAY_MS = 8_000L;
     private static final long CHAT_REFRESH_COOLDOWN_MS = 10 * 60_000L;
@@ -149,19 +145,8 @@ public final class ChatStoryRequestQueue implements AutoCloseable {
     }
 
     private static long parseBackoff(String message) {
-        if (message == null) return DEFAULT_BACKOFF_MS;
-        Matcher matcher = RETRY_AFTER.matcher(message);
-        if (!matcher.find()) return DEFAULT_BACKOFF_MS;
-        try {
-            long seconds = Long.parseLong(matcher.group(1));
-            // Respect Telegram's explicit flood wait even when it exceeds our
-            // locally chosen exponential-backoff ceiling.
-            long serverDelay = seconds > Long.MAX_VALUE / 1_000L
-                    ? Long.MAX_VALUE : seconds * 1_000L;
-            return Math.max(1_000L, serverDelay);
-        } catch (NumberFormatException ignored) {
-            return DEFAULT_BACKOFF_MS;
-        }
+        return Math.max(1_000L,
+                NativeCore.storyRetryAfterMs(message, DEFAULT_BACKOFF_MS));
     }
 
     @Override public void close() {
