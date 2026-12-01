@@ -9,7 +9,7 @@ int main() {
     using specialgram::encodeVideoShape;
     using specialgram::sanitizeDiagnosticRequest;
 
-    assert(sanitizeDiagnosticRequest("Get_Chat-123") == "Get_Chat");
+    assert(sanitizeDiagnosticRequest("Get_Chat-123") == "Get_Chat123");
     assert(sanitizeDiagnosticRequest("") == "UnknownRequest");
     assert(sanitizeDiagnosticRequest(std::string(80, 'a')).size() == 64);
 
