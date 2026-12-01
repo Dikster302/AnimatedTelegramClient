@@ -10,7 +10,7 @@ let package = Package(
         .target(
             name: "SpecialgramCore",
             path: "shared/cpp",
-            publicHeadersPath: "."
+            publicHeadersPath: "include"
         ),
         .target(
             name: "SpecialgramSwift",
