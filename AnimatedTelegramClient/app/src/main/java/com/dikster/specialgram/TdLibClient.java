@@ -1484,8 +1484,14 @@ public final class TdLibClient implements AutoCloseable {
         if(!ids.add(photo.id))return;
         List<String> paths=new ArrayList<>(forProfile?current.getPhotoPaths():own.getPhotoPaths());
         int index=paths.size();
-        String path=best.local!=null&&best.local.isDownloadingCompleted
-                ?PersistentAvatarStore.persist(app,best.id,best.local.path):"";
+        String path="";
+        if(best.local!=null&&best.local.isDownloadingCompleted
+                &&best.local.path!=null&&!best.local.path.trim().isEmpty()){
+            path=PersistentAvatarStore.persist(app,best.id,best.local.path);
+            // A persistence failure must not turn a successfully downloaded photo
+            // into an empty gallery slot; TDLib's completed local file remains usable.
+            if(path==null||path.trim().isEmpty())path=best.local.path;
+        }
         paths.add(path==null?"":path);
         if(best.local==null||!best.local.isDownloadingCompleted){
             profilePhotoFileToIndex.put(best.id,new TdPair<>(userId,index));
