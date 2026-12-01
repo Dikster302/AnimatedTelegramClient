@@ -43,6 +43,19 @@ public final class DiagnosticsJournal {
         } catch (Exception ignored) { }
     }
 
+    public static void recordCrash(Context context, Thread thread, Throwable failure) {
+        try {
+            String threadName = thread == null ? "unknown" : thread.getName();
+            String type = failure == null ? "Unknown" : failure.getClass().getSimpleName();
+            String location = "";
+            if (failure != null && failure.getStackTrace() != null && failure.getStackTrace().length > 0) {
+                StackTraceElement top = failure.getStackTrace()[0];
+                location = top.getClassName() + "." + top.getMethodName() + ":" + top.getLineNumber();
+            }
+            record(context, "FATAL_" + threadName, 900, type + " at " + location);
+        } catch (Exception ignored) { }
+    }
+
     public static synchronized String read(Context context) {
         try {
             File file = new File(context.getApplicationContext().getFilesDir(), FILE_NAME);
