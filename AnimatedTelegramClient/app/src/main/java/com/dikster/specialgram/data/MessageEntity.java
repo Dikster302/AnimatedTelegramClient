@@ -11,6 +11,7 @@ import com.dikster.specialgram.TgMessage;
 public class MessageEntity {
     public long chatId;
     public long messageId;
+    public long senderId;
     public String text;
     public boolean outgoing;
     public int date;
@@ -35,6 +36,7 @@ public class MessageEntity {
         MessageEntity row = new MessageEntity();
         row.chatId = chatId;
         row.messageId = message.getId();
+        row.senderId = message.getSenderId();
         row.text = message.getText();
         row.outgoing = message.getOutgoing();
         row.date = message.getDate();
@@ -59,7 +61,7 @@ public class MessageEntity {
         return new TgMessage(messageId, safe(text), outgoing, date, read, safe(videoShape),
                 safe(videoPath), replyToMessageId, safe(replyToText), decodeReactions(reactionsJson),
                 safe(photoPath), safe(mediaKind), safe(mediaPath), safe(mediaName),
-                safe(mediaMimeType), mediaDuration, mediaSize, pinned);
+                safe(mediaMimeType), mediaDuration, mediaSize, pinned).withSenderId(senderId);
     }
 
     private static String encodeReactions(TgMessage message) {
