@@ -253,6 +253,7 @@ public final class MainActivity extends Activity implements LifecycleOwner {
             if(chatsView==null){
                 chatsView=new NativeChatsScreenView(this,state,chatListener());
                 setScreenWithTransition(chatsView, false);
+                chatsView.post(this::applyConfiguredFontScale);
             }else{
                 chatsView.update(state,chatListener());
                 if(chatsView.getParent()!=root)setScreenWithTransition(chatsView,false);
@@ -273,13 +274,13 @@ public final class MainActivity extends Activity implements LifecycleOwner {
                         accentColor(),INCOMING,outgoingBubbleColor(),bubbleRadius,conversationListener());
                 setScreenWithTransition(conversationView, true);
                 bindConversationInsets(conversationView);
+                conversationView.post(this::applyConfiguredFontScale);
             }else conversationView.update(selectedChat,chats,messages,search,profile,videoNoteShape,error,
                     screenBackground(),chatBackground(),panel,panelLight,screenText(),screenMuted(),accentColor(),INCOMING,outgoingBubbleColor(),
                     bubbleRadius,conversationListener());
             conversationView.setBottomInset(bottomSystemInset);
         }
         if(appVisible)updateCallDialog(activeCall);
-        applyConfiguredFontScale();
     }
 
     /** Applies the Specialgram text-size preference to the currently attached screen. */
@@ -640,7 +641,7 @@ public final class MainActivity extends Activity implements LifecycleOwner {
             @Override public void onPrivacyExtra(int type,String value){td.setPrivacyExtra(type,value);}
             @Override public void onTheme(String value){themeName=value;savePreferences();refreshNow();}
             @Override public void onGlass(float value){glass=value;savePreferences();refreshNow();}
-            @Override public void onFontScale(float value){fontScale=value;savePreferences();refreshNow();}
+            @Override public void onFontScale(float value){fontScale=value;savePreferences();refreshNow();if(root!=null)root.post(MainActivity.this::applyConfiguredFontScale);}
             @Override public void onAccent(String value){accentName=value;savePreferences();refreshNow();}
             @Override public void onBubbleRadius(float value){bubbleRadius=value;savePreferences();refreshNow();}
             @Override public void onWallpaper(String value){wallpaperName=value;savePreferences();refreshNow();}
