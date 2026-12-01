@@ -411,7 +411,10 @@ public final class NativeChatsScreenView extends FrameLayout {
             // Keep horizontal gestures that begin on chat rows for the row itself
             // (archive / mark unread). Folder paging is available from the folder strip.
             folderSwipeCandidate=selectedTab==0&&!archiveScreen
-                    &&isWithinFolderTabs(event);
+                    &&isWithinFolderTabs(event)
+                    // When the tab strip overflows, preserve its own horizontal scroll.
+                    &&folders!=null&&!folders.canScrollHorizontally(-1)
+                    &&!folders.canScrollHorizontally(1);
             if(folderSwipeVelocity!=null){folderSwipeVelocity.recycle();folderSwipeVelocity=null;}
             if(folderSwipeCandidate){
                 folderSwipeVelocity=android.view.VelocityTracker.obtain();
