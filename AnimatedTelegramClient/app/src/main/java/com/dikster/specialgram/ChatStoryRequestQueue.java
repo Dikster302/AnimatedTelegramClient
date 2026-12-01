@@ -7,7 +7,6 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicLong;
 
 /** Serializes story lookups and respects TDLib flood-control responses. */
 public final class ChatStoryRequestQueue implements AutoCloseable {
@@ -37,7 +36,6 @@ public final class ChatStoryRequestQueue implements AutoCloseable {
     private final AtomicBoolean scheduled = new AtomicBoolean(false);
     private final AtomicBoolean inFlight = new AtomicBoolean(false);
     private final AtomicBoolean closed = new AtomicBoolean(false);
-    private final AtomicLong backoffUntil = new AtomicLong(0L);
     private final ScheduledExecutorService executor = Executors.newSingleThreadScheduledExecutor(task -> {
         Thread thread = new Thread(task, "specialgram-story-queue");
         thread.setDaemon(true);
@@ -79,8 +77,7 @@ public final class ChatStoryRequestQueue implements AutoCloseable {
             inFlight.set(false);
             return;
         }
-        long waitMs = Math.max(Math.max(0L, backoffUntil.get() - (System.nanoTime() / 1_000_000L)),
-                TdStoryRateLimit.remainingDelayMs());
+        long waitMs = TdStoryRateLimit.remainingDelayMs();
         if (waitMs == 0L) waitMs = TdStoryRateLimit.reserveRequestSlot();
         if (waitMs > 0L) {
             queue.offer(chatId);
@@ -103,9 +100,6 @@ public final class ChatStoryRequestQueue implements AutoCloseable {
                     if (closed.get()) return;
                     if (error != null && (error.code == 429 || error.code == 420)) {
                         long delay = parseBackoff(error.message);
-                        long now = (System.nanoTime() / 1_000_000L);
-                        long deadline = delay > Long.MAX_VALUE - now ? Long.MAX_VALUE : now + delay;
-                        backoffUntil.accumulateAndGet(deadline, Math::max);
                         TdStoryRateLimit.blockFor(delay);
                         queue.offer(chatId);
                         finish(Math.max(delay, TdStoryRateLimit.remainingDelayMs()));
