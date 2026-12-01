@@ -1529,7 +1529,8 @@ public final class NativeChatsScreenView extends FrameLayout {
 
     private void requestOwnProfileMaterial(String tab,long fromMessageId){
         if(tab==null||tab.trim().isEmpty()||listener==null)return;
-        if(fromMessageId<=0L&&ownProfileMaterialCache.containsKey(tab))return;
+        if(fromMessageId<=0L&&ownProfileMaterialCache.containsKey(tab)
+                &&!ownProfileMaterialFailed.contains(tab))return;
         if(ownProfileMaterialLoading.contains(tab))return;
         long token=++ownProfileMaterialRequestId;
         ownProfileMaterialTokens.put(tab,token);
