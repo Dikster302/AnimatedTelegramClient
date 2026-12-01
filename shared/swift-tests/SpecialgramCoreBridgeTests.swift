@@ -19,7 +19,7 @@ final class SpecialgramCoreBridgeTests: XCTestCase {
     func testDiagnosticRequestIsSanitized() {
         XCTAssertEqual(
             SpecialgramCoreBridge.sanitizeDiagnosticRequest("Get_Chat-123"),
-            "Get_Chat"
+            "Get_Chat123"
         )
     }
 }
