@@ -17,7 +17,7 @@ public final class TdStoryRateLimit {
     public static void blockFor(long delayMs) {
         long delay = Math.max(1_000L, delayMs);
         long now = (System.nanoTime() / 1_000_000L);
-        long deadline = delay > Long.MAX_VALUE - now ? Long.MAX_VALUE : now + delay;
+        long deadline = deadlineAfter(now, delay);
         blockedUntil.accumulateAndGet(deadline, Math::max);
     }
 
@@ -26,15 +26,26 @@ public final class TdStoryRateLimit {
         blockFor(delay);
     }
 
+    /** Saturating addition that remains correct even if nanoTime has a negative origin. */
+    public static long deadlineAfter(long monotonicMillis, long delayMs) {
+        if (delayMs <= 0L) return monotonicMillis;
+        if (monotonicMillis > 0L && delayMs > Long.MAX_VALUE - monotonicMillis)
+            return Long.MAX_VALUE;
+        return monotonicMillis + delayMs;
+    }
+
     public static long remainingDelayMs() {
-        return Math.max(0L, blockedUntil.get() - (System.nanoTime() / 1_000_000L));
+        long now = System.nanoTime() / 1_000_000L;
+        long deadline = blockedUntil.get();
+        if (deadline <= now) return 0L;
+        return deadline - now;
     }
 
     public static synchronized long reserveRequestSlot() {
         long now = (System.nanoTime() / 1_000_000L);
         long waitUntil = Math.max(blockedUntil.get(), nextRequestAt.get());
         if (waitUntil > now) return waitUntil - now;
-        nextRequestAt.set(now + MIN_REQUEST_GAP_MS);
+        nextRequestAt.set(deadlineAfter(now, MIN_REQUEST_GAP_MS));
         return 0L;
     }
 }
