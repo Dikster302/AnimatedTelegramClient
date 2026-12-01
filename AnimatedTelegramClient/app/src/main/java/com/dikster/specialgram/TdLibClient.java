@@ -182,6 +182,10 @@ public final class TdLibClient implements AutoCloseable {
             @Override public void send(TdApi.Function<?> function, TdFileDownloadQueue.Callback callback) {
                 TdLibClient.this.send(function, callback::onResult, callback::onError, false);
             }
+        }, new TdFileDownloadQueue.Listener() {
+            @Override public void onFailed(int fileId, String reason) {
+                mainHandler.post(() -> markStoryMediaUnavailable(fileId));
+            }
         });
 
         storyQueue = new ChatStoryRequestQueue(new ChatStoryRequestQueue.Requester() {
@@ -1780,6 +1784,33 @@ public final class TdLibClient implements AutoCloseable {
             if (callback != null) callback.onError(error == null || error.message == null
                     ? "Не удалось открыть альбом историй" : error.message);
         }, false);
+    }
+
+    private void markStoryMediaUnavailable(int fileId) {
+        TdPair<Long, Integer> key = storyFileToKey.remove(fileId);
+        if (key == null) return;
+        long chatId = key.getFirst();
+        int storyId = key.getSecond();
+        List<TgStory> current = stories.getValue();
+        List<TgStory> updated = new ArrayList<>(current.size());
+        for (TgStory story : current) {
+            updated.add(story.getChatId() == chatId && story.getStoryId() == storyId
+                    && story.getPath().isEmpty() ? story.withPath("unsupported") : story);
+        }
+        stories.setValue(updated);
+        List<TgStory> archived = archivedStories.getValue();
+        List<TgStory> archivedUpdated = new ArrayList<>(archived.size());
+        for (TgStory story : archived) {
+            archivedUpdated.add(story.getChatId() == chatId && story.getStoryId() == storyId
+                    && story.getPath().isEmpty() ? story.withPath("unsupported") : story);
+        }
+        archivedStories.setValue(archivedUpdated);
+        DiagnosticsJournal.record(app, "StoryMediaDownload", 500,
+                reasonForStoryDownloadFailure(fileId));
+    }
+
+    private String reasonForStoryDownloadFailure(int fileId) {
+        return "Не удалось загрузить медиа истории (fileId=" + fileId + ")";
     }
 
     private void completeStoryAlbumFile(int fileId, String path) {
