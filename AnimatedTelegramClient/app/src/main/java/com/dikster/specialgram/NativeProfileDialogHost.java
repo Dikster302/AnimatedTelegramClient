@@ -1196,15 +1196,16 @@ public final class NativeProfileDialogHost extends FrameLayout {
         return result;
     }
     private String mediaLabel(String kind){
-        if(kind==null||kind.isEmpty())return "Сообщение";
-        if(kind.contains("photo"))return "Фото";
-        if(kind.contains("videoNote")||kind.contains("video_note"))return "Видеосообщение";
-        if(kind.contains("video"))return "Видео";
-        if(kind.contains("voice"))return "Голосовое сообщение";
-        if(kind.contains("audio"))return "Аудио";
-        if(kind.contains("document")||kind.contains("file"))return "Файл";
-        if(kind.contains("animation")||kind.contains("gif"))return "GIF";
-        return kind;
+        if(kind==null||kind.trim().isEmpty())return "Сообщение";
+        String normalized=kind.trim().toLowerCase(java.util.Locale.ROOT);
+        if(normalized.contains("photo"))return "Фото";
+        if(normalized.contains("videonote")||normalized.contains("video_note"))return "Видеосообщение";
+        if(normalized.contains("video"))return "Видео";
+        if(normalized.contains("voice"))return "Голосовое сообщение";
+        if(normalized.contains("audio"))return "Аудио";
+        if(normalized.contains("document")||normalized.contains("file"))return "Файл";
+        if(normalized.contains("animation")||normalized.contains("gif"))return "GIF";
+        return kind.trim();
     }
     private void addInfo(LinearLayout parent,String label,String value){
         LinearLayout row=new LinearLayout(getContext());row.setOrientation(LinearLayout.VERTICAL);
