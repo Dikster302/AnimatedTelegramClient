@@ -70,6 +70,7 @@ public final class MainActivity extends Activity implements LifecycleOwner {
             headerWallpaper=null,videoNoteShape="circle";
     private float glass=.35f,fontScale=1f,bubbleRadius=18f;
     private final java.util.WeakHashMap<android.widget.TextView,float[]> fontScaleBaselines=new java.util.WeakHashMap<>();
+    private float lastAppliedFontScale=Float.NaN;
     private boolean compactChats=false,sortNewest=true;
     private long pendingNotificationChatId,pendingContactChatId,pendingMediaChatId;
     private Object[] lastSnapshot;
@@ -287,7 +288,16 @@ public final class MainActivity extends Activity implements LifecycleOwner {
     private void applyConfiguredFontScale(){
         if(root==null)return;
         float scale=Math.max(.85f,Math.min(1.25f,fontScale));
+        if(!Float.isNaN(lastAppliedFontScale)
+                &&Math.abs(lastAppliedFontScale-scale)<.001f)return;
+        // The default 1.0 scale needs no traversal at all. This is important on
+        // startup, when the chat list may contain a large number of attached views.
+        if(Float.isNaN(lastAppliedFontScale)&&Math.abs(scale-1f)<.001f){
+            lastAppliedFontScale=scale;
+            return;
+        }
         applyConfiguredFontScale(root,scale);
+        lastAppliedFontScale=scale;
     }
 
     private void applyConfiguredFontScale(View view,float scale){
@@ -353,6 +363,7 @@ public final class MainActivity extends Activity implements LifecycleOwner {
 
     private void setScreenWithTransition(View screen, boolean fromRight){
         if(screen==null)return;
+        lastAppliedFontScale=Float.NaN;
         screen.setAlpha(0f);
         screen.setTranslationX((fromRight?18f:-12f)*getResources().getDisplayMetrics().density);
         root.removeAllViews();
@@ -641,7 +652,7 @@ public final class MainActivity extends Activity implements LifecycleOwner {
             @Override public void onPrivacyExtra(int type,String value){td.setPrivacyExtra(type,value);}
             @Override public void onTheme(String value){themeName=value;savePreferences();refreshNow();}
             @Override public void onGlass(float value){glass=value;savePreferences();refreshNow();}
-            @Override public void onFontScale(float value){fontScale=value;savePreferences();refreshNow();if(root!=null)root.post(MainActivity.this::applyConfiguredFontScale);}
+            @Override public void onFontScale(float value){fontScale=value;lastAppliedFontScale=Float.NaN;savePreferences();refreshNow();if(root!=null)root.post(MainActivity.this::applyConfiguredFontScale);}
             @Override public void onAccent(String value){accentName=value;savePreferences();refreshNow();}
             @Override public void onBubbleRadius(float value){bubbleRadius=value;savePreferences();refreshNow();}
             @Override public void onWallpaper(String value){wallpaperName=value;savePreferences();refreshNow();}
