@@ -58,6 +58,8 @@ int main() {
     assert(specialgram::storyRetryAfterMs("retry after\n12", 60000) == 12000);
     assert(specialgram::storyRetryAfterMs("retry after\r\n12", 60000) == 12000);
     assert(specialgram::storyRetryAfterMs("retry after12", 60000) == 60000);
+    assert(specialgram::storyRetryAfterMs("retry after12 then FLOOD_WAIT_3", 60000) == 3000);
+    assert(specialgram::storyRetryAfterMs("FLOOD_WAIT_x then retry after 4", 60000) == 4000);
     assert(specialgram::storyRetryAfterMs("flood_wait_0", 60000) == 0);
     assert(specialgram::storyRetryAfterMs("no retry information", 60000) == 60000);
     assert(specialgram::storyRetryAfterMs("retry after 999999999999999999999999", 60000) == std::numeric_limits<std::uint64_t>::max());
