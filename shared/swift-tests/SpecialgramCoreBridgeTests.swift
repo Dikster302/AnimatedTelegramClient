@@ -10,6 +10,14 @@ final class SpecialgramCoreBridgeTests: XCTestCase {
         }
     }
 
+    func testVideoShapeNormalization() {
+        let shapes = ["circle", "square", "rounded", "heart", "star", "hexagon"]
+        for shape in shapes {
+            XCTAssertEqual(SpecialgramCoreBridge.normalizeVideoShape(shape), shape)
+        }
+        XCTAssertEqual(SpecialgramCoreBridge.normalizeVideoShape("rect"), "circle")
+    }
+
     func testUnknownVideoShapeFallsBackToCircle() {
         let encoded = SpecialgramCoreBridge.encodeVideoShape("unknown")
         XCTAssertEqual(SpecialgramCoreBridge.decodeVideoShape(encoded), "circle")
