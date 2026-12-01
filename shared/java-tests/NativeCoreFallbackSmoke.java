@@ -1,6 +1,6 @@
 package com.dikster.specialgram;
 
-/** Host-JVM smoke tests for the Java fallback used when the JNI library is unavailable. */
+/** Host-JVM smoke tests for both Java fallback and JNI-backed shared-core paths. */
 public final class NativeCoreFallbackSmoke {
     private NativeCoreFallbackSmoke() { }
 
@@ -62,7 +62,7 @@ public final class NativeCoreFallbackSmoke {
         check("circle".equals(NativeCore.decodeVideoShapeMetadata(new byte[] {1, 2, 3})),
                 "malformed MP4 metadata fallback");
 
-        System.out.println("Specialgram Java fallback smoke tests passed");
+        System.out.println("Specialgram Java/JNI smoke tests passed");
     }
 
     private static void check(boolean condition, String name) {
