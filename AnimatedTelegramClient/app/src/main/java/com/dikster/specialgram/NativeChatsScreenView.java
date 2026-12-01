@@ -1098,7 +1098,7 @@ public final class NativeChatsScreenView extends FrameLayout {
                 +"|"+(account==null?"":account.getBio())
                 +"|"+(account==null?"":account.getAvatarPath())
                 +"|"+(account==null?"":account.getPhotoPaths().toString())+"|"+(account==null?"":account.getBirthdate())
-                +"|"+(account!=null&&account.isPremium())+"|"+(account!=null&&account.isVerified())+"|"+state.profileMusic+"|"+(account==null?"":account.getGifts().toString())+"|"+profileSection;
+                +"|"+(account!=null&&account.isPremium())+"|"+(account!=null&&account.isVerified())+"|"+state.profileMusic+"|"+(account==null?"":account.getGifts().toString())+"|"+state.myChatId+"|"+profileSection;
         if(profilePanel!=null&&profileKey.equals(profileRenderKey))return;
         if(profilePanel!=null&&contentHost.getChildCount()>0&&preserveProfileScrollOnRender){
             View previousContent=contentHost.getChildAt(0);
