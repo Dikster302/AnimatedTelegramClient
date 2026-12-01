@@ -256,6 +256,8 @@ public final class NativeProfileDialogHost extends FrameLayout {
                     currentProfile!=null&&currentProfile.isOnline(),false,false,panelColor);
         }
         NativeAvatarView avatar=profileAvatarView;
+        if(avatar.getParent() instanceof android.view.ViewGroup)
+            ((android.view.ViewGroup)avatar.getParent()).removeView(avatar);
         avatar.setContentDescription("Открыть фотографии профиля. Нажмите или потяните вниз, чтобы открыть первое фото");
         avatar.setFocusable(true);
         avatar.setClickable(true);
