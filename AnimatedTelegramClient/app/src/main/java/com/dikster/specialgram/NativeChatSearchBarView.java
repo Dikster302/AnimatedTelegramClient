@@ -32,7 +32,7 @@ public final class NativeChatSearchBarView extends LinearLayout {
         setOrientation(HORIZONTAL);
         setGravity(Gravity.CENTER_VERTICAL);
         setPadding(dp(12),0,dp(6),0);
-        setMinimumHeight(dp(40));
+        setMinimumHeight(dp(36));
         setFocusable(false);
         setClipToOutline(true);
         this.textColor=textColor;
@@ -57,9 +57,9 @@ public final class NativeChatSearchBarView extends LinearLayout {
         input.setPadding(dp(8),0,dp(4),0);
         input.setBackgroundColor(Color.TRANSPARENT);
         input.setSelectAllOnFocus(false);
-        input.setMinHeight(dp(40));
+        input.setMinHeight(dp(36));
         input.setContentDescription("Поиск по чатам и сообщениям");
-        addView(input,new LayoutParams(0,dp(40),1f));
+        addView(input,new LayoutParams(0,dp(36),1f));
 
         clear=new TextView(context);
         clear.setText("×");
@@ -67,11 +67,11 @@ public final class NativeChatSearchBarView extends LinearLayout {
         clear.setTextSize(23);
         clear.setGravity(Gravity.CENTER);
         clear.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,22f));
-        clear.setMinimumWidth(dp(44));clear.setMinimumHeight(dp(40));
+        clear.setMinimumWidth(dp(36));clear.setMinimumHeight(dp(36));
         clear.setFocusable(true);clear.setClickable(true);
         clear.setContentDescription("Очистить поиск");
         clear.setVisibility(GONE);
-        addView(clear,new LayoutParams(dp(44),dp(40)));
+        addView(clear,new LayoutParams(dp(36),dp(36)));
         clear.setOnClickListener(v->{
             input.setText("");
             input.requestFocus();

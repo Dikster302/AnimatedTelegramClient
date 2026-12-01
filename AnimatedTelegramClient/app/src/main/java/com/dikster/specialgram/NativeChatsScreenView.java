@@ -794,8 +794,8 @@ public final class NativeChatsScreenView extends FrameLayout {
                     value->{if(listener!=null)listener.onQuery(value);});
             if(chatSearch.getParent()!=headerColumn){
                 LinearLayout.LayoutParams searchParams=new LinearLayout.LayoutParams(
-                        LayoutParams.MATCH_PARENT,dp(40));
-                searchParams.setMargins(dp(12),dp(2),dp(12),dp(8));
+                        LayoutParams.MATCH_PARENT,dp(36));
+                searchParams.setMargins(dp(8),dp(2),dp(8),dp(6));
                 headerColumn.addView(chatSearch,searchParams);
                 chatSearch.setAlpha(0f);
                 chatSearch.animate().alpha(1f).setDuration(150L).withLayer().start();
@@ -804,8 +804,8 @@ public final class NativeChatsScreenView extends FrameLayout {
             if(chatSearch.getParent()==headerColumn&&headerColumn.indexOfChild(chatSearch)!=1){
                 headerColumn.removeView(chatSearch);
                 LinearLayout.LayoutParams searchOrderParams=new LinearLayout.LayoutParams(
-                        LayoutParams.MATCH_PARENT,dp(40));
-                searchOrderParams.setMargins(dp(12),dp(2),dp(12),dp(8));
+                        LayoutParams.MATCH_PARENT,dp(36));
+                searchOrderParams.setMargins(dp(8),dp(2),dp(8),dp(6));
                 headerColumn.addView(chatSearch,1,searchOrderParams);
             }
             // Match Telegram's vertical order: title, stories, search, then folder tabs.
@@ -819,8 +819,8 @@ public final class NativeChatsScreenView extends FrameLayout {
             if(chatSearch.getParent()==headerColumn&&headerColumn.indexOfChild(chatSearch)!=searchIndex){
                 headerColumn.removeView(chatSearch);
                 LinearLayout.LayoutParams searchOrderParams=new LinearLayout.LayoutParams(
-                        LayoutParams.MATCH_PARENT,dp(40));
-                searchOrderParams.setMargins(dp(12),dp(2),dp(12),dp(8));
+                        LayoutParams.MATCH_PARENT,dp(36));
+                searchOrderParams.setMargins(dp(8),dp(2),dp(8),dp(6));
                 headerColumn.addView(chatSearch,Math.min(searchIndex,headerColumn.getChildCount()),searchOrderParams);
             }
             if(folders!=null){
@@ -831,7 +831,7 @@ public final class NativeChatsScreenView extends FrameLayout {
                     folderIndex=headerColumn.indexOfChild(chatSearch);
                     folderIndex=folderIndex>=0?folderIndex+1:headerColumn.getChildCount();
                     headerColumn.addView(folders,Math.min(folderIndex,headerColumn.getChildCount()),
-                            new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,dp(48)));
+                            new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,dp(40)));
                 }
             }
         }else{
@@ -1079,7 +1079,7 @@ public final class NativeChatsScreenView extends FrameLayout {
                 folderHeaderIndex=headerColumn.indexOfChild(chatSearch);
                 folderHeaderIndex=folderHeaderIndex>=0?folderHeaderIndex+1:headerColumn.getChildCount();
                 headerColumn.addView(folders,Math.min(folderHeaderIndex,headerColumn.getChildCount()),
-                        new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,dp(48)));
+                        new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,dp(40)));
             }
         }else if(folders!=null){
             if(folders.getParent() instanceof ViewGroup)((ViewGroup)folders.getParent()).removeView(folders);

@@ -30,7 +30,7 @@ public final class NativeChatFoldersView extends HorizontalScrollView {
         setOverScrollMode(OVER_SCROLL_NEVER);
         setClipToPadding(false);
         setClipToOutline(true);
-        setPadding(dp(4),dp(3),dp(4),dp(3));
+        setPadding(dp(4),dp(2),dp(4),dp(2));
         content=new LinearLayout(context);
         content.setOrientation(LinearLayout.HORIZONTAL);
         content.setPadding(dp(2),0,dp(2),0);
@@ -65,7 +65,7 @@ public final class NativeChatFoldersView extends HorizontalScrollView {
         // Telegram uses a quiet neutral capsule behind folder labels, not a bright outlined glass frame.
         // Keep the active folder accent customizable.
         glassRow.setColor(Color.luminance(textColor)>.5f?0xFF292929:0xFFF0F0F0);
-        glassRow.setCornerRadius(dp(28));
+        glassRow.setCornerRadius(dp(22));
         setBackground(glassRow);
         content.removeAllViews();
         boolean distributeTabs=folderNames.size()<=6;
@@ -77,17 +77,17 @@ public final class NativeChatFoldersView extends HorizontalScrollView {
             LinearLayout item=new LinearLayout(getContext());
             item.setOrientation(LinearLayout.VERTICAL);
             item.setGravity(Gravity.CENTER);
-            item.setMinimumHeight(dp(40));
+            item.setMinimumHeight(dp(36));
             item.setPadding(dp(9),0,dp(9),0);
             SpecialgramUi.ensureTouchTarget(item,40);
             int pillColor=active?((accentColor&0x00FFFFFF)|0x28000000):0x00000000;
             if(active){
                 GradientDrawable selectedPill=new GradientDrawable();
                 selectedPill.setColor(pillColor);
-                selectedPill.setCornerRadius(dp(28));
+                selectedPill.setCornerRadius(dp(20));
                 GradientDrawable mask=new GradientDrawable();
                 mask.setColor(0xFFFFFFFF);
-                mask.setCornerRadius(dp(22));
+                mask.setCornerRadius(dp(18));
                 item.setBackground(new android.graphics.drawable.RippleDrawable(
                         android.content.res.ColorStateList.valueOf(0x22FFFFFF),selectedPill,mask));
             }else{
@@ -114,7 +114,7 @@ public final class NativeChatFoldersView extends HorizontalScrollView {
                 if(listener!=null)listener.onSelect(folder);
             });
             LinearLayout.LayoutParams itemParams=new LinearLayout.LayoutParams(
-                    distributeTabs?0:dp(96),dp(40),distributeTabs?1f:0f);
+                    distributeTabs?0:dp(96),dp(36),distributeTabs?1f:0f);
             itemParams.rightMargin=distributeTabs?0:dp(2);
             content.addView(item,itemParams);
             if(active&&selectionChanged){
