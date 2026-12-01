@@ -6,6 +6,8 @@ on:
       - feature/native-android-core
     paths:
       - "AnimatedTelegramClient/**"
+      - "shared/cpp/**"
+      - "shared/cpp-tests/**"
       - ".github/workflows/compile-only.yml"
   workflow_dispatch:
 
@@ -19,6 +21,15 @@ jobs:
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
+      - name: Compile and run portable C++ core contract tests
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror \
+            -I shared/cpp \
+            shared/cpp/SpecialgramCore.cpp \
+            shared/cpp/SpecialgramCoreC.cpp \
+            shared/cpp-tests/SpecialgramCoreTests.cpp \
+            -o /tmp/specialgram-core-tests
+          /tmp/specialgram-core-tests
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
