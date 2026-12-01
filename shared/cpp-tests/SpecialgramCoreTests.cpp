@@ -95,12 +95,28 @@ int main() {
     auto badType = makeMetadataBox("heart");
     badType[4] = 'm';
     assert(specialgram::decodeVideoShapeMetadata(badType.data(), badType.size()) == "circle");
+    auto badUserType = makeMetadataBox("heart");
+    badUserType[8] ^= 0x01;
+    assert(specialgram::decodeVideoShapeMetadata(
+            badUserType.data(), badUserType.size()) == "circle");
+    auto badMarker = makeMetadataBox("heart");
+    badMarker[24] = 'X';
+    assert(specialgram::decodeVideoShapeMetadata(
+            badMarker.data(), badMarker.size()) == "circle");
+    auto badDelimiter = makeMetadataBox("heart");
+    badDelimiter.back() = '!';
+    assert(specialgram::decodeVideoShapeMetadata(
+            badDelimiter.data(), badDelimiter.size()) == "circle");
     auto badShape = makeMetadataBox("triangle");
     assert(specialgram::decodeVideoShapeMetadata(badShape.data(), badShape.size()) == "circle");
     auto trailingGarbage = makeMetadataBox("heart");
     trailingGarbage.push_back(0);
     assert(specialgram::decodeVideoShapeMetadata(
             trailingGarbage.data(), trailingGarbage.size()) == "circle");
+    auto metadataOutsideScanWindow = makeMetadataBox("heart");
+    metadataOutsideScanWindow.insert(metadataOutsideScanWindow.end(), 4097, 0);
+    assert(specialgram::decodeVideoShapeMetadata(
+            metadataOutsideScanWindow.data(), metadataOutsideScanWindow.size()) == "circle");
 
     return 0;
 }
