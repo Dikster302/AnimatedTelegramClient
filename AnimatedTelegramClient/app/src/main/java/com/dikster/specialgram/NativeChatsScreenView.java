@@ -144,6 +144,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         void onOpenContact(TgContact contact);
         void onArchive(TgChat chat);
         void onTogglePinned(TgChat chat);
+        default void onTogglePinned(TgChat chat,int folderId,boolean currentlyPinned){onTogglePinned(chat);}
         void onToggleUnread(TgChat chat);
         void onToggleMute(TgChat chat);
         void onPreviewChat(TgChat chat);
@@ -550,7 +551,7 @@ public final class NativeChatsScreenView extends FrameLayout {
                     ||unreadOnly||!"Все чаты".equals(folderPagerTarget)),state.text,state.muted);
         }else{
             NativeChatListView next=new NativeChatListView(getContext(),adjacent,state.compactChats,
-                    state.text,state.muted,state.accent,state.panel,chatListListener());
+                    state.text,state.muted,state.accent,state.panel,folderModel(folderPagerTarget),chatListListener());
             next.setBottomSafeInset(dp(66+9+12)+bottomSystemInset);
             folderPagerNeighbor=next;
         }
@@ -976,9 +977,10 @@ public final class NativeChatsScreenView extends FrameLayout {
             if(chatEmpty!=null){listColumn.removeView(chatEmpty);chatEmpty=null;}
             if(chatList==null){
                 chatList=new NativeChatListView(getContext(),filtered,state.compactChats,state.text,state.muted,
-                        state.accent,state.panel,chatListListener());
+                        state.accent,state.panel,archiveScreen?null:folderModel(folder),chatListListener());
                 listColumn.addView(chatList,new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,0,1f));
-            }else chatList.update(filtered,state.compactChats,state.text,state.muted,state.accent,state.panel,chatListListener());
+            }else chatList.update(filtered,state.compactChats,state.text,state.muted,state.accent,state.panel,
+                    archiveScreen?null:folderModel(folder),chatListListener());
             // The navigation capsule overlays the bottom of contentHost. Reserve space
             // inside the scrollable list without changing the capsule's size or appearance.
             chatList.setBottomSafeInset(dp(66+9+12)+bottomSystemInset);
@@ -1098,11 +1100,21 @@ public final class NativeChatsScreenView extends FrameLayout {
             @Override public void onOpenStory(TgStory story){openStory(story);}
         };
     }
+    private TgChatFolder folderModel(String title){
+        if(title==null||state==null||state.folders==null)return null;
+        for(TgChatFolder item:state.folders)
+            if(item!=null&&title.equals(item.getTitle()))return item;
+        return null;
+    }
+
     private NativeChatListView.Listener chatListListener(){
         return new NativeChatListView.Listener(){
             @Override public void onOpen(TgChat chat){if(listener!=null)listener.onOpen(chat);}
             @Override public void onArchive(TgChat chat){if(listener!=null)listener.onArchive(chat);}
             @Override public void onTogglePinned(TgChat chat){if(listener!=null)listener.onTogglePinned(chat);}
+            @Override public void onTogglePinned(TgChat chat,int folderId,boolean currentlyPinned){
+                if(listener!=null)listener.onTogglePinned(chat,folderId,currentlyPinned);
+            }
             @Override public void onToggleUnread(TgChat chat){if(listener!=null)listener.onToggleUnread(chat);}
             @Override public void onToggleMute(TgChat chat){if(listener!=null)listener.onToggleMute(chat);}
             @Override public void onPreview(TgChat chat){if(listener!=null)listener.onPreviewChat(chat);}

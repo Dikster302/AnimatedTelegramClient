@@ -120,6 +120,9 @@ public final class TdClientOperationsController {
     public void toggleChatPinned(long id, boolean pinned, boolean archived) {
         chatActions.togglePinned(id, pinned, archived);
     }
+    public void toggleChatPinnedInFolder(long id,boolean pinned,int folderId) {
+        chatActions.togglePinnedInFolder(id,pinned,folderId);
+    }
     public void toggleChatUnread(long id, boolean unread) { chatActions.toggleUnread(id, unread); }
     public void toggleChatMuted(long id, boolean muted) { chatActions.toggleMuted(id, muted); }
     public void openProfile(long chatId) { profile.openProfile(chatId); }

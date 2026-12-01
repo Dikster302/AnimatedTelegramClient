@@ -49,6 +49,7 @@ public final class NativeChatRowView extends LinearLayout {
     private int mutedColor;
     private int accentColor;
     private boolean previousUnreadIndicator;
+    private boolean pinned;
 
     public NativeChatRowView(Context context, TgChat chat, boolean compact,
                              int textColor, int mutedColor, int accentColor, int panelColor,
@@ -132,13 +133,15 @@ public final class NativeChatRowView extends LinearLayout {
         setOnClickListener(view -> { if (openAction != null) openAction.run(); });
         setOnLongClickListener(view -> { showMenu(); return true; });
         update(chat, compact, textColor, mutedColor, accentColor, panelColor,
-                onOpen, onArchive, onPin, onUnread, onMute,onPreview);
+                onOpen, onArchive, onPin, onUnread, onMute,onPreview, chat != null && chat.isPinned());
     }
 
     public void update(TgChat value, boolean compact, int textColor, int mutedColor,
                        int accentColor, int panelColor, Runnable onOpen, Runnable onArchive,
-                       Runnable onPin, Runnable onUnread, Runnable onMute,Runnable onPreview) {
+                       Runnable onPin, Runnable onUnread, Runnable onMute,Runnable onPreview,
+                       boolean pinnedOverride) {
         this.chat = value;
+        this.pinned = pinnedOverride;
         this.textColor = textColor;
         this.mutedColor = mutedColor;
         this.accentColor = accentColor;
@@ -175,7 +178,7 @@ public final class NativeChatRowView extends LinearLayout {
         preview.setTypeface(Typeface.create(activity ? "sans-serif-medium" : "sans-serif", Typeface.NORMAL));
         premium.setText(value.isPremium() ? "✦" : "");
         premium.setTextColor(Color.rgb(181, 140, 255));
-        pin.setVisibility(value.isPinned()?VISIBLE:GONE);
+        pin.setVisibility(pinnedOverride?VISIBLE:GONE);
         pin.setColor(mutedColor);
         mute.setVisibility(value.isMuted()?VISIBLE:GONE);
         mute.setColor(mutedColor);
@@ -271,7 +274,7 @@ public final class NativeChatRowView extends LinearLayout {
         dpLine.topMargin = dp(14); dpLine.bottomMargin = dp(8);
         sheet.addView(divider, dpLine);
 
-        addMenuAction(sheet, chat.isPinned() ? "Открепить чат" : "Закрепить чат",
+        addMenuAction(sheet, pinned ? "Открепить чат" : "Закрепить чат",
                 chat.isPinned() ? "⌖" : "⌖", () -> { if(pinAction!=null)pinAction.run(); },
                 textColor, dialog);
         addMenuAction(sheet, chat.isMarkedAsUnread() ? "Отметить прочитанным" : "Отметить непрочитанным",

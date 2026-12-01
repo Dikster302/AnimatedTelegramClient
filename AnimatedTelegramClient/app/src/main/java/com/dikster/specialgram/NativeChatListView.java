@@ -21,6 +21,7 @@ public final class NativeChatListView extends LinearLayout {
         void onOpen(TgChat chat);
         void onArchive(TgChat chat);
         void onTogglePinned(TgChat chat);
+        default void onTogglePinned(TgChat chat,int folderId,boolean currentlyPinned){onTogglePinned(chat);}
         void onToggleUnread(TgChat chat);
         void onToggleMute(TgChat chat);
         void onPreview(TgChat chat);
@@ -32,17 +33,18 @@ public final class NativeChatListView extends LinearLayout {
     private List<TgChat> chats=new ArrayList<>();
     private Listener listener;
     private boolean compact;
+    private TgChatFolder selectedFolder;
     private int textColor,mutedColor,accentColor,panelColor;
 
     public NativeChatListView(Context context,List<TgChat> chats,boolean compact,
-            int text,int muted,int accent,int panel,Listener listener){
+            int text,int muted,int accent,int panel,TgChatFolder selectedFolder,Listener listener){
         super(context);setOrientation(VERTICAL);
         list=new ListView(context);list.setDivider(null);list.setDividerHeight(0);
         list.setSelector(android.R.color.transparent);list.setCacheColorHint(Color.TRANSPARENT);
         list.setPadding(0,0,0,dp(8));list.setClipToPadding(false);
         adapter=new ChatAdapter();list.setAdapter(adapter);
         addView(list,new LayoutParams(LayoutParams.MATCH_PARENT,0,1f));
-        update(chats,compact,text,muted,accent,panel,listener);
+        update(chats,compact,text,muted,accent,panel,selectedFolder,listener);
     }
 
     /** True when the chat list is scrolled away from its top edge. */
@@ -58,8 +60,9 @@ public final class NativeChatListView extends LinearLayout {
     }
 
     public void update(List<TgChat> values,boolean compact,int text,int muted,int accent,
-                       int panel,Listener callback){
+                       int panel,TgChatFolder selectedFolder,Listener callback){
         listener=callback;
+        this.selectedFolder=selectedFolder;
         boolean styleChanged=this.compact!=compact||textColor!=text||mutedColor!=muted
                 ||accentColor!=accent||panelColor!=panel;
         List<TgChat> next=values==null?new ArrayList<>():new ArrayList<>(values);
@@ -276,13 +279,15 @@ public final class NativeChatListView extends LinearLayout {
                 swipeHint.setClickable(false);swipeHint.setEnabled(false);recycleSwipeVelocity();
             }
             setTag(chat);
+            boolean pinnedInCurrentList=selectedFolder==null?chat.isPinned():selectedFolder.isChatPinned(chat.getId());
+            int currentFolderId=selectedFolder==null?0:selectedFolder.getId();
             row.update(chat,compact,textColor,mutedColor,accentColor,panelColor,
                     ()->{if(listener!=null)listener.onOpen(chat);},
                     ()->{if(listener!=null)listener.onArchive(chat);},
-                    ()->{if(listener!=null)listener.onTogglePinned(chat);},
+                    ()->{if(listener!=null)listener.onTogglePinned(chat,currentFolderId,pinnedInCurrentList);},
                     ()->{if(listener!=null)listener.onToggleUnread(chat);},
                     ()->{if(listener!=null)listener.onToggleMute(chat);},
-                    ()->{if(listener!=null)listener.onPreview(chat);});
+                    ()->{if(listener!=null)listener.onPreview(chat);},pinnedInCurrentList);
             divider.setBackgroundColor((mutedColor&0x00FFFFFF)|0x29000000);
         }
     }

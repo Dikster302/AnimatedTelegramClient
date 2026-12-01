@@ -36,6 +36,11 @@ public final class TdChatActions {
         requester.request(new TdApi.ToggleChatIsPinned(list, chatId, pinned), callback(true));
     }
 
+    public void togglePinnedInFolder(long chatId,boolean pinned,int folderId) {
+        if(folderId<=0)return;
+        requester.request(new TdApi.ToggleChatIsPinned(new TdApi.ChatListFolder(folderId),chatId,pinned),callback(true));
+    }
+
     public void toggleUnread(long chatId, boolean unread) {
         requester.request(new TdApi.ToggleChatIsMarkedAsUnread(chatId, unread), callback(true));
     }
