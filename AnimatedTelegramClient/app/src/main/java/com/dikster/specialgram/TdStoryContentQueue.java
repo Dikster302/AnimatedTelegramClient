@@ -206,7 +206,9 @@ public final class TdStoryContentQueue implements AutoCloseable {
             synchronized (this) {
                 activeKey = null;
                 boolean refreshAgain = refreshAfterCurrent.remove(item.key());
-                if (refreshAgain && !closed && queued.add(item.key())) {
+                if (refreshAgain && !closed) {
+                    // This request has no callback to deliver the follow-up. Keep the
+                    // existing queued key and retry this same item as metadata-only.
                     item.metadataOnly = true;
                     pending.addFirst(item);
                 } else {
