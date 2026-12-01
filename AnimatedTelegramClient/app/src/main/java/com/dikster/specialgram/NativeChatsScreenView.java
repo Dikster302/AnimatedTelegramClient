@@ -665,7 +665,7 @@ public final class NativeChatsScreenView extends FrameLayout {
                 headerWallpaperView.update(state.headerWallpaper,state.background);
                 if(headerWallpaperView.getParent()!=headerHost)
                     headerHost.addView(headerWallpaperView,0,new FrameLayout.LayoutParams(
-                            LayoutParams.MATCH_PARENT,dp(88),Gravity.TOP));
+                            LayoutParams.MATCH_PARENT,dp(56),Gravity.TOP));
             }
             headerWallpaperView.setVisibility(View.VISIBLE);
         }else if(headerWallpaperView!=null){
@@ -681,7 +681,7 @@ public final class NativeChatsScreenView extends FrameLayout {
                 state.account,state.themeName,toolbarListener());
         android.view.ViewGroup.LayoutParams toolbarParams=toolbar.getLayoutParams();
         if(toolbarParams!=null){
-            int desiredHeight=dp(selectedTab==0&&!callsScreen?56:56);
+            int desiredHeight=dp(56);
             if(toolbarParams.height!=desiredHeight){
                 toolbarParams.height=desiredHeight;
                 toolbar.setLayoutParams(toolbarParams);
