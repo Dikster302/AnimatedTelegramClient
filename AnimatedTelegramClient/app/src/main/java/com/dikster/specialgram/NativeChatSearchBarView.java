@@ -50,7 +50,7 @@ public final class NativeChatSearchBarView extends LinearLayout {
         input.setTextSize(16);
         input.setTextColor(textColor);
         input.setHintTextColor(mutedColor);
-        input.setHint("Поиск");
+        input.setHint("Поиск чатов");
         input.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
         input.setInputType(android.text.InputType.TYPE_CLASS_TEXT
                 |android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
