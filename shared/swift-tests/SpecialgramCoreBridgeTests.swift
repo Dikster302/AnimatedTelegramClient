@@ -8,6 +8,8 @@ final class SpecialgramCoreBridgeTests: XCTestCase {
         XCTAssertEqual(SpecialgramCoreBridge.storyRetryAfterMs("FLOOD_WAIT_15", fallbackMs: 60000), 15000)
         XCTAssertEqual(SpecialgramCoreBridge.storyRetryAfterMs("retry after\n12", fallbackMs: 60000), 12000)
         XCTAssertEqual(SpecialgramCoreBridge.storyRetryAfterMs("retry after12", fallbackMs: 60000), 60000)
+        XCTAssertEqual(SpecialgramCoreBridge.storyRetryAfterMs("retry after12 then FLOOD_WAIT_3", fallbackMs: 60000), 3000)
+        XCTAssertEqual(SpecialgramCoreBridge.storyRetryAfterMs("FLOOD_WAIT_x then retry after 4", fallbackMs: 60000), 4000)
         XCTAssertEqual(SpecialgramCoreBridge.storyRetryAfterMs("no retry", fallbackMs: 60000), 60000)
     }
 
