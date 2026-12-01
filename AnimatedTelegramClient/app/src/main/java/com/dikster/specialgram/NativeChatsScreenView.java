@@ -12,6 +12,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import com.dikster.specialgram.anim.SpecialgramAnimations;
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -1371,7 +1372,8 @@ public final class NativeChatsScreenView extends FrameLayout {
             // Keep the owner photo collection reachable from the profile's own tab strip.
             if(photos.isEmpty()){
                 TextView emptyPhotos=new TextView(getContext());
-                emptyPhotos.setText("Фотографии профиля пока не добавлены");
+                emptyPhotos.setText(photos.isEmpty()?"Фотографии профиля пока не добавлены":
+                        "Фотографии загружаются…");
                 emptyPhotos.setTextColor(state.muted);emptyPhotos.setTextSize(14);
                 emptyPhotos.setPadding(dp(20),dp(18),dp(20),dp(24));
                 profilePanel.addView(emptyPhotos);
@@ -1419,27 +1421,39 @@ public final class NativeChatsScreenView extends FrameLayout {
     }
 
     private void addProfilePhotoGrid(List<String> photos){
+        List<String> available=new ArrayList<>();
+        if(photos!=null)for(String path:photos)
+            if(path!=null&&!path.trim().isEmpty()&&new File(path).isFile())available.add(path);
+        if(available.isEmpty()){
+            TextView loading=new TextView(getContext());
+            loading.setText("Фотографии загружаются…");
+            loading.setTextColor(state.muted);loading.setTextSize(13);
+            loading.setPadding(dp(18),dp(16),dp(18),dp(22));
+            profilePanel.addView(loading);
+            return;
+        }
         android.widget.GridLayout grid=new android.widget.GridLayout(getContext());
         grid.setColumnCount(3);grid.setPadding(dp(2),0,dp(2),dp(12));
         int size=getResources().getDisplayMetrics().widthPixels/3-dp(2);
-        for(int i=0;i<photos.size();i++){
+        for(int i=0;i<available.size();i++){
             final int index=i;
+            String path=available.get(i);
             ImageView tile=new ImageView(getContext());tile.setScaleType(ImageView.ScaleType.CENTER_CROP);
             try{
                 android.graphics.BitmapFactory.Options bounds=new android.graphics.BitmapFactory.Options();
-                bounds.inJustDecodeBounds=true;android.graphics.BitmapFactory.decodeFile(photos.get(i),bounds);
+                bounds.inJustDecodeBounds=true;android.graphics.BitmapFactory.decodeFile(path,bounds);
                 android.graphics.BitmapFactory.Options opts=new android.graphics.BitmapFactory.Options();
-                opts.inSampleSize=Math.max(1,Math.min(bounds.outWidth,bounds.outHeight)/dp(180));
-                android.graphics.Bitmap bitmap=android.graphics.BitmapFactory.decodeFile(photos.get(i),opts);
+                opts.inSampleSize=Math.max(1,Math.min(bounds.outWidth,bounds.outHeight)/Math.max(1,dp(180)));
+                android.graphics.Bitmap bitmap=android.graphics.BitmapFactory.decodeFile(path,opts);
                 if(bitmap!=null)tile.setImageBitmap(bitmap);
-            }catch(Exception ignored){}
+            }catch(RuntimeException ignored){}
             GradientDrawable bg=new GradientDrawable();bg.setColor(state.panelLight);
             bg.setCornerRadius(dp(2));tile.setBackground(bg);tile.setClipToOutline(true);
             android.widget.GridLayout.LayoutParams params=new android.widget.GridLayout.LayoutParams();
             params.width=size;params.height=size;params.setMargins(dp(1),dp(1),dp(1),dp(1));
             grid.addView(tile,params);
-            tile.setOnClickListener(v->NativePhotoGalleryDialog.show(getContext(),photos,index,path->{
-                if(listener!=null)listener.onSetMainProfilePhoto(path);
+            tile.setOnClickListener(v->NativePhotoGalleryDialog.show(getContext(),available,index,pathToMakeMain->{
+                if(listener!=null)listener.onSetMainProfilePhoto(pathToMakeMain);
             }));
         }
         profilePanel.addView(grid,new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
