@@ -1748,7 +1748,9 @@ public final class NativeChatsScreenView extends FrameLayout {
         if(callsPanel!=null)return;
         callsPanel=new LinearLayout(getContext());callsPanel.setOrientation(LinearLayout.VERTICAL);
         callsPanel.setGravity(Gravity.CENTER);callsPanel.setPadding(dp(28),dp(24),dp(28),dp(24));
-        TextView back=text("‹  Назад",state.text,15,true);
+        TextView back=new TextView(getContext());
+        back.setText("‹  Назад");back.setTextColor(state.text);back.setTextSize(15);
+        back.setTypeface(android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL));
         back.setGravity(Gravity.CENTER_VERTICAL);
         back.setPadding(dp(4),0,0,0);
         back.setContentDescription("Вернуться к предыдущему экрану");
