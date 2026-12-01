@@ -305,7 +305,8 @@ public final class NativeSettingsPanelView extends LinearLayout {
         sampleText.addView(sampleSubtitle);
         TextView sampleAction=text("←",accentColor,19,true);
         sampleAction.setGravity(Gravity.CENTER);
-        sampleAction.setGravity(Gravity.CENTER);\n        sampleAction.setContentDescription("Предпросмотр выбранного действия: "+swipeActionLabel(selected));\n        sampleAction.setPadding(0,0,0,0);
+        sampleAction.setContentDescription("Предпросмотр выбранного действия: "+swipeActionLabel(selected));
+        sampleAction.setPadding(0,0,0,0);
         GradientDrawable sampleActionBg=new GradientDrawable();
         sampleActionBg.setColor(withAlpha(accentColor,.16f));
         sampleActionBg.setCornerRadius(dp(10));
