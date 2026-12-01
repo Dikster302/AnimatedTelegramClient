@@ -360,6 +360,19 @@ public final class TdClientOperationsController {
         listener.clearOperationError();
         messageActions.editText(chatId, messageId, text);
     }
+    public void editMessage(long chatId,TgMessage message,String text){
+        if(message==null)return;
+        listener.clearOperationError();
+        String kind=message.getMediaKind()==null?"":message.getMediaKind();
+        switch(kind){
+            case "photo":case "video":case "document":case "audio":case "animation":case "gif":
+                messageActions.editCaption(chatId,message.getId(),text);
+                break;
+            default:
+                messageActions.editText(chatId,message.getId(),text);
+                break;
+        }
+    }
     public void sendPlain(long chatId, String text, Long replyToMessageId) {
         listener.clearOperationError();
         messageActions.sendText(chatId, text, replyToMessageId);
