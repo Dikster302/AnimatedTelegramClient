@@ -1795,12 +1795,23 @@ public final class NativeChatsScreenView extends FrameLayout {
             View icon;
             if(tab==3&&state.account!=null&&!state.account.getAvatarPath().trim().isEmpty()){
                 String avatarPath=state.account.getAvatarPath();
+                boolean ownStory=false,ownUnviewedStory=false;
+                if(state.myChatId>0L&&state.stories!=null){
+                    for(TgStory story:state.stories){
+                        if(story!=null&&story.getChatId()==state.myChatId){
+                            ownStory=true;
+                            if(!story.isViewed())ownUnviewedStory=true;
+                        }
+                    }
+                }
                 if(bottomProfileAvatar==null){
                     bottomProfileAvatar=new NativeAvatarView(getContext(),avatarPath,
-                            first(state.account.getName()),0L,24,false,false,false,state.panelLight);
+                            first(state.account.getName()),state.myChatId,24,false,
+                            ownStory,ownStory&&!ownUnviewedStory,state.panelLight);
                 }else{
                     bottomProfileAvatar.update(avatarPath,first(state.account.getName()),
-                            0L,24,false,false,false,state.panelLight);
+                            state.myChatId,24,false,ownStory,
+                            ownStory&&!ownUnviewedStory,state.panelLight);
                 }
                 bottomProfileAvatar.setContentDescription("Фотография профиля");
                 icon=bottomProfileAvatar;
