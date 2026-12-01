@@ -1314,19 +1314,27 @@ public final class TdLibClient implements AutoCloseable {
         if(photo==null||photo.sizes==null||photo.sizes.length==0)return;
         java.util.Set<Long> ids=profilePhotoIds.computeIfAbsent(userId,
                 key->java.util.concurrent.ConcurrentHashMap.newKeySet());
+        boolean ownUser=myUserId!=null&&myUserId.longValue()==userId;
         Long currentPhotoId=myPhotoId;
-        if(myUserId!=null&&myUserId.longValue()==userId&&currentPhotoId!=null
-                &&currentPhotoId.longValue()==photo.id){
+        Integer currentPhotoFileId=myPhotoFileId;
+        boolean isCurrentMainPhoto=ownUser&&currentPhotoId!=null
+                &&currentPhotoId.longValue()==photo.id;
+        TdApi.File best=null;long bestArea=-1L;
+        for(TdApi.PhotoSize size:photo.sizes){
+            if(size==null||size.photo==null)continue;
+            // TDLib can deliver the profile-photo list before the account snapshot
+            // carrying ProfilePhoto.id. The small file ID is already known earlier;
+            // use it too so the current avatar is never appended as an extra photo.
+            if(ownUser&&currentPhotoFileId!=null&&currentPhotoFileId>0
+                    &&size.photo.id==currentPhotoFileId)isCurrentMainPhoto=true;
+            long area=(long)Math.max(1,size.width)*Math.max(1,size.height);
+            if(area>bestArea){bestArea=area;best=size.photo;}
+        }
+        if(isCurrentMainPhoto){
             ids.add(photo.id);
             return;
         }
         if(!ids.add(photo.id))return;
-        TdApi.File best=null;long bestArea=-1L;
-        for(TdApi.PhotoSize size:photo.sizes){
-            if(size==null||size.photo==null)continue;
-            long area=(long)Math.max(1,size.width)*Math.max(1,size.height);
-            if(area>bestArea){bestArea=area;best=size.photo;}
-        }
         if(best==null)return;
         TgProfile current=profile.getValue();
         TgAccount own=account.getValue();
