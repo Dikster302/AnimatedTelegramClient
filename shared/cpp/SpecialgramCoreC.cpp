@@ -26,6 +26,13 @@ extern "C" unsigned long long sg_story_retry_after_ms(
     }
 }
 
+extern "C" int sg_compare_message_order(
+        int first_date, long long first_id, int second_date, long long second_id) {
+    return specialgram::compareMessageOrder(
+        first_date, static_cast<std::int64_t>(first_id),
+        second_date, static_cast<std::int64_t>(second_id));
+}
+
 extern "C" const char* sg_user_status_label(int category) {
     try {
         result = specialgram::userStatusLabel(category);
