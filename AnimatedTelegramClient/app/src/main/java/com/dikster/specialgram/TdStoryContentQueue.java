@@ -34,7 +34,7 @@ public final class TdStoryContentQueue implements AutoCloseable {
         final long chatId;
         final int storyId;
         final boolean viewed;
-        final boolean metadataOnly;
+        boolean metadataOnly;
         int retries;
         Item(long chatId, int storyId, boolean viewed) {
             this(chatId, storyId, viewed, false);
@@ -151,9 +151,12 @@ public final class TdStoryContentQueue implements AutoCloseable {
                     synchronized (TdStoryContentQueue.this) {
                         if (closed) { inFlight = false; return; }
                         activeKey = null;
-                        // Flood/transient retries already reissue this same item after
-                        // the current request; a second forced copy is not necessary.
-                        refreshAfterCurrent.remove(item.key());
+                        // A forced metadata refresh requested during this in-flight
+                        // read must remain metadata-only if the read has to be retried.
+                        // Otherwise a late retry could overwrite the user's newer viewed
+                        // state using the stale flag captured by the original queue item.
+                        boolean refreshAgain = refreshAfterCurrent.remove(item.key());
+                        if (refreshAgain) item.metadataOnly = true;
                         if (floodWait) {
                             // Flood waits are server-directed pacing, not a finite failure.
                             // Keep the story queued and retry only after the shared TDLib gate opens.
