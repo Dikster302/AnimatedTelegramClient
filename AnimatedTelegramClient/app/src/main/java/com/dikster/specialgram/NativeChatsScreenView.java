@@ -153,6 +153,7 @@ public final class NativeChatsScreenView extends FrameLayout {
     private int selectedTab,renderedTab=-1,lastAnimatedTab=-1;
     private String folder="Все чаты",renderedFolder="",lastShownOperationError="";
     private boolean unreadOnly;
+    private boolean callsScreen;
     private boolean searchExpanded;
     private NativeChatsHeaderView toolbar;
     private LinearLayout chatHeaderRow;
@@ -262,7 +263,8 @@ public final class NativeChatsScreenView extends FrameLayout {
             profileRenderKey="";callsPanel=null;
             renderedTab=selectedTab;renderedFolder=folder;
         }
-        if(selectedTab==1)renderContacts();
+        if(callsScreen)renderCalls();
+        else if(selectedTab==1)renderContacts();
         else if(selectedTab==2)renderSettings();
         else if(selectedTab==3)renderProfile();
         else renderChats();
@@ -289,6 +291,11 @@ public final class NativeChatsScreenView extends FrameLayout {
 
     /** Handles transient overlays and nested settings pages before leaving the main screen. */
     public boolean handleBackPressed(){
+        if(callsScreen){
+            closeCallsScreen();
+            update(state,listener);
+            return true;
+        }
         if(viewingStory!=null){closeStoryViewer();return true;}
         if(archiveScreen){closeArchiveScreen();return true;}
         if(selectedTab==3&&profileEditorPanel!=null&&profileEditorPanel.handleBackPressed())return true;
@@ -785,20 +792,25 @@ public final class NativeChatsScreenView extends FrameLayout {
 
     private NativeChatsHeaderView.Listener toolbarListener(){
         return new NativeChatsHeaderView.Listener(){
-            @Override public void onSelectTab(int tab){if(tab!=0&&archiveScreen){archiveScreen=false;folder=previousFolder;}selectedTab=tab;update(state,listener);}
-            @Override public void onSort(boolean newestFirst){if(listener!=null)listener.onSort(newestFirst);selectedTab=0;update(state,listener);}
+            @Override public void onSelectTab(int tab){closeCallsScreen();if(tab!=0&&archiveScreen){archiveScreen=false;folder=previousFolder;}selectedTab=tab;update(state,listener);}
+            @Override public void onSort(boolean newestFirst){closeCallsScreen();if(listener!=null)listener.onSort(newestFirst);selectedTab=0;update(state,listener);}
             @Override public void onToggleUnread(){unreadOnly=!unreadOnly;update(state,listener);}
             @Override public void onSearch(){
+                closeCallsScreen();
                 if(selectedTab!=0){selectedTab=0;searchExpanded=true;update(state,listener);}
                 else {searchExpanded=!searchExpanded;update(state,listener);if(searchExpanded&&chatSearch!=null)chatSearch.focusSearch();}
             }
             @Override public void onToggleTheme(){
                 if(listener!=null)listener.onTheme("Midnight".equalsIgnoreCase(state.themeName)?"Светлая":"Midnight");
             }
-            @Override public void onOpenCalls(){selectedTab=2;update(state,listener);}
+            @Override public void onOpenCalls(){
+                callsScreen=true;
+                callsPanel=null;
+                update(state,listener);
+            }
             @Override public void onCreateGroup(){showCreateGroupDialog();}
             @Override public void onSavedMessages(){if(listener!=null)listener.onSavedMessages();}
-            @Override public void onOpenArchive(){openArchiveScreen();}
+            @Override public void onOpenArchive(){closeCallsScreen();openArchiveScreen();}
         };
     }
 
@@ -926,7 +938,7 @@ public final class NativeChatsScreenView extends FrameLayout {
     }
     /** Floating compose action opens the contact picker, like Telegram's new-message flow. */
     private void renderComposeButton(){
-        if(selectedTab!=0||archiveScreen||"Архив".equals(folder)){
+        if(callsScreen||selectedTab!=0||archiveScreen||"Архив".equals(folder)){
             if(composeButton!=null&&composeButton.getParent()==contentHost)contentHost.removeView(composeButton);
             return;
         }
@@ -1735,6 +1747,15 @@ public final class NativeChatsScreenView extends FrameLayout {
         if(callsPanel!=null)return;
         callsPanel=new LinearLayout(getContext());callsPanel.setOrientation(LinearLayout.VERTICAL);
         callsPanel.setGravity(Gravity.CENTER);callsPanel.setPadding(dp(28),dp(24),dp(28),dp(24));
+        TextView back=text("‹  Назад",state.text,15,true);
+        back.setGravity(Gravity.CENTER_VERTICAL);
+        back.setPadding(dp(4),0,0,0);
+        back.setContentDescription("Вернуться к предыдущему экрану");
+        back.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,Color.TRANSPARENT,12f));
+        LinearLayout.LayoutParams backParams=new LinearLayout.LayoutParams(
+                LayoutParams.MATCH_PARENT,dp(48));
+        callsPanel.addView(back,backParams);
+        back.setOnClickListener(v->{closeCallsScreen();update(state,listener);});
         FrameLayout iconFrame=new FrameLayout(getContext());
         GradientDrawable iconBackground=new GradientDrawable();iconBackground.setShape(GradientDrawable.OVAL);
         iconBackground.setColor(state.panelLight);iconFrame.setBackground(iconBackground);
@@ -1777,10 +1798,24 @@ public final class NativeChatsScreenView extends FrameLayout {
     }
 
     private void selectTab(int tab){
-        if(tab<0||tab>3||selectedTab==tab)return;
+        if(tab<0||tab>3)return;
+        boolean wasInCalls=callsScreen;
+        closeCallsScreen();
+        if(selectedTab==tab){
+            if(wasInCalls)update(state,listener);
+            return;
+        }
         if(tab!=0&&archiveScreen){archiveScreen=false;folder=previousFolder;}
         selectedTab=tab;
         update(state,listener);
+    }
+
+    private void closeCallsScreen(){
+        if(!callsScreen)return;
+        callsScreen=false;
+        if(callsPanel!=null&&callsPanel.getParent()==contentHost)
+            contentHost.removeView(callsPanel);
+        callsPanel=null;
     }
 
     private RippleDrawable navItemBackground(int color){
