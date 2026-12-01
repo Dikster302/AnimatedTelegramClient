@@ -82,6 +82,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
     private final Set<String> loadingMoreTabs=new HashSet<>();
     private final Set<String> failedTabs=new HashSet<>();
     private final Set<String> failedMoreTabs=new HashSet<>();
+    // Pagination failures keep the last valid page visible and retryable.
     private ScrollView profileScroll;
     private int textColor,mutedColor,accentColor,panelColor;
     private String activeTab="Медиа";
