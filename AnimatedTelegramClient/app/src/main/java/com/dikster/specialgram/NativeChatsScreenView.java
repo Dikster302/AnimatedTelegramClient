@@ -143,6 +143,8 @@ public final class NativeChatsScreenView extends FrameLayout {
         void onOpen(TgChat chat);
         void onOpenContact(TgContact contact);
         void onArchive(TgChat chat);
+        default void onDeleteChat(TgChat chat) { }
+        default void onMoveChatToFolder(TgChat chat) { }
         void onTogglePinned(TgChat chat);
         default void onTogglePinned(TgChat chat,int folderId,boolean currentlyPinned){onTogglePinned(chat);}
         void onToggleUnread(TgChat chat);
@@ -1276,6 +1278,8 @@ public final class NativeChatsScreenView extends FrameLayout {
         return new NativeChatListView.Listener(){
             @Override public void onOpen(TgChat chat){if(listener!=null)listener.onOpen(chat);}
             @Override public void onArchive(TgChat chat){if(listener!=null)listener.onArchive(chat);}
+            @Override public void onDeleteChat(TgChat chat){if(listener!=null)listener.onDeleteChat(chat);}
+            @Override public void onMoveChatToFolder(TgChat chat){if(listener!=null)listener.onMoveChatToFolder(chat);}
             @Override public void onTogglePinned(TgChat chat){if(listener!=null)listener.onTogglePinned(chat);}
             @Override public void onTogglePinned(TgChat chat,int folderId,boolean currentlyPinned){
                 if(listener!=null)listener.onTogglePinned(chat,folderId,currentlyPinned);

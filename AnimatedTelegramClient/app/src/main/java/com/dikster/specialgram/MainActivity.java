@@ -678,6 +678,34 @@ public final class MainActivity extends Activity implements LifecycleOwner {
                 td.createBasicGroup(title,userIds,chat->{selectedChat=chat;td.openChat(chat.getId());refreshNow();});
             }
             @Override public void onArchive(TgChat chat){td.archiveChat(chat.getId(),!chat.getArchived());}
+            @Override public void onDeleteChat(TgChat chat){
+                if(chat==null)return;
+                new android.app.AlertDialog.Builder(MainActivity.this)
+                        .setTitle("Удалить переписку?")
+                        .setMessage("Удалить историю чата «"+chat.getTitle()+"» и убрать чат из списка? Действие нельзя отменить.")
+                        .setNegativeButton("Отмена",null)
+                        .setPositiveButton("Удалить",(dialog,which)->td.deleteChatHistory(chat.getId()))
+                        .show();
+            }
+            @Override public void onMoveChatToFolder(TgChat chat){
+                if(chat==null)return;
+                List<TgChatFolder> available=td.getChatFolders().getValue();
+                if(available==null||available.isEmpty()){
+                    Toast.makeText(MainActivity.this,"Сначала создайте папку Telegram",Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                List<TgChatFolder> folderChoices=new ArrayList<>(available);
+                String[] titles=new String[folderChoices.size()];
+                for(int i=0;i<folderChoices.size();i++)titles[i]=folderChoices.get(i).getTitle();
+                new android.app.AlertDialog.Builder(MainActivity.this)
+                        .setTitle("Выберите папку")
+                        .setItems(titles,(dialog,which)->{
+                            if(which>=0&&which<folderChoices.size())
+                                td.addChatToFolder(chat.getId(),folderChoices.get(which).getId());
+                        })
+                        .setNegativeButton("Отмена",null)
+                        .show();
+            }
             @Override public void onTogglePinned(TgChat chat){td.toggleChatPinned(chat.getId(),!chat.isPinned(),chat.getArchived());}
             @Override public void onTogglePinned(TgChat chat,int folderId,boolean currentlyPinned){
                 if(folderId>0)td.toggleChatPinnedInFolder(chat.getId(),!currentlyPinned,folderId);

@@ -20,6 +20,8 @@ public final class NativeChatListView extends LinearLayout {
     public interface Listener {
         void onOpen(TgChat chat);
         void onArchive(TgChat chat);
+        default void onDeleteChat(TgChat chat) { }
+        default void onMoveChatToFolder(TgChat chat) { }
         void onTogglePinned(TgChat chat);
         default void onTogglePinned(TgChat chat,int folderId,boolean currentlyPinned){onTogglePinned(chat);}
         void onToggleUnread(TgChat chat);
@@ -92,6 +94,35 @@ public final class NativeChatListView extends LinearLayout {
         }
     }
 
+    private String configuredLeftSwipeAction(){
+        return getContext().getSharedPreferences("appearance",Context.MODE_PRIVATE)
+                .getString("chatSwipeLeftAction","archive");
+    }
+
+    private String leftSwipeActionLabel(TgChat chat){
+        String action=configuredLeftSwipeAction();
+        if("delete".equals(action))return "Удалить";
+        if("folder".equals(action))return "Сменить папку";
+        if("pin".equals(action))return chat!=null&&chat.isPinned()?"Открепить":"Закрепить";
+        return chat!=null&&chat.getArchived()?"Из архива":"В архив";
+    }
+
+    private int leftSwipeActionColor(){
+        String action=configuredLeftSwipeAction();
+        if("delete".equals(action))return 0xFFE05A5A;
+        if("pin".equals(action))return 0xFF2E9D72;
+        return 0xFF3390EC;
+    }
+
+    private void performLeftSwipeAction(TgChat chat){
+        if(chat==null||listener==null)return;
+        String action=configuredLeftSwipeAction();
+        if("delete".equals(action))listener.onDeleteChat(chat);
+        else if("folder".equals(action))listener.onMoveChatToFolder(chat);
+        else if("pin".equals(action))listener.onTogglePinned(chat);
+        else listener.onArchive(chat);
+    }
+
     private final class ChatAdapter extends BaseAdapter {
         @Override public int getCount(){return chats.size();}
         @Override public Object getItem(int position){return chats.get(position);}
@@ -129,7 +160,7 @@ public final class NativeChatListView extends LinearLayout {
                 TgChat current=(TgChat)getTag();
                 if(archiveRevealed&&current!=null&&listener!=null){
                     archiveRevealed=false;
-                    listener.onArchive(current);
+                    performLeftSwipeAction(current);
                     closeSwipeAction();
                 }
             });
@@ -199,7 +230,7 @@ public final class NativeChatListView extends LinearLayout {
                             :(hintChat!=null&&hintChat.isMarkedAsUnread()?"Прочитано":"Непрочитано"));
                     swipeHint.setGravity((dx<0?Gravity.RIGHT:Gravity.LEFT)|Gravity.CENTER_VERTICAL);
                     swipeHint.setPadding(dx<0?0:dp(24),0,dx<0?dp(24):0,0);
-                    swipeHint.setBackgroundColor(dx<0?0xFF3390EC:0xFF2E9D72);
+                    swipeHint.setBackgroundColor(dx<0?leftSwipeActionColor():0xFF2E9D72);
                     swipeHint.setAlpha(Math.min(1f,Math.abs(resisted)/dp(48)));
                 }
                 row.setAlpha(1f-Math.min(0.08f,Math.abs(resisted)/limit*0.08f));
@@ -212,7 +243,7 @@ public final class NativeChatListView extends LinearLayout {
                 if((dx<=-dp(72)||(dx<=-dp(30)&&velocityX<=-900f))&&current!=null&&listener!=null){
                     performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
                     archiveRevealed=false;
-                    listener.onArchive(current);
+                    performLeftSwipeAction(current);
                     closeSwipeAction();
                 }else if(dx<=-dp(30)&&current!=null){
                     // Leave a clear, tappable "В архив" action exposed, like Telegram's
@@ -225,7 +256,7 @@ public final class NativeChatListView extends LinearLayout {
                     // time a later swipe reveals the control, including recycled rows.
                     swipeHint.setEnabled(true);
                     swipeHint.setClickable(true);
-                    swipeHint.setText(current.getArchived()?"▣  Из архива":"▣  В архив");
+                    swipeHint.setText(leftSwipeActionLabel(current));
                     swipeHint.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
                     swipeHint.setPadding(0,0,dp(16),0);
                     swipeHint.setClickable(true);

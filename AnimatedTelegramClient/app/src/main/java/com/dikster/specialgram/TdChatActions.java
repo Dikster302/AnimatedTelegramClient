@@ -40,6 +40,14 @@ public final class TdChatActions {
         if(folderId<=0)return;
         requester.request(new TdApi.ToggleChatIsPinned(new TdApi.ChatListFolder(folderId),chatId,pinned),callback(true));
     }
+    public void addToFolder(long chatId,int folderId) {
+        if(folderId<=0)return;
+        requester.request(new TdApi.AddChatToList(chatId,new TdApi.ChatListFolder(folderId)),callback(true));
+    }
+    public void deleteHistory(long chatId) {
+        if(chatId<=0L)return;
+        requester.request(new TdApi.DeleteChatHistory(chatId,true,false),callback(true));
+    }
 
     public void toggleUnread(long chatId, boolean unread) {
         requester.request(new TdApi.ToggleChatIsMarkedAsUnread(chatId, unread), callback(true));

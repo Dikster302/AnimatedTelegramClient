@@ -259,10 +259,109 @@ public final class NativeSettingsPanelView extends LinearLayout {
         heading("Фон переписки");chips(WALLPAPERS,wallpaperName,value->{if(listener!=null)listener.onWallpaper(value);});
         toggle("Компактный список чатов","Больше диалогов на экране",compactChats,
                 value->{if(listener!=null)listener.onCompactChats(value);});
+        renderChatSwipeSetting();
         slider("Скругление сообщений","Форма пузырей в переписке",bubbleRadius,8f,28f," dp",
                 v->{if(listener!=null)listener.onBubbleRadius(v);});
         slider("Размер текста","Масштаб интерфейса",fontScale,0.85f,1.25f,"%",
                 v->{if(listener!=null)listener.onFontScale(v);});
+    }
+
+    private void renderChatSwipeSetting(){
+        heading("Смахивание влево в списке чатов");
+        android.content.SharedPreferences prefs=getContext().getSharedPreferences("appearance",Context.MODE_PRIVATE);
+        String selected=prefs.getString("chatSwipeLeftAction","archive");
+        LinearLayout card=new LinearLayout(getContext());
+        card.setOrientation(HORIZONTAL);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(dp(12),dp(12),dp(12),dp(12));
+        GradientDrawable cardBg=new GradientDrawable();
+        cardBg.setColor(panelColor);
+        cardBg.setCornerRadius(dp(18));
+        card.setBackground(cardBg);
+
+        LinearLayout sample=new LinearLayout(getContext());
+        sample.setOrientation(HORIZONTAL);
+        sample.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams sampleParams=new LinearLayout.LayoutParams(0,dp(92),1f);
+        sampleParams.rightMargin=dp(10);
+        card.addView(sample,sampleParams);
+
+        View avatar=new View(getContext());
+        GradientDrawable avatarBg=new GradientDrawable();
+        avatarBg.setShape(GradientDrawable.OVAL);
+        avatarBg.setColor(withAlpha(mutedColor,.30f));
+        avatar.setBackground(avatarBg);
+        sample.addView(avatar,new LayoutParams(dp(36),dp(36)));
+
+        LinearLayout sampleText=vertical();
+        LinearLayout.LayoutParams sampleTextParams=new LayoutParams(0,LayoutParams.WRAP_CONTENT,1f);
+        sampleTextParams.leftMargin=dp(8);
+        sample.addView(sampleText,sampleTextParams);
+        TextView sampleTitle=text("Название чата",textColor,14,true);
+        sampleText.addView(sampleTitle);
+        TextView sampleSubtitle=text("Последнее сообщение",mutedColor,12,false);
+        sampleSubtitle.setSingleLine(true);
+        sampleSubtitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        sampleText.addView(sampleSubtitle);
+        TextView sampleAction=text(swipeActionLabel(selected),accentColor,12,true);
+        sampleAction.setGravity(Gravity.CENTER);
+        sampleAction.setPadding(dp(7),dp(7),dp(7),dp(7));
+        GradientDrawable sampleActionBg=new GradientDrawable();
+        sampleActionBg.setColor(withAlpha(accentColor,.16f));
+        sampleActionBg.setCornerRadius(dp(10));
+        sampleAction.setBackground(sampleActionBg);
+        sample.addView(sampleAction);
+
+        LinearLayout choices=new LinearLayout(getContext());
+        choices.setOrientation(VERTICAL);
+        card.addView(choices,new LayoutParams(dp(126),LayoutParams.WRAP_CONTENT));
+        String[] ids={"delete","folder","pin","archive"};
+        String[] labels={"Удалить","Сменить папку","Закрепить","В архив"};
+        TextView[] optionViews=new TextView[ids.length];
+        Runnable refreshSelection=()->{
+            String active=prefs.getString("chatSwipeLeftAction","archive");
+            sampleAction.setText(swipeActionLabel(active));
+            for(int i=0;i<optionViews.length;i++){
+                boolean checked=ids[i].equals(active);
+                GradientDrawable optionBg=new GradientDrawable();
+                optionBg.setColor(checked?withAlpha(accentColor,.18f):Color.TRANSPARENT);
+                optionBg.setCornerRadius(dp(9));
+                if(checked)optionBg.setStroke(dp(1),withAlpha(accentColor,.80f));
+                optionViews[i].setBackground(optionBg);
+                optionViews[i].setTextColor(checked?accentColor:textColor);
+                optionViews[i].setTypeface(Typeface.create("sans-serif-medium",
+                        checked?Typeface.NORMAL:Typeface.NORMAL));
+            }
+        };
+        for(int i=0;i<ids.length;i++){
+            final String id=ids[i];
+            TextView option=text(labels[i],textColor,13,false);
+            option.setGravity(Gravity.CENTER);
+            option.setMinHeight(dp(34));
+            option.setPadding(dp(4),dp(5),dp(4),dp(5));
+            option.setFocusable(true);
+            option.setClickable(true);
+            option.setContentDescription("Действие свайпа влево: "+labels[i]);
+            option.setOnClickListener(v->{
+                prefs.edit().putString("chatSwipeLeftAction",id).apply();
+                refreshSelection.run();
+            });
+            LinearLayout.LayoutParams optionParams=new LinearLayout.LayoutParams(
+                    LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT);
+            optionParams.bottomMargin=dp(3);
+            choices.addView(option,optionParams);
+            optionViews[i]=option;
+        }
+        refreshSelection.run();
+        body.addView(card,match());
+        paragraph("Выбранное действие будет выполняться при смахивании чата влево.");
+    }
+
+    private String swipeActionLabel(String action){
+        if("delete".equals(action))return "Удалить";
+        if("folder".equals(action))return "Сменить папку";
+        if("pin".equals(action))return "Закрепить";
+        return "В архив";
     }
 
     private void renderCover(){

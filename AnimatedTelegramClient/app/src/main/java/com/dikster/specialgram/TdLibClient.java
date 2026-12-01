@@ -1275,6 +1275,8 @@ public final class TdLibClient implements AutoCloseable {
     public void archiveChat(long id, boolean archived) { operationsController.archiveChat(id, archived); }
     public void toggleChatPinned(long id, boolean pinned, boolean archived) { operationsController.toggleChatPinned(id, pinned, archived); }
     public void toggleChatPinnedInFolder(long id,boolean pinned,int folderId) { operationsController.toggleChatPinnedInFolder(id,pinned,folderId); }
+    public void addChatToFolder(long id,int folderId) { operationsController.addChatToFolder(id,folderId); }
+    public void deleteChatHistory(long id) { operationsController.deleteChatHistory(id); }
     public void toggleChatUnread(long id, boolean unread) { operationsController.toggleChatUnread(id, unread); }
     public void toggleChatMuted(long id, boolean muted) { operationsController.toggleChatMuted(id, muted); }
 
