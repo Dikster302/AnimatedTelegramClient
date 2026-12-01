@@ -31,7 +31,6 @@ public final class NativeChatsHeaderView extends LinearLayout {
     }
 
     private final TextView title;
-    private final TextView subtitle;
     private final MenuButton menuButton;
     private final SearchButton searchButton;
     private Listener listener;
@@ -54,26 +53,20 @@ public final class NativeChatsHeaderView extends LinearLayout {
         menuButton.setBackground(ripple());
         menuButton.setOnClickListener(this::showMenu);
         BrandLogoView brandLogo=new BrandLogoView(context);
-        addView(brandLogo,new LayoutParams(dp(42),dp(42)));
+        addView(brandLogo,new LayoutParams(dp(40),dp(40)));
 
         LinearLayout brandText=new LinearLayout(context);
         brandText.setOrientation(VERTICAL);
         brandText.setGravity(Gravity.CENTER_VERTICAL);
         LayoutParams brandParams=new LayoutParams(0,LayoutParams.WRAP_CONTENT,1f);
         brandParams.leftMargin=dp(8);
-        title=text(context,"Specialgram",textColor,20,false);
+        title=text(context,"Specialgram",textColor,18,false);
         title.setTypeface(Typeface.create("sans-serif-medium",Typeface.NORMAL));
         title.setIncludeFontPadding(false);
         title.setSingleLine(true);
         title.setContentDescription("Specialgram");
         title.setGravity(Gravity.CENTER_VERTICAL);
         brandText.addView(title,new LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
-        subtitle=text(context,"Быстрее. Красивее. Удобнее.",0xFFD8D5F5,11,false);
-        subtitle.setSingleLine(true);
-        subtitle.setAlpha(.94f);
-        LayoutParams subtitleParams=new LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT);
-        subtitleParams.topMargin=dp(3);
-        brandText.addView(subtitle,subtitleParams);
         addView(brandText,brandParams);
 
         searchButton=new SearchButton(context,textColor);
@@ -100,8 +93,6 @@ public final class NativeChatsHeaderView extends LinearLayout {
         title.setText(tab==0?(titleEmoji.isEmpty()?"Specialgram":titleEmoji+" Specialgram"):tab==1?"Контакты":tab==2?"Настройки":tab==3?"Профиль":"Звонки");
         title.setTextColor(textColor);
         title.setContentDescription(title.getText());
-        subtitle.setVisibility(tab==0?VISIBLE:GONE);
-        subtitle.setTextColor(Color.luminance(textColor)>.5f?0xFF596574:0xFFD8D5F5);
         menuButton.setColor(textColor);
         menuButton.setVisibility(tab==0?VISIBLE:GONE);
         searchButton.setColor(textColor);
