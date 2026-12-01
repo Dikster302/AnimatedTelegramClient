@@ -1566,12 +1566,14 @@ public final class NativeChatsScreenView extends FrameLayout {
     }
 
     private void renderProfileMaterialSection(String tab){
-        if(ownProfileMaterialLoading.contains(tab)){
+        List<TgMessage> messages=ownProfileMaterialCache.getOrDefault(tab,Collections.emptyList());
+        if(ownProfileMaterialLoading.contains(tab)&&messages.isEmpty()){
             addProfileMaterialHint("Загружаем материалы…");
             return;
         }
         if(ownProfileMaterialFailed.contains(tab)){
-            addProfileMaterialHint("Не удалось загрузить раздел");
+            addProfileMaterialHint(messages.isEmpty()
+                    ?"Не удалось загрузить раздел":"Не удалось загрузить остальные материалы");
             TextView retry=new TextView(getContext());
             retry.setText("Повторить");retry.setTextColor(state.accent);retry.setTextSize(14);
             retry.setGravity(Gravity.CENTER);retry.setPadding(dp(18),dp(12),dp(18),dp(12));
@@ -1579,9 +1581,10 @@ public final class NativeChatsScreenView extends FrameLayout {
             profilePanel.addView(retry,new LinearLayout.LayoutParams(
                     LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
             retry.setOnClickListener(v->requestOwnProfileMaterial(tab,0L));
-            return;
+            if(messages.isEmpty())return;
+        }else if(ownProfileMaterialLoading.contains(tab)){
+            addProfileMaterialHint("Загружаем ещё…");
         }
-        List<TgMessage> messages=ownProfileMaterialCache.getOrDefault(tab,Collections.emptyList());
         if(messages.isEmpty()){
             addProfileMaterialHint(emptyProfileMaterialLabel(tab));
         }else{
