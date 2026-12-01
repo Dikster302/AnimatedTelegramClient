@@ -1238,8 +1238,8 @@ public final class TdLibClient implements AutoCloseable {
             if(!muted){
                 boolean hadPreviousBlock=preferences.getBoolean(previousBlockKey,false);
                 boolean commandOwnedBlock=preferences.contains(previousBlockKey)&&!hadPreviousBlock;
-                setAutoDeleteIncomingMessages(chatId,false);
                 if(!commandOwnedBlock){
+                    setAutoDeleteIncomingMessages(chatId,false);
                     preferences.edit().remove(previousBlockKey).apply();
                     if(hadPreviousBlock)updateCurrentProfileBlockState(userId,true);
                     if(callback!=null)callback.onResult(new TdApi.Ok());
@@ -1248,6 +1248,7 @@ public final class TdLibClient implements AutoCloseable {
                 send(new TdApi.SetMessageSenderBlockList(new TdApi.MessageSenderUser(userId),null),
                         result->{
                             if(result instanceof TdApi.Ok){
+                                setAutoDeleteIncomingMessages(chatId,false);
                                 preferences.edit().remove(previousBlockKey).apply();
                                 updateCurrentProfileBlockState(userId,false);
                                 if(callback!=null)callback.onResult(result);
