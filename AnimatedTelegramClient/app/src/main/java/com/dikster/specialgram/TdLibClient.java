@@ -1361,8 +1361,8 @@ public final class TdLibClient implements AutoCloseable {
             if(count>0&&nextOffset>offset&&nextOffset<photos.totalCount)
                 loadMyProfilePhotoPage(userId,nextOffset);
         },error->{
-            if(myUserId!=null&&myUserId.longValue()==userId)
-                reportOperationError(error==null||error.message==null||error.message.trim().isEmpty()?"Не удалось загрузить фотографии профиля":error.message);
+            // Profile photos are optional metadata; don't surface their failures
+            // as a whole-screen connection error.
         },false);
     }
 
