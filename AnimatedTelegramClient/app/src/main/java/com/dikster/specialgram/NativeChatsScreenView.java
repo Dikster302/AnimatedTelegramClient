@@ -1131,7 +1131,7 @@ public final class NativeChatsScreenView extends FrameLayout {
             View previousContent=contentHost.getChildAt(0);
             if(previousContent instanceof android.widget.ScrollView){
                 android.widget.ScrollView previousScroll=(android.widget.ScrollView)previousContent;
-                if(preserveProfileScrollOnRender)profileScrollY=previousScroll.getScrollY();
+                profileScrollY=previousScroll.getScrollY();
                 View previousTabs=previousScroll.findViewWithTag("profile_section_tabs");
                 if(previousTabs instanceof android.widget.HorizontalScrollView)
                     profileTabsScrollX=previousTabs.getScrollX();
