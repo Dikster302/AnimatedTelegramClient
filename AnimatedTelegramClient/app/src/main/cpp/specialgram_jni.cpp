@@ -29,6 +29,21 @@ Java_com_dikster_specialgram_NativeCore_nativeDecodeVideoShape(
 }
 
 extern "C" JNIEXPORT jstring JNICALL
+Java_com_dikster_specialgram_NativeCore_nativeDecodeVideoShapeMetadata(
+        JNIEnv* env, jclass, jbyteArray metadata) {
+    if (metadata == nullptr) return env->NewStringUTF("circle");
+    const jsize length = env->GetArrayLength(metadata);
+    jbyte* bytes = env->GetByteArrayElements(metadata, nullptr);
+    if (bytes == nullptr) return env->NewStringUTF("circle");
+    const char* decoded = sg_decode_video_shape_metadata(
+            reinterpret_cast<const unsigned char*>(bytes),
+            static_cast<std::size_t>(length));
+    jstring result = env->NewStringUTF(decoded == nullptr ? "circle" : decoded);
+    env->ReleaseByteArrayElements(metadata, bytes, JNI_ABORT);
+    return result;
+}
+
+extern "C" JNIEXPORT jstring JNICALL
 Java_com_dikster_specialgram_NativeCore_nativeNormalizeVideoShape(
         JNIEnv* env, jclass, jstring shape) {
     const char* chars = shape == nullptr ? nullptr : env->GetStringUTFChars(shape, nullptr);
