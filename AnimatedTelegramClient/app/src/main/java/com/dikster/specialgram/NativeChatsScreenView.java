@@ -1114,6 +1114,8 @@ public final class NativeChatsScreenView extends FrameLayout {
             ownerProfileAvatar.update(ownerAvatarPath,first(name),0L,104,false,false,false,state.panelLight);
         }
         NativeAvatarView avatar=ownerProfileAvatar;
+        if(avatar.getParent() instanceof android.view.ViewGroup)
+            ((android.view.ViewGroup)avatar.getParent()).removeView(avatar);
         Runnable openMyPhotos=()->{
             TgAccount current=NativeChatsScreenView.this.state.account;
             if(current==null)return;
