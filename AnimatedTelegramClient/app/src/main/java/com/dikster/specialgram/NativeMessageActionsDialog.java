@@ -87,10 +87,11 @@ public final class NativeMessageActionsDialog {
                 ()->{if(listener!=null)listener.onReply(message);dialog.dismiss();});
         addActionChip(context,actions,"⇢","Переслать",textColor,textColor,
                 ()->{afterDismiss[0]=()->showForward(context,message,chats,currentChatId,textColor,mutedColor,accentColor,listener);dialog.dismiss();});
-        boolean voiceMessage="voice".equals(mediaKind);
-        boolean videoNote="videoNote".equals(mediaKind);
-        if(message.getOutgoing()&&!voiceMessage&&!videoNote){
-            addActionChip(context,actions,"✎","Изменить",textColor,textColor,
+        boolean canEdit=canEditMessage(message);
+        if(message.getOutgoing()&&canEdit){
+            addActionChip(context,actions,"✎",
+                    isCaptionMessage(message)?"Изменить подпись":"Изменить",
+                    textColor,textColor,
                     ()->{afterDismiss[0]=()->showEdit(context,message,textColor,mutedColor,accentColor,listener);dialog.dismiss();});
         }
         addActionChip(context,actions,"⌫","Удалить",0xFFFF7185,textColor,
@@ -196,19 +197,34 @@ public final class NativeMessageActionsDialog {
         showCentered(dialog,context,dp(context,360));
     }
 
+    private static boolean isCaptionMessage(TgMessage message){
+        if(message==null)return false;
+        String kind=message.getMediaKind()==null?"":message.getMediaKind();
+        return "photo".equals(kind)||"video".equals(kind)||"document".equals(kind)
+                ||"audio".equals(kind)||"animation".equals(kind)||"gif".equals(kind);
+    }
+
+    private static boolean canEditMessage(TgMessage message){
+        if(message==null||!message.getOutgoing())return false;
+        String kind=message.getMediaKind()==null?"":message.getMediaKind();
+        if(kind.isEmpty()||"text".equals(kind)||"none".equals(kind))return true;
+        return isCaptionMessage(message);
+    }
+
     private static void showEdit(Context context,TgMessage message,int textColor,int mutedColor,
                                  int accentColor,Listener listener){
+        boolean captionEdit=isCaptionMessage(message);
         LinearLayout root=vertical(context);root.setPadding(dp(context,16),dp(context,10),dp(context,16),dp(context,14));
         root.setBackground(background(surfaceFor(textColor),dp(context,20)));
         LinearLayout top=new LinearLayout(context);top.setGravity(Gravity.CENTER_VERTICAL);
-        top.addView(label(context,"Изменить сообщение",textColor,17,true),new LinearLayout.LayoutParams(0,dp(context,42),1f));
+        top.addView(label(context,captionEdit?"Изменить подпись":"Изменить сообщение",textColor,17,true),new LinearLayout.LayoutParams(0,dp(context,42),1f));
         TextView close=label(context,"×",mutedColor,26,false);close.setGravity(Gravity.CENTER);
         close.setContentDescription("Закрыть редактирование");
         close.setBackground(SpecialgramUi.ripple(context,dividerFor(textColor),Color.TRANSPARENT,20f));
         top.addView(close,new LinearLayout.LayoutParams(dp(context,48),dp(context,48)));root.addView(top);
         EditText input=new EditText(context);input.setText(message.getText());input.setTextColor(textColor);
         input.setTextSize(15);input.setMinLines(2);input.setMaxLines(6);input.setSelection(input.length());
-        input.setHintTextColor(mutedColor);input.setHint("Текст сообщения");input.setPadding(dp(context,12),dp(context,10),dp(context,12),dp(context,10));
+        input.setHintTextColor(mutedColor);input.setHint(captionEdit?"Подпись к медиафайлу":"Текст сообщения");input.setPadding(dp(context,12),dp(context,10),dp(context,12),dp(context,10));
         input.setBackground(background(altSurfaceFor(textColor),dp(context,12)));root.addView(input,new LinearLayout.LayoutParams(-1,-2));
         LinearLayout buttons=new LinearLayout(context);buttons.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
         TextView cancel=label(context,"Отмена",mutedColor,14,true);cancel.setGravity(Gravity.CENTER);
