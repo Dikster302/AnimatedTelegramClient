@@ -17,10 +17,13 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.HashMap;
 
 /** Native Java coordinator for chats, folders, stories, contacts and settings. */
 public final class NativeChatsScreenView extends FrameLayout {
+    private static final ExecutorService PROFILE_PHOTO_LOADER=Executors.newFixedThreadPool(2);
     public static final class State {
         public final List<TgChat> chats;
         public final List<TgContact> contacts;
@@ -1440,19 +1443,30 @@ public final class NativeChatsScreenView extends FrameLayout {
             final int index=i;
             String path=available.get(i);
             ImageView tile=new ImageView(getContext());tile.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            try{
-                android.graphics.BitmapFactory.Options bounds=new android.graphics.BitmapFactory.Options();
-                bounds.inJustDecodeBounds=true;android.graphics.BitmapFactory.decodeFile(path,bounds);
-                android.graphics.BitmapFactory.Options opts=new android.graphics.BitmapFactory.Options();
-                opts.inSampleSize=Math.max(1,Math.min(bounds.outWidth,bounds.outHeight)/Math.max(1,dp(180)));
-                android.graphics.Bitmap bitmap=android.graphics.BitmapFactory.decodeFile(path,opts);
-                if(bitmap!=null)tile.setImageBitmap(bitmap);
-            }catch(RuntimeException ignored){}
+            tile.setTag(path);
             GradientDrawable bg=new GradientDrawable();bg.setColor(state.panelLight);
             bg.setCornerRadius(dp(2));tile.setBackground(bg);tile.setClipToOutline(true);
             android.widget.GridLayout.LayoutParams params=new android.widget.GridLayout.LayoutParams();
             params.width=size;params.height=size;params.setMargins(dp(1),dp(1),dp(1),dp(1));
             grid.addView(tile,params);
+            int targetSize=Math.max(1,dp(180));
+            PROFILE_PHOTO_LOADER.execute(()->{
+                android.graphics.Bitmap bitmap=null;
+                try{
+                    android.graphics.BitmapFactory.Options bounds=new android.graphics.BitmapFactory.Options();
+                    bounds.inJustDecodeBounds=true;android.graphics.BitmapFactory.decodeFile(path,bounds);
+                    android.graphics.BitmapFactory.Options options=new android.graphics.BitmapFactory.Options();
+                    int source=Math.max(1,Math.min(bounds.outWidth,bounds.outHeight));
+                    options.inSampleSize=Math.max(1,source/targetSize);
+                    bitmap=android.graphics.BitmapFactory.decodeFile(path,options);
+                }catch(RuntimeException ignored){}
+                final android.graphics.Bitmap decoded=bitmap;
+                tile.post(()->{
+                    if(decoded!=null&&!decoded.isRecycled()&&path.equals(tile.getTag())
+                            &&tile.getParent()!=null)tile.setImageBitmap(decoded);
+                    else if(decoded!=null&&!decoded.isRecycled())decoded.recycle();
+                });
+            });
             tile.setOnClickListener(v->NativePhotoGalleryDialog.show(getContext(),available,index,pathToMakeMain->{
                 if(listener!=null)listener.onSetMainProfilePhoto(pathToMakeMain);
             }));
