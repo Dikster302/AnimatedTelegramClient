@@ -52,6 +52,7 @@ public final class NativeAttachmentPickerDialog {
     private TextView sendSelected;
     private int selectedTab;
     private String filterKind="";
+    private boolean singleSelection;
 
     private static final class Item {
         Uri uri; String name,mime,kind; long size,date;
@@ -88,6 +89,15 @@ public final class NativeAttachmentPickerDialog {
         picker.selectedTab="video".equals(initialKind)?TAB_VIDEOS:
                 "audio".equals(initialKind)?TAB_MUSIC:
                 "document".equals(initialKind)||"sticker".equals(initialKind)?TAB_FILES:TAB_PHOTOS;
+        picker.open();
+    }
+
+    public static void showSinglePhoto(Activity activity,int panel,int panelLight,int text,int muted,int accent,Callback callback){
+        if(activity==null||activity.isFinishing()||activity.isDestroyed()||callback==null)return;
+        NativeAttachmentPickerDialog picker=new NativeAttachmentPickerDialog(activity,panel,panelLight,text,muted,accent,callback);
+        picker.filterKind="photo";
+        picker.selectedTab=TAB_PHOTOS;
+        picker.singleSelection=true;
         picker.open();
     }
 
@@ -303,6 +313,13 @@ public final class NativeAttachmentPickerDialog {
     }
 
     private void toggleSelection(Item item){
+        if(singleSelection){
+            selectedItems.clear();
+            selectedItems.put(item.uri.toString(),item);
+            if(dialog!=null&&dialog.isShowing())dialog.dismiss();
+            if(callback!=null)callback.onSelected(item.uri,item.kind,item.mime,item.name);
+            return;
+        }
         if(selectedTab!=TAB_PHOTOS&&selectedTab!=TAB_VIDEOS){select(item);return;}
         String key=item.uri.toString();
         if(selectedItems.containsKey(key))selectedItems.remove(key);
