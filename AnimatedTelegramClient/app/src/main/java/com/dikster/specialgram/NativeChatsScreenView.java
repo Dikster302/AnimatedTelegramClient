@@ -743,10 +743,10 @@ public final class NativeChatsScreenView extends FrameLayout {
             }
             if(folders!=null&&folders.getParent()!=headerColumn){
                 if(folders.getParent() instanceof ViewGroup)((ViewGroup)folders.getParent()).removeView(folders);
-                headerColumn.addView(folders,Math.min(2,headerColumn.getChildCount()),
+                headerColumn.addView(folders,Math.min(3,headerColumn.getChildCount()),
                         new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,dp(48)));
             }
-            int storiesIndex=folders!=null&&folders.getParent()==headerColumn?3:2;
+            int storiesIndex=2;
             if(storyStrip!=null&&storyStrip.getParent()==headerColumn
                     &&headerColumn.indexOfChild(storyStrip)!=storiesIndex){
                 headerColumn.removeView(storyStrip);
@@ -924,11 +924,11 @@ public final class NativeChatsScreenView extends FrameLayout {
                         });
             }
             if(folders.getParent()!=headerColumn)
-                headerColumn.addView(folders,Math.min(2,headerColumn.getChildCount()),
+                headerColumn.addView(folders,Math.min(3,headerColumn.getChildCount()),
                         new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,dp(48)));
-            else if(headerColumn.indexOfChild(folders)!=2){
+            else if(headerColumn.indexOfChild(folders)!=3){
                 headerColumn.removeView(folders);
-                headerColumn.addView(folders,Math.min(2,headerColumn.getChildCount()),
+                headerColumn.addView(folders,Math.min(3,headerColumn.getChildCount()),
                         new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,dp(48)));
             }
         }else if(folders!=null){
