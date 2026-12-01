@@ -2390,7 +2390,9 @@ public final class NativeChatsScreenView extends FrameLayout {
     }
     private boolean isOwnStory(TgStory story){
         if(story==null)return false;
-        if(state.myChatId>0L&&story.getChatId()==state.myChatId)return true;
+        // Once TDLib supplies the self chat ID, never infer ownership from a display
+        // name: two unrelated users can have identical names.
+        if(state.myChatId>0L)return story.getChatId()==state.myChatId;
         if(state.account==null)return false;
         String own=safe(state.account.getName()).trim();
         return !own.isEmpty()&&own.equalsIgnoreCase(safe(story.getOwnerName()).trim());
