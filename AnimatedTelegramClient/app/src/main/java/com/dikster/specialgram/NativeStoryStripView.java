@@ -27,7 +27,7 @@ public final class NativeStoryStripView extends HorizontalScrollView {
     private TgAccount account;
     private int textColor, accentColor, panelColor;
     private boolean showOwnStory=true;
-    private long myUserId;
+    private long myChatId;
 
     public NativeStoryStripView(Context context, List<TgStory> stories, List<TgChat> chats,
                                 int text, int accent, int panel, TgAccount account, Listener listener) {
@@ -42,33 +42,33 @@ public final class NativeStoryStripView extends HorizontalScrollView {
 
     public NativeStoryStripView(Context context, List<TgStory> stories, List<TgChat> chats,
                                 int text, int accent, int panel, TgAccount account,
-                                boolean showOwnStory,long myUserId,Listener listener) {
+                                boolean showOwnStory,long myChatId,Listener listener) {
         super(context);
         this.showOwnStory=showOwnStory;
-        this.myUserId=Math.max(0L,myUserId);
+        this.myChatId=Math.max(0L,myChatId);
         setHorizontalScrollBarEnabled(false);
         this.textColor=text; this.accentColor=accent; this.panelColor=panel;this.account=account;
         content = new LinearLayout(context);
         content.setOrientation(LinearLayout.HORIZONTAL);
         content.setPadding(dp(12), dp(6), dp(12), dp(6));
         addView(content, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
-        update(stories,chats,text,accent,panel,account,showOwnStory,this.myUserId,listener);
+        update(stories,chats,text,accent,panel,account,showOwnStory,this.myChatId,listener);
     }
 
     public void update(List<TgStory> nextStories, List<TgChat> nextChats,
                        int text, int accent, int panel, TgAccount account, Listener callback) {
-        update(nextStories,nextChats,text,accent,panel,account,showOwnStory,myUserId,callback);
+        update(nextStories,nextChats,text,accent,panel,account,showOwnStory,myChatId,callback);
     }
 
     public void update(List<TgStory> nextStories, List<TgChat> nextChats,
                        int text, int accent, int panel, TgAccount account,
                        boolean showOwnStory, Listener callback) {
-        update(nextStories,nextChats,text,accent,panel,account,showOwnStory,myUserId,callback);
+        update(nextStories,nextChats,text,accent,panel,account,showOwnStory,myChatId,callback);
     }
 
     public void update(List<TgStory> nextStories, List<TgChat> nextChats,
                        int text, int accent, int panel, TgAccount account,
-                       boolean showOwnStory,long myUserId,Listener callback) {
+                       boolean showOwnStory,long myChatId,Listener callback) {
         listener=callback;
         List<TgStory> safeStories=TdStoryListFilter.ordered(nextStories);
         List<TgChat> safeChats=nextChats==null?new ArrayList<>():new ArrayList<>(nextChats);
@@ -78,11 +78,11 @@ public final class NativeStoryStripView extends HorizontalScrollView {
                 ||!sameStoryOwners(chats,safeChats,safeStories)
                 ||textColor!=text||accentColor!=accent||panelColor!=panel
                 ||this.showOwnStory!=showOwnStory
-                ||this.myUserId!=myUserId
+                ||this.myChatId!=myChatId
                 ||!sameOwnAccount(this.account,account);
         textColor=text; accentColor=accent; panelColor=panel;this.account=account;
         this.showOwnStory=showOwnStory;
-        this.myUserId=Math.max(0L,myUserId);
+        this.myChatId=Math.max(0L,myChatId);
         if (!changed) return;
         stories=safeStories;
         chats=safeChats;
@@ -159,7 +159,7 @@ public final class NativeStoryStripView extends HorizontalScrollView {
 
     private boolean isMyStory(TgStory story) {
         if (story == null) return false;
-        if (myUserId > 0L) return story.getChatId() == myUserId;
+        if (myChatId > 0L) return story.getChatId() == myChatId;
         if (account == null) return false;
         String own = account.getName() == null ? "" : account.getName().trim();
         String owner = story.getOwnerName() == null ? "" : story.getOwnerName().trim();
