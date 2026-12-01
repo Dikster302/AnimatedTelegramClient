@@ -15,6 +15,21 @@ public enum SpecialgramCoreBridge {
         Int32(sg_compare_message_order(firstDate, firstId, secondDate, secondId))
     }
 
+    public static func compareStoryOrder(
+        firstDate: Int32, firstStoryId: Int32, secondDate: Int32, secondStoryId: Int32
+    ) -> Int32 {
+        Int32(sg_compare_story_order(firstDate, firstStoryId, secondDate, secondStoryId))
+    }
+
+    public static func compareStoryGroupOrder(
+        firstUnread: Bool, firstLatestDate: Int32, firstChatId: Int64,
+        secondUnread: Bool, secondLatestDate: Int32, secondChatId: Int64
+    ) -> Int32 {
+        Int32(sg_compare_story_group_order(
+            firstUnread ? 1 : 0, firstLatestDate, firstChatId,
+            secondUnread ? 1 : 0, secondLatestDate, secondChatId))
+    }
+
     public static func userStatusLabel(_ category: Int32) -> String {
         let result = sg_user_status_label(category)
         guard let result else { return "давно не был(а) в сети" }
