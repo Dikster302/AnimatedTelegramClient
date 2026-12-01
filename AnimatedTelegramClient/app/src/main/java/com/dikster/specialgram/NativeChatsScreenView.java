@@ -1042,7 +1042,7 @@ public final class NativeChatsScreenView extends FrameLayout {
                 +"|"+(account==null?"":account.getBio())
                 +"|"+(account==null?"":account.getAvatarPath())
                 +"|"+(account==null?"":account.getPhotoPaths().toString())+"|"+(account==null?"":account.getBirthdate())
-                +"|"+(account!=null&&account.isPremium())+"|"+(account!=null&&account.isVerified())+"|"+state.stories.hashCode()+"|"+state.archivedStories.hashCode()+"|"+state.profileMusic+"|"+(account==null?"":account.getGifts().toString())+"|"+profileSection;
+                +"|"+(account!=null&&account.isPremium())+"|"+(account!=null&&account.isVerified())+"|"+(profileSection==0?state.stories.hashCode():0)+"|"+(profileSection==1?state.archivedStories.hashCode():0)+"|"+state.profileMusic+"|"+(account==null?"":account.getGifts().toString())+"|"+profileSection;
         if(profilePanel!=null&&profileKey.equals(profileRenderKey))return;
         if(profilePanel!=null&&contentHost.getChildCount()>0&&preserveProfileScrollOnRender){
             View previousContent=contentHost.getChildAt(0);
@@ -1066,18 +1066,18 @@ public final class NativeChatsScreenView extends FrameLayout {
         hero.addView(new ProfilePatternView(getContext(),state.panelLight,state.accent),
                 new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT,dp(250),Gravity.TOP));
         // Telegram-style round controls sit over the patterned cover.
-        TextView profileArchiveButton=new TextView(getContext());
-        profileArchiveButton.setText("▦");profileArchiveButton.setTextSize(25);
-        profileArchiveButton.setTextColor(state.text);profileArchiveButton.setGravity(Gravity.CENTER);
+        FrameLayout profileArchiveButton=new FrameLayout(getContext());
+        NativeActionGlyphView archiveGlyph=new NativeActionGlyphView(getContext(),NativeActionGlyphView.ARCHIVE,state.text);
+        profileArchiveButton.addView(archiveGlyph,new FrameLayout.LayoutParams(dp(24),dp(24),Gravity.CENTER));
         profileArchiveButton.setBackground(SpecialgramUi.ripple(getContext(),0x22FFFFFF,0x33404A55,40f));
         FrameLayout.LayoutParams archiveButtonParams=new FrameLayout.LayoutParams(dp(48),dp(48),Gravity.TOP|Gravity.LEFT);
         archiveButtonParams.setMargins(dp(12),dp(46),0,0);
         hero.addView(profileArchiveButton,archiveButtonParams);
         profileArchiveButton.setContentDescription("Архив публикаций");
-        profileArchiveButton.setOnClickListener(v->{profileSection=1;profileScrollY=0;preserveProfileScrollOnRender=false;profileRenderKey="";renderProfile();});
-        TextView profileMoreButton=new TextView(getContext());
-        profileMoreButton.setText("▦");profileMoreButton.setTextSize(23);
-        profileMoreButton.setTextColor(state.text);profileMoreButton.setGravity(Gravity.CENTER);
+        profileArchiveButton.setOnClickListener(v->selectProfileSection(1));
+        FrameLayout profileMoreButton=new FrameLayout(getContext());
+        NativeActionGlyphView qrGlyph=new NativeActionGlyphView(getContext(),NativeActionGlyphView.QR,state.text);
+        profileMoreButton.addView(qrGlyph,new FrameLayout.LayoutParams(dp(25),dp(25),Gravity.CENTER));
         profileMoreButton.setBackground(SpecialgramUi.ripple(getContext(),0x22FFFFFF,0x33404A55,40f));
         FrameLayout.LayoutParams moreButtonParams=new FrameLayout.LayoutParams(dp(48),dp(48),Gravity.TOP|Gravity.RIGHT);
         moreButtonParams.setMargins(0,dp(46),dp(12),0);
@@ -1107,9 +1107,9 @@ public final class NativeChatsScreenView extends FrameLayout {
         Runnable openMyPhotos=()->{
             TgAccount current=NativeChatsScreenView.this.state.account;
             if(current==null)return;
-            List<String> photos=new ArrayList<>(current.getPhotoPaths());
-            if(!current.getAvatarPath().isEmpty()&&!photos.contains(current.getAvatarPath()))
-                photos.add(0,current.getAvatarPath());
+            List<String> photos=new ArrayList<>();
+            appendUniquePhotoPath(photos,current.getAvatarPath());
+            for(String photo:current.getPhotoPaths())appendUniquePhotoPath(photos,photo);
             NativePhotoGalleryDialog.show(getContext(),photos,0,path->{
                 if(listener!=null)listener.onSetMainProfilePhoto(path);
             });
@@ -1217,9 +1217,8 @@ public final class NativeChatsScreenView extends FrameLayout {
 
         List<String> photos=new ArrayList<>();
         if(account!=null){
-            for(String photo:account.getPhotoPaths())if(photo!=null&&!photo.trim().isEmpty())photos.add(photo);
-            if(!account.getAvatarPath().isEmpty()&&!photos.contains(account.getAvatarPath()))
-                photos.add(0,account.getAvatarPath());
+            appendUniquePhotoPath(photos,account.getAvatarPath());
+            for(String photo:account.getPhotoPaths())appendUniquePhotoPath(photos,photo);
         }
         // Only real stories belonging to this account are displayed as publications.
         List<TgStory> ownStories=new ArrayList<>();
@@ -1256,7 +1255,7 @@ public final class NativeChatsScreenView extends FrameLayout {
                 selected.setColor((state.accent&0x00FFFFFF)|0x25200000);
                 selected.setCornerRadius(dp(26));tab.setBackground(selected);
             }
-            tab.setOnClickListener(v->{profileSection=section;profileScrollY=0;preserveProfileScrollOnRender=false;profileRenderKey="";renderProfile();});
+            tab.setOnClickListener(v->selectProfileSection(section));
             LinearLayout.LayoutParams tabParams=new LinearLayout.LayoutParams(
                     LayoutParams.WRAP_CONTENT,LayoutParams.WRAP_CONTENT);
             tabParams.setMargins(dp(2),0,dp(2),0);tabs.addView(tab,tabParams);
@@ -1392,6 +1391,32 @@ public final class NativeChatsScreenView extends FrameLayout {
         addContentWithTransition(profileScroll);
         final int restoreScrollY=profileScrollY;
         profileScroll.post(()->profileScroll.scrollTo(0,restoreScrollY));
+    }
+
+    private void selectProfileSection(int section){
+        if(profilePanel!=null&&contentHost.getChildCount()>0){
+            View current=contentHost.getChildAt(0);
+            if(current instanceof android.widget.ScrollView)
+                profileScrollY=((android.widget.ScrollView)current).getScrollY();
+        }
+        profileSection=section;
+        preserveProfileScrollOnRender=true;
+        profileRenderKey="";
+        renderProfile();
+    }
+
+    private void appendUniquePhotoPath(List<String> destination,String path){
+        if(destination==null||path==null||path.trim().isEmpty())return;
+        try{
+            String canonical=new File(path).getCanonicalPath();
+            for(String existing:destination){
+                if(existing==null)continue;
+                if(canonical.equals(new File(existing).getCanonicalPath()))return;
+            }
+        }catch(Exception ignored){
+            if(destination.contains(path))return;
+        }
+        destination.add(path);
     }
 
     private void addProfileStoryGrid(List<TgStory> stories){
