@@ -5,7 +5,16 @@
 
 namespace {
 thread_local std::string result;
+ 
+extern "C" const char* sg_normalize_video_shape(const char* shape) {
+    try {
+        result = specialgram::normalizeVideoShape(shape == nullptr ? "" : shape);
+    } catch (...) {
+        result = "circle";
+    }
+    return result.c_str();
 }
+
 
 extern "C" const char* sg_sanitize_diagnostic_request(const char* request) {
     try {
