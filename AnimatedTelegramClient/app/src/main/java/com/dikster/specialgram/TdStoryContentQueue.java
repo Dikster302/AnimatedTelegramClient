@@ -117,6 +117,9 @@ public final class TdStoryContentQueue implements AutoCloseable {
                         activeKey = null;
                         queued.remove(item.key());
                         boolean refreshAgain = refreshAfterCurrent.remove(item.key());
+                        // A forced refresh means this response may predate a story mutation.
+                        // Never let its captured viewed flag overwrite the current UI state.
+                        if (refreshAgain) item.metadataOnly = true;
                         if (result instanceof TdApi.Story) {
                             completed.add(item.key());
                             while (completed.size() > MAX_COMPLETED_STORIES) {
