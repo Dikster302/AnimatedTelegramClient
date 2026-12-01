@@ -1420,6 +1420,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         profilePanel.addView(grid,new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
     }
 
+    // compile-only validation trigger: only completed local photo files enter the owner gallery.
     private void addProfilePhotoGrid(List<String> photos){
         List<String> available=new ArrayList<>();
         if(photos!=null)for(String path:photos)
