@@ -2020,6 +2020,9 @@ public final class TdLibClient implements AutoCloseable {
     public void deleteMessage(long chatId, long id, boolean revoke) { operationsController.deleteMessage(chatId, id, revoke); }
     public void clearHistory(long chatId, boolean revoke) { operationsController.clearHistory(chatId, revoke); }
     public void editMessage(long chatId, long id, String text) { operationsController.editMessage(chatId, id, text); }
+    public void editMessage(long chatId,TgMessage message,String text){
+        operationsController.editMessage(chatId,message,text);
+    }
     public void sendPlain(long id, String text, Long reply) { operationsController.sendPlain(id, text, reply); }
     private volatile long lastTypingChatId;
     private volatile long lastTypingActionAt;
