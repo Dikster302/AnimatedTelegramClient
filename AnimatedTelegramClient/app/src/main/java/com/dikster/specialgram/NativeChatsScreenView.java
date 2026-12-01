@@ -191,8 +191,9 @@ public final class NativeChatsScreenView extends FrameLayout {
     private TgStory viewingStory;
     private List<TgStory> orderedStories=Collections.emptyList();
     private List<TgStory> viewerStories=Collections.emptyList();
-    private LinearLayout archiveToolbar,archivePreview;
-    private boolean archivePeekVisible;
+    private LinearLayout archiveToolbar,archivePreview,archivePullHint;
+    private TextView archivePullHintLabel,archivePullHintIcon;
+    private boolean archivePeekVisible,archivePullReady;
     private String previousFolder="Все чаты";
     private boolean archiveScreen,navSwipeActive,folderSwipeCandidate,folderSwipeActive;
     private float navSwipeStartX;
@@ -372,33 +373,50 @@ public final class NativeChatsScreenView extends FrameLayout {
             boolean hasArchived=false;
             if(state!=null&&state.chats!=null)for(TgChat chat:state.chats)
                 if(chat!=null&&chat.getArchived()){hasArchived=true;break;}
-            archivePullCandidate=!callsScreen&&selectedTab==0&&!archiveScreen&&hasArchived&&chatList!=null
-                    &&!chatList.canScrollVertically(-1)&&isWithinChatList(event);
-            archivePullActive=false;
+            boolean allChatsFolder="Все".equals(folder)||"Все чаты".equals(folder);
+            archivePullCandidate=!callsScreen&&selectedTab==0&&!archiveScreen&&allChatsFolder
+                    &&hasArchived&&chatList!=null&&!chatList.canScrollVertically(-1)
+                    &&isWithinChatList(event);
+            archivePullActive=false;archivePullReady=false;
+            hideArchivePullHint(false);
             archivePullStartY=event.getY();
             archivePullStartX=event.getX();
         }else if(action==android.view.MotionEvent.ACTION_MOVE&&archivePullCandidate){
             float dy=event.getY()-archivePullStartY;
             float dx=event.getX()-archivePullStartX;
-            if(dy>0f&&dy>Math.abs(dx)*1.25f&&chatList!=null)
-                chatList.setTranslationY(Math.min(dp(28),dy*.20f));
-            if(dy>folderSwipeTouchSlop*1.5f&&dy>Math.abs(dx)*1.25f){
-                archivePullActive=true;archivePullCandidate=false;
+            boolean verticalPull=dy>0f&&dy>Math.abs(dx)*1.25f;
+            if(verticalPull){
+                if(dy>dp(10))showArchivePullHint(dy>=dp(88));
+                if(chatList!=null)chatList.setTranslationY(Math.min(dp(30),dy*.22f));
+            }else if(Math.abs(dx)>folderSwipeTouchSlop){
+                hideArchivePullHint(true);
+                if(chatList!=null)chatList.animate().translationY(0f).setDuration(140L).start();
+            }
+            // Telegram waits for a deliberate pull. Small downward scrolls must never
+            // open the archive; the blue release state appears only after 88dp.
+            if(verticalPull&&dy>=dp(88)){
+                archivePullActive=true;archivePullCandidate=false;archivePullReady=true;
+                cancelChildTouchForFolderSwipe(event);
+                showArchivePullHint(true);
                 performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
                 return true;
             }
         }else if(action==android.view.MotionEvent.ACTION_UP&&archivePullActive){
-            archivePullActive=false;archivePullCandidate=false;
+            archivePullActive=false;archivePullCandidate=false;archivePullReady=false;
+            if(chatList!=null)chatList.setTranslationY(0f);
+            hideArchivePullHint(false);
             folderSwipeCandidate=false;folderSwipeActive=false;
             recycleFolderSwipeVelocity();
             openArchiveScreen();
             return true;
         }else if(action==android.view.MotionEvent.ACTION_UP&&archivePullCandidate){
-            archivePullCandidate=false;
+            archivePullCandidate=false;archivePullReady=false;
+            hideArchivePullHint(true);
             if(chatList!=null)chatList.animate().translationY(0f).setDuration(190L)
                     .setInterpolator(new android.view.animation.OvershootInterpolator(.55f)).withLayer().start();
         }else if(action==android.view.MotionEvent.ACTION_CANCEL){
-            archivePullCandidate=false;archivePullActive=false;
+            archivePullCandidate=false;archivePullActive=false;archivePullReady=false;
+            hideArchivePullHint(true);
             if(chatList!=null)chatList.animate().translationY(0f).setDuration(160L).withLayer().start();
         }
         if(archivePullActive)return true;
@@ -611,7 +629,8 @@ public final class NativeChatsScreenView extends FrameLayout {
     @Override protected void onDetachedFromWindow(){
         recycleFolderSwipeVelocity();
         folderSwipeCandidate=false;folderSwipeActive=false;
-        archivePullCandidate=false;archivePullActive=false;navSwipeActive=false;
+        archivePullCandidate=false;archivePullActive=false;archivePullReady=false;navSwipeActive=false;
+        hideArchivePullHint(false);
         if(chatList!=null){
             chatList.animate().cancel();
             chatList.setTranslationY(0f);
@@ -787,17 +806,31 @@ public final class NativeChatsScreenView extends FrameLayout {
                 searchOrderParams.setMargins(dp(12),dp(2),dp(12),dp(8));
                 headerColumn.addView(chatSearch,1,searchOrderParams);
             }
-            if(folders!=null&&folders.getParent()!=headerColumn){
-                if(folders.getParent() instanceof ViewGroup)((ViewGroup)folders.getParent()).removeView(folders);
-                headerColumn.addView(folders,Math.min(3,headerColumn.getChildCount()),
-                        new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,dp(48)));
-            }
-            int storiesIndex=2;
+            // Match Telegram's vertical order: title, stories, search, then folder tabs.
             if(storyStrip!=null&&storyStrip.getParent()==headerColumn
-                    &&headerColumn.indexOfChild(storyStrip)!=storiesIndex){
+                    &&headerColumn.indexOfChild(storyStrip)!=1){
                 headerColumn.removeView(storyStrip);
-                headerColumn.addView(storyStrip,Math.min(storiesIndex,headerColumn.getChildCount()),
+                headerColumn.addView(storyStrip,Math.min(1,headerColumn.getChildCount()),
                         new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,dp(92)));
+            }
+            int searchIndex=storyStrip!=null&&storyStrip.getParent()==headerColumn?2:1;
+            if(chatSearch.getParent()==headerColumn&&headerColumn.indexOfChild(chatSearch)!=searchIndex){
+                headerColumn.removeView(chatSearch);
+                LinearLayout.LayoutParams searchOrderParams=new LinearLayout.LayoutParams(
+                        LayoutParams.MATCH_PARENT,dp(40));
+                searchOrderParams.setMargins(dp(12),dp(2),dp(12),dp(8));
+                headerColumn.addView(chatSearch,Math.min(searchIndex,headerColumn.getChildCount()),searchOrderParams);
+            }
+            if(folders!=null){
+                int folderIndex=headerColumn.indexOfChild(chatSearch);
+                folderIndex=folderIndex>=0?folderIndex+1:headerColumn.getChildCount();
+                if(folders.getParent()!=headerColumn||headerColumn.indexOfChild(folders)!=folderIndex){
+                    if(folders.getParent() instanceof ViewGroup)((ViewGroup)folders.getParent()).removeView(folders);
+                    folderIndex=headerColumn.indexOfChild(chatSearch);
+                    folderIndex=folderIndex>=0?folderIndex+1:headerColumn.getChildCount();
+                    headerColumn.addView(folders,Math.min(folderIndex,headerColumn.getChildCount()),
+                            new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,dp(48)));
+                }
             }
         }else{
             searchExpanded=false;
@@ -929,6 +962,73 @@ public final class NativeChatsScreenView extends FrameLayout {
         subtitle.setText(archivedCount+" "+(archivedCount==1?"чат":archivedCount<5?"чата":"чатов"));
     }
 
+    private void ensureArchivePullHint(){
+        if(listColumn==null)return;
+        if(archivePullHint==null){
+            archivePullHint=new LinearLayout(getContext());
+            archivePullHint.setOrientation(LinearLayout.HORIZONTAL);
+            archivePullHint.setGravity(Gravity.CENTER_VERTICAL);
+            archivePullHint.setPadding(dp(18),0,dp(18),0);
+            archivePullHint.setVisibility(View.GONE);
+            archivePullHintIcon=new TextView(getContext());
+            archivePullHintIcon.setText("↓");
+            archivePullHintIcon.setTextSize(18);
+            archivePullHintIcon.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+            archivePullHintIcon.setGravity(Gravity.CENTER);
+            archivePullHint.addView(archivePullHintIcon,new LinearLayout.LayoutParams(dp(32),dp(32)));
+            archivePullHintLabel=new TextView(getContext());
+            archivePullHintLabel.setTextSize(14);
+            archivePullHintLabel.setTypeface(android.graphics.Typeface.create(
+                    "sans-serif-medium",android.graphics.Typeface.NORMAL));
+            archivePullHintLabel.setIncludeFontPadding(false);
+            LinearLayout.LayoutParams labelParams=new LinearLayout.LayoutParams(
+                    LayoutParams.WRAP_CONTENT,LayoutParams.WRAP_CONTENT);
+            labelParams.leftMargin=dp(14);
+            archivePullHint.addView(archivePullHintLabel,labelParams);
+        }
+        if(archivePullHint.getParent()!=listColumn){
+            if(archivePullHint.getParent() instanceof ViewGroup)
+                ((ViewGroup)archivePullHint.getParent()).removeView(archivePullHint);
+            listColumn.addView(archivePullHint,0,new LinearLayout.LayoutParams(
+                    LayoutParams.MATCH_PARENT,dp(54)));
+        }else if(listColumn.indexOfChild(archivePullHint)!=0){
+            listColumn.removeView(archivePullHint);
+            listColumn.addView(archivePullHint,0,new LinearLayout.LayoutParams(
+                    LayoutParams.MATCH_PARENT,dp(54)));
+        }
+        archivePullHint.setVisibility(View.GONE);
+    }
+
+    private void showArchivePullHint(boolean ready){
+        if(archivePullHint==null||state==null)return;
+        archivePullReady=ready;
+        GradientDrawable background=new GradientDrawable();
+        background.setColor(ready?state.accent:state.panel);
+        background.setCornerRadius(dp(10));
+        archivePullHint.setBackground(background);
+        archivePullHintIcon.setTextColor(ready?Color.WHITE:state.muted);
+        archivePullHintLabel.setText(ready?"Отпустите для архива":"Тяните для вывода архива");
+        archivePullHintLabel.setTextColor(ready?Color.WHITE:state.text);
+        if(archivePullHint.getVisibility()!=View.VISIBLE){
+            archivePullHint.setAlpha(0f);
+            archivePullHint.setVisibility(View.VISIBLE);
+            archivePullHint.animate().alpha(1f).setDuration(120L).withLayer().start();
+        }
+    }
+
+    private void hideArchivePullHint(boolean animate){
+        if(archivePullHint==null)return;
+        archivePullReady=false;
+        archivePullHint.animate().cancel();
+        if(animate&&archivePullHint.getVisibility()==View.VISIBLE){
+            archivePullHint.animate().alpha(0f).setDuration(110L).withEndAction(
+                    ()->archivePullHint.setVisibility(View.GONE)).start();
+        }else{
+            archivePullHint.setAlpha(1f);
+            archivePullHint.setVisibility(View.GONE);
+        }
+    }
+
     private void revealArchivePreview(){
         if(archiveScreen||selectedTab!=0
                 ||(!"Все".equals(folder)&&!"Все чаты".equals(folder)))return;
@@ -970,12 +1070,13 @@ public final class NativeChatsScreenView extends FrameLayout {
                             }
                         });
             }
-            if(folders.getParent()!=headerColumn)
-                headerColumn.addView(folders,Math.min(3,headerColumn.getChildCount()),
-                        new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,dp(48)));
-            else if(headerColumn.indexOfChild(folders)!=3){
-                headerColumn.removeView(folders);
-                headerColumn.addView(folders,Math.min(3,headerColumn.getChildCount()),
+            int folderHeaderIndex=headerColumn.indexOfChild(chatSearch);
+            folderHeaderIndex=folderHeaderIndex>=0?folderHeaderIndex+1:headerColumn.getChildCount();
+            if(folders.getParent()!=headerColumn||headerColumn.indexOfChild(folders)!=folderHeaderIndex){
+                if(folders.getParent() instanceof ViewGroup)((ViewGroup)folders.getParent()).removeView(folders);
+                folderHeaderIndex=headerColumn.indexOfChild(chatSearch);
+                folderHeaderIndex=folderHeaderIndex>=0?folderHeaderIndex+1:headerColumn.getChildCount();
+                headerColumn.addView(folders,Math.min(folderHeaderIndex,headerColumn.getChildCount()),
                         new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,dp(48)));
             }
         }else if(folders!=null){
@@ -990,9 +1091,13 @@ public final class NativeChatsScreenView extends FrameLayout {
                 listColumn.addView(archivePreview,0,new LinearLayout.LayoutParams(
                         LayoutParams.MATCH_PARENT,dp(64)));
             archivePreview.setVisibility(archivePeekVisible?View.VISIBLE:View.GONE);
+            ensureArchivePullHint();
         }else if(archivePreview!=null){
             if(archivePreview.getParent()==listColumn)listColumn.removeView(archivePreview);
             archivePreview=null;archivePeekVisible=false;
+            if(archivePullHint!=null&&archivePullHint.getParent()==listColumn)
+                listColumn.removeView(archivePullHint);
+            hideArchivePullHint(false);
         }
         List<TgChat> filtered=TdChatListFilter.filter(state.chats,archiveScreen?"":state.query,state.sortNewest,archiveScreen?false:unreadOnly,archiveScreen?TdChatListFilter.ARCHIVE_LIST_TOKEN:folder,state.folders);
         if(filtered.isEmpty()){

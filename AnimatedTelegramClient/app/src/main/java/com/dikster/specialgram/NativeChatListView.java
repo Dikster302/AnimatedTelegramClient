@@ -151,7 +151,9 @@ public final class NativeChatListView extends LinearLayout {
                 swipeVelocity=android.view.VelocityTracker.obtain();
                 swipeVelocity.addMovement(event);
                 swipeStartX=event.getX();swipeStartY=event.getY();swipeActive=false;
-                archivePullCandidate=!list.canScrollVertically(-1);archivePullActive=false;
+                // The screen-level gesture owns archive reveal so it can apply the
+                // same long-pull threshold and release hint as Telegram.
+                archivePullCandidate=false;archivePullActive=false;
                 return false;
             }
             if(event.getActionMasked()==MotionEvent.ACTION_MOVE){
