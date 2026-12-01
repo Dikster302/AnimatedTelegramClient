@@ -138,7 +138,7 @@ public final class NativeMessageListView extends LinearLayout {
         long anchorId=oldFirst>=0&&oldFirst<messages.size()?messages.get(oldFirst).getId():0L;
         View firstChild=list.getChildAt(0);
         int oldTop=firstChild==null?0:firstChild.getTop();
-        boolean wasAtBottom=messages.isEmpty()||list.getLastVisiblePosition()>=messages.size()-2;
+        boolean wasAtBottom=messages.isEmpty()||list.getLastVisiblePosition()>=messages.size()-1;
         long nextLastMessageId=values==null||values.isEmpty()?0L:values.get(values.size()-1).getId();
         chatId=newChatId;searchMode=searching;searchIndex=index;
         textColor=text;mutedColor=muted;accentColor=accent;incomingColor=incoming;
