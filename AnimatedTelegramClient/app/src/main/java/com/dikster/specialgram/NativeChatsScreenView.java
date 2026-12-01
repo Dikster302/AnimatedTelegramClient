@@ -1520,21 +1520,36 @@ public final class NativeChatsScreenView extends FrameLayout {
             TgStory story=stories.get(i);
             ImageView tile=new ImageView(getContext());
             tile.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            if(story.getPath()!=null&&!story.getPath().trim().isEmpty()){
-                try{
-                    android.graphics.BitmapFactory.Options bounds=new android.graphics.BitmapFactory.Options();
-                    bounds.inJustDecodeBounds=true;android.graphics.BitmapFactory.decodeFile(story.getPath(),bounds);
-                    android.graphics.BitmapFactory.Options opts=new android.graphics.BitmapFactory.Options();
-                    opts.inSampleSize=Math.max(1,Math.min(bounds.outWidth,bounds.outHeight)/dp(180));
-                    android.graphics.Bitmap bitmap=android.graphics.BitmapFactory.decodeFile(story.getPath(),opts);
-                    if(bitmap!=null)tile.setImageBitmap(bitmap);
-                }catch(Exception ignored){}
-            }
+            String storyPath=story.getPath()==null?"":story.getPath();
+            tile.setTag(storyPath);
             GradientDrawable bg=new GradientDrawable();bg.setColor(state.panelLight);
             bg.setCornerRadius(dp(2));tile.setBackground(bg);tile.setClipToOutline(true);
             android.widget.GridLayout.LayoutParams params=new android.widget.GridLayout.LayoutParams();
             params.width=size;params.height=size;params.setMargins(dp(1),dp(1),dp(1),dp(1));
             grid.addView(tile,params);
+            if(!storyPath.trim().isEmpty()){
+                int targetSize=Math.max(1,dp(180));
+                PROFILE_PHOTO_LOADER.execute(()->{
+                    android.graphics.Bitmap decoded=null;
+                    try{
+                        android.graphics.BitmapFactory.Options bounds=new android.graphics.BitmapFactory.Options();
+                        bounds.inJustDecodeBounds=true;
+                        android.graphics.BitmapFactory.decodeFile(storyPath,bounds);
+                        if(bounds.outWidth>0&&bounds.outHeight>0){
+                            int source=Math.max(1,Math.min(bounds.outWidth,bounds.outHeight));
+                            android.graphics.BitmapFactory.Options options=new android.graphics.BitmapFactory.Options();
+                            options.inSampleSize=Math.max(1,source/targetSize);
+                            decoded=android.graphics.BitmapFactory.decodeFile(storyPath,options);
+                        }
+                    }catch(RuntimeException ignored){}
+                    final android.graphics.Bitmap result=decoded;
+                    tile.post(()->{
+                        if(result!=null&&!result.isRecycled()&&storyPath.equals(tile.getTag())
+                                &&tile.getParent()!=null)tile.setImageBitmap(result);
+                        else if(result!=null&&!result.isRecycled())result.recycle();
+                    });
+                });
+            }
             tile.setOnClickListener(v->openStory(story));
         }
         profilePanel.addView(grid,new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
