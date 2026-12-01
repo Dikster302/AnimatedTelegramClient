@@ -1206,9 +1206,9 @@ public final class NativeChatsScreenView extends FrameLayout {
         }
         if(ownerProfileAvatar==null){
             ownerProfileAvatar=new NativeAvatarView(getContext(),ownerAvatarPath,first(name),
-                    state.myChatId,104,false,ownStory,ownStory&&ownStoryViewed,state.panelLight);
+                    state.myChatId,100,false,ownStory,ownStory&&ownStoryViewed,state.panelLight);
         }else{
-            ownerProfileAvatar.update(ownerAvatarPath,first(name),state.myChatId,104,
+            ownerProfileAvatar.update(ownerAvatarPath,first(name),state.myChatId,100,
                     false,ownStory,ownStory&&ownStoryViewed,state.panelLight);
         }
         NativeAvatarView avatar=ownerProfileAvatar;
@@ -1225,20 +1225,20 @@ public final class NativeChatsScreenView extends FrameLayout {
             });
         };
         bindPullDownPhotoGesture(avatar,openMyPhotos);
-        LinearLayout.LayoutParams avatarParams=new LinearLayout.LayoutParams(dp(104),dp(104));
+        LinearLayout.LayoutParams avatarParams=new LinearLayout.LayoutParams(dp(100),dp(100));
         heroContent.addView(avatar,avatarParams);
 
         TextView accountName=new TextView(getContext());
         accountName.setText(name);
         accountName.setTextColor(state.text);
-        accountName.setTextSize(24);
+        accountName.setTextSize(18);
         accountName.setGravity(Gravity.CENTER);
         accountName.setMaxLines(2);
         accountName.setEllipsize(android.text.TextUtils.TruncateAt.END);
         accountName.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));
         LinearLayout.LayoutParams nameParams=new LinearLayout.LayoutParams(
                 LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT);
-        nameParams.topMargin=dp(18);
+        nameParams.topMargin=dp(10);
         heroContent.addView(accountName,nameParams);
 
         TextView status=new TextView(getContext());
@@ -1256,7 +1256,7 @@ public final class NativeChatsScreenView extends FrameLayout {
         actions.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams actionsParams=new LinearLayout.LayoutParams(
                 LayoutParams.MATCH_PARENT,dp(60));
-        actionsParams.topMargin=dp(28);
+        actionsParams.topMargin=dp(20);
         heroContent.addView(actions,actionsParams);
         addProfileAction(actions,"▧","Выбрать фото",()->{if(listener!=null)listener.onPickProfilePhoto();});
         addProfileAction(actions,"✎","Изменить",this::openProfileEditor);
