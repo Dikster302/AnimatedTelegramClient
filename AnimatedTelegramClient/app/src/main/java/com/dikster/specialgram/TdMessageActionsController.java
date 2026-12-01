@@ -346,9 +346,15 @@ public final class TdMessageActionsController {
         safeSend(new TdApi.EditMessageText(chatId, messageId, null, content), actionCallback());
     }
 
-    /** Edits the caption attached to an existing media message. */
+    /** Edits a media caption while retaining Specialgram's invisible video-shape marker. */
     public void editCaption(long chatId,long messageId,String text){
+        editCaption(chatId,messageId,text,"");
+    }
+
+    public void editCaption(long chatId,long messageId,String text,String videoShape){
         String value=text==null?"":text.trim();
+        if(videoShape!=null&&!videoShape.trim().isEmpty())
+            value+=encodeVideoShape(videoShape);
         TdApi.FormattedText caption=value.isEmpty()?null:new TdApi.FormattedText(value,null);
         safeSend(new TdApi.EditMessageCaption(chatId,messageId,null,caption,false),actionCallback());
     }
