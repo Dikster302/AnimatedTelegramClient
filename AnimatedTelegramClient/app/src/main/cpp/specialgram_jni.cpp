@@ -12,6 +12,17 @@ Java_com_dikster_specialgram_NativeCore_nativeSanitizeDiagnosticRequest(
     return env->NewStringUTF(result == nullptr ? "UnknownRequest" : result);
 }
 
+extern "C" JNIEXPORT jlong JNICALL
+Java_com_dikster_specialgram_NativeCore_nativeStoryRetryAfterMs(
+        JNIEnv* env, jclass, jstring message, jlong fallbackMs) {
+    const char* chars = message == nullptr ? nullptr : env->GetStringUTFChars(message, nullptr);
+    const auto parsed = sg_story_retry_after_ms(
+            chars, fallbackMs < 0 ? 0ULL : static_cast<unsigned long long>(fallbackMs));
+    if (chars != nullptr) env->ReleaseStringUTFChars(message, chars);
+    const auto maxValue = static_cast<unsigned long long>(std::numeric_limits<jlong>::max());
+    return static_cast<jlong>(parsed > maxValue ? maxValue : parsed);
+}
+
 extern "C" JNIEXPORT jstring JNICALL
 Java_com_dikster_specialgram_NativeCore_nativeUserStatusLabel(
         JNIEnv* env, jclass, jint category) {
