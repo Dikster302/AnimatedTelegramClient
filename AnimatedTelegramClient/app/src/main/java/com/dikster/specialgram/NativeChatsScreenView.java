@@ -1802,9 +1802,6 @@ public final class NativeChatsScreenView extends FrameLayout {
                 bottomProfileAvatar.setContentDescription("Фотография профиля");
                 icon=bottomProfileAvatar;
             }else{
-                if(bottomProfileAvatar!=null)
-                    bottomProfileAvatar.update("",state.account==null?"":first(state.account.getName()),
-                            0L,24,false,false,false,state.panelLight);
                 icon=new NavIconView(getContext(),iconKinds[i],active?state.accent:state.muted);
             }
             item.addView(icon,new LinearLayout.LayoutParams(dp(24),dp(24)));
