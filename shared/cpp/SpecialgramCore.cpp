@@ -1,6 +1,7 @@
 #include "SpecialgramCore.h"
 
 #include <cstdint>
+#include <limits>
 
 namespace specialgram {
 
@@ -15,6 +16,51 @@ std::string sanitizeDiagnosticRequest(const std::string& request) {
         }
     }
     return safe.empty() ? "UnknownRequest" : safe;
+}
+
+
+std::uint64_t storyRetryAfterMs(const std::string& message, std::uint64_t fallbackMs) {
+    auto lower = [](unsigned char value) -> unsigned char {
+        return value >= 'A' && value <= 'Z'
+            ? static_cast<unsigned char>(value - 'A' + 'a') : value;
+    };
+    const std::string retryToken = "retry after";
+    const std::string floodToken = "flood_wait_";
+    std::size_t digits = std::string::npos;
+    for (std::size_t i = 0; i < message.size(); ++i) {
+        if (i + retryToken.size() <= message.size()) {
+            bool match = true;
+            for (std::size_t j = 0; j < retryToken.size(); ++j)
+                if (lower(static_cast<unsigned char>(message[i + j])) != retryToken[j]) {
+                    match = false; break;
+                }
+            if (match) {
+                digits = i + retryToken.size();
+                while (digits < message.size() &&
+                       (message[digits] == ' ' || message[digits] == '\\t')) ++digits;
+                break;
+            }
+        }
+        if (i + floodToken.size() <= message.size()) {
+            bool match = true;
+            for (std::size_t j = 0; j < floodToken.size(); ++j)
+                if (lower(static_cast<unsigned char>(message[i + j])) != floodToken[j]) {
+                    match = false; break;
+                }
+            if (match) { digits = i + floodToken.size(); break; }
+        }
+    }
+    if (digits == std::string::npos || digits >= message.size() ||
+        message[digits] < '0' || message[digits] > '9') return fallbackMs;
+    std::uint64_t seconds = 0;
+    const std::uint64_t maximum = std::numeric_limits<std::uint64_t>::max();
+    for (std::size_t i = digits; i < message.size() &&
+         message[i] >= '0' && message[i] <= '9'; ++i) {
+        const unsigned int digit = static_cast<unsigned int>(message[i] - '0');
+        if (seconds > (maximum - digit) / 10) return maximum;
+        seconds = seconds * 10 + digit;
+    }
+    return seconds > maximum / 1000 ? maximum : seconds * 1000;
 }
 
 std::string userStatusLabel(int category) {
