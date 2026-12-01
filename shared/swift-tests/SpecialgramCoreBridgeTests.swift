@@ -20,6 +20,19 @@ final class SpecialgramCoreBridgeTests: XCTestCase {
             firstDate: 100, firstId: -1, secondDate: 100, secondId: -2), 0)
     }
 
+    func testSharedStoryOrdering() {
+        XCTAssertEqual(SpecialgramCoreBridge.compareStoryOrder(
+            firstDate: 100, firstStoryId: 1, secondDate: 101, secondStoryId: 1), -1)
+        XCTAssertEqual(SpecialgramCoreBridge.compareStoryOrder(
+            firstDate: 100, firstStoryId: 2, secondDate: 100, secondStoryId: 1), 1)
+        XCTAssertEqual(SpecialgramCoreBridge.compareStoryGroupOrder(
+            firstUnread: true, firstLatestDate: 10, firstChatId: 5,
+            secondUnread: false, secondLatestDate: 99, secondChatId: 1), -1)
+        XCTAssertEqual(SpecialgramCoreBridge.compareStoryGroupOrder(
+            firstUnread: false, firstLatestDate: 10, firstChatId: 5,
+            secondUnread: false, secondLatestDate: 10, secondChatId: 6), -1)
+    }
+
     func testSharedUserStatusLabels() {
         XCTAssertEqual(SpecialgramCoreBridge.userStatusLabel(0), "в сети")
         XCTAssertEqual(SpecialgramCoreBridge.userStatusLabel(1), "был(а) недавно")
