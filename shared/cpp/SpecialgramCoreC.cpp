@@ -16,6 +16,15 @@ extern "C" const char* sg_sanitize_diagnostic_request(const char* request) {
     return result.c_str();
 }
 
+extern "C" const char* sg_user_status_label(int category) {
+    try {
+        result = specialgram::userStatusLabel(category);
+    } catch (...) {
+        result = "давно не был(а) в сети";
+    }
+    return result.c_str();
+}
+
 extern "C" const char* sg_encode_video_shape(const char* shape) {
     try {
         result = specialgram::encodeVideoShape(shape == nullptr ? "circle" : shape);
