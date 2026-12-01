@@ -31,6 +31,16 @@ int main() {
     assert(std::string(sg_decode_video_shape(nullptr)) == "circle");
     assert(std::string(sg_decode_video_shape(sg_encode_video_shape(nullptr))) == "circle");
     assert(sanitizeDiagnosticRequest("123") == "123");
+    assert(specialgram::normalizeVideoShape("circle") == "circle");
+    assert(specialgram::normalizeVideoShape("square") == "square");
+    assert(specialgram::normalizeVideoShape("rounded") == "rounded");
+    assert(specialgram::normalizeVideoShape("heart") == "heart");
+    assert(specialgram::normalizeVideoShape("star") == "star");
+    assert(specialgram::normalizeVideoShape("hexagon") == "hexagon");
+    assert(specialgram::normalizeVideoShape("rect") == "circle");
+    assert(specialgram::normalizeVideoShape("") == "circle");
+    assert(std::string(sg_normalize_video_shape("heart")) == "heart");
+    assert(std::string(sg_normalize_video_shape(nullptr)) == "circle");
 
     return 0;
 }
