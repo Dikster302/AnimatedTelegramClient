@@ -1,5 +1,7 @@
 #include "SpecialgramCore.h"
 
+#include <cstdint>
+
 namespace specialgram {
 
 std::string sanitizeDiagnosticRequest(const std::string& request) {
