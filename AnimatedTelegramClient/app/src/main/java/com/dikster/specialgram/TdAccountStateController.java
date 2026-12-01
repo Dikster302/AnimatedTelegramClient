@@ -27,7 +27,12 @@ public final class TdAccountStateController {
         TgAccount mapped = TdUserMapper.toAccount(user, previous);
         listener.enqueueUserFullInfo(user.id);
 
-        TdApi.File photo = user.profilePhoto == null ? null : user.profilePhoto.small;
+        // Use TDLib's large profile-photo file for the visible avatar. The
+        // profile-photo history gallery also keeps its largest size, so both
+        // references resolve to the same persistent file instead of showing the
+        // current avatar twice at two different resolutions.
+        TdApi.File photo = user.profilePhoto == null ? null
+                : user.profilePhoto.big != null ? user.profilePhoto.big : user.profilePhoto.small;
         int photoId = photo == null ? 0 : photo.id;
         listener.setMyPhotoFileId(photoId > 0 ? photoId : null);
         listener.setMyPhotoId(user.profilePhoto == null ? null : user.profilePhoto.id);
