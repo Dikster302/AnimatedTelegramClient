@@ -69,6 +69,18 @@ int main() {
     assert(specialgram::compareMessageOrder(100, -1, 100, 10) == 1);
     assert(specialgram::compareMessageOrder(100, -2, 100, -1) == 0);
     assert(sg_compare_message_order(100, 10, 100, 20) == -1);
+    assert(specialgram::compareStoryOrder(100, 1, 101, 1) == -1);
+    assert(specialgram::compareStoryOrder(101, 1, 100, 1) == 1);
+    assert(specialgram::compareStoryOrder(100, 1, 100, 2) == -1);
+    assert(specialgram::compareStoryOrder(100, 2, 100, 1) == 1);
+    assert(specialgram::compareStoryOrder(100, 2, 100, 2) == 0);
+    assert(specialgram::compareStoryGroupOrder(true, 10, 5, false, 99, 1) == -1);
+    assert(specialgram::compareStoryGroupOrder(false, 99, 1, false, 10, 5) == -1);
+    assert(specialgram::compareStoryGroupOrder(false, 10, 5, false, 10, 6) == -1);
+    assert(specialgram::compareStoryGroupOrder(false, 10, 6, false, 10, 5) == 1);
+    assert(specialgram::compareStoryGroupOrder(false, 10, 5, false, 10, 5) == 0);
+    assert(sg_compare_story_order(100, 1, 100, 2) == -1);
+    assert(sg_compare_story_group_order(1, 10, 5, 0, 99, 1) == -1);
     assert(specialgram::userStatusLabel(0) == "в сети");
     assert(specialgram::userStatusLabel(1) == "был(а) недавно");
     assert(specialgram::userStatusLabel(2) == "был(а) на этой неделе");
