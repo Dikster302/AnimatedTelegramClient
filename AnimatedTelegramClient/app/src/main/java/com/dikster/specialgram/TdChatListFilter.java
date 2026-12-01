@@ -53,7 +53,10 @@ public final class TdChatListFilter {
                 .thenComparing(Comparator.comparingLong(TgChat::getPinnedOrder).reversed());
         comparator = newestFirst
                 ? comparator.thenComparing(Comparator.comparingInt(TgChat::getLastDate).reversed())
-                : comparator.thenComparing(chat -> chat.getTitle().toLowerCase(Locale.ROOT));
+                : comparator.thenComparing(chat -> {
+                    String title = chat.getTitle();
+                    return title == null ? "" : title.toLowerCase(Locale.ROOT);
+                });
         result.sort(comparator);
         return result;
     }
