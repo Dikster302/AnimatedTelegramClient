@@ -138,6 +138,9 @@ public final class NativeChatsHeaderView extends LinearLayout {
         addMenuItem(sheet,NativeActionGlyphView.PERSON,"Контакты",()->{
             dialog.dismiss();if(listener!=null)listener.onSelectTab(1);
         },false);
+        addMenuItem(sheet,NativeActionGlyphView.PHONE,"Звонки",()->{
+            dialog.dismiss();if(listener!=null)listener.onOpenCalls();
+        },false);
         addMenuItem(sheet,NativeActionGlyphView.SETTINGS,"Настройки",()->{
             dialog.dismiss();if(listener!=null)listener.onSelectTab(2);
         },false);
