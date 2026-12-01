@@ -370,6 +370,10 @@ public final class TdLibClient implements AutoCloseable {
                         storyStateRef[0].updateStory(story, viewed);
                         updateStoryAlbumMetadata(story);
                     }
+                    @Override public void onStoryMetadata(TdApi.Story story) {
+                        // Album-only refresh must not overwrite the story's read state.
+                        updateStoryAlbumMetadata(story);
+                    }
                     @Override public void onError(TdApi.Error error) {
                         reportOperationError(error == null || error.message == null
                                 ? "Не удалось загрузить историю" : error.message);
