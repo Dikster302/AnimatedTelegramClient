@@ -109,6 +109,7 @@ public final class NativeQrCodeDialog {
         SpecialgramAnimations.animateDialogIn(page);
     }
 
+    // Keep QR rendering local so the profile page works without a network round-trip.
     private static Bitmap makeQr(String value){
         try{
             BitMatrix matrix=new MultiFormatWriter().encode(value,BarcodeFormat.QR_CODE,640,640);
