@@ -83,10 +83,22 @@ public final class TdStoryContentQueue implements AutoCloseable {
             if (refresh) completed.remove(item.key());
             if (completed.contains(item.key())) return;
             if (!queued.add(item.key())) {
-                // If this exact item is already in flight, schedule one fresh read
-                // after it completes so a pre-mutation response cannot win the race.
-                if (refresh && item.key().equals(activeKey))
-                    refreshAfterCurrent.add(item.key());
+                if (refresh) {
+                    if (item.key().equals(activeKey)) {
+                        // An active response may predate a mutation. Follow it with
+                        // one metadata-only read after the active request completes.
+                        refreshAfterCurrent.add(item.key());
+                    } else {
+                        // The request is queued but has not started yet. Promote that
+                        // queued item instead of silently losing the forced refresh.
+                        for (Item pendingItem : pending) {
+                            if (pendingItem.key().equals(item.key())) {
+                                pendingItem.metadataOnly = true;
+                                break;
+                            }
+                        }
+                    }
+                }
                 return;
             }
             pending.addLast(item);
