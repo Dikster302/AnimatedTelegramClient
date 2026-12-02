@@ -634,8 +634,9 @@ public final class NativeMessageComposerView extends LinearLayout {
         item.setGravity(Gravity.CENTER);
         item.setPadding(dp(4),dp(2),dp(4),dp(2));
         LinearLayout.LayoutParams itemParams=new LinearLayout.LayoutParams(dp(82),dp(76));
-        TextView icon=text(getContext(),glyph,selected?0xFF5C91F5:Color.WHITE,22,true);
-        icon.setGravity(Gravity.CENTER);
+        AttachmentDockGlyph icon=new AttachmentDockGlyph(getContext(),title,
+                selected?0xFF5C91F5:Color.WHITE);
+        icon.setContentDescription(title);
         if(selected){
             GradientDrawable selectedIcon=new GradientDrawable();
             selectedIcon.setColor(0x333C78E8);selectedIcon.setCornerRadius(dp(19));
@@ -754,6 +755,60 @@ public final class NativeMessageComposerView extends LinearLayout {
         LayoutParams itemParams=new LayoutParams(LayoutParams.MATCH_PARENT,dp(72));
         itemParams.bottomMargin=dp(3);
         parent.addView(item,itemParams);
+    }
+
+    private final class AttachmentDockGlyph extends View{
+        private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final String title;
+        private final int color;
+        AttachmentDockGlyph(Context context,String title,int color){
+            super(context);this.title=title;this.color=color;
+        }
+        @Override protected void onDraw(Canvas canvas){
+            super.onDraw(canvas);
+            float d=getResources().getDisplayMetrics().density;
+            float cx=getWidth()/2f,cy=getHeight()/2f;
+            p.setColor(color);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2f*d);
+            p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);
+            Path path=new Path();
+            if("Галерея".equals(title)){
+                canvas.drawRoundRect(cx-9*d,cy-8*d,cx+9*d,cy+8*d,2*d,2*d,p);
+                canvas.drawCircle(cx+4*d,cy-3*d,1.8f*d,p);
+                path.moveTo(cx-7*d,cy+5*d);path.lineTo(cx-2*d,cy);
+                path.lineTo(cx+1*d,cy+3*d);path.lineTo(cx+4*d,cy);
+                path.lineTo(cx+7*d,cy+5*d);canvas.drawPath(path,p);
+            }else if("Файл".equals(title)){
+                path.moveTo(cx-6*d,cy-10*d);path.lineTo(cx+3*d,cy-10*d);
+                path.lineTo(cx+8*d,cy-5*d);path.lineTo(cx+8*d,cy+10*d);
+                path.lineTo(cx-6*d,cy+10*d);path.close();canvas.drawPath(path,p);
+                canvas.drawLine(cx+3*d,cy-10*d,cx+3*d,cy-5*d,p);
+                canvas.drawLine(cx+3*d,cy-5*d,cx+8*d,cy-5*d,p);
+            }else if("Геопозиция".equals(title)){
+                path.moveTo(cx,cy+10*d);
+                path.cubicTo(cx-2*d,cy+6*d,cx-9*d,cy-1*d,cx-9*d,cy-6*d);
+                path.cubicTo(cx-9*d,cy-17*d,cx+9*d,cy-17*d,cx+9*d,cy-6*d);
+                path.cubicTo(cx+9*d,cy-1*d,cx+2*d,cy+6*d,cx,cy+10*d);
+                canvas.drawPath(path,p);canvas.drawCircle(cx,cy-6*d,2.7f*d,p);
+            }else if("Статья".equals(title)){
+                canvas.drawRoundRect(cx-8*d,cy-10*d,cx+8*d,cy+10*d,2*d,2*d,p);
+                canvas.drawLine(cx-4*d,cy-4*d,cx+4*d,cy-4*d,p);
+                canvas.drawLine(cx-4*d,cy,cx+4*d,cy,p);
+                canvas.drawLine(cx-4*d,cy+4*d,cx+2*d,cy+4*d,p);
+            }else if("Контакт".equals(title)){
+                canvas.drawCircle(cx,cy-5*d,4*d,p);
+                canvas.drawArc(cx-9*d,cy-1*d,cx+9*d,cy+14*d,180f,180f,false,p);
+            }else if("Музыка".equals(title)){
+                canvas.drawLine(cx+5*d,cy-9*d,cx+5*d,cy+4*d,p);
+                canvas.drawLine(cx+5*d,cy-9*d,cx-4*d,cy-6*d,p);
+                canvas.drawLine(cx-4*d,cy-6*d,cx-4*d,cy+6*d,p);
+                p.setStyle(Paint.Style.FILL);
+                canvas.drawCircle(cx-6*d,cy+6*d,3*d,p);
+                canvas.drawCircle(cx+3*d,cy+4*d,3*d,p);
+            }else if("Видео".equals(title)){
+                path.moveTo(cx-6*d,cy-9*d);path.lineTo(cx+8*d,cy);
+                path.lineTo(cx-6*d,cy+9*d);path.close();canvas.drawPath(path,p);
+            }
+        }
     }
 
     private final class AttachmentCameraGlyph extends View{
