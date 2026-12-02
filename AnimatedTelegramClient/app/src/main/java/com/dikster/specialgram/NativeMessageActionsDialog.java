@@ -93,10 +93,11 @@ public final class NativeMessageActionsDialog {
                         dialog.dismiss();
                     });
         }
-        boolean canDeleteForEveryone=message.getOutgoing();
-        if(!canDeleteForEveryone&&chats!=null)for(TgChat item:chats){
-            if(item!=null&&item.getId()==currentChatId&&item.isPrivateChat()){canDeleteForEveryone=true;break;}
+        boolean deleteForEveryone=message.getOutgoing();
+        if(!deleteForEveryone&&chats!=null)for(TgChat item:chats){
+            if(item!=null&&item.getId()==currentChatId&&item.isPrivateChat()){deleteForEveryone=true;break;}
         }
+        final boolean canDeleteForEveryone=deleteForEveryone;
         addActionRow(context,root,"⌫","Удалить",0xFFFF7185,"",mutedColor,
                 ()->{if(listener!=null)listener.onDelete(message,canDeleteForEveryone);dialog.dismiss();});
         dialog.setContentView(root);
