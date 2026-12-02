@@ -366,7 +366,7 @@ public final class NativeMessageActionsDialog {
         row.setPadding(dp(context,14),0,dp(context,12),0);
         row.setMinimumHeight(dp(context,54));
         row.setFocusable(true);row.setClickable(true);
-        row.setBackground(SpecialgramUi.ripple(context,dividerFor(textColor),altSurfaceFor(textColor),10f));
+        row.setBackground(SpecialgramUi.ripple(context,dividerFor(color),altSurfaceFor(color),10f));
         ActionGlyphView icon=new ActionGlyphView(context,glyph,color);
         row.addView(icon,new LinearLayout.LayoutParams(dp(context,32),dp(context,40)));
         TextView caption=label(context,title,color,16,false);
