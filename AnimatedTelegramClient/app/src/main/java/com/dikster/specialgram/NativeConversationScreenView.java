@@ -124,24 +124,25 @@ public final class NativeConversationScreenView extends FrameLayout {
                 canRevoke=true;
                 for(TgMessage item:selected)if(item==null||!item.getOutgoing()){canRevoke=false;break;}
             }
+            final boolean canRevokeSelected=canRevoke;
             android.widget.CheckBox revoke=new android.widget.CheckBox(getContext());
             revoke.setText("Удалить также для собеседника");
             revoke.setTextColor(textColor);
             revoke.setButtonTintList(android.content.res.ColorStateList.valueOf(accentColor));
-            revoke.setChecked(canRevoke);revoke.setEnabled(canRevoke);
+            revoke.setChecked(canRevokeSelected);revoke.setEnabled(canRevokeSelected);
             LinearLayout content=new LinearLayout(getContext());
             content.setOrientation(LinearLayout.VERTICAL);
             content.setPadding(dp(22),dp(10),dp(22),dp(4));
             android.widget.TextView prompt=new android.widget.TextView(getContext());
             prompt.setText("Удалить выбранные сообщения ("+selected.size()+")?");
             prompt.setTextColor(textColor);prompt.setTextSize(16);content.addView(prompt);
-            if(canRevoke)content.addView(revoke);
+            if(canRevokeSelected)content.addView(revoke);
             new android.app.AlertDialog.Builder(getContext()).setView(content)
                     .setNegativeButton("Отмена",(d,w)->{})
                     .setPositiveButton("Удалить",(d,w)->{
                         if(messageList!=null)messageList.cancelSelection();
                         if(listener!=null)for(TgMessage item:selected)
-                            listener.onDeleteMessage(item,canRevoke&&revoke.isChecked());
+                            listener.onDeleteMessage(item,canRevokeSelected&&revoke.isChecked());
                     }).show();
         }
     };
