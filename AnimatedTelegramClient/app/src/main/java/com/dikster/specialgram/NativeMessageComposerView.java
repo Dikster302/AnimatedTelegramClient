@@ -675,7 +675,9 @@ public final class NativeMessageComposerView extends LinearLayout {
         item.setOrientation(VERTICAL);
         item.setGravity(Gravity.CENTER);
         item.setPadding(dp(4),dp(2),dp(4),dp(2));
-        LinearLayout.LayoutParams itemParams=new LinearLayout.LayoutParams(dp(82),dp(76));
+        // Five primary Telegram-style destinations fit across the dock; extra Specialgram
+        // destinations remain horizontally reachable without crowding the first row.
+        LinearLayout.LayoutParams itemParams=new LinearLayout.LayoutParams(dp(72),dp(68));
         AttachmentDockGlyph icon=new AttachmentDockGlyph(getContext(),title,
                 selected?accentColor:textColor);
         icon.setContentDescription(title);
@@ -684,11 +686,11 @@ public final class NativeMessageComposerView extends LinearLayout {
             selectedIcon.setColor((accentColor&0x00FFFFFF)|0x55000000);selectedIcon.setCornerRadius(dp(19));
             icon.setBackground(selectedIcon);
         }
-        item.addView(icon,new LayoutParams(dp(42),dp(42)));
-        TextView caption=text(getContext(),title,selected?accentColor:textColor,11,true);
+        item.addView(icon,new LayoutParams(dp(38),dp(38)));
+        TextView caption=text(getContext(),title,selected?accentColor:textColor,10,true);
         caption.setGravity(Gravity.CENTER);
         caption.setSingleLine(true);
-        item.addView(caption,new LayoutParams(LayoutParams.MATCH_PARENT,dp(22)));
+        item.addView(caption,new LayoutParams(LayoutParams.MATCH_PARENT,dp(20)));
         if(action!=null){
             item.setFocusable(true);item.setClickable(true);
             item.setBackground(SpecialgramUi.ripple(getContext(),0x22FFFFFF,Color.TRANSPARENT,16f));
