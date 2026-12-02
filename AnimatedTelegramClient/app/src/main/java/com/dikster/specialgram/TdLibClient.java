@@ -48,6 +48,7 @@ public final class TdLibClient implements AutoCloseable {
     private final ChatCacheRepository chatCacheRepository;
     private final AtomicBoolean chatStateInitialized = new AtomicBoolean(false);
     private final Object chatStateLock = new Object();
+    private Long lastMessageCacheChatId;
     private final TdLibClientState<Auth> auth = new TdLibClientState<>(Auth.Loading);
     private final TdLibClientState<List<TgChat>> chats = new TdLibClientState<>(Collections.emptyList());
     private final TdLibClientState<List<TgChatFolder>> chatFolders = new TdLibClientState<>(Collections.emptyList());
@@ -162,13 +163,15 @@ public final class TdLibClient implements AutoCloseable {
                         callback == null ? null : callback::onError, reportError),
                 new TdAnimatedMessageController.TextProgressListener() {
                     @Override public void onTextProgress(long chatId, long messageId, String text) {
-                        mainHandler.post(() -> applyAnimatedTextProgress(chatId, messageId, text));
+                        // Intermediate 40 ms character frames are UI-only. Persist
+                        // once when the complete text has been acknowledged.
+                        mainHandler.post(() -> applyAnimatedTextProgress(chatId, messageId, text, false));
                     }
                     @Override public void onTextProgressFinished(long chatId, long messageId, String text) {
                         mainHandler.post(() -> {
                             // If the row is not in the active list yet, keep the final text
                             // until the coalesced GetMessage callback has reconciled it.
-                            if (applyAnimatedTextProgress(chatId, messageId, text)
+                            if (applyAnimatedTextProgress(chatId, messageId, text, true)
                                     && !animatedMessageFetches.contains(messageId))
                                 pendingAnimatedText.remove(messageId, text);
                         });
@@ -490,6 +493,9 @@ public final class TdLibClient implements AutoCloseable {
             @Override public List<TgChat> chats() { return chats.getValue(); }
             @Override public List<TgMessage> messages() { return messages.getValue(); }
             @Override public void setMessages(List<TgMessage> value) { setActiveMessages(value); }
+            @Override public void setMessagesTransient(List<TgMessage> value) {
+                messages.setValue(value == null ? Collections.emptyList() : value);
+            }
             @Override public void deleteMessages(long chatId, List<Long> ids) { chatCacheRepository.deleteMessages(chatId, ids); }
             @Override public void cacheMessage(long chatId, TgMessage message) {
                 chatCacheRepository.upsertMessages(chatId, Collections.singletonList(message));
@@ -714,6 +720,7 @@ public final class TdLibClient implements AutoCloseable {
                         ? "ошибка параметров TDLib" : error.message))), false);
             }
             @Override public void onAuthorized() {
+                flushPendingNotificationRemovals();
                 pushRegistrationController.onAuthorized();
                 send(new TdApi.SetOption("notification_group_count_max", new TdApi.OptionValueInteger(10)),
                         null, null, false);
@@ -799,7 +806,8 @@ public final class TdLibClient implements AutoCloseable {
         updateDispatchQueue.markReady();
     }
 
-    private boolean applyAnimatedTextProgress(long chatId, long messageId, String text) {
+    private boolean applyAnimatedTextProgress(long chatId, long messageId, String text,
+                                              boolean persistToCache) {
         if (chatId == 0L || messageId == 0L || text == null) return false;
         boolean active = Objects.equals(chatSession.getActiveChat(), chatId);
         if (active) {
@@ -814,7 +822,8 @@ public final class TdLibClient implements AutoCloseable {
             }
             if (found) {
                 pendingAnimatedText.put(messageId, text);
-                setActiveMessages(updated);
+                if (persistToCache) setActiveMessages(updated);
+                else messages.setValue(updated);
                 return true;
             }
         }
@@ -876,9 +885,30 @@ public final class TdLibClient implements AutoCloseable {
 
     private void setActiveMessages(List<TgMessage> value) {
         List<TgMessage> snapshot = value == null ? Collections.emptyList() : value;
-        messages.setValue(snapshot);
         Long activeChat = chatSession.getActiveChat();
-        if (activeChat != null) chatCacheRepository.upsertMessages(activeChat, snapshot);
+        List<TgMessage> previous = messages.getValue();
+        messages.setValue(snapshot);
+        if (activeChat == null) {
+            lastMessageCacheChatId = null;
+            return;
+        }
+
+        // Most message-state updates replace just one immutable row in an otherwise
+        // unchanged list. Persist only those changed/new rows instead of rebuilding
+        // and serializing all 500 cached messages on every read/reaction/status tick.
+        java.util.Map<Long, TgMessage> oldById = new java.util.HashMap<>();
+        if (Objects.equals(lastMessageCacheChatId, activeChat) && previous != null) {
+            for (TgMessage item : previous)
+                if (item != null) oldById.put(item.getId(), item);
+        }
+        List<TgMessage> changed = new ArrayList<>();
+        for (TgMessage item : snapshot) {
+            if (item == null) continue;
+            TgMessage old = oldById.get(item.getId());
+            if (old == null || !old.equals(item)) changed.add(item);
+        }
+        lastMessageCacheChatId = activeChat;
+        if (!changed.isEmpty()) chatCacheRepository.upsertMessages(activeChat, changed);
     }
 
     private void setChats(List<TgChat> value) {
@@ -1258,11 +1288,36 @@ public final class TdLibClient implements AutoCloseable {
     public TdLibClientState<String> getOperationError() { return operationError; }
 
     public void removeNotification(int groupId, int notificationId) {
-        if (groupId > 0 && notificationId > 0)
+        if (groupId <= 0 || notificationId <= 0) return;
+        if (auth.getValue() == Auth.Ready) {
             send(new TdApi.RemoveNotification(groupId, notificationId), null, null, false);
+            return;
+        }
+        // A dismiss receiver can cold-start the process before TDLib reaches
+        // WaitTdlibParameters. Queue a small bounded set instead of calling TDLib
+        // before its parameters have been initialized.
+        synchronized (notificationRemovalLock) {
+            if (pendingNotificationRemovals.size() >= 64)
+                pendingNotificationRemovals.removeFirst();
+            pendingNotificationRemovals.addLast(new long[]{groupId, notificationId});
+        }
     }
+
+    private void flushPendingNotificationRemovals() {
+        List<long[]> pending = new ArrayList<>();
+        synchronized (notificationRemovalLock) {
+            while (!pendingNotificationRemovals.isEmpty())
+                pending.add(pendingNotificationRemovals.removeFirst());
+        }
+        for (long[] item : pending) {
+            if (item != null && item.length == 2 && item[0] > 0L && item[1] > 0L)
+                send(new TdApi.RemoveNotification((int) item[0], (int) item[1]), null, null, false);
+        }
+    }
+
     public void removeNotificationGroup(int groupId) {
-        if (groupId > 0 && notificationController.hasGroup(groupId))
+        if (groupId > 0 && auth.getValue() == Auth.Ready
+                && notificationController.hasGroup(groupId))
             send(new TdApi.RemoveNotificationGroup(groupId, 0), null, null, false);
     }
 

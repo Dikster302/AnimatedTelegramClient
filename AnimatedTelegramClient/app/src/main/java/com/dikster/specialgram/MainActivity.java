@@ -56,6 +56,8 @@ public final class MainActivity extends Activity implements LifecycleOwner {
             INCOMING=SpecialgramTheme.INCOMING_BUBBLE, OUTGOING=SpecialgramTheme.OUTGOING_BUBBLE;
 
     private final Handler handler=new Handler(Looper.getMainLooper());
+    private final java.util.concurrent.atomic.AtomicBoolean stateRefreshScheduled =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
     private final java.util.concurrent.ExecutorService attachmentPreparationExecutor=java.util.concurrent.Executors.newSingleThreadExecutor();
     private SpecialgramApp app;
     private TdLibClient td;
@@ -1713,9 +1715,15 @@ public final class MainActivity extends Activity implements LifecycleOwner {
     private String safeMessage(Exception error){return error.getMessage()==null?"ошибка файла":error.getMessage();}
 
     private void observeTdLibStateChanges(){
-        Runnable changed=()->handler.post(()->{
-            if(!isFinishing()&&td!=null)refreshNow();
-        });
+        // TDLib can publish many related state changes in one burst. Keep at most
+        // one pending UI refresh; refreshNow() reads the latest immutable snapshots.
+        Runnable changed=()->{
+            if(!stateRefreshScheduled.compareAndSet(false,true))return;
+            handler.post(()->{
+                stateRefreshScheduled.set(false);
+                if(!isFinishing()&&!isDestroyed()&&td!=null)refreshNow();
+            });
+        };
         td.getAuth().setChangeListener(changed);
         td.getChats().setChangeListener(changed);
         td.getChatFolders().setChangeListener(changed);

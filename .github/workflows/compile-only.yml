@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/native-android-core
+      - feature/chat-telegram-parity
     paths:
       - "AnimatedTelegramClient/**"
       - "shared/cpp/**"

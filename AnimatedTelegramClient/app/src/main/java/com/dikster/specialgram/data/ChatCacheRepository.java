@@ -59,7 +59,12 @@ public final class ChatCacheRepository implements AutoCloseable {
         thread.setDaemon(true);
         return thread;
     });
-    private final AtomicReference<List<ChatEntity>> pendingSnapshot = new AtomicReference<>();
+    // Full replacement and incremental updates stay distinct: replacement deletes
+    // stale rows only after a complete Main+Archive chat-list load has finished.
+    private final AtomicReference<List<TgChat>> pendingSnapshot = new AtomicReference<>();
+    // setChats() is called for frequent title/typing/read/story updates. Retain only
+    // the latest immutable model snapshot and convert it once on the cache thread.
+    private final AtomicReference<List<TgChat>> pendingChatUpsert = new AtomicReference<>();
     private final AtomicBoolean writeScheduled = new AtomicBoolean(false);
     private final AtomicBoolean closed = new AtomicBoolean(false);
     private final Object lifecycleLock = new Object();
@@ -94,11 +99,15 @@ public final class ChatCacheRepository implements AutoCloseable {
     /** Сохраняет/обновляет только переданные сообщения, не затрагивая старые страницы. */
     public void upsertMessages(long chatId, List<TgMessage> messages) {
         if (closed.get() || messages == null || messages.isEmpty()) return;
-        List<MessageEntity> rows = new ArrayList<>(messages.size());
-        for (TgMessage message : messages)
-            if (message != null) rows.add(MessageEntity.from(chatId, message));
-        if (rows.isEmpty()) return;
+        // Keep only model references on the caller (often the main thread). Entity
+        // conversion includes waveform copies and reaction JSON and belongs on the
+        // dedicated cache thread, not in TDLib/UI update callbacks.
+        List<TgMessage> snapshot = new ArrayList<>(messages.size());
+        for (TgMessage message : messages) if (message != null) snapshot.add(message);
+        if (snapshot.isEmpty()) return;
         execute(() -> {
+            List<MessageEntity> rows = new ArrayList<>(snapshot.size());
+            for (TgMessage message : snapshot) rows.add(MessageEntity.from(chatId, message));
             database.chatDao().upsertMessages(rows);
             pruneMessageCache(chatId);
         });
@@ -113,12 +122,14 @@ public final class ChatCacheRepository implements AutoCloseable {
     /** Атомарно заменяет временный ID отправки на подтверждённый TDLib ID. */
     public void replaceMessageId(long chatId, long oldMessageId, TgMessage confirmedMessage) {
         if (closed.get() || confirmedMessage == null) return;
-        MessageEntity row = MessageEntity.from(chatId, confirmedMessage);
-        execute(() -> database.runInTransaction(() -> {
-            database.chatDao().deleteMessages(chatId, Collections.singletonList(oldMessageId));
-            database.chatDao().upsertMessages(Collections.singletonList(row));
-            pruneMessageCache(chatId);
-        }));
+        execute(() -> {
+            MessageEntity row = MessageEntity.from(chatId, confirmedMessage);
+            database.runInTransaction(() -> {
+                database.chatDao().deleteMessages(chatId, Collections.singletonList(oldMessageId));
+                database.chatDao().upsertMessages(Collections.singletonList(row));
+                pruneMessageCache(chatId);
+            });
+        });
     }
 
     private void pruneMessageCache(long chatId) {
@@ -142,20 +153,27 @@ public final class ChatCacheRepository implements AutoCloseable {
     /** Сохраняет частичные TDLib-обновления, не удаляя ещё не загруженные чаты. */
     public void upsertChats(List<TgChat> chats) {
         if (closed.get() || chats == null || chats.isEmpty()) return;
-        List<ChatEntity> rows = new ArrayList<>(chats.size());
-        for (TgChat chat : chats) if (chat != null) rows.add(ChatEntity.from(chat));
-        if (rows.isEmpty()) return;
-        execute(() -> database.chatDao().upsertChats(rows));
+        // TgChat is immutable, so a shallow list snapshot is safe and much cheaper
+        // than allocating a ChatEntity for every row on every TDLib update.
+        List<TgChat> snapshot = Collections.unmodifiableList(new ArrayList<>(chats));
+        synchronized (lifecycleLock) {
+            if (closed.get()) return;
+            pendingChatUpsert.set(snapshot);
+            scheduleWriteLocked();
+        }
     }
 
     /** Заменяет полный снимок списка чатов; быстрые обновления объединяются. */
     public void replaceAll(List<TgChat> chats) {
-        List<ChatEntity> snapshot = new ArrayList<>();
-        if (chats != null) for (TgChat chat : chats)
-            if (chat != null) snapshot.add(ChatEntity.from(chat));
+        List<TgChat> snapshot = chats == null
+                ? Collections.emptyList()
+                : Collections.unmodifiableList(new ArrayList<>(chats));
         synchronized (lifecycleLock) {
             if (closed.get()) return;
-            pendingSnapshot.set(Collections.unmodifiableList(snapshot));
+            // A complete replacement snapshot supersedes older pending incremental
+            // snapshots. Later upserts will be applied after this replacement.
+            pendingChatUpsert.set(null);
+            pendingSnapshot.set(snapshot);
             scheduleWriteLocked();
         }
     }
@@ -186,19 +204,41 @@ public final class ChatCacheRepository implements AutoCloseable {
     }
 
     private void drainPendingSnapshots() {
-        while (true) {
-            List<ChatEntity> snapshot = pendingSnapshot.getAndSet(null);
-            if (snapshot != null) {
-                try {
-                    database.runInTransaction(() -> {
-                        database.chatDao().deleteAll();
-                        if (!snapshot.isEmpty()) database.chatDao().insertAll(snapshot);
-                    });
-                } catch (RuntimeException ignored) { }
-            }
+        final List<TgChat> replacement;
+        final List<TgChat> updates;
+        synchronized (lifecycleLock) {
+            replacement = pendingSnapshot.getAndSet(null);
+            updates = pendingChatUpsert.getAndSet(null);
+            // Release the slot before doing disk work. A burst can then enqueue one
+            // follow-up drain behind already queued DB operations instead of keeping
+            // this worker in an endless loop while TDLib continues to publish updates.
             writeScheduled.set(false);
-            if (pendingSnapshot.get() == null
-                    || !writeScheduled.compareAndSet(false, true)) return;
+        }
+
+        if (replacement != null) {
+            try {
+                List<ChatEntity> rows = new ArrayList<>(replacement.size());
+                for (TgChat chat : replacement)
+                    if (chat != null) rows.add(ChatEntity.from(chat));
+                database.runInTransaction(() -> {
+                    database.chatDao().deleteAll();
+                    if (!rows.isEmpty()) database.chatDao().insertAll(rows);
+                });
+            } catch (RuntimeException ignored) { }
+        }
+
+        if (updates != null && !updates.isEmpty()) {
+            try {
+                List<ChatEntity> rows = new ArrayList<>(updates.size());
+                for (TgChat chat : updates)
+                    if (chat != null) rows.add(ChatEntity.from(chat));
+                if (!rows.isEmpty()) database.chatDao().upsertChats(rows);
+            } catch (RuntimeException ignored) { }
+        }
+
+        synchronized (lifecycleLock) {
+            if (!closed.get() && (pendingSnapshot.get() != null
+                    || pendingChatUpsert.get() != null)) scheduleWriteLocked();
         }
     }
 
@@ -209,13 +249,23 @@ public final class ChatCacheRepository implements AutoCloseable {
             // executor. Flush the last coalesced snapshot before closing Room.
             try {
                 io.execute(() -> {
-                    List<ChatEntity> snapshot = pendingSnapshot.getAndSet(null);
+                    List<TgChat> snapshot = pendingSnapshot.getAndSet(null);
+                    List<TgChat> updates = pendingChatUpsert.getAndSet(null);
                     try {
                         if (snapshot != null) {
+                            List<ChatEntity> rows = new ArrayList<>(snapshot.size());
+                            for (TgChat chat : snapshot)
+                                if (chat != null) rows.add(ChatEntity.from(chat));
                             database.runInTransaction(() -> {
                                 database.chatDao().deleteAll();
-                                if (!snapshot.isEmpty()) database.chatDao().insertAll(snapshot);
+                                if (!rows.isEmpty()) database.chatDao().insertAll(rows);
                             });
+                        }
+                        if (updates != null && !updates.isEmpty()) {
+                            List<ChatEntity> rows = new ArrayList<>(updates.size());
+                            for (TgChat chat : updates)
+                                if (chat != null) rows.add(ChatEntity.from(chat));
+                            if (!rows.isEmpty()) database.chatDao().upsertChats(rows);
                         }
                     } catch (RuntimeException ignored) {
                     } finally {

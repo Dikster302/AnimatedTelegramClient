@@ -97,6 +97,8 @@ public final class TdRequestDispatcher {
                 || function instanceof TdApi.GetChatHistory
                 || function instanceof TdApi.GetChat))
             return true;
+        if (function instanceof TdApi.RemoveNotification && error.code == 400
+                && message.contains("initialization parameters are needed")) return true;
         return function instanceof TdApi.RemoveNotificationGroup
                 && error.code == 400
                 && message.contains("notification identifier is invalid");

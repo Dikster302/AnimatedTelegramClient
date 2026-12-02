@@ -15,6 +15,8 @@ public final class TdMessageStateController {
         List<TgChat> chats();
         List<TgMessage> messages();
         void setMessages(List<TgMessage> messages);
+        /** Publishes a live message edit without writing the entire active page to disk. */
+        void setMessagesTransient(List<TgMessage> messages);
         void deleteMessages(long chatId, List<Long> messageIds);
         void cacheMessage(long chatId, TgMessage message);
         void refreshCachedMessage(long chatId, long messageId);
@@ -101,7 +103,8 @@ public final class TdMessageStateController {
                 String animatedText = listener.animatedText(value.messageId);
                 String text = animatedText == null
                         ? TdMessageTextFormatter.display(value.newContent) : animatedText;
-                updateMessage(value.chatId, value.messageId, text, null, null, null);
+                updateMessageContent(value.chatId, value.messageId, text,
+                        animatedText != null);
             } else {
                 listener.refreshCachedMessage(value.chatId, value.messageId);
             }
@@ -153,6 +156,30 @@ public final class TdMessageStateController {
             return true;
         }
         return false;
+    }
+
+    /**
+     * Message-content updates can arrive every 40 ms during Specialgram's animated send.
+     * Publish the changed row to the UI immediately, but never serialize the whole
+     * 500-message page for each character. Ordinary edits still persist just that row.
+     */
+    private void updateMessageContent(long chatId, long messageId, String text,
+                                      boolean animatedInProgress) {
+        List<TgMessage> current = listener.messages();
+        List<TgMessage> updated = new ArrayList<>(current.size());
+        TgMessage changed = null;
+        for (TgMessage message : current) {
+            if (message.getId() == messageId) {
+                changed = copy(message, text, message.isRead(), message.getReplyToText(),
+                        message.isPinned(), message.getReactions());
+                updated.add(changed);
+            } else {
+                updated.add(message);
+            }
+        }
+        if (changed == null) return;
+        listener.setMessagesTransient(updated);
+        if (!animatedInProgress) listener.cacheMessage(chatId, changed);
     }
 
     private void updateMessage(long chatId, long messageId, String text, Boolean read,
