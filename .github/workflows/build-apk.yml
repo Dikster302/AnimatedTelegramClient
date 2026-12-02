@@ -1,6 +1,9 @@
 name: Build Android APK
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/chat-telegram-parity
 permissions:
   contents: read
 jobs:
