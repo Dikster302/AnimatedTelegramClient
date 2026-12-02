@@ -698,7 +698,7 @@ public final class NativeMessageComposerView extends LinearLayout {
         AttachmentGalleryAdapter(Dialog owner,ArrayList<Uri> photos){
             this.owner=owner;this.photos=photos;
         }
-        @Override public int getCount(){return Math.max(12,photos.size()+1);}
+        @Override public int getCount(){return photos.size()+1;}
         @Override public Object getItem(int position){return position==0?null:photos.get(position-1);}
         @Override public long getItemId(int position){return position;}
         @Override public View getView(int position,View convertView,ViewGroup parent){
