@@ -368,6 +368,17 @@ public final class MainActivity extends Activity implements LifecycleOwner {
         View current=root.getChildCount()>0?root.getChildAt(root.getChildCount()-1):null;
         final View previous=current==screen?null:current;
         final boolean previousWasClickable=previous!=null&&previous.isClickable();
+        // The first screen is the app's initial frame, not a navigation transition.
+        // Drawing it fully opaque avoids the launch-time black/transparent flash.
+        if(previous==null){
+            if(screen.getParent() instanceof android.view.ViewGroup)
+                ((android.view.ViewGroup)screen.getParent()).removeView(screen);
+            screen.animate().cancel();
+            screen.setAlpha(1f);screen.setScaleX(1f);screen.setScaleY(1f);
+            screen.setTranslationX(0f);screen.setTranslationY(0f);
+            root.addView(screen,new FrameLayout.LayoutParams(-1,-1));
+            return;
+        }
         // A screen switch is a two-sided transition: keep the current screen visible
         // underneath while the destination enters, then detach it after the fade-out.
         if(screen.getParent() instanceof android.view.ViewGroup){
