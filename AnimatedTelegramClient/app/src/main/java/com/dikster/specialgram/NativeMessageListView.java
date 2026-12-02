@@ -558,8 +558,7 @@ public final class NativeMessageListView extends LinearLayout {
             gap.setLayoutParams(new LayoutParams(1, dp(elapsed <= 300L ? 3 : 10)));
             NativeMessageBubbleView.Listener rowListener = new NativeMessageBubbleView.Listener() {
                 @Override public void onLongPress(View anchor) {
-                    if(selectionMode)toggleSelected(message);
-                    else beginSelection(message);
+                    if(!selectionMode)beginSelection(message);
                 }
                 @Override public void onReaction(String emoji) {
                     if (listener != null) listener.onReaction(message, emoji);
