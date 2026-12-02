@@ -362,20 +362,43 @@ public final class MainActivity extends Activity implements LifecycleOwner {
     }
 
     private void setScreenWithTransition(View screen, boolean fromRight){
-        if(screen==null)return;
+        if(screen==null||root==null)return;
         lastAppliedFontScale=Float.NaN;
+        float density=getResources().getDisplayMetrics().density;
+        View previous=root.getChildCount()>0?root.getChildAt(root.getChildCount()-1):null;
+        // A screen switch is a two-sided transition: keep the current screen visible
+        // underneath while the destination enters, then detach it after the fade-out.
+        if(previous==screen)previous=null;
+        if(screen.getParent() instanceof android.view.ViewGroup){
+            ((android.view.ViewGroup)screen.getParent()).removeView(screen);
+        }
         screen.animate().cancel();
         screen.setAlpha(0f);
         screen.setScaleX(.985f);
         screen.setScaleY(.985f);
-        screen.setTranslationX((fromRight?16f:-10f)*getResources().getDisplayMetrics().density);
-        root.removeAllViews();
+        screen.setTranslationX((fromRight?16f:-10f)*density);
         root.addView(screen,new FrameLayout.LayoutParams(-1,-1));
+        screen.bringToFront();
         screen.animate().alpha(1f).translationX(0f).scaleX(1f).scaleY(1f)
                 .setDuration(280L)
                 .setInterpolator(new android.view.animation.PathInterpolator(.22f,.78f,.18f,1f))
                 .withLayer()
                 .start();
+        if(previous!=null){
+            previous.animate().cancel();
+            previous.setClickable(false);
+            previous.animate().alpha(0f)
+                    .translationX((fromRight?-10f:10f)*density)
+                    .setDuration(190L)
+                    .setInterpolator(new android.view.animation.PathInterpolator(.22f,.78f,.18f,1f))
+                    .withLayer()
+                    .withEndAction(()->{
+                        if(previous.getParent()==root)root.removeView(previous);
+                        previous.setAlpha(1f);
+                        previous.setTranslationX(0f);
+                        previous.setClickable(true);
+                    }).start();
+        }
     }
 
     private void syncSystemBars(){
