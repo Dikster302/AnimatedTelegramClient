@@ -443,6 +443,10 @@ public final class NativeMessageBubbleView extends LinearLayout {
         row.setContentDescription("Открыть файл "+(empty(message.getMediaName())?"":message.getMediaName()));
         row.setOnClickListener(v -> MediaPreparation.openDownloadedMedia(getContext(),
                 message.getMediaPath(), message.getMediaMimeType()));
+        row.setOnLongClickListener(v->{
+            if(listener!=null)listener.onLongPress(NativeMessageBubbleView.this);
+            return true;
+        });
         NativeActionGlyphView icon = new NativeActionGlyphView(getContext(),
                 NativeActionGlyphView.DOCUMENT,textColor);
         row.addView(icon,new LayoutParams(dp(32),dp(36)));
@@ -492,6 +496,10 @@ public final class NativeMessageBubbleView extends LinearLayout {
             image.setOnClickListener(v -> MediaPreparation.openDownloadedMedia(getContext(),
                 empty(message.getMediaPath()) ? path : message.getMediaPath(), "image/*",
                 photoGalleryPaths, photoGalleryIndex));
+            image.setOnLongClickListener(v->{
+                if(listener!=null)listener.onLongPress(NativeMessageBubbleView.this);
+                return true;
+            });
         }
         parent.addView(image, new LayoutParams(dp(width), LayoutParams.WRAP_CONTENT));
         final int targetWidth=dp(width)*2,targetHeight=dp(maxHeight)*2;
@@ -562,6 +570,10 @@ public final class NativeMessageBubbleView extends LinearLayout {
                 if(shapeVideo.isDownloaded())
                     NativeVideoViewerDialog.show(getContext(),path);
                 else shapeVideo.performDownloadClick();
+            });
+            shapeVideo.setOnLongClickListener(v->{
+                if(listener!=null)listener.onLongPress(NativeMessageBubbleView.this);
+                return true;
             });
             // Width is bounded by the message bubble; height is measured from the
             // source video's own dimensions (portrait, landscape, or square).
