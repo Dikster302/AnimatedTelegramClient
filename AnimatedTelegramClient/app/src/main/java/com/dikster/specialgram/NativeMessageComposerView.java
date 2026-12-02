@@ -703,8 +703,9 @@ public final class NativeMessageComposerView extends LinearLayout {
         @Override public long getItemId(int position){return position;}
         @Override public View getView(int position,View convertView,ViewGroup parent){
             FrameLayout tile=convertView instanceof FrameLayout?(FrameLayout)convertView:new FrameLayout(getContext());
-            tile.setLayoutParams(new android.widget.AbsListView.LayoutParams(-1,dp(108)));
-            tile.setMinimumHeight(dp(108));
+            int tileSize=getResources().getDisplayMetrics().widthPixels/3;
+            tile.setLayoutParams(new android.widget.AbsListView.LayoutParams(-1,tileSize));
+            tile.setMinimumHeight(tileSize);
             tile.removeAllViews();
             tile.setBackgroundColor(position==0?0xFF050608:0xFF17191E);
             if(position==0){
