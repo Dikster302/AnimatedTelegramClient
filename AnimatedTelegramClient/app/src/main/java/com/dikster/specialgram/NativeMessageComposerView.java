@@ -361,14 +361,14 @@ public final class NativeMessageComposerView extends LinearLayout {
         String ordered=prefs.getString("recent_ordered","");
         if(ordered!=null&&!ordered.isEmpty()){
             java.util.ArrayList<String> values=new java.util.ArrayList<>();
-            for(String value:ordered.split("\\n"))if(!value.isEmpty()&&!values.contains(value))values.add(value);
+            for(String value:ordered.split("\n"))if(!value.isEmpty()&&!values.contains(value))values.add(value);
             if(!values.isEmpty())return values.toArray(new String[0]);
         }
         // Migrate older installs that stored recents as a Set (whose order is not guaranteed).
         java.util.Set<String> legacy=prefs.getStringSet("recent",java.util.Collections.emptySet());
         if(legacy==null||legacy.isEmpty())return fallback;
         java.util.ArrayList<String> migrated=new java.util.ArrayList<>(legacy);
-        prefs.edit().putString("recent_ordered",android.text.TextUtils.join("\\n",migrated)).apply();
+        prefs.edit().putString("recent_ordered",android.text.TextUtils.join("\n",migrated)).apply();
         return migrated.toArray(new String[0]);
     }
 
@@ -376,7 +376,7 @@ public final class NativeMessageComposerView extends LinearLayout {
         android.content.SharedPreferences prefs=getContext().getSharedPreferences("specialgram_emoji",Context.MODE_PRIVATE);
         java.util.ArrayList<String> values=new java.util.ArrayList<>();
         String ordered=prefs.getString("recent_ordered","");
-        if(ordered!=null&&!ordered.isEmpty())for(String value:ordered.split("\\n"))
+        if(ordered!=null&&!ordered.isEmpty())for(String value:ordered.split("\n"))
             if(!value.isEmpty()&&!values.contains(value))values.add(value);
         if(values.isEmpty()){
             java.util.Set<String> legacy=prefs.getStringSet("recent",java.util.Collections.emptySet());
@@ -384,7 +384,7 @@ public final class NativeMessageComposerView extends LinearLayout {
         }
         values.remove(emoji);values.add(0,emoji);
         while(values.size()>32)values.remove(values.size()-1);
-        prefs.edit().putString("recent_ordered",android.text.TextUtils.join("\\n",values)).apply();
+        prefs.edit().putString("recent_ordered",android.text.TextUtils.join("\n",values)).apply();
     }
 
     private boolean matchesEmojiQuery(String emoji,String query){
