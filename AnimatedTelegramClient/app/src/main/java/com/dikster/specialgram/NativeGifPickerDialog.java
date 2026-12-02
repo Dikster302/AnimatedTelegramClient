@@ -45,6 +45,7 @@ public final class NativeGifPickerDialog {
     private final Dialog dialog;
     private final LinearLayout root;
     private final GridLayout grid;
+    private final ScrollView resultsScroll;
     private final TextView sectionTitle;
     private final EditText search;
     private final LinearLayout tabs;
@@ -52,6 +53,9 @@ public final class NativeGifPickerDialog {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private Runnable pendingSearch;
     private long generation;
+    private String activeSearchQuery = "";
+    private String nextOffset = "";
+    private boolean loadingMore;
     private int selectedCategory = 1;
     private boolean suppressSearchWatcher;
 
@@ -165,14 +169,20 @@ public final class NativeGifPickerDialog {
         grid = new GridLayout(activity);
         grid.setColumnCount(2);
         grid.setUseDefaultMargins(false);
-        ScrollView scroll = new ScrollView(activity);
-        scroll.setFillViewport(true);
-        scroll.setVerticalScrollBarEnabled(false);
-        scroll.addView(grid, new ScrollView.LayoutParams(
+        resultsScroll = new ScrollView(activity);
+        resultsScroll.setFillViewport(true);
+        resultsScroll.setVerticalScrollBarEnabled(false);
+        resultsScroll.addView(grid, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         LinearLayout.LayoutParams gridParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
-        root.addView(scroll, gridParams);
+        root.addView(resultsScroll, gridParams);
+        resultsScroll.setOnScrollChangeListener((View view, int scrollX, int scrollY,
+                                                  int oldScrollX, int oldScrollY) -> {
+            View content = resultsScroll.getChildAt(0);
+            if (content != null && scrollY + resultsScroll.getHeight()
+                    >= content.getHeight() - dp(180)) loadMore();
+        });
 
         search.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
@@ -310,26 +320,51 @@ public final class NativeGifPickerDialog {
     private void runSearch(String query) {
         cancelPendingSearch();
         long requestGeneration = ++generation;
-        sectionTitle.setText(query == null || query.trim().isEmpty()
+        activeSearchQuery = query == null ? "" : query.trim();
+        nextOffset = "";
+        loadingMore = false;
+        sectionTitle.setText(activeSearchQuery.isEmpty()
                 ? "Популярные GIF" : "Результаты поиска");
         showMessage("Загружаем GIF…");
-        td.searchInlineAnimations(chatId, query, callback(result -> {
-            if (requestGeneration != generation || !dialog.isShowing()) return;
-            if (!(result instanceof TdApi.InlineQueryResults)) {
-                showMessage("Telegram не вернул результаты GIF");
-                return;
-            }
-            TdApi.InlineQueryResults response = (TdApi.InlineQueryResults) result;
-            showInlineResults(response);
-        }, message -> {
-            if (requestGeneration == generation && dialog.isShowing())
-                showMessage("Каталог GIF недоступен. Выберите GIF с устройства.");
-        }));
+        resultsScroll.scrollTo(0, 0);
+        td.searchInlineAnimations(chatId, activeSearchQuery, "",
+                callback(result -> {
+                    if (requestGeneration != generation || !dialog.isShowing()) return;
+                    if (!(result instanceof TdApi.InlineQueryResults)) {
+                        showMessage("Telegram не вернул результаты GIF");
+                        return;
+                    }
+                    showInlineResults((TdApi.InlineQueryResults) result);
+                }, message -> {
+                    if (requestGeneration == generation && dialog.isShowing())
+                        showMessage("Каталог GIF недоступен. Выберите GIF с устройства.");
+                }));
+    }
+
+    private void loadMore() {
+        if (loadingMore || nextOffset == null || nextOffset.isEmpty()
+                || selectedCategory == 0 || !dialog.isShowing()) return;
+        loadingMore = true;
+        long requestGeneration = generation;
+        String requestedOffset = nextOffset;
+        td.searchInlineAnimations(chatId, activeSearchQuery, requestedOffset,
+                callback(result -> {
+                    if (requestGeneration != generation || !dialog.isShowing()) return;
+                    loadingMore = false;
+                    if (!(result instanceof TdApi.InlineQueryResults)) return;
+                    TdApi.InlineQueryResults response = (TdApi.InlineQueryResults) result;
+                    nextOffset = response.nextOffset == null ? "" : response.nextOffset;
+                    appendInlineResults(response);
+                }, message -> {
+                    if (requestGeneration == generation) loadingMore = false;
+                }));
     }
 
     private void loadSaved() {
         cancelPendingSearch();
         long requestGeneration = ++generation;
+        nextOffset = "";
+        loadingMore = false;
         sectionTitle.setText("Сохранённые GIF");
         showMessage("Загружаем сохранённые GIF…");
         td.loadSavedAnimations(callback(result -> {
@@ -348,7 +383,12 @@ public final class NativeGifPickerDialog {
 
     private void showInlineResults(TdApi.InlineQueryResults response) {
         grid.removeAllViews();
-        int count = 0;
+        nextOffset = response.nextOffset == null ? "" : response.nextOffset;
+        appendInlineResults(response);
+    }
+
+    private void appendInlineResults(TdApi.InlineQueryResults response) {
+        int added = 0;
         if (response.results != null) {
             for (TdApi.InlineQueryResult result : response.results) {
                 if (!(result instanceof TdApi.InlineQueryResultAnimation)) continue;
@@ -357,11 +397,16 @@ public final class NativeGifPickerDialog {
                 if (item.animation == null || item.animation.animation == null
                         || item.id == null || item.id.isEmpty()) continue;
                 addAnimationCell(item.animation, item.title, item.id,
-                        response.inlineQueryId, true, count++);
-                if (count >= 60) break;
+                        response.inlineQueryId, true, grid.getChildCount());
+                added++;
+                if (grid.getChildCount() >= 120) {
+                    nextOffset = "";
+                    break;
+                }
             }
         }
-        if (count == 0) showMessage("GIF не найдены. Попробуйте другой запрос.");
+        if (grid.getChildCount() == 0 && added == 0)
+            showMessage("GIF не найдены. Попробуйте другой запрос.");
     }
 
     private void showSaved(TdApi.Animation[] animations) {
