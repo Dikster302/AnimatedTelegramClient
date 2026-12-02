@@ -89,7 +89,7 @@ public final class NativeMessageBubbleView extends LinearLayout {
                 message=value;
                 plainTextBody.setText(buildTextWithFooter(value));
                 bubbleContainer.setContentDescription((value.getOutgoing()?"Ваше сообщение: ":"Сообщение: ")
-                        + (empty(value.getText())?"Медиафайл":value.getText()) + ". Удерживайте для действий");
+                        + (empty(value.getText())?"Медиафайл":value.getText()) + ". Удерживайте для выделения");
             } else {
                 this.message = value;
                 render();
@@ -182,7 +182,7 @@ public final class NativeMessageBubbleView extends LinearLayout {
         bubble.setBackground(shape);
         bubble.setFocusable(true);
         bubble.setContentDescription((message.getOutgoing()?"Ваше сообщение: ":"Сообщение: ")
-                + (empty(message.getText())?"Медиафайл":message.getText()) + ". Удерживайте для действий");
+                + (empty(message.getText())?"Медиафайл":message.getText()) + ". Удерживайте для выделения");
         bubble.setOnLongClickListener(v -> {
             if (listener != null) listener.onLongPress(NativeMessageBubbleView.this);
             return true;
