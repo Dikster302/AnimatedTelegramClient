@@ -493,11 +493,10 @@ public final class NativeProfileDialogHost extends FrameLayout {
             emptyText.setGravity(Gravity.CENTER);emptyText.setPadding(dp(12),dp(16),dp(12),dp(16));
             contentCard.addView(emptyText,wrap());
         }else if(sectionMessages.isEmpty()){
-            TextView emptyIcon=label("▧",mutedColor,28,true);emptyIcon.setGravity(Gravity.CENTER);
-            contentCard.addView(emptyIcon,wrap());
             TextView emptyText=label(emptyTextFor(activeTab),mutedColor,13,false);
             emptyText.setGravity(Gravity.CENTER);
-            LinearLayout.LayoutParams ep=wrap();ep.topMargin=dp(5);contentCard.addView(emptyText,ep);
+            emptyText.setPadding(dp(16),dp(22),dp(16),dp(22));
+            contentCard.addView(emptyText,match());
         }else{
             TextView hint=label("Материалы из переписки · "+sectionMessages.size(),mutedColor,11,false);
             LinearLayout.LayoutParams hintParams=wrap();hintParams.leftMargin=dp(14);hintParams.topMargin=dp(10);
