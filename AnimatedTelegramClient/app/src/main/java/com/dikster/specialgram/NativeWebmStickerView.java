@@ -31,7 +31,6 @@ public final class NativeWebmStickerView extends FrameLayout {
         setClipChildren(false);
         texture = new TextureView(context);
         texture.setOpaque(false);
-        texture.setBackgroundColor(Color.TRANSPARENT);
         texture.setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         texture.setSurfaceTextureListener(new TextureView.SurfaceTextureListener() {
             @Override public void onSurfaceTextureAvailable(SurfaceTexture value, int width, int height) {
