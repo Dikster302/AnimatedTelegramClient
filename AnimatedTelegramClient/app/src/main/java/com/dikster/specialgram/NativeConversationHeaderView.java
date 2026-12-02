@@ -42,28 +42,28 @@ public final class NativeConversationHeaderView extends LinearLayout {
             boolean animated,int text,int muted,int accent,int panel,Listener listener) {
         super(context);
         setOrientation(HORIZONTAL);setGravity(Gravity.CENTER_VERTICAL);
-        setPadding(dp(10),dp(5),dp(10),dp(5));
+        setPadding(dp(8),dp(2),dp(8),dp(2));
         setBackgroundColor(Color.TRANSPARENT);
 
         back=new ArrowGlyph(context,text);
         back.setContentDescription("Назад");
         back.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,panel,28f));
         SpecialgramUi.ensureTouchTarget(back,48);
-        LayoutParams backParams=new LayoutParams(dp(52),dp(52));
-        backParams.rightMargin=dp(6);
+        LayoutParams backParams=new LayoutParams(dp(48),dp(52));
+        backParams.rightMargin=dp(2);
         addView(back,backParams);
 
         LinearLayout capsule=new LinearLayout(context);
         capsule.setOrientation(HORIZONTAL);capsule.setGravity(Gravity.CENTER_VERTICAL);
-        capsule.setPadding(dp(8),dp(4),dp(5),dp(4));
-        capsule.setBackground(roundBackground(panel,28f));
-        capsule.setClipToPadding(true);
+        capsule.setPadding(0,0,0,0);
+        capsule.setBackgroundColor(Color.TRANSPARENT);
+        capsule.setClipToPadding(false);
         LayoutParams capsuleParams=new LayoutParams(0,dp(52),1f);
         capsuleParams.rightMargin=dp(6);
         addView(capsule,capsuleParams);
 
-        avatar=new NativeAvatarView(context,"","",chat.getId(),38,false,false,false,panel);
-        capsule.addView(avatar,new LayoutParams(dp(38),dp(38)));
+        avatar=new NativeAvatarView(context,"","",chat.getId(),40,false,false,false,panel);
+        capsule.addView(avatar,new LayoutParams(dp(40),dp(40)));
         LinearLayout labels=new LinearLayout(context);labels.setOrientation(VERTICAL);
         labels.setGravity(Gravity.CENTER_VERTICAL);
         LayoutParams lp=new LayoutParams(0,LayoutParams.WRAP_CONTENT,1f);lp.leftMargin=dp(8);
