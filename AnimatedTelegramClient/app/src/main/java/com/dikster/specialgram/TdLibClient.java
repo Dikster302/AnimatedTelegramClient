@@ -48,6 +48,8 @@ public final class TdLibClient implements AutoCloseable {
     private final ChatCacheRepository chatCacheRepository;
     private final AtomicBoolean chatStateInitialized = new AtomicBoolean(false);
     private final Object chatStateLock = new Object();
+    private final Object notificationRemovalLock = new Object();
+    private final ArrayDeque<long[]> pendingNotificationRemovals = new ArrayDeque<>();
     private Long lastMessageCacheChatId;
     private final TdLibClientState<Auth> auth = new TdLibClientState<>(Auth.Loading);
     private final TdLibClientState<List<TgChat>> chats = new TdLibClientState<>(Collections.emptyList());
