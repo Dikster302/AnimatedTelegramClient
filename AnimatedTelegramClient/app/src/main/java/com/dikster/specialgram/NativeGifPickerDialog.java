@@ -132,6 +132,13 @@ public final class NativeGifPickerDialog {
         addTab("🔥", 5);
         addTab("🎉", 6);
         addTab("😎", 7);
+        addTab("🐱", 8);
+        addTab("🍕", 9);
+        addTab("⚽", 10);
+        addTab("🚗", 11);
+        addTab("🎮", 12);
+        addTab("🌍", 13);
+        addTab("🌸", 14);
         updateTabs();
 
         LinearLayout section = new LinearLayout(activity);
@@ -234,6 +241,13 @@ public final class NativeGifPickerDialog {
             case 5: return "🔥";
             case 6: return "🎉";
             case 7: return "😎";
+            case 8: return "🐱";
+            case 9: return "🍕";
+            case 10: return "⚽";
+            case 11: return "🚗";
+            case 12: return "🎮";
+            case 13: return "🌍";
+            case 14: return "🌸";
             default: return "";
         }
     }
@@ -284,9 +298,8 @@ public final class NativeGifPickerDialog {
     private void loadSaved() {
         cancelPendingSearch();
         long requestGeneration = ++generation;
-        activeQueryId = 0L;
         sectionTitle.setText("Сохранённые GIF");
-        showMessage("Загружаем недавние GIF…");
+        showMessage("Загружаем сохранённые GIF…");
         td.loadSavedAnimations(callback(result -> {
             if (requestGeneration != generation || !dialog.isShowing()) return;
             if (!(result instanceof TdApi.Animations)) {
@@ -297,7 +310,7 @@ public final class NativeGifPickerDialog {
             showRecent(items);
         }, message -> {
             if (requestGeneration == generation && dialog.isShowing())
-                showMessage("Не удалось загрузить недавние GIF");
+                showMessage("Не удалось загрузить сохранённые GIF");
         }));
     }
 
@@ -331,7 +344,7 @@ public final class NativeGifPickerDialog {
             addAnimationCell(animation, animation.fileName, null, 0L, false, count++);
             if (count >= 60) break;
         }
-        if (count == 0) showMessage("Здесь появятся недавно использованные GIF");
+        if (count == 0) showMessage("Сохранённые GIF появятся здесь");
     }
 
     private void addAnimationCell(TdApi.Animation animation, String title, String resultId,
