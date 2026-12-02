@@ -174,7 +174,6 @@ public final class NativeConversationHeaderView extends LinearLayout {
         addMenuAction(menuRoot,"⌁","Очистить историю",()->{
             dialog.dismiss();if(listener!=null)listener.onClearHistory();
         },false);
-        addGradualSendToggle(menuRoot);
         addMenuAction(menuRoot,"⌫","Удалить чат",()->{
             dialog.dismiss();
             if(listener!=null)listener.onDeleteChat(chat);
