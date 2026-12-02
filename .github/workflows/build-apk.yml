@@ -1,9 +1,6 @@
 name: Build Specialgram Android APK
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - build/apk-20261203
 permissions:
   contents: read
 jobs:
