@@ -118,6 +118,32 @@ public final class NativeConversationScreenView extends FrameLayout {
             render();
         }
         @Override public void onLoadOlder(){if(listener!=null)listener.onLoadOlderMessages();}
+        @Override public void onDeleteSelected(List<TgMessage> selected){
+            boolean canRevoke=chat!=null&&chat.isPrivateChat();
+            if(!canRevoke&&selected!=null&&!selected.isEmpty()){
+                canRevoke=true;
+                for(TgMessage item:selected)if(item==null||!item.getOutgoing()){canRevoke=false;break;}
+            }
+            android.widget.CheckBox revoke=new android.widget.CheckBox(getContext());
+            revoke.setText("Удалить также для собеседника");
+            revoke.setTextColor(textColor);
+            revoke.setButtonTintList(android.content.res.ColorStateList.valueOf(accentColor));
+            revoke.setChecked(canRevoke);revoke.setEnabled(canRevoke);
+            LinearLayout content=new LinearLayout(getContext());
+            content.setOrientation(LinearLayout.VERTICAL);
+            content.setPadding(dp(22),dp(10),dp(22),dp(4));
+            android.widget.TextView prompt=new android.widget.TextView(getContext());
+            prompt.setText("Удалить выбранные сообщения ("+selected.size()+")?");
+            prompt.setTextColor(textColor);prompt.setTextSize(16);content.addView(prompt);
+            if(canRevoke)content.addView(revoke);
+            new android.app.AlertDialog.Builder(getContext()).setView(content)
+                    .setNegativeButton("Отмена",(d,w)->{})
+                    .setPositiveButton("Удалить",(d,w)->{
+                        if(messageList!=null)messageList.cancelSelection();
+                        if(listener!=null)for(TgMessage item:selected)
+                            listener.onDeleteMessage(item,canRevoke&&revoke.isChecked());
+                    }).show();
+        }
     };
     private final NativeMessageComposerView.Listener composerListener=new NativeMessageComposerView.Listener(){
         @Override public void onDraftChanged(String value){
@@ -484,7 +510,9 @@ public final class NativeConversationScreenView extends FrameLayout {
             @Override public void onForward(TgMessage value,TgChat destination){if(listener!=null)listener.onForwardMessage(value,destination);}
             @Override public void onPin(TgMessage value){if(listener!=null)listener.onPinMessage(value);}
             @Override public void onEdit(TgMessage value,String text){if(listener!=null)listener.onEditMessage(value,text);}
-            @Override public void onDelete(TgMessage value,boolean forEveryone){if(listener!=null)listener.onDeleteMessage(value,forEveryone);}
+            @Override public void onDelete(TgMessage value,boolean forEveryone){
+                if(messageList!=null)messageList.beginSelection(value);
+            }
         });
     }
 
