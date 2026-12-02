@@ -170,11 +170,11 @@ public final class NativeConversationHeaderView extends LinearLayout {
         addMenuAction(menuRoot,"▧","Изменить обои",()->{
             dialog.dismiss();showWallpaperSheet();
         },false);
-        addMenuAction(menuRoot,"▤","Очистить историю",()->{
+        addMenuAction(menuRoot,"⌁","Очистить историю",()->{
             dialog.dismiss();if(listener!=null)listener.onClearHistory();
         },false);
         addGradualSendToggle(menuRoot);
-        addMenuAction(menuRoot,"▤","Удалить чат",()->{
+        addMenuAction(menuRoot,"⌫","Удалить чат",()->{
             dialog.dismiss();
             if(listener!=null)listener.onDeleteChat(chat);
         },true);
@@ -226,8 +226,8 @@ public final class NativeConversationHeaderView extends LinearLayout {
         row.setMinimumHeight(dp(50));
         row.setPadding(dp(10),0,dp(8),0);
         row.setBackground(SpecialgramUi.ripple(getContext(),0x22FFFFFF,Color.TRANSPARENT,14f));
-        TextView sound=text(getContext(),soundMuted?"♩":"♫",textColor,20,true);
-        sound.setGravity(Gravity.CENTER);
+        MenuGlyphView sound=new MenuGlyphView(getContext(),"♫",textColor);
+        sound.setMuted(soundMuted);
         sound.setContentDescription(soundMuted?"Включить звук":"Выключить звук");
         row.addView(sound,new LayoutParams(dp(34),dp(48)));
         TextView label=text(getContext(),"Уведомления",textColor,15,false);
@@ -236,7 +236,7 @@ public final class NativeConversationHeaderView extends LinearLayout {
         TextView arrow=text(getContext(),"›",mutedColor,24,false);
         arrow.setGravity(Gravity.CENTER);
         row.addView(arrow,new LayoutParams(dp(28),dp(48)));
-        sound.setOnClickListener(v->{soundMuted=!soundMuted;sound.setText(soundMuted?"♩":"♫");
+        sound.setOnClickListener(v->{soundMuted=!soundMuted;sound.setMuted(soundMuted);
             sound.setContentDescription(soundMuted?"Включить звук":"Выключить звук");});
         label.setOnClickListener(v->{owner.dismiss();showNotificationSettingsSheet();});
         arrow.setOnClickListener(v->{owner.dismiss();showNotificationSettingsSheet();});
@@ -371,7 +371,7 @@ public final class NativeConversationHeaderView extends LinearLayout {
         item.setGravity(Gravity.CENTER_VERTICAL);item.setPadding(dp(8),0,dp(10),0);
         item.setMinimumHeight(dp(50));item.setFocusable(true);item.setClickable(true);
         item.setBackground(SpecialgramUi.ripple(getContext(),0x22FFFFFF,Color.TRANSPARENT,12f));
-        TextView icon=text(getContext(),glyph,textColor,20,false);icon.setGravity(Gravity.CENTER);
+        MenuGlyphView icon=new MenuGlyphView(getContext(),glyph,textColor);
         item.addView(icon,new LayoutParams(dp(34),dp(50)));
         TextView label=text(getContext(),title,textColor,16,false);
         LayoutParams lp=new LayoutParams(0,LayoutParams.WRAP_CONTENT,1f);lp.leftMargin=dp(10);
@@ -381,6 +381,64 @@ public final class NativeConversationHeaderView extends LinearLayout {
         item.setContentDescription(title);
         if(action!=null)item.setOnClickListener(v->action.run());
         parent.addView(item,new LayoutParams(LayoutParams.MATCH_PARENT,dp(50)));
+    }
+
+    private final class MenuGlyphView extends View{
+        private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final String glyph;
+        private int color;
+        private boolean muted;
+        MenuGlyphView(Context context,String glyph,int color){
+            super(context);this.glyph=glyph;this.color=color;
+            setContentDescription(glyph);
+        }
+        void setMuted(boolean value){muted=value;invalidate();}
+        @Override protected void onDraw(Canvas canvas){
+            super.onDraw(canvas);
+            float d=getResources().getDisplayMetrics().density;
+            float cx=getWidth()/2f,cy=getHeight()/2f;
+            p.setColor(color);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2f*d);
+            p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);
+            if("♫".equals(glyph)){
+                android.graphics.Path speaker=new android.graphics.Path();
+                speaker.moveTo(cx-9*d,cy-4*d);speaker.lineTo(cx-4*d,cy-4*d);
+                speaker.lineTo(cx+2*d,cy-9*d);speaker.lineTo(cx+2*d,cy+9*d);
+                speaker.lineTo(cx-4*d,cy+4*d);speaker.lineTo(cx-9*d,cy+4*d);
+                speaker.close();canvas.drawPath(speaker,p);
+                if(!muted){
+                    canvas.drawArc(cx-1*d,cy-8*d,cx+10*d,cy+8*d,-55f,110f,false,p);
+                    canvas.drawArc(cx-4*d,cy-12*d,cx+15*d,cy+12*d,-55f,110f,false,p);
+                }else{
+                    canvas.drawLine(cx+5*d,cy-5*d,cx+12*d,cy+5*d,p);
+                    canvas.drawLine(cx+12*d,cy-5*d,cx+5*d,cy+5*d,p);
+                }
+            }else if("⌕".equals(glyph)){
+                canvas.drawCircle(cx-2*d,cy-2*d,6*d,p);
+                canvas.drawLine(cx+3*d,cy+3*d,cx+10*d,cy+10*d,p);
+            }else if("▧".equals(glyph)){
+                canvas.drawRoundRect(cx-9*d,cy-9*d,cx+9*d,cy+9*d,2*d,2*d,p);
+                canvas.drawCircle(cx+4*d,cy-4*d,1.8f*d,p);
+                android.graphics.Path mountain=new android.graphics.Path();
+                mountain.moveTo(cx-7*d,cy+6*d);mountain.lineTo(cx-2*d,cy);
+                mountain.lineTo(cx+1*d,cy+3*d);mountain.lineTo(cx+4*d,cy);
+                mountain.lineTo(cx+7*d,cy+6*d);canvas.drawPath(mountain,p);
+            }else if("⌁".equals(glyph)){
+                canvas.drawLine(cx-6*d,cy-9*d,cx+3*d,cy+1*d,p);
+                canvas.drawLine(cx+3*d,cy+1*d,cx-3*d,cy+7*d,p);
+                android.graphics.Path brush=new android.graphics.Path();
+                brush.moveTo(cx-5*d,cy+5*d);brush.lineTo(cx+2*d,cy+10*d);
+                brush.lineTo(cx+9*d,cy+4*d);brush.lineTo(cx+3*d,cy-1*d);
+                brush.close();canvas.drawPath(brush,p);
+            }else if("⌫".equals(glyph)){
+                canvas.drawRoundRect(cx-6*d,cy-5*d,cx+6*d,cy+9*d,2*d,2*d,p);
+                canvas.drawLine(cx-8*d,cy-8*d,cx+8*d,cy-8*d,p);
+                canvas.drawLine(cx-3*d,cy-11*d,cx+3*d,cy-11*d,p);
+                canvas.drawLine(cx-2*d,cy-1*d,cx-2*d,cy+5*d,p);
+                canvas.drawLine(cx+2*d,cy-1*d,cx+2*d,cy+5*d,p);
+            }else{
+                canvas.drawCircle(cx,cy,7*d,p);
+            }
+        }
     }
 
     private final class ArrowGlyph extends View {
