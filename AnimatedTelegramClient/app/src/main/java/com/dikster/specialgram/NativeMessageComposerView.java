@@ -98,8 +98,6 @@ public final class NativeMessageComposerView extends LinearLayout {
         stickerButton.setContentDescription("Открыть стикеры");
         row.addView(stickerButton,new LayoutParams(dp(40),dp(48)));
         stickerButton.setOnClickListener(v->{if(this.listener!=null)this.listener.onSendSticker();});
-        // Keep the composer row close to Telegram: sticker access stays in the attachment panel.
-        stickerButton.setVisibility(GONE);
 
         input=new EditText(context);input.setTextSize(16);input.setTextColor(text);
         input.setHintTextColor(muted);input.setHint("Сообщение");
