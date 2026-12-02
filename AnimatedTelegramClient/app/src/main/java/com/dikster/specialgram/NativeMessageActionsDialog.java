@@ -410,10 +410,14 @@ public final class NativeMessageActionsDialog {
                 path.moveTo(cx+1*d,cy-7*d);path.lineTo(cx+8*d,cy);
                 path.lineTo(cx+1*d,cy+7*d);canvas.drawPath(path,paint);
             }else if("⚑".equals(kind)){
-                canvas.drawLine(cx-5*d,cy-10*d,cx-5*d,cy+10*d,paint);
-                path.moveTo(cx-4*d,cy-9*d);path.lineTo(cx+7*d,cy-6*d);
-                path.lineTo(cx+2*d,cy);path.lineTo(cx-4*d,cy-1*d);
-                canvas.drawPath(path,paint);
+                int saved=canvas.save();
+                canvas.rotate(-38f,cx,cy);
+                canvas.drawRoundRect(cx-4*d,cy-10*d,cx+4*d,cy-3*d,2*d,2*d,paint);
+                path.moveTo(cx-5*d,cy-3*d);path.lineTo(cx+5*d,cy-3*d);
+                path.lineTo(cx+3*d,cy+2*d);path.lineTo(cx-3*d,cy+2*d);
+                path.close();canvas.drawPath(path,paint);
+                canvas.drawLine(cx,cy+2*d,cx,cy+10*d,paint);
+                canvas.restoreToCount(saved);
             }else if("✎".equals(kind)){
                 path.moveTo(cx-7*d,cy+7*d);path.lineTo(cx+5*d,cy-5*d);
                 path.lineTo(cx+8*d,cy-2*d);path.lineTo(cx-4*d,cy+10*d);
