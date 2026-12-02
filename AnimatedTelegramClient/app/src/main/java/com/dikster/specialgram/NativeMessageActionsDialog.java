@@ -41,121 +41,71 @@ public final class NativeMessageActionsDialog {
     private static final int SURFACE=0xF0222C38, SURFACE_ALT=0xFF17212B, DIVIDER=0x33FFFFFF;
     private NativeMessageActionsDialog() { }
 
-    public static void show(Context context,TgMessage message,List<TgChat> chats,long currentChatId,
+    public static void show(Context context,TgMessage message,List<TgChat> chats,long currentChatId,View anchor,
                             int textColor,int mutedColor,int accentColor,Listener listener) {
         Dialog dialog=new Dialog(context);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         final Runnable[] afterDismiss={null};
         LinearLayout root=vertical(context);
-        root.setPadding(dp(context,14),dp(context,10),dp(context,14),dp(context,16));
-        GradientDrawable glassSurface=background(surfaceFor(textColor),dp(context,26));
-        glassSurface.setStroke(dp(context,1),dividerFor(textColor));
-        root.setBackground(glassSurface);
+        root.setPadding(dp(context,8),dp(context,8),dp(context,8),dp(context,8));
+        GradientDrawable popup=background(surfaceFor(textColor),dp(context,18));
+        popup.setStroke(dp(context,1),dividerFor(textColor));
+        root.setBackground(popup);
 
-        View handle=new View(context);
-        GradientDrawable handleShape=background(Color.luminance(textColor)>.5f?0x66FFFFFF:0x55000000,dp(context,3));
-        handle.setBackground(handleShape);
-        LinearLayout.LayoutParams handleParams=new LinearLayout.LayoutParams(dp(context,38),dp(context,5));
-        handleParams.gravity=Gravity.CENTER_HORIZONTAL;
-        handleParams.bottomMargin=dp(context,10);
-        root.addView(handle,handleParams);
-
-        String mediaKind=message.getMediaKind()==null?"":message.getMediaKind();
-        String actionTitle="videoNote".equals(mediaKind)?"Видеосообщение"
-                :"voice".equals(mediaKind)?"Голосовое сообщение"
-                :"audio".equals(mediaKind)?"Аудиофайл":"Действия с сообщением";
-        TextView reactionTitle=label(context,actionTitle,mutedColor,12,true);
-        root.addView(reactionTitle);
         LinearLayout reactions=new LinearLayout(context);
         reactions.setGravity(Gravity.CENTER);
         for(String emoji:REACTIONS){
             TextView chip=label(context,emoji,textColor,22,false);
             chip.setGravity(Gravity.CENTER);
-            chip.setMinimumHeight(dp(context,44));
-            chip.setFocusable(true);chip.setClickable(true);
-            chip.setBackground(SpecialgramUi.ripple(context,dividerFor(textColor),altSurfaceFor(textColor),14f));
-            LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(0,dp(context,46),1f);
-            rp.setMargins(dp(context,2),dp(context,5),dp(context,2),dp(context,7));
+            chip.setMinimumHeight(dp(context,42));
+            chip.setBackground(SpecialgramUi.ripple(context,dividerFor(textColor),altSurfaceFor(textColor),20f));
+            LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(0,dp(context,44),1f);
+            rp.setMargins(dp(context,1),0,dp(context,1),dp(context,5));
             reactions.addView(chip,rp);
             chip.setOnClickListener(v->{if(listener!=null)listener.onReaction(message,emoji);dialog.dismiss();});
         }
         root.addView(reactions);
 
-        LinearLayout actions=new LinearLayout(context);
-        actions.setGravity(Gravity.CENTER);
-        addActionChip(context,actions,"↩","Ответить",accentColor,textColor,
+        addActionRow(context,root,"↩","Ответить",textColor,"",mutedColor,
                 ()->{if(listener!=null)listener.onReply(message);dialog.dismiss();});
-        addActionChip(context,actions,"⇢","Переслать",textColor,textColor,
+        addActionRow(context,root,"▢","Копировать",textColor,"",mutedColor,()->{
+            android.content.ClipboardManager clipboard=(android.content.ClipboardManager)
+                    context.getSystemService(Context.CLIPBOARD_SERVICE);
+            if(clipboard!=null&&!empty(message.getText())){
+                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Сообщение",message.getText()));
+                android.widget.Toast.makeText(context,"Текст скопирован",android.widget.Toast.LENGTH_SHORT).show();
+            }
+            dialog.dismiss();
+        });
+        addActionRow(context,root,"➦","Переслать",textColor,"",mutedColor,
                 ()->{afterDismiss[0]=()->showForward(context,message,chats,currentChatId,textColor,mutedColor,accentColor,listener);dialog.dismiss();});
-        boolean canEdit=canEditMessage(message);
-        if(message.getOutgoing()&&canEdit){
-            addActionChip(context,actions,"✎",
-                    isCaptionMessage(message)?"Изменить подпись":"Изменить",
-                    textColor,textColor,
-                    ()->{afterDismiss[0]=()->showEdit(context,message,textColor,mutedColor,accentColor,listener);dialog.dismiss();});
-        }
-        addActionChip(context,actions,"⌫","Удалить",0xFFFF7185,textColor,
-                ()->{if(listener!=null)listener.onDelete(message,false);dialog.dismiss();});
-        root.addView(actions,new LinearLayout.LayoutParams(-1,dp(context,68)));
-
-        if(message.getText()!=null&&!message.getText().trim().isEmpty()){
-            addActionRow(context,root,"▢","Копировать текст",textColor,"⧉",mutedColor,()->{
-                android.content.ClipboardManager clipboard=(android.content.ClipboardManager)
-                        context.getSystemService(Context.CLIPBOARD_SERVICE);
-                if(clipboard!=null){
-                    clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Сообщение",message.getText()));
-                    android.widget.Toast.makeText(context,"Текст скопирован",android.widget.Toast.LENGTH_SHORT).show();
-                }
-                dialog.dismiss();
-            });
-        }
-
-        String mediaPath=mediaPath(message);
-        if(!mediaPath.isEmpty()&&new File(mediaPath).isFile()){
-            addActionRow(context,root,"⇧","Поделиться файлом",textColor,"›",mutedColor,
-                    ()->shareMedia(context,message,mediaPath));
-            addActionRow(context,root,"↓","Сохранить в загрузки",textColor,"›",mutedColor,
-                    ()->saveMediaToDownloads(context,message,mediaPath));
-        }
-
-        if(message.getText()!=null&&!message.getText().trim().isEmpty()){
-            addActionRow(context,root,"↗","Поделиться текстом",textColor,"›",mutedColor,()->{
-                android.content.Intent intent=new android.content.Intent(android.content.Intent.ACTION_SEND);
-                intent.setType("text/plain");
-                intent.putExtra(android.content.Intent.EXTRA_TEXT,message.getText());
-                try{context.startActivity(android.content.Intent.createChooser(intent,"Поделиться сообщением"));}
-                catch(android.content.ActivityNotFoundException ignored){}
-                dialog.dismiss();
-            });
-        }
-
         if(message.isPinned()){
-            addActionRow(context,root,"⚑","Открепить",textColor,"›",mutedColor,
+            addActionRow(context,root,"⚑","Открепить",textColor,"",mutedColor,
                     ()->{if(listener!=null)listener.onPin(message);dialog.dismiss();});
         }else{
-            addActionRow(context,root,"⚑","Закрепить",textColor,"›",mutedColor,
+            addActionRow(context,root,"⚑","Закрепить",textColor,"",mutedColor,
                     ()->{if(listener!=null)listener.onPin(message);dialog.dismiss();});
         }
+        if(message.getOutgoing()&&canEditMessage(message)){
+            addActionRow(context,root,"✎",isCaptionMessage(message)?"Изменить подпись":"Изменить",
+                    textColor,"",mutedColor,()->{
+                        afterDismiss[0]=()->showEdit(context,message,textColor,mutedColor,accentColor,listener);
+                        dialog.dismiss();
+                    });
+        }
         boolean canDeleteForEveryone=message.getOutgoing();
-        if(!canDeleteForEveryone&&chats!=null){
-            for(TgChat item:chats){
-                if(item!=null&&item.getId()==currentChatId&&item.isPrivateChat()){
-                    canDeleteForEveryone=true;
-                    break;
-                }
-            }
+        if(!canDeleteForEveryone&&chats!=null)for(TgChat item:chats){
+            if(item!=null&&item.getId()==currentChatId&&item.isPrivateChat()){canDeleteForEveryone=true;break;}
         }
-        if(canDeleteForEveryone){
-            addActionRow(context,root,"⌫","Удалить у всех",0xFFFF6478,"✓",accentColor,
-                    ()->{if(listener!=null)listener.onDelete(message,true);dialog.dismiss();});
-        }
+        addActionRow(context,root,"⌫","Удалить",0xFFFF7185,"",mutedColor,
+                ()->{if(listener!=null)listener.onDelete(message,canDeleteForEveryone);dialog.dismiss();});
         dialog.setContentView(root);
         dialog.setCancelable(true);
         dialog.setOnDismissListener(d->{
             if(listener!=null)listener.onDismiss();
             if(afterDismiss[0]!=null)afterDismiss[0].run();
         });
-        showBottom(dialog,context);
+        showAnchored(dialog,context,anchor);
     }
 
     private static void showForward(Context context,TgMessage message,List<TgChat> chats,
@@ -390,6 +340,33 @@ public final class NativeMessageActionsDialog {
 
     private static int mutedFor(int color){
         return color==0xFFFF6478?0xFFFF8B9A:0xFF9AA6B2;
+    }
+
+    private static void showAnchored(Dialog dialog,Context context,View anchor){
+        dialog.show();
+        Window window=dialog.getWindow();
+        if(window==null)return;
+        window.setBackgroundDrawableResource(android.R.color.transparent);
+        window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        WindowManager.LayoutParams params=window.getAttributes();
+        params.dimAmount=.16f;
+        int screenWidth=context.getResources().getDisplayMetrics().widthPixels;
+        int screenHeight=context.getResources().getDisplayMetrics().heightPixels;
+        int width=Math.min(dp(context,304),screenWidth-dp(context,24));
+        int[] location=new int[2];
+        if(anchor!=null)anchor.getLocationOnScreen(location);
+        int x=anchor==null?(screenWidth-width)/2:Math.max(dp(context,12),Math.min(screenWidth-width-dp(context,12),location[0]+anchor.getWidth()/2-width/2));
+        int estimatedHeight=dp(context,360);
+        int y=anchor==null?(screenHeight-estimatedHeight)/2:location[1]+anchor.getHeight()/2;
+        if(y+estimatedHeight>screenHeight-dp(context,24))y=Math.max(dp(context,24),location[1]-estimatedHeight);
+        y=Math.max(dp(context,24),Math.min(screenHeight-estimatedHeight-dp(context,24),y));
+        params.width=width;
+        params.height=WindowManager.LayoutParams.WRAP_CONTENT;
+        params.gravity=Gravity.TOP|Gravity.LEFT;
+        params.x=x;params.y=y;
+        window.setAttributes(params);
+        window.setLayout(width,WindowManager.LayoutParams.WRAP_CONTENT);
+        com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(window.getDecorView());
     }
 
     private static void showBottom(Dialog dialog,Context context){
