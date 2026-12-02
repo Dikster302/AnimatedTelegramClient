@@ -32,7 +32,7 @@ public final class NativeAvatarView extends View {
         @Override protected int sizeOf(String key,Bitmap value){return value==null?0:value.getByteCount();}
     };
     private static String cacheKey(String path){
-        try{java.io.File file=new java.io.File(path);return path+\"|\"+file.length()+\"|\"+file.lastModified();}
+        try{java.io.File file=new java.io.File(path);return path+"|"+file.length()+"|"+file.lastModified();}
         catch(RuntimeException ignored){return path;}
     }
     private static final int[] AVATAR_COLORS = {
@@ -83,6 +83,11 @@ public final class NativeAvatarView extends View {
         // Decode off the UI thread: chat lists can bind several avatars in one frame.
         if (!photoPath.isEmpty() && !photoPath.equals(loadingPath)
                 && !photoPath.equals(loadedPath)) {
+            Bitmap cached=BITMAP_CACHE.get(cacheKey(photoPath));
+            if(cached!=null&&!cached.isRecycled()){
+                bitmap=cached;
+                loadedPath=photoPath;
+            }else{
             final String requestedPath=photoPath;
             final long requestedGeneration=loadGeneration;
             final int target=Math.max(1,dp(requestedSize)*2);
@@ -111,18 +116,20 @@ public final class NativeAvatarView extends View {
                     // A stale decode must never clear the current request or replace
                     // a newer avatar after rapid profile/chat switching.
                     if(requestedGeneration!=loadGeneration){
+                        // A stale result is not cached; it may still be referenced by no view.
                         if(result!=null&&!result.isRecycled())result.recycle();
                         return;
                     }
                     if(requestedPath.equals(loadingPath))loadingPath="";
                     if(requestedPath.equals(photoPath)&&result!=null&&!result.isRecycled()){
-                        if(bitmap!=null&&bitmap!=result&&!bitmap.isRecycled())bitmap.recycle();
+                        BITMAP_CACHE.put(cacheKey(requestedPath),result);
                         bitmap=result;
                         loadedPath=requestedPath;
                         invalidate();
                     }else if(result!=null&&!result.isRecycled())result.recycle();
                 });
             });
+            }
         }
         this.fallback = fallback == null ? "" : fallback;
         this.online = online;
