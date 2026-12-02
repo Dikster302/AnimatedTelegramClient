@@ -325,9 +325,6 @@ public final class NativeMessageComposerView extends LinearLayout {
         tab.setGravity(Gravity.CENTER);
         tab.setFocusable(true);
         tab.setClickable(true);
-        GradientDrawable background=new GradientDrawable();
-        background.setColor(selected?(accentColor&0x00FFFFFF)|0x33000000:panelLightColor);
-        background.setCornerRadius(dp(14));
         tab.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,
                 selected?(accentColor&0x00FFFFFF)|0x33000000:panelLightColor,14f));
         LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,dp(34),1f);
