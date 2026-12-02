@@ -153,8 +153,8 @@ public final class NativeConversationHeaderView extends LinearLayout {
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout menuRoot=new LinearLayout(getContext());
         menuRoot.setOrientation(VERTICAL);
-        menuRoot.setPadding(dp(8),dp(8),dp(8),dp(8));
-        menuRoot.setBackground(roundBackground(panelColor,28f));
+        menuRoot.setPadding(dp(6),dp(6),dp(6),dp(6));
+        menuRoot.setBackground(roundBackground(Color.luminance(textColor)>.5f?0xF5222225:0xF5F4F5F7,18f));
 
         addNotificationRow(menuRoot,dialog);
         View separator=new View(getContext());
@@ -219,7 +219,7 @@ public final class NativeConversationHeaderView extends LinearLayout {
     private void addNotificationRow(LinearLayout parent,Dialog owner){
         LinearLayout row=new LinearLayout(getContext());
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(dp(52));
+        row.setMinimumHeight(dp(50));
         row.setPadding(dp(10),0,dp(8),0);
         row.setBackground(SpecialgramUi.ripple(getContext(),0x22FFFFFF,Color.TRANSPARENT,14f));
         TextView sound=text(getContext(),soundMuted?"♩":"♫",textColor,20,true);
@@ -237,7 +237,7 @@ public final class NativeConversationHeaderView extends LinearLayout {
         label.setOnClickListener(v->{owner.dismiss();showNotificationSettingsSheet();});
         arrow.setOnClickListener(v->{owner.dismiss();showNotificationSettingsSheet();});
         row.setOnClickListener(v->{owner.dismiss();showNotificationSettingsSheet();});
-        parent.addView(row,new LayoutParams(LayoutParams.MATCH_PARENT,dp(52)));
+        parent.addView(row,new LayoutParams(LayoutParams.MATCH_PARENT,dp(50)));
     }
 
     private void showNotificationSettingsSheet(){
@@ -365,7 +365,7 @@ public final class NativeConversationHeaderView extends LinearLayout {
     private void addMenuAction(LinearLayout parent,String glyph,String title,Runnable action,boolean arrow){
         LinearLayout item=new LinearLayout(getContext());
         item.setGravity(Gravity.CENTER_VERTICAL);item.setPadding(dp(8),0,dp(10),0);
-        item.setMinimumHeight(dp(50));item.setFocusable(true);item.setClickable(true);
+        item.setMinimumHeight(dp(48));item.setFocusable(true);item.setClickable(true);
         item.setBackground(SpecialgramUi.ripple(getContext(),0x22FFFFFF,Color.TRANSPARENT,12f));
         TextView icon=text(getContext(),glyph,textColor,19,true);icon.setGravity(Gravity.CENTER);
         item.addView(icon,new LayoutParams(dp(34),dp(48)));
@@ -376,7 +376,7 @@ public final class NativeConversationHeaderView extends LinearLayout {
             item.addView(chevron,new LayoutParams(dp(24),dp(48)));}
         item.setContentDescription(title);
         if(action!=null)item.setOnClickListener(v->action.run());
-        parent.addView(item,new LayoutParams(LayoutParams.MATCH_PARENT,dp(50)));
+        parent.addView(item,new LayoutParams(LayoutParams.MATCH_PARENT,dp(48)));
     }
 
     private final class ArrowGlyph extends View {
