@@ -1,4 +1,5 @@
 name: Build Android APK
+# One-off artifact build for the current Specialgram chat fixes.
 on:
   workflow_dispatch:
   push:
