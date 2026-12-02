@@ -539,86 +539,10 @@ public final class NativeMessageComposerView extends LinearLayout {
     }
 
     private void showAttachments(View anchor){
-        Dialog dialog=new Dialog(getContext());
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
-        LinearLayout sheet=new LinearLayout(getContext());
-        sheet.setOrientation(VERTICAL);
-        sheet.setPadding(dp(6),dp(10),dp(6),dp(12));
-        GradientDrawable surface=new GradientDrawable();
-        surface.setColor(0xF5263342);
-        surface.setCornerRadii(new float[]{dp(24),dp(24),dp(24),dp(24),0,0,0,0});
-        sheet.setBackground(surface);
-
-        TextView handle=text(getContext(),"",0x66FFFFFF,4,false);
-        GradientDrawable handleBg=new GradientDrawable();
-        handleBg.setColor(0xFF7C8792);handleBg.setCornerRadius(dp(3));
-        handle.setBackground(handleBg);
-        LinearLayout.LayoutParams handleParams=new LinearLayout.LayoutParams(dp(38),dp(5));
-        handleParams.gravity=Gravity.CENTER_HORIZONTAL;
-        handleParams.bottomMargin=dp(12);
-        sheet.addView(handle,handleParams);
-
-        TextView title=text(getContext(),"Прикрепить",textColor,22,true);
-        title.setPadding(dp(12),dp(4),dp(12),dp(14));
-        sheet.addView(title,new LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
-
-        ScrollView scroll=new ScrollView(getContext());
-        scroll.setFillViewport(false);
-        scroll.setClipToPadding(false);
-        LinearLayout options=new LinearLayout(getContext());
-        options.setOrientation(VERTICAL);
-        options.setPadding(dp(8),dp(2),dp(8),dp(8));
-        addAttachmentOption(options,"▧","Фото","Галерея Specialgram",()->{
-            dialog.dismiss();post(()->showGalleryPicker());
-        });
-        addAttachmentOption(options,"▶","Видео","Выбрать видео из памяти устройства",()->{
-            dialog.dismiss();if(listener!=null)listener.onSendVideo();
-        });
-        addAttachmentOption(options,"♫","Музыка","Выбрать аудиофайл или музыкальную запись",()->{
-            dialog.dismiss();if(listener!=null)listener.onSendMusic();
-        });
-        addAttachmentOption(options,"GIF","GIF-анимация","Отправить анимированное GIF-изображение",()->{
-            dialog.dismiss();if(listener!=null)listener.onSendGif();
-        });
-        addAttachmentOption(options,"✦","Стикеры","Наборы, поиск, избранное и недавние стикеры",()->{
-            dialog.dismiss();if(listener!=null)listener.onSendSticker();
-        });
-        addAttachmentOption(options,"▤","Файл или документ","Отправить файл без сжатия",()->{
-            dialog.dismiss();if(listener!=null)listener.onSendDocument();
-        });
-        addAttachmentOption(options,"◉","Видеокружок","Записать и отправить видеосообщение кружком",()->{
-            dialog.dismiss();if(listener!=null)listener.onRecordVideo();
-        });
-        addAttachmentOption(options,"□","Внешний вид видеокружка","Выбрать форму отображения видеосообщений",()->{
-            dialog.dismiss();if(listener!=null)listener.onChooseVideoShape();
-        });
-        scroll.addView(options,new ScrollView.LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
-        int available=(int)(getResources().getDisplayMetrics().heightPixels*.62f);
-        sheet.addView(scroll,new LayoutParams(LayoutParams.MATCH_PARENT,
-                Math.min(dp(590),Math.max(dp(300),available))));
-
-        dialog.setContentView(sheet);
-        dialog.setCancelable(true);
-        dialog.setCanceledOnTouchOutside(true);
-        Window window=dialog.getWindow();
-        if(window!=null)window.setBackgroundDrawableResource(android.R.color.transparent);
-        dialog.show();
-        if(window!=null){
-            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-            WindowManager.LayoutParams params=window.getAttributes();
-            params.dimAmount=.24f;
-            if(Build.VERSION.SDK_INT>=Build.VERSION_CODES.S){
-                window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
-                params.setBlurBehindRadius(dp(18));
-            }
-            params.width=WindowManager.LayoutParams.MATCH_PARENT;
-            params.height=WindowManager.LayoutParams.WRAP_CONTENT;
-            params.gravity=Gravity.BOTTOM;
-            window.setAttributes(params);
-            window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,WindowManager.LayoutParams.WRAP_CONTENT);
-            window.setNavigationBarColor(0xFF1E2A38);
-        }
-        com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(sheet);
+        // Telegram-style attachment flow: open the recent-media gallery immediately.
+        // Specialgram's own theme colors and unique actions remain available in the
+        // gallery dock and the dedicated sticker/GIF/video-note entry points.
+        showGalleryPicker();
     }
 
     private void addAttachmentOption(LinearLayout parent,String glyph,String title,String description,Runnable action){
