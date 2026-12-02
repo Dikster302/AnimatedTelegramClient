@@ -2,6 +2,7 @@ package com.dikster.specialgram;
 
 import android.content.Context;
 import android.app.Dialog;
+import android.os.Build;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.Color;
 import android.graphics.Canvas;
@@ -155,7 +156,7 @@ public final class NativeConversationHeaderView extends LinearLayout {
         LinearLayout menuRoot=new LinearLayout(getContext());
         menuRoot.setOrientation(VERTICAL);
         menuRoot.setPadding(dp(6),dp(6),dp(6),dp(6));
-        menuRoot.setBackground(roundBackground(Color.luminance(textColor)>.5f?0xF2262930:0xF5F4F5F7,20f));
+        menuRoot.setBackground(roundBackground(Color.luminance(textColor)>.5f?0xD929292F:0xF5F4F5F7,20f));
 
         addNotificationRow(menuRoot,dialog);
         View separator=new View(getContext());
@@ -186,6 +187,10 @@ public final class NativeConversationHeaderView extends LinearLayout {
         if(window!=null){
             window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
             WindowManager.LayoutParams params=window.getAttributes();
+            if(Build.VERSION.SDK_INT>=Build.VERSION_CODES.S){
+                window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
+                params.setBlurBehindRadius(dp(22));
+            }
             params.dimAmount=.10f;params.width=dp(228);params.height=WindowManager.LayoutParams.WRAP_CONTENT;
             params.gravity=Gravity.TOP|Gravity.RIGHT;params.x=dp(8);params.y=dp(64);
             window.setAttributes(params);window.setLayout(dp(228),WindowManager.LayoutParams.WRAP_CONTENT);

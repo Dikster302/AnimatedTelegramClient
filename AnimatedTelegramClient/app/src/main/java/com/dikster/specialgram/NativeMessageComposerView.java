@@ -611,6 +611,10 @@ public final class NativeMessageComposerView extends LinearLayout {
             window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
             WindowManager.LayoutParams params=window.getAttributes();
             params.dimAmount=.16f;
+            if(Build.VERSION.SDK_INT>=Build.VERSION_CODES.S){
+                window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
+                params.setBlurBehindRadius(dp(18));
+            }
             params.width=WindowManager.LayoutParams.MATCH_PARENT;
             params.height=WindowManager.LayoutParams.WRAP_CONTENT;
             params.gravity=Gravity.BOTTOM;
