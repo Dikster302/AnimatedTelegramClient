@@ -581,21 +581,23 @@ public final class NativeMessageComposerView extends LinearLayout {
     private void addAttachmentOption(LinearLayout parent,String glyph,String title,String subtitle,
                                      Runnable action,Dialog dialog){
         LinearLayout item=new LinearLayout(getContext());item.setGravity(Gravity.CENTER_VERTICAL);
-        item.setPadding(dp(6),dp(3),dp(6),dp(3));item.setMinimumHeight(dp(56));
+        item.setPadding(dp(12),dp(6),dp(12),dp(6));item.setMinimumHeight(dp(72));
         item.setFocusable(true);item.setClickable(true);
         item.setBackground(SpecialgramUi.ripple(getContext(),
                 Color.luminance(textColor)>.5f?0x22FFFFFF:0x18000000,
-                Color.luminance(textColor)>.5f?0xFF30343A:0xFFE8EAED,10f));
+                Color.luminance(textColor)>.5f?0xFF2D3A49:0xFFE8EAED,30f));
         TextView icon=text(getContext(),glyph,accentColor,23,true);icon.setGravity(Gravity.CENTER);
-        item.addView(icon,new LayoutParams(dp(42),dp(48)));
+        item.addView(icon,new LayoutParams(dp(48),dp(54)));
         LinearLayout labels=new LinearLayout(getContext());labels.setOrientation(VERTICAL);
         LayoutParams lp=new LayoutParams(0,LayoutParams.WRAP_CONTENT,1f);lp.leftMargin=dp(6);
         item.addView(labels,lp);
-        labels.addView(text(getContext(),title,textColor,14,true));
-        labels.addView(text(getContext(),subtitle,mutedColor,11,false));
+        labels.addView(text(getContext(),title,textColor,15,true));
+        labels.addView(text(getContext(),subtitle,mutedColor,12,false));
         item.setContentDescription(title+". "+subtitle);
         item.setOnClickListener(v->{dialog.dismiss();if(action!=null)action.run();});
-        parent.addView(item,new LayoutParams(LayoutParams.MATCH_PARENT,dp(56)));
+        LayoutParams itemParams=new LayoutParams(LayoutParams.MATCH_PARENT,dp(72));
+        itemParams.bottomMargin=dp(3);
+        parent.addView(item,itemParams);
     }
 
     private final class EmojiGlyph extends TextView {

@@ -37,8 +37,8 @@ public final class NativeMessageActionsDialog {
         void onEdit(TgMessage message,String text);
         void onDelete(TgMessage message,boolean forEveryone);
     }
-    private static final String[] REACTIONS={"👍","❤️","😂","😮","😢","🔥"};
-    private static final int SURFACE=0xF0222C38, SURFACE_ALT=0xFF17212B, DIVIDER=0x33FFFFFF;
+    private static final String[] REACTIONS={"💔","❤️","👍","👎","🔥","🥰","👏"};
+    private static final int SURFACE=0xF5262930, SURFACE_ALT=0xFF30343B, DIVIDER=0x33FFFFFF;
     private NativeMessageActionsDialog() { }
 
     public static void show(Context context,TgMessage message,List<TgChat> chats,long currentChatId,View anchor,
@@ -65,6 +65,12 @@ public final class NativeMessageActionsDialog {
             chip.setOnClickListener(v->{if(listener!=null)listener.onReaction(message,emoji);dialog.dismiss();});
         }
         root.addView(reactions);
+        if(message.getOutgoing()&&message.isRead()){
+            TextView readStatus=label(context,"✓✓  Прочитано",mutedColor,12,true);
+            readStatus.setGravity(Gravity.CENTER_VERTICAL);
+            readStatus.setPadding(dp(context,12),dp(context,6),dp(context,12),dp(context,8));
+            root.addView(readStatus,new LinearLayout.LayoutParams(-1,dp(context,30)));
+        }
 
         addActionRow(context,root,"↩","Ответить",textColor,"",mutedColor,
                 ()->{if(listener!=null)listener.onReply(message);dialog.dismiss();});
@@ -323,8 +329,8 @@ public final class NativeMessageActionsDialog {
                                      int color,String trailingGlyph,int trailingColor,Runnable action){
         LinearLayout row=new LinearLayout(context);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(context,10),0,dp(context,10),0);
-        row.setMinimumHeight(dp(context,44));
+        row.setPadding(dp(context,12),0,dp(context,10),0);
+        row.setMinimumHeight(dp(context,48));
         row.setFocusable(true);row.setClickable(true);
         row.setBackground(SpecialgramUi.ripple(context,dividerFor(color),Color.luminance(color)==0f?0xFF303034:0xFFE9EAEC,10f));
         TextView icon=label(context,glyph,color,17,true);icon.setGravity(Gravity.CENTER);
@@ -334,7 +340,7 @@ public final class NativeMessageActionsDialog {
         TextView arrow=label(context,trailingGlyph,trailingColor,22,true);arrow.setGravity(Gravity.CENTER);
         row.addView(arrow,new LinearLayout.LayoutParams(dp(context,24),dp(context,42)));
         row.setOnClickListener(v->{if(action!=null)action.run();});
-        LinearLayout.LayoutParams rowParams=new LinearLayout.LayoutParams(-1,dp(context,44));
+        LinearLayout.LayoutParams rowParams=new LinearLayout.LayoutParams(-1,dp(context,48));
         rowParams.setMargins(0,dp(context,1),0,dp(context,1));
         parent.addView(row,rowParams);
     }
@@ -408,10 +414,10 @@ public final class NativeMessageActionsDialog {
         parent.addView(divider,new LinearLayout.LayoutParams(-1,dp(context,1)));
     }
     private static int surfaceFor(int textColor){
-        return Color.luminance(textColor)>.5f?0xF5222225:0xF5F4F5F7;
+        return Color.luminance(textColor)>.5f?SURFACE:0xFFF4F5F7;
     }
     private static int altSurfaceFor(int textColor){
-        return Color.luminance(textColor)>.5f?0xFF303034:0xFFE9EAEC;
+        return Color.luminance(textColor)>.5f?SURFACE_ALT:0xFFE9EAEC;
     }
     private static int dividerFor(int textColor){
         return Color.luminance(textColor)>.5f?0x33FFFFFF:0x22000000;

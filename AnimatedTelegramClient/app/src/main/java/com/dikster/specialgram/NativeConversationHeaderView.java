@@ -166,11 +166,11 @@ public final class NativeConversationHeaderView extends LinearLayout {
         addMenuAction(menuRoot,"⌕","Поиск",()->{
             dialog.dismiss();if(listener!=null)listener.onSearch();
         },false);
-        addMenuAction(menuRoot,"▤","Очистить историю",()->{
-            dialog.dismiss();if(listener!=null)listener.onClearHistory();
-        },false);
         addMenuAction(menuRoot,"▧","Изменить обои",()->{
             dialog.dismiss();showWallpaperSheet();
+        },false);
+        addMenuAction(menuRoot,"▤","Очистить историю",()->{
+            dialog.dismiss();if(listener!=null)listener.onClearHistory();
         },false);
         addGradualSendToggle(menuRoot);
         addMenuAction(menuRoot,"▤","Удалить чат",()->dialog.dismiss(),false);
