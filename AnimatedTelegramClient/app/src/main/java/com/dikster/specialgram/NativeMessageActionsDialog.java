@@ -71,7 +71,7 @@ public final class NativeMessageActionsDialog {
         addActionRow(context,root,"▢","Копировать",textColor,"",mutedColor,()->{
             android.content.ClipboardManager clipboard=(android.content.ClipboardManager)
                     context.getSystemService(Context.CLIPBOARD_SERVICE);
-            if(clipboard!=null&&!empty(message.getText())){
+            if(clipboard!=null&&message.getText()!=null&&!message.getText().trim().isEmpty()){
                 clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Сообщение",message.getText()));
                 android.widget.Toast.makeText(context,"Текст скопирован",android.widget.Toast.LENGTH_SHORT).show();
             }
