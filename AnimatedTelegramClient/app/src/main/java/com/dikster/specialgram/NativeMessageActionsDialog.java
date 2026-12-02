@@ -445,6 +445,10 @@ public final class NativeMessageActionsDialog {
         window.setBackgroundDrawableResource(android.R.color.transparent);
         window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
         WindowManager.LayoutParams params=window.getAttributes();
+        if(Build.VERSION.SDK_INT>=Build.VERSION_CODES.S){
+            window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
+            params.setBlurBehindRadius(dp(context,22));
+        }
         params.dimAmount=.10f;
         int screenWidth=context.getResources().getDisplayMetrics().widthPixels;
         int screenHeight=context.getResources().getDisplayMetrics().heightPixels;
