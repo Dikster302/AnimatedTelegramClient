@@ -681,16 +681,17 @@ public final class NativeMessageComposerView extends LinearLayout {
         AttachmentGalleryAdapter(Dialog owner,ArrayList<Uri> photos){
             this.owner=owner;this.photos=photos;
         }
-        @Override public int getCount(){return Math.max(6,photos.size()+1);}
+        @Override public int getCount(){return Math.max(12,photos.size()+1);}
         @Override public Object getItem(int position){return position==0?null:photos.get(position-1);}
         @Override public long getItemId(int position){return position;}
         @Override public View getView(int position,View convertView,ViewGroup parent){
             FrameLayout tile=convertView instanceof FrameLayout?(FrameLayout)convertView:new FrameLayout(getContext());
+            tile.setLayoutParams(new android.widget.AbsListView.LayoutParams(-1,dp(108)));
+            tile.setMinimumHeight(dp(108));
             tile.removeAllViews();
             tile.setBackgroundColor(position==0?0xFF050608:0xFF17191E);
             if(position==0){
-                TextView camera=text(getContext(),"📷",Color.WHITE,28,false);
-                camera.setGravity(Gravity.CENTER);
+                AttachmentCameraGlyph camera=new AttachmentCameraGlyph(getContext());
                 camera.setContentDescription("Камера");
                 tile.addView(camera,new FrameLayout.LayoutParams(-1,-1));
                 tile.setOnClickListener(v->{
@@ -749,6 +750,29 @@ public final class NativeMessageComposerView extends LinearLayout {
         LayoutParams itemParams=new LayoutParams(LayoutParams.MATCH_PARENT,dp(72));
         itemParams.bottomMargin=dp(3);
         parent.addView(item,itemParams);
+    }
+
+    private final class AttachmentCameraGlyph extends View{
+        private final Paint cameraPaint=new Paint(Paint.ANTI_ALIAS_FLAG);
+        AttachmentCameraGlyph(Context context){super(context);}
+        @Override protected void onDraw(Canvas canvas){
+            super.onDraw(canvas);
+            float d=getResources().getDisplayMetrics().density;
+            float cx=getWidth()/2f,cy=getHeight()/2f;
+            cameraPaint.setColor(Color.WHITE);
+            cameraPaint.setStyle(Paint.Style.STROKE);
+            cameraPaint.setStrokeWidth(2.4f*d);
+            cameraPaint.setStrokeCap(Paint.Cap.ROUND);
+            cameraPaint.setStrokeJoin(Paint.Join.ROUND);
+            RectF body=new RectF(cx-15*d,cy-9*d,cx+15*d,cy+11*d);
+            canvas.drawRoundRect(body,3*d,3*d,cameraPaint);
+            Path top=new Path();
+            top.moveTo(cx-8*d,cy-9*d);top.lineTo(cx-5*d,cy-14*d);
+            top.lineTo(cx+5*d,cy-14*d);top.lineTo(cx+8*d,cy-9*d);
+            canvas.drawPath(top,cameraPaint);
+            canvas.drawCircle(cx,cy+1*d,6*d,cameraPaint);
+            canvas.drawCircle(cx+10*d,cy-4*d,1.3f*d,cameraPaint);
+        }
     }
 
     private final class EmojiGlyph extends TextView {
