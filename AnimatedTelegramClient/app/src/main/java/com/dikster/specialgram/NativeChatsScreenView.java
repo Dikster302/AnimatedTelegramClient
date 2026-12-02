@@ -453,11 +453,12 @@ public final class NativeChatsScreenView extends FrameLayout {
         if(action==android.view.MotionEvent.ACTION_DOWN){
             // Keep horizontal gestures that begin on chat rows for the row itself
             // (archive / mark unread). Folder paging is available from the folder strip.
-            folderSwipeCandidate=selectedTab==0&&!archiveScreen
-                    &&isWithinFolderTabs(event)
-                    // When the tab strip overflows, preserve its own horizontal scroll.
-                    &&folders!=null&&!folders.canScrollHorizontally(-1)
-                    &&!folders.canScrollHorizontally(1);
+            // Start tracking gestures anywhere on the folder strip. Whether the
+            // strip itself should consume the swipe is decided from the actual swipe
+            // direction below; checking both directions on DOWN disabled folder paging
+            // whenever a long folder row was scrolled away from its left edge.
+            folderSwipeCandidate=selectedTab==0&&!archiveScreen&&isWithinFolderTabs(event)
+                    &&folders!=null;
             if(folderSwipeVelocity!=null){folderSwipeVelocity.recycle();folderSwipeVelocity=null;}
             if(folderSwipeCandidate){
                 folderSwipeVelocity=android.view.VelocityTracker.obtain();
@@ -469,7 +470,14 @@ public final class NativeChatsScreenView extends FrameLayout {
         }else if(action==android.view.MotionEvent.ACTION_MOVE&&folderSwipeCandidate){
             float dx=event.getX()-folderSwipeStartX;
             float dy=event.getY()-folderSwipeStartY;
-            if(Math.abs(dx)>Math.max(dp(3),folderSwipeTouchSlop*.45f)&&Math.abs(dx)>Math.abs(dy)*1.15f){
+            boolean horizontal= Math.abs(dx)>Math.max(dp(3),folderSwipeTouchSlop*.45f)
+                    &&Math.abs(dx)>Math.abs(dy)*1.15f;
+            // Let the HorizontalScrollView move its own tab strip while it can still
+            // scroll in the finger's direction. At the corresponding edge, hand the
+            // gesture to the parent so the neighboring chat folder can be opened.
+            boolean tabsCanScroll=folders!=null
+                    &&folders.canScrollHorizontally(dx<0f?1:-1);
+            if(horizontal&&!tabsCanScroll){
                 folderSwipeActive=true;folderSwipeCandidate=false;
                 cancelChildTouchForFolderSwipe(event);
                 performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
