@@ -126,7 +126,7 @@ public final class NativeGifPickerDialog {
                 ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)));
         root.addView(tabsScroll, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(42)));
-        addTab("Недавние", 0);
+        addTab("Сохранённые", 0);
         addTab("Популярные", 1);
         addTab("😂", 2);
         addTab("❤️", 3);
@@ -289,7 +289,7 @@ public final class NativeGifPickerDialog {
         cancelPendingSearch();
         long requestGeneration = ++generation;
         activeQueryId = 0L;
-        sectionTitle.setText("Недавно использованные");
+        sectionTitle.setText("Сохранённые GIF");
         showMessage("Загружаем недавние GIF…");
         td.loadSavedAnimations(callback(result -> {
             if (requestGeneration != generation || !dialog.isShowing()) return;
@@ -326,7 +326,7 @@ public final class NativeGifPickerDialog {
     private void showRecent(TdApi.Animation[] animations) {
         grid.removeAllViews();
         if (animations == null || animations.length == 0) {
-            showMessage("Здесь появятся недавно использованные GIF");
+            showMessage("Сохранённые GIF появятся здесь");
             return;
         }
         int count = 0;
@@ -372,7 +372,8 @@ public final class NativeGifPickerDialog {
 
         long requestGeneration = generation;
         loadPreview(animation, preview, requestGeneration);
-        cell.setContentDescription("GIF " + caption + ". Нажмите, чтобы отправить");
+        cell.setContentDescription("GIF " + caption
+                + ". Нажмите, чтобы отправить; удерживайте, чтобы сохранить или удалить из сохранённых");
         cell.setOnClickListener(v -> {
             cell.setEnabled(false);
             if (inline) {
@@ -385,6 +386,23 @@ public final class NativeGifPickerDialog {
             } else {
                 sendSavedAnimation(animation, cell);
             }
+        });
+        cell.setOnLongClickListener(v -> {
+            int fileId = animation.animation == null ? 0 : animation.animation.id;
+            if (fileId <= 0) return false;
+            if (inline) {
+                td.saveAnimation(fileId, callback(result -> {
+                    Toast.makeText(activity, "GIF добавлен в сохранённые",
+                            Toast.LENGTH_SHORT).show();
+                }, message -> Toast.makeText(activity, message, Toast.LENGTH_LONG).show()));
+            } else {
+                td.removeSavedAnimation(fileId, callback(result -> {
+                    Toast.makeText(activity, "GIF удалён из сохранённых",
+                            Toast.LENGTH_SHORT).show();
+                    if (selectedCategory == 0 && dialog.isShowing()) loadRecent();
+                }, message -> Toast.makeText(activity, message, Toast.LENGTH_LONG).show()));
+            }
+            return true;
         });
     }
 
