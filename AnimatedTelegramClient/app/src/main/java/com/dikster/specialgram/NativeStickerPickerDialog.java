@@ -490,7 +490,7 @@ public final class NativeStickerPickerDialog {
         GridLayout.LayoutParams params = new GridLayout.LayoutParams();
         params.width = 0;
         params.height = dp(96);
-        params.columnSpec = GridLayout.spec(index % 4, 1f);
+        params.columnSpec = GridLayout.spec(index % stickerColumns, 1f);
         params.rowSpec = GridLayout.spec(index / stickerColumns);
         params.setMargins(dp(3), dp(3), dp(3), dp(3));
         grid.addView(cell, params);
