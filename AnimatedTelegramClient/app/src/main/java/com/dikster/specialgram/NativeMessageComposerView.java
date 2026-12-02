@@ -203,6 +203,10 @@ public final class NativeMessageComposerView extends LinearLayout {
         listener.onSend(value);
     }
 
+    public void openEmojiPicker(){
+        showEmojiPicker(emojiButton);
+    }
+
     private void showEmojiPicker(View anchor){
         Dialog dialog=new Dialog(getContext());
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -221,6 +225,20 @@ public final class NativeMessageComposerView extends LinearLayout {
         hp.gravity=Gravity.CENTER_HORIZONTAL;hp.bottomMargin=dp(10);sheet.addView(handle,hp);
         TextView heading=text(getContext(),"Эмодзи",textColor,17,true);
         sheet.addView(heading,new LayoutParams(LayoutParams.MATCH_PARENT,dp(34)));
+        LinearLayout mediaNavigation=new LinearLayout(getContext());
+        mediaNavigation.setOrientation(HORIZONTAL);
+        mediaNavigation.setGravity(Gravity.CENTER);
+        mediaNavigation.setPadding(0,dp(2),0,dp(6));
+        addMediaNavigationTab(mediaNavigation,"Эмодзи",true,null);
+        addMediaNavigationTab(mediaNavigation,"Стикеры",false,()->{
+            dialog.dismiss();
+            if(listener!=null)listener.onSendSticker();
+        });
+        addMediaNavigationTab(mediaNavigation,"GIF",false,()->{
+            dialog.dismiss();
+            if(listener!=null)listener.onSendGif();
+        });
+        sheet.addView(mediaNavigation,new LayoutParams(LayoutParams.MATCH_PARENT,dp(40)));
         EditText search=new EditText(getContext());
         search.setSingleLine(true);search.setTextSize(14);search.setTextColor(textColor);
         search.setHintTextColor(mutedColor);search.setHint("Поиск: смех, сердце, огонь…");
@@ -300,6 +318,22 @@ public final class NativeMessageComposerView extends LinearLayout {
             window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,WindowManager.LayoutParams.WRAP_CONTENT);
         }
         com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(sheet);
+    }
+
+    private void addMediaNavigationTab(LinearLayout parent,String title,boolean selected,Runnable action){
+        TextView tab=text(getContext(),title,selected?accentColor:textColor,13,true);
+        tab.setGravity(Gravity.CENTER);
+        tab.setFocusable(true);
+        tab.setClickable(true);
+        GradientDrawable background=new GradientDrawable();
+        background.setColor(selected?(accentColor&0x00FFFFFF)|0x33000000:panelLightColor);
+        background.setCornerRadius(dp(14));
+        tab.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,
+                selected?(accentColor&0x00FFFFFF)|0x33000000:panelLightColor,14f));
+        LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(0,dp(34),1f);
+        params.setMargins(dp(3),0,dp(3),0);
+        parent.addView(tab,params);
+        if(action!=null)tab.setOnClickListener(v->action.run());
     }
 
     private void updateRecordMode(){record.setMode(videoMode);record.setContentDescription(videoMode?"Видеокружок включён. Нажмите для переключения на голосовое сообщение; удерживайте для записи":"Голосовое сообщение включено. Нажмите для переключения на видеокружок; удерживайте для записи");}
