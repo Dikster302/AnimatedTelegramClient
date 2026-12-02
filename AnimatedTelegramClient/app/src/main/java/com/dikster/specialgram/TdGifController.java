@@ -19,10 +19,13 @@ public final class TdGifController {
     private static final class SearchRequest {
         final long chatId;
         final String query;
+        final String offset;
         final TdStickerController.Callback callback;
-        SearchRequest(long chatId, String query, TdStickerController.Callback callback) {
+        SearchRequest(long chatId, String query, String offset,
+                      TdStickerController.Callback callback) {
             this.chatId = chatId;
             this.query = query;
+            this.offset = offset == null ? "" : offset;
             this.callback = callback;
         }
     }
@@ -37,11 +40,17 @@ public final class TdGifController {
     }
 
     public void search(long chatId, String query, TdStickerController.Callback callback) {
+        search(chatId, query, "", callback);
+    }
+
+    public void search(long chatId, String query, String offset,
+                       TdStickerController.Callback callback) {
         if (chatId <= 0L) {
             fail(callback, 400, "Не выбран чат для поиска GIF");
             return;
         }
-        SearchRequest item = new SearchRequest(chatId, query == null ? "" : query.trim(), callback);
+        SearchRequest item = new SearchRequest(chatId,
+                query == null ? "" : query.trim(), offset, callback);
         synchronized (pendingSearches) {
             if (animationBotUserId > 0L) {
                 searchResolved(item, animationBotUserId);
@@ -117,7 +126,7 @@ public final class TdGifController {
         query.chatId = item.chatId;
         query.userLocation = null;
         query.query = item.query;
-        query.offset = "";
+        query.offset = item.offset;
         request(query, item.callback);
     }
 
