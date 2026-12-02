@@ -584,7 +584,7 @@ public final class NativeMessageComposerView extends LinearLayout {
         sheet.setOrientation(VERTICAL);
         sheet.setPadding(dp(4),dp(9),dp(4),dp(6));
         GradientDrawable surface=new GradientDrawable();
-        surface.setColor(0xF9080A0E);
+        surface.setColor((panelColor&0x00FFFFFF)|0xF5000000);
         surface.setCornerRadii(new float[]{dp(24),dp(24),dp(24),dp(24),0,0,0,0});
         sheet.setBackground(surface);
 
@@ -616,7 +616,7 @@ public final class NativeMessageComposerView extends LinearLayout {
         dock.setGravity(Gravity.CENTER_VERTICAL);
         dock.setPadding(dp(6),dp(2),dp(6),dp(2));
         GradientDrawable dockSurface=new GradientDrawable();
-        dockSurface.setColor(0xD91D2028);dockSurface.setCornerRadius(dp(32));
+        dockSurface.setColor((panelLightColor&0x00FFFFFF)|0xE0000000);dockSurface.setCornerRadius(dp(32));
         dockSurface.setStroke(dp(1),0x22FFFFFF);dock.setBackground(dockSurface);
         dockScroll.setPadding(dp(8),0,dp(8),dp(4));
         addAttachmentDockItem(dock,"▧","Галерея",true,()->{
@@ -675,15 +675,15 @@ public final class NativeMessageComposerView extends LinearLayout {
         item.setPadding(dp(4),dp(2),dp(4),dp(2));
         LinearLayout.LayoutParams itemParams=new LinearLayout.LayoutParams(dp(82),dp(76));
         AttachmentDockGlyph icon=new AttachmentDockGlyph(getContext(),title,
-                selected?0xFF5C91F5:Color.WHITE);
+                selected?accentColor:textColor);
         icon.setContentDescription(title);
         if(selected){
             GradientDrawable selectedIcon=new GradientDrawable();
-            selectedIcon.setColor(0xFF253B7D);selectedIcon.setCornerRadius(dp(19));
+            selectedIcon.setColor((accentColor&0x00FFFFFF)|0x55000000);selectedIcon.setCornerRadius(dp(19));
             icon.setBackground(selectedIcon);
         }
         item.addView(icon,new LayoutParams(dp(42),dp(42)));
-        TextView caption=text(getContext(),title,selected?0xFF699AF7:Color.WHITE,11,true);
+        TextView caption=text(getContext(),title,selected?accentColor:textColor,11,true);
         caption.setGravity(Gravity.CENTER);
         caption.setSingleLine(true);
         item.addView(caption,new LayoutParams(LayoutParams.MATCH_PARENT,dp(22)));
@@ -747,7 +747,7 @@ public final class NativeMessageComposerView extends LinearLayout {
             tile.setLayoutParams(new android.widget.AbsListView.LayoutParams(-1,tileSize));
             tile.setMinimumHeight(tileSize);
             tile.removeAllViews();
-            tile.setBackgroundColor(position==0?0xFF050608:0xFF17191E);
+            tile.setBackgroundColor(position==0?panelColor:panelLightColor);
             if(position==0){
                 AttachmentCameraGlyph camera=new AttachmentCameraGlyph(getContext());
                 camera.setContentDescription("Камера");
