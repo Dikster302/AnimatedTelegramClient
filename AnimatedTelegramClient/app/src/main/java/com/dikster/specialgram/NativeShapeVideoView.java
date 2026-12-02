@@ -18,6 +18,7 @@ public final class NativeShapeVideoView extends FrameLayout {
     private MediaPlayer player;
     private Surface surface;
     private SurfaceTexture availableTexture;
+    private boolean prepared;
     private boolean playRequested;
 
     public NativeShapeVideoView(Context context,String path,String shape){
@@ -42,19 +43,47 @@ public final class NativeShapeVideoView extends FrameLayout {
             player.setSurface(surface);
             player.setDataSource(path);
             player.setLooping(true);
-            player.setOnPreparedListener(MediaPlayer::start);
+            player.setOnPreparedListener(media -> {
+                if (player != media) return;
+                prepared = true;
+                if (playRequested) {
+                    try { media.start(); } catch (IllegalStateException ignored) { }
+                }
+            });
+            player.setOnErrorListener((media, what, extra) -> {
+                if (player == media) release();
+                return true;
+            });
             player.prepareAsync();
         }catch(IOException|RuntimeException error){release();}
     }
 
     /** Starts only after an explicit user action. */
-    public void play(){playRequested=true;if(availableTexture!=null){if(player!=null){try{player.start();return;}catch(RuntimeException ignored){release();}}start(availableTexture);}}
+    public void play() {
+        playRequested = true;
+        if (availableTexture == null) return;
+        if (player != null) {
+            if (prepared) {
+                try { player.start(); return; }
+                catch (RuntimeException ignored) { release(); }
+            } else {
+                return;
+            }
+        }
+        start(availableTexture);
+    }
 
-    public void pause(){playRequested=false;if(player!=null){try{player.pause();}catch(RuntimeException ignored){}}}
+    public void pause() {
+        playRequested = false;
+        if (player != null && prepared) {
+            try { player.pause(); } catch (RuntimeException ignored) { }
+        }
+    }
 
     public void stop(){playRequested=false;release();}
 
     private void release(){
+        prepared = false;
         if(player!=null){try{player.stop();}catch(RuntimeException ignored){}try{player.release();}catch(RuntimeException ignored){}player=null;}
         if(surface!=null){try{surface.release();}catch(RuntimeException ignored){}surface=null;}
     }
@@ -108,6 +137,8 @@ public final class NativeShapeVideoView extends FrameLayout {
     private float dp(float value){return value*getResources().getDisplayMetrics().density;}
 
     @Override protected void onDetachedFromWindow(){
+        playRequested = false;
+        availableTexture = null;
         release();
         super.onDetachedFromWindow();
     }
