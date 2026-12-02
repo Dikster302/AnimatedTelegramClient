@@ -50,6 +50,7 @@ public final class NativeMessageBubbleView extends LinearLayout {
     private NativeShapeVideoView shapeVideo;
     private NativeGifView gifView;
     private NativeTgsStickerView tgsStickerView;
+    private NativeWebmStickerView webmStickerView;
     private boolean hasBeenAttached;
     private ImageView mediaImage;
     private String mediaImagePath="";
@@ -221,11 +222,14 @@ public final class NativeMessageBubbleView extends LinearLayout {
             if (!empty(message.getMediaPath())) {
                 String stickerPath=message.getMediaPath();
                 String stickerMime=safe(message.getMediaMimeType()).toLowerCase(Locale.US);
-                if(stickerMime.startsWith("video/")
-                        ||stickerPath.toLowerCase(Locale.US).endsWith(".webm")
-                        ||stickerPath.toLowerCase(Locale.US).endsWith(".mp4")){
-                    addVideo(stickerBubbleContainer(bubble),stickerPath,false);
-                }else if("application/x-tgsticker".equals(stickerMime)
+                if (stickerMime.startsWith("video/webm")
+                        || stickerPath.toLowerCase(Locale.US).endsWith(".webm")) {
+                    webmStickerView = new NativeWebmStickerView(getContext(), stickerPath);
+                    bubble.addView(webmStickerView, new LayoutParams(dp(190), dp(190)));
+                } else if (stickerMime.startsWith("video/")
+                        || stickerPath.toLowerCase(Locale.US).endsWith(".mp4")) {
+                    addVideo(stickerBubbleContainer(bubble), stickerPath, false);
+                } else if ("application/x-tgsticker".equals(stickerMime)
                         ||stickerPath.toLowerCase(Locale.US).endsWith(".tgs")){
                     tgsStickerView=new NativeTgsStickerView(getContext(),stickerPath);
                     bubble.addView(tgsStickerView,new LayoutParams(dp(190),dp(190)));
@@ -573,6 +577,7 @@ public final class NativeMessageBubbleView extends LinearLayout {
         if (shapeVideo != null) { shapeVideo.stop(); shapeVideo = null; }
         if(gifView!=null){gifView.stop();gifView=null;}
         if(tgsStickerView!=null){tgsStickerView.stop();tgsStickerView=null;}
+        if(webmStickerView!=null){webmStickerView.stop();webmStickerView=null;}
         if (bitmap != null && !bitmap.isRecycled()) bitmap.recycle();
         bitmap = null;
         mediaImage=null;
