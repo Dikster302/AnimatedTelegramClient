@@ -1,6 +1,9 @@
 name: Build Android APK
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feature/chat-telegram-parity
 permissions:
   contents: read
 jobs:
@@ -58,8 +61,17 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: gradle --no-daemon assembleRelease
+      - name: Package full Specialgram project sources
+        run: |
+          zip -qr "$RUNNER_TEMP/Specialgram-project.zip" AnimatedTelegramClient shared docs .github README.md Package.swift \
+            -x '*/.git/*' '*/build/*' '*/.gradle/*'
       - uses: actions/upload-artifact@v4
         with:
           name: Specialgram-update
           path: AnimatedTelegramClient/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Specialgram-project-source
+          path: ${{ runner.temp }}/Specialgram-project.zip
           if-no-files-found: error
