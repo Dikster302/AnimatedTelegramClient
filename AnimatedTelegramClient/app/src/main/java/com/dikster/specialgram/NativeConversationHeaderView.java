@@ -59,7 +59,7 @@ public final class NativeConversationHeaderView extends LinearLayout {
         LinearLayout capsule=new LinearLayout(context);
         capsule.setOrientation(HORIZONTAL);capsule.setGravity(Gravity.CENTER_VERTICAL);
         capsule.setPadding(0,0,0,0);
-        capsule.setBackgroundColor(Color.TRANSPARENT);
+        capsule.setBackground(roundBackground(panel,28f));
         capsule.setClipToPadding(false);
         LayoutParams capsuleParams=new LayoutParams(0,dp(52),1f);
         capsuleParams.rightMargin=dp(6);
@@ -89,19 +89,19 @@ public final class NativeConversationHeaderView extends LinearLayout {
 
         LinearLayout actions=new LinearLayout(context);
         actions.setOrientation(HORIZONTAL);actions.setGravity(Gravity.CENTER);
-        actions.setBackgroundColor(Color.TRANSPARENT);
+        actions.setBackground(roundBackground(panel,28f));
         LayoutParams actionsParams=new LayoutParams(dp(92),dp(52));
         addView(actions,actionsParams);
 
         call=new CallGlyph(context,text);
         call.setContentDescription("Позвонить");
-        call.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,panel,28f));
+        call.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,24f));
         SpecialgramUi.ensureTouchTarget(call,42);
         LayoutParams callParams=new LayoutParams(dp(42),dp(48));callParams.rightMargin=dp(4);
         actions.addView(call,callParams);
         menu=new MoreGlyph(context,text);
         menu.setContentDescription("Действия чата");
-        menu.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,panel,28f));
+        menu.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,24f));
         SpecialgramUi.ensureTouchTarget(menu,42);
         actions.addView(menu,new LayoutParams(dp(42),dp(48)));
 
