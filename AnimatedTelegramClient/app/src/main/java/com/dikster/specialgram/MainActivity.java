@@ -871,7 +871,15 @@ public final class MainActivity extends Activity implements LifecycleOwner {
             @Override public void onSendPhoto(){openChatAttachmentPicker("photo");}
             @Override public void onSendVideo(){openChatAttachmentPicker("video");}
             @Override public void onSendMusic(){openChatAttachmentPicker("audio");}
-            @Override public void onSendGif(){openChatAttachmentPicker("gif");}
+            @Override public void onSendGif(){
+                long targetChatId=selectedChat==null?0L:selectedChat.getId();
+                if(targetChatId<=0L){
+                    Toast.makeText(MainActivity.this,"Сначала откройте чат",Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                NativeGifPickerDialog.show(MainActivity.this,td,targetChatId,accentColor(),
+                        ()->openChatAttachmentPicker("gif"));
+            }
             @Override public void onSendSticker(){
                 long targetChatId=selectedChat==null?0L:selectedChat.getId();
                 if(targetChatId<=0L){
