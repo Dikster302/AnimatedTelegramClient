@@ -114,6 +114,7 @@ public final class TdLibClient implements AutoCloseable {
     private final TdMessageActionsController messageActions;
     private final TdMessageMappingController mapping;
     private final TdStickerController stickerController;
+    private final TdGifController gifController;
     private final TdMessageStateController messageStateController;
     private final TdFileStateController fileStateController;
     private final TdPushRegistrationController pushRegistrationController;
@@ -240,6 +241,10 @@ public final class TdLibClient implements AutoCloseable {
         requestGateway = new TdRequestGateway(dispatcher, operationError::setValue);
 
         stickerController = new TdStickerController((function, callback) ->
+                send(function, callback == null ? null : callback::onResult,
+                        callback == null ? null : callback::onError, false));
+
+        gifController = new TdGifController((function, callback) ->
                 send(function, callback == null ? null : callback::onResult,
                         callback == null ? null : callback::onError, false));
 
@@ -2122,6 +2127,20 @@ public final class TdLibClient implements AutoCloseable {
     public void reportOperationError(String value) { operationsController.reportOperationError(value); }
     public void sendPhoto(long id, String path, String caption) { operationsController.sendPhoto(id, path, caption); }
     public void sendSticker(long id, String path) { operationsController.sendSticker(id, path); }
+    public void loadSavedAnimations(TdStickerController.Callback callback) {
+        gifController.loadSaved(callback);
+    }
+    public void searchInlineAnimations(long chatId, String query, TdStickerController.Callback callback) {
+        gifController.search(chatId, query, callback);
+    }
+    public void sendInlineAnimation(long chatId, long queryId, String resultId,
+                                    TdStickerController.Callback callback) {
+        gifController.sendInline(chatId, queryId, resultId, callback);
+    }
+    public void downloadAnimationFile(int fileId, TdStickerController.Callback callback) {
+        gifController.downloadFile(fileId, callback);
+    }
+
     public void loadInstalledStickerSets(TdStickerController.Callback callback) {
         stickerController.loadInstalled(callback);
     }
