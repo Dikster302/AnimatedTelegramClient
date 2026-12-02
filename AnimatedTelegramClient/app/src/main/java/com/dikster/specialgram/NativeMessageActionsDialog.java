@@ -111,10 +111,29 @@ public final class NativeMessageActionsDialog {
         addActionRow(context,menuPanel,"▢","Копировать",textColor,"",mutedColor,()->{
             android.content.ClipboardManager clipboard=(android.content.ClipboardManager)
                     context.getSystemService(Context.CLIPBOARD_SERVICE);
-            if(clipboard!=null&&message.getText()!=null&&!message.getText().trim().isEmpty()){
-                clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Сообщение",message.getText()));
-                android.widget.Toast.makeText(context,"Текст скопирован",android.widget.Toast.LENGTH_SHORT).show();
-            }
+            String body=message.getText()==null?"":message.getText().trim();
+            String mediaPath=message.getPhotoPath();
+            if(mediaPath==null||mediaPath.trim().isEmpty())mediaPath=message.getVideoPath();
+            if(mediaPath==null||mediaPath.trim().isEmpty())mediaPath=message.getMediaPath();
+            boolean copied=false;
+            try{
+                if(clipboard!=null&&!body.isEmpty()){
+                    clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Сообщение",body));
+                    copied=true;
+                }else if(clipboard!=null&&mediaPath!=null&&!mediaPath.trim().isEmpty()
+                        &&new File(mediaPath).isFile()){
+                    Uri uri=FileProvider.getUriForFile(context,
+                            context.getPackageName()+".fileprovider",new File(mediaPath));
+                    clipboard.setPrimaryClip(android.content.ClipData.newUri(
+                            context.getContentResolver(),"Медиафайл",uri));
+                    copied=true;
+                }
+            }catch(Exception ignored){}
+            if(copied)android.widget.Toast.makeText(context,
+                    body.isEmpty()?"Медиафайл скопирован":"Текст скопирован",
+                    android.widget.Toast.LENGTH_SHORT).show();
+            else android.widget.Toast.makeText(context,"Не удалось скопировать содержимое",
+                    android.widget.Toast.LENGTH_SHORT).show();
             dialog.dismiss();
         });
         addActionRow(context,menuPanel,"➦","Переслать",textColor,"",mutedColor,
@@ -138,8 +157,26 @@ public final class NativeMessageActionsDialog {
             if(item!=null&&item.getId()==currentChatId&&item.isPrivateChat()){deleteForEveryone=true;break;}
         }
         final boolean canDeleteForEveryone=deleteForEveryone;
-        addActionRow(context,menuPanel,"⌫","Удалить",textColor,"",mutedColor,
-                ()->{if(listener!=null)listener.onDelete(message,canDeleteForEveryone);dialog.dismiss();});
+        addActionRow(context,menuPanel,"⌫","Удалить",textColor,"",mutedColor,()->{
+            CheckBox revoke=new CheckBox(context);
+            revoke.setText("Удалить также для собеседника");
+            revoke.setTextColor(textColor);
+            revoke.setButtonTintList(ColorStateList.valueOf(accentColor));
+            revoke.setChecked(canDeleteForEveryone);
+            revoke.setEnabled(canDeleteForEveryone);
+            LinearLayout content=vertical(context);
+            content.setPadding(dp(context,22),dp(context,8),dp(context,22),dp(context,4));
+            content.addView(label(context,"Удалить это сообщение?",textColor,16,true));
+            if(canDeleteForEveryone)content.addView(revoke);
+            new android.app.AlertDialog.Builder(context)
+                    .setView(content)
+                    .setNegativeButton("Отмена",(d,w)->{})
+                    .setPositiveButton("Удалить",(d,w)->{
+                        if(listener!=null)listener.onDelete(message,
+                                canDeleteForEveryone&&revoke.isChecked());
+                    }).show();
+            dialog.dismiss();
+        });
         dialog.setContentView(root);
         dialog.setCancelable(true);
         dialog.setOnDismissListener(d->{
