@@ -18,7 +18,7 @@ import java.util.List;
 /** Virtualized native message history list with grouping, date dividers and pagination. */
 public final class NativeMessageListView extends LinearLayout {
     public interface Listener {
-        void onLongPress(TgMessage message);
+        void onLongPress(TgMessage message,View anchor);
         void onReaction(TgMessage message,String emoji);
         default void onDownloadMedia(TgMessage message) { }
         default void onSwipeReply(TgMessage message) { }
@@ -353,7 +353,7 @@ public final class NativeMessageListView extends LinearLayout {
             gap.setLayoutParams(new LayoutParams(1, dp(elapsed <= 300L ? 3 : 10)));
             NativeMessageBubbleView.Listener rowListener = new NativeMessageBubbleView.Listener() {
                 @Override public void onLongPress() {
-                    if (listener != null) listener.onLongPress(message);
+                    if (listener != null) listener.onLongPress(message,bubble);
                 }
                 @Override public void onReaction(String emoji) {
                     if (listener != null) listener.onReaction(message, emoji);
