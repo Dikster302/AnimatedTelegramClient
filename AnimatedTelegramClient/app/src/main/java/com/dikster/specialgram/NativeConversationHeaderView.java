@@ -37,6 +37,7 @@ public final class NativeConversationHeaderView extends LinearLayout {
     private final TextView premiumMark;
     private final NativeAvatarView avatar;
     private Listener listener;
+    private TgChat chat;
     private boolean animatedMode;
     private int textColor, mutedColor, accentColor, panelColor;
 
@@ -118,7 +119,7 @@ public final class NativeConversationHeaderView extends LinearLayout {
 
     public void update(TgChat chat,TgProfile profile,boolean animated,int text,int muted,
                        int accent,int panel,Listener callback) {
-        listener=callback;animatedMode=animated;textColor=text;mutedColor=muted;
+        listener=callback;this.chat=chat;animatedMode=animated;textColor=text;mutedColor=muted;
         accentColor=accent;panelColor=panel;
         String name=profile!=null&&!empty(profile.getName())?profile.getName():chat.getTitle();
         if(empty(name)&&profile!=null&&!empty(profile.getPhone()))name=profile.getPhone();
