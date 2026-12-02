@@ -496,7 +496,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
             TextView emptyText=label(emptyTextFor(activeTab),mutedColor,13,false);
             emptyText.setGravity(Gravity.CENTER);
             emptyText.setPadding(dp(16),dp(22),dp(16),dp(22));
-            contentCard.addView(emptyText,match());
+            contentCard.addView(emptyText,wrap());
         }else{
             TextView hint=label("Материалы из переписки · "+sectionMessages.size(),mutedColor,11,false);
             LinearLayout.LayoutParams hintParams=wrap();hintParams.leftMargin=dp(14);hintParams.topMargin=dp(10);
