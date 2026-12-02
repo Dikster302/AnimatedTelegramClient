@@ -36,7 +36,7 @@ import java.util.List;
 /** Native Java rendering for a single chat message bubble. */
 public final class NativeMessageBubbleView extends LinearLayout {
     public interface Listener {
-        void onLongPress();
+        void onLongPress(View anchor);
         void onReaction(String emoji);
         default void onDownloadMedia() { }
     }
@@ -184,7 +184,7 @@ public final class NativeMessageBubbleView extends LinearLayout {
         bubble.setContentDescription((message.getOutgoing()?"Ваше сообщение: ":"Сообщение: ")
                 + (empty(message.getText())?"Медиафайл":message.getText()) + ". Удерживайте для действий");
         bubble.setOnLongClickListener(v -> {
-            if (listener != null) listener.onLongPress();
+            if (listener != null) listener.onLongPress(NativeMessageBubbleView.this);
             return true;
         });
 
@@ -250,7 +250,7 @@ public final class NativeMessageBubbleView extends LinearLayout {
                     message.getMediaDuration(), textColor, mutedColor, accentColor,
                     message.getMediaWaveform(), voiceNote);
             player.setOnMessageLongClickListener(v -> {
-                if (listener != null) listener.onLongPress();
+                if (listener != null) listener.onLongPress(NativeMessageBubbleView.this);
                 return true;
             });
             int playerWidth = voiceNote ? dp(player.getPreferredBubbleWidthDp()) : LayoutParams.WRAP_CONTENT;
@@ -545,14 +545,14 @@ public final class NativeMessageBubbleView extends LinearLayout {
             // Long press on a video note opens the same message action sheet as text/media.
             // Playback sound remains controlled by the player's on-screen controls.
             shapeVideo.setOnLongClickListener(v->{
-                if(listener!=null)listener.onLongPress();
+                if(listener!=null)listener.onLongPress(NativeMessageBubbleView.this);
                 return true;
             });
             parent.addView(shapeVideo, new LayoutParams(dp(224), dp(224)));
         } else {
             shapeVideo=new NativeShapeVideoView(getContext(),path,"rect");
             shapeVideo.setOnOptionsClickListener(()->{
-                if(listener!=null)listener.onLongPress();
+                if(listener!=null)listener.onLongPress(NativeMessageBubbleView.this);
             });
             shapeVideo.setOnDownloadClickListener(()->{
                 if(listener!=null)listener.onDownloadMedia();
