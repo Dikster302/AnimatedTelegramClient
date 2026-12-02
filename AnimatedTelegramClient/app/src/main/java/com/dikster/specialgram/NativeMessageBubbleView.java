@@ -82,10 +82,7 @@ public final class NativeMessageBubbleView extends LinearLayout {
         shape.setCornerRadii(new float[]{topLeft,topLeft,topRight,topRight,
                 bottomRight,bottomRight,bottomLeft,bottomLeft});
         bubble.setBackground(shape);
-        bubble.setOnLongClickListener(v -> {
-            if (listener != null) listener.onLongPress();
-            return true;
-        });
+        bindMessageLongPress(bubble);
 
         if (message.getReplyToMessageId() != 0L) {
             TextView reply = text("↪ " + (empty(message.getReplyToText()) ? "Сообщение" : message.getReplyToText()),
@@ -111,6 +108,7 @@ public final class NativeMessageBubbleView extends LinearLayout {
             NativeAudioMessagePlayerView player = new NativeAudioMessagePlayerView(getContext(),
                     message.getMediaPath(), empty(message.getMediaName()) ? message.getText() : message.getMediaName(),
                     message.getMediaDuration(), textColor, mutedColor, accentColor);
+            bindMessageLongPress(player);
             bubble.addView(player, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
         } else if ("animation".equals(kind) && !empty(message.getMediaPath())) {
             addVideo(bubble, message.getMediaPath(), false);
@@ -172,6 +170,7 @@ public final class NativeMessageBubbleView extends LinearLayout {
         row.setPadding(dp(8), dp(6), dp(8), dp(6));
         row.setOnClickListener(v -> MediaPreparation.openDownloadedMedia(getContext(),
                 message.getMediaPath(), message.getMediaMimeType()));
+        bindMessageLongPress(row);
         TextView icon = text("📎", textColor, 27, false);
         row.addView(icon);
         LinearLayout labels = new LinearLayout(getContext());
@@ -202,6 +201,7 @@ public final class NativeMessageBubbleView extends LinearLayout {
         image.setClipToOutline(true);
         if (open) image.setOnClickListener(v -> MediaPreparation.openDownloadedMedia(getContext(),
                 empty(message.getMediaPath()) ? path : message.getMediaPath(), "image/*"));
+        bindMessageLongPress(image);
         parent.addView(image, new LayoutParams(dp(width), LayoutParams.WRAP_CONTENT));
     }
 
@@ -211,6 +211,7 @@ public final class NativeMessageBubbleView extends LinearLayout {
             shapeVideo.setOnClickListener(v -> {
                 if (shapeVideo != null) shapeVideo.play();
             });
+            bindMessageLongPress(shapeVideo);
             parent.addView(shapeVideo, new LayoutParams(dp(224), dp(224)));
         } else {
             video = new VideoView(getContext());
@@ -223,6 +224,7 @@ public final class NativeMessageBubbleView extends LinearLayout {
                     video.start();
                 }
             });
+            bindMessageLongPress(video);
             parent.addView(video, new LayoutParams(dp(230), dp(230)));
         }
     }
@@ -251,6 +253,7 @@ public final class NativeMessageBubbleView extends LinearLayout {
         view.setTextSize(size);
         view.setMaxWidth(dp(290));
         if (bold) view.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        bindMessageLongPress(view);
         return view;
     }
 
@@ -262,6 +265,13 @@ public final class NativeMessageBubbleView extends LinearLayout {
 
     private int dp(float value) {
         return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private void bindMessageLongPress(View target) {
+        target.setOnLongClickListener(v -> {
+            if (listener != null) listener.onLongPress();
+            return true;
+        });
     }
 
     private static int withAlpha(int color, float alpha) {
