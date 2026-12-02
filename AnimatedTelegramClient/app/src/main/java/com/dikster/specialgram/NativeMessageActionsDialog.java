@@ -75,10 +75,10 @@ public final class NativeMessageActionsDialog {
             reactions.addView(chip,rp);
             chip.setOnClickListener(v->{if(listener!=null)listener.onReaction(message,emoji);dialog.dismiss();});
         }
-        TextView moreReactions=label(context,"⌄",mutedColor,22,true);
+        TextView moreReactions=label(context,"⌄",0xFF292B31,22,true);
         moreReactions.setGravity(Gravity.CENTER);
-        moreReactions.setBackground(SpecialgramUi.ripple(context,dividerFor(textColor),altSurfaceFor(textColor),22f));
-        reactions.addView(moreReactions,new LinearLayout.LayoutParams(dp(context,34),dp(context,40)));
+        moreReactions.setBackground(background(0xFF676A73,dp(context,20)));
+        reactions.addView(moreReactions,new LinearLayout.LayoutParams(dp(context,36),dp(context,40)));
         root.addView(reactions,reactionParams);
 
         LinearLayout menuPanel=vertical(context);
