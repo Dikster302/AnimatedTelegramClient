@@ -878,7 +878,9 @@ public final class MainActivity extends Activity implements LifecycleOwner {
                     return;
                 }
                 NativeGifPickerDialog.show(MainActivity.this,td,targetChatId,accentColor(),
-                        ()->openChatAttachmentPicker("gif"));
+                        ()->openChatAttachmentPicker("gif"),
+                        ()->{if(conversationView!=null)conversationView.openEmojiPicker();},
+                        ()->{if(conversationView!=null)conversationView.openStickerPicker();});
             }
             @Override public void onSendSticker(){
                 long targetChatId=selectedChat==null?0L:selectedChat.getId();
@@ -887,7 +889,9 @@ public final class MainActivity extends Activity implements LifecycleOwner {
                     return;
                 }
                 NativeStickerPickerDialog.show(MainActivity.this,td,targetChatId,accentColor(),
-                        ()->openChatAttachmentPicker("sticker"));
+                        ()->openChatAttachmentPicker("sticker"),
+                        ()->{if(conversationView!=null)conversationView.openEmojiPicker();},
+                        ()->{if(conversationView!=null)conversationView.openGifPicker();});
             }
             @Override public void onSendDocument(){openChatAttachmentPicker("document");}
             @Override public void onSendLocation(){
