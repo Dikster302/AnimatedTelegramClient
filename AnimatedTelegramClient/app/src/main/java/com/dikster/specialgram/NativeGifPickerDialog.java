@@ -353,7 +353,8 @@ public final class NativeGifPickerDialog {
                     loadingMore = false;
                     if (!(result instanceof TdApi.InlineQueryResults)) return;
                     TdApi.InlineQueryResults response = (TdApi.InlineQueryResults) result;
-                    nextOffset = response.nextOffset == null ? "" : response.nextOffset;
+                    String returnedOffset = response.nextOffset == null ? "" : response.nextOffset;
+                    nextOffset = returnedOffset.equals(requestedOffset) ? "" : returnedOffset;
                     appendInlineResults(response);
                 }, message -> {
                     if (requestGeneration == generation) loadingMore = false;
