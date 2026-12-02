@@ -51,7 +51,7 @@ public final class NativeChatPreviewDialog {
         NativeMessageListView history=new NativeMessageListView(context,chat.getId(),
                 messages==null?Collections.emptyList():messages,false,-1,text,muted,accent,
                 panel,outgoing,panel,20f,new NativeMessageListView.Listener(){
-            @Override public void onLongPress(TgMessage message){ }
+            @Override public void onLongPress(TgMessage message,View anchor){ }
             @Override public void onReaction(TgMessage message,String emoji){ }
             @Override public void onSwipeReply(TgMessage message){ }
             @Override public void onLoadOlder(){ }
