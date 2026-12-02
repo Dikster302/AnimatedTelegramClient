@@ -620,7 +620,9 @@ public final class NativeMessageComposerView extends LinearLayout {
         dockSurface.setStroke(dp(1),0x22FFFFFF);dock.setBackground(dockSurface);
         dockScroll.setPadding(dp(8),0,dp(8),dp(4));
         addAttachmentDockItem(dock,"▧","Галерея",true,()->{
-            dialog.dismiss();if(listener!=null)listener.onSendPhoto();
+            // The gallery is already the active sheet; tapping its tab must not
+            // launch the system photo picker or close the in-app media grid.
+            gallery.smoothScrollToPosition(0);
         });
         addAttachmentDockItem(dock,"▤","Файл",false,()->{
             dialog.dismiss();if(listener!=null)listener.onSendDocument();
