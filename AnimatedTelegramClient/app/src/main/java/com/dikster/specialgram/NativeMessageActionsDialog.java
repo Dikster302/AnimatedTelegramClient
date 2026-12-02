@@ -364,17 +364,17 @@ public final class NativeMessageActionsDialog {
         LinearLayout row=new LinearLayout(context);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(dp(context,14),0,dp(context,12),0);
-        row.setMinimumHeight(dp(context,52));
+        row.setMinimumHeight(dp(context,46));
         row.setFocusable(true);row.setClickable(true);
         row.setBackground(SpecialgramUi.ripple(context,dividerFor(textColor),altSurfaceFor(textColor),10f));
         ActionGlyphView icon=new ActionGlyphView(context,glyph,color);
-        row.addView(icon,new LinearLayout.LayoutParams(dp(context,32),dp(context,44)));
+        row.addView(icon,new LinearLayout.LayoutParams(dp(context,32),dp(context,40)));
         TextView caption=label(context,title,color,16,false);
-        row.addView(caption,new LinearLayout.LayoutParams(0,dp(context,44),1f));
+        row.addView(caption,new LinearLayout.LayoutParams(0,dp(context,40),1f));
         TextView arrow=label(context,trailingGlyph,trailingColor,22,false);arrow.setGravity(Gravity.CENTER);
-        row.addView(arrow,new LinearLayout.LayoutParams(dp(context,24),dp(context,44)));
+        row.addView(arrow,new LinearLayout.LayoutParams(dp(context,24),dp(context,40)));
         row.setOnClickListener(v->{if(action!=null)action.run();});
-        LinearLayout.LayoutParams rowParams=new LinearLayout.LayoutParams(-1,dp(context,54));
+        LinearLayout.LayoutParams rowParams=new LinearLayout.LayoutParams(-1,dp(context,46));
         rowParams.setMargins(0,0,0,0);
         parent.addView(row,rowParams);
     }
@@ -448,7 +448,7 @@ public final class NativeMessageActionsDialog {
         int[] location=new int[2];
         if(anchor!=null)anchor.getLocationOnScreen(location);
         int x=anchor==null?(screenWidth-width)/2:Math.max(dp(context,12),Math.min(screenWidth-width-dp(context,12),location[0]+anchor.getWidth()/2-width/2));
-        int estimatedHeight=dp(context,420);
+        int estimatedHeight=dp(context,390);
         int y=anchor==null?(screenHeight-estimatedHeight)/2:location[1]+anchor.getHeight()/2;
         if(y+estimatedHeight>screenHeight-dp(context,24))y=Math.max(dp(context,24),location[1]-estimatedHeight);
         y=Math.max(dp(context,24),Math.min(screenHeight-estimatedHeight-dp(context,24),y));
