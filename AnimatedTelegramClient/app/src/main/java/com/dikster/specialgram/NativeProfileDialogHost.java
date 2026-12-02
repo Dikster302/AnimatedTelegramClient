@@ -180,7 +180,7 @@ public final class NativeProfileDialogHost extends FrameLayout {
                     showPhotoAt(photoViewerIndex,1);
                 }
             }
-        }else if(messagesChanged&&activeTab==0&&photoViewer==null){
+        }else if(messagesChanged&&"Медиа".equals(activeTab)&&photoViewer==null){
             // The profile header and avatar do not depend on every incoming message.
             // Rebuild only the media section when it is actually visible.
             render();
