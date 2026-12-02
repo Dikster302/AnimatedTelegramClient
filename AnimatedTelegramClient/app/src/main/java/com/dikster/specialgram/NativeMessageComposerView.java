@@ -256,7 +256,8 @@ public final class NativeMessageComposerView extends LinearLayout {
                     i==0?(Color.luminance(textColor)>.5f?0x332D9BEF:0x223390EC):Color.TRANSPARENT,28f));
             tabs.addView(tab,new LayoutParams(LayoutParams.WRAP_CONTENT,dp(42)));
             tab.setOnClickListener(v->{selected[0]=index;search.setText("");
-                renderEmojiGrid(grid,index==0?recentEmojiList(groups[0]):groups[index],dialog);
+                renderEmojiGrid(grid,index==0?recentEmojiList(java.util.Arrays.copyOfRange(groups[0],1,groups[0].length))
+                        :java.util.Arrays.copyOfRange(groups[index],1,groups[index].length),dialog);
                 for(int j=0;j<tabs.getChildCount();j++){
                     TextView item=(TextView)tabs.getChildAt(j);
                     item.setTextColor(j==index?accentColor:mutedColor);
@@ -269,12 +270,14 @@ public final class NativeMessageComposerView extends LinearLayout {
         android.widget.ScrollView scroll=new android.widget.ScrollView(getContext());
         scroll.setFillViewport(true);scroll.addView(grid);
         sheet.addView(scroll,new LayoutParams(LayoutParams.MATCH_PARENT,dp(270)));
-        renderEmojiGrid(grid,recentEmojiList(groups[0]),dialog);
+        renderEmojiGrid(grid,recentEmojiList(java.util.Arrays.copyOfRange(groups[0],1,groups[0].length)),dialog);
         search.addTextChangedListener(new TextWatcher(){
             @Override public void beforeTextChanged(CharSequence s,int st,int count,int after){}
             @Override public void onTextChanged(CharSequence s,int st,int before,int count){
                 String query=s.toString().trim().toLowerCase(java.util.Locale.ROOT);
-                if(query.isEmpty()){renderEmojiGrid(grid,groups[selected[0]],dialog);return;}
+                if(query.isEmpty()){renderEmojiGrid(grid,selected[0]==0
+                        ?recentEmojiList(java.util.Arrays.copyOfRange(groups[0],1,groups[0].length))
+                        :java.util.Arrays.copyOfRange(groups[selected[0]],1,groups[selected[0]].length),dialog);return;}
                 java.util.LinkedHashSet<String> matches=new java.util.LinkedHashSet<>();
                 for(String[] group:groups)for(int i=1;i<group.length;i++){
                     String emoji=group[i];
