@@ -51,6 +51,7 @@ public final class NativeStickerPickerDialog {
     private final TextView installButton;
     private final EditText search;
     private final List<TextView> modeTabs = new ArrayList<>();
+    private final int stickerColumns;
     private final Runnable importAction;
     private final Set<Integer> favoriteIds = new HashSet<>();
     private final List<TdApi.StickerSetInfo> visibleSets = new ArrayList<>();
@@ -150,7 +151,7 @@ public final class NativeStickerPickerDialog {
         ScrollView scroll = new ScrollView(activity);
         scroll.setFillViewport(true);
         grid = new GridLayout(activity);
-        int stickerColumns=Math.max(4,Math.min(6,activity.getResources().getDisplayMetrics().widthPixels/dp(68)));
+        stickerColumns=Math.max(4,Math.min(6,activity.getResources().getDisplayMetrics().widthPixels/dp(68)));
         grid.setColumnCount(stickerColumns);
         grid.setAlignmentMode(GridLayout.ALIGN_BOUNDS);
         grid.setUseDefaultMargins(false);
@@ -490,7 +491,7 @@ public final class NativeStickerPickerDialog {
         params.width = 0;
         params.height = dp(96);
         params.columnSpec = GridLayout.spec(index % 4, 1f);
-        params.rowSpec = GridLayout.spec(index / 4);
+        params.rowSpec = GridLayout.spec(index / stickerColumns);
         params.setMargins(dp(3), dp(3), dp(3), dp(3));
         grid.addView(cell, params);
 
@@ -554,7 +555,7 @@ public final class NativeStickerPickerDialog {
         GridLayout.LayoutParams params = new GridLayout.LayoutParams();
         params.width = ViewGroup.LayoutParams.MATCH_PARENT;
         params.height = dp(120);
-        params.columnSpec = GridLayout.spec(0, 4);
+        params.columnSpec = GridLayout.spec(0, grid.getColumnCount());
         grid.addView(empty, params);
     }
 
