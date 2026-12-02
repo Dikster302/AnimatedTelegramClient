@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.Dialog;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
+import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
@@ -47,6 +48,8 @@ public final class NativeStickerPickerDialog {
     private final LinearLayout root;
     private final LinearLayout setStrip;
     private final GridLayout grid;
+    private final ScrollView stickerScroll;
+    private final List<PendingStickerAnimation> animatedStickerEntries = new ArrayList<>();
     private final TextView sectionTitle;
     private final TextView installButton;
     private final EditText search;
@@ -63,6 +66,19 @@ public final class NativeStickerPickerDialog {
     private long viewGeneration;
     private final Handler searchHandler = new Handler(Looper.getMainLooper());
     private Runnable pendingSearch;
+
+    private static final class PendingStickerAnimation {
+        final TdApi.Sticker sticker;
+        final FrameLayout container;
+        final long generation;
+        boolean requested;
+        View animationView;
+        PendingStickerAnimation(TdApi.Sticker sticker, FrameLayout container, long generation) {
+            this.sticker = sticker;
+            this.container = container;
+            this.generation = generation;
+        }
+    }
 
     private NativeStickerPickerDialog(Activity activity, TdLibClient td, long chatId,
                                       int accent, Runnable importAction,
@@ -163,19 +179,21 @@ public final class NativeStickerPickerDialog {
         root.addView(setsScroll, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(42)));
 
-        ScrollView scroll = new ScrollView(activity);
-        scroll.setFillViewport(true);
+        stickerScroll = new ScrollView(activity);
+        stickerScroll.setFillViewport(true);
+        stickerScroll.setOnScrollChangeListener((View view, int x, int y, int oldX, int oldY) ->
+                updateAnimatedStickerVisibility());
         grid = new GridLayout(activity);
         stickerColumns=Math.max(4,Math.min(6,activity.getResources().getDisplayMetrics().widthPixels/dp(68)));
         grid.setColumnCount(stickerColumns);
         grid.setAlignmentMode(GridLayout.ALIGN_BOUNDS);
         grid.setUseDefaultMargins(false);
-        scroll.addView(grid, new ScrollView.LayoutParams(
+        stickerScroll.addView(grid, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         LinearLayout.LayoutParams scrollParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
         scrollParams.topMargin = dp(4);
-        root.addView(scroll, scrollParams);
+        root.addView(stickerScroll, scrollParams);
 
         search.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
@@ -204,6 +222,7 @@ public final class NativeStickerPickerDialog {
             viewGeneration++;
             if (pendingSearch != null) searchHandler.removeCallbacks(pendingSearch);
             pendingSearch = null;
+            clearStickerGrid();
         });
         Window window = dialog.getWindow();
         if (window != null) {
@@ -288,7 +307,7 @@ public final class NativeStickerPickerDialog {
         installButton.setEnabled(true);
         installButton.setVisibility(View.GONE);
         setStrip.removeAllViews();
-        grid.removeAllViews();
+        clearStickerGrid();
         if ("sets".equals(value)) {
             sectionTitle.setText("Установленные наборы");
             loadInstalled();
@@ -513,9 +532,12 @@ public final class NativeStickerPickerDialog {
         cell.setForeground(null);
         cell.setContentDescription("Стикер " + (sticker.emoji == null ? "" : sticker.emoji)
                 + ". Нажмите, чтобы отправить; удерживайте, чтобы изменить избранное");
+        FrameLayout stickerFrame = new FrameLayout(activity);
         ImageView image = new ImageView(activity);
         image.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        cell.addView(image, new LinearLayout.LayoutParams(
+        stickerFrame.addView(image, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        cell.addView(stickerFrame, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(72)));
         TextView emoji = label(sticker.emoji == null ? "" : sticker.emoji, MUTED, 11, false);
         emoji.setGravity(Gravity.CENTER);
@@ -528,6 +550,10 @@ public final class NativeStickerPickerDialog {
         params.rowSpec = GridLayout.spec(index / stickerColumns);
         params.setMargins(dp(3), dp(3), dp(3), dp(3));
         grid.addView(cell, params);
+        if (isAnimatedSticker(sticker)) {
+            animatedStickerEntries.add(new PendingStickerAnimation(sticker, stickerFrame, viewGeneration));
+            stickerScroll.post(this::updateAnimatedStickerVisibility);
+        }
 
         int fileId = sticker.sticker.id;
         cell.setOnClickListener(v -> {
@@ -580,6 +606,67 @@ public final class NativeStickerPickerDialog {
                     && cell.getParent() != null) image.setImageBitmap(bitmap);
             else if (bitmap != null && !bitmap.isRecycled()) bitmap.recycle();
         }, ignored -> { }));
+    }
+
+    private void clearStickerGrid() {
+        for (PendingStickerAnimation entry : animatedStickerEntries) {
+            View animation = entry.animationView;
+            if (animation instanceof NativeTgsStickerView)
+                ((NativeTgsStickerView) animation).stop();
+            else if (animation instanceof NativeWebmStickerView)
+                ((NativeWebmStickerView) animation).stop();
+        }
+        animatedStickerEntries.clear();
+        grid.removeAllViews();
+    }
+
+    private void updateAnimatedStickerVisibility() {
+        if (!dialog.isShowing()) return;
+        for (PendingStickerAnimation entry : new ArrayList<>(animatedStickerEntries)) {
+            Rect visibleRect = new Rect();
+            boolean visible = entry.container.getParent() != null
+                    && entry.container.getGlobalVisibleRect(visibleRect);
+            if (!entry.requested && visible) {
+                entry.requested = true;
+                requestAnimatedSticker(entry);
+            }
+            View animation = entry.animationView;
+            if (animation instanceof NativeTgsStickerView)
+                ((NativeTgsStickerView) animation).setPlaybackEnabled(visible);
+            else if (animation instanceof NativeWebmStickerView)
+                ((NativeWebmStickerView) animation).setPlaybackEnabled(visible);
+        }
+    }
+
+    private boolean isAnimatedSticker(TdApi.Sticker sticker) {
+        return sticker != null && (sticker.format instanceof TdApi.StickerFormatTgs
+                || sticker.format instanceof TdApi.StickerFormatWebm);
+    }
+
+    private void requestAnimatedSticker(PendingStickerAnimation entry) {
+        final int fileId = entry.sticker.sticker == null ? 0 : entry.sticker.sticker.id;
+        if (fileId <= 0) return;
+        td.downloadSticker(fileId, callback(result -> {
+            if (entry.generation != viewGeneration || !dialog.isShowing()
+                    || entry.container.getParent() == null || !(result instanceof TdApi.File)) return;
+            TdApi.File file = (TdApi.File) result;
+            String localPath = file.local == null ? "" : file.local.path;
+            if (localPath.isEmpty() || !new File(localPath).isFile()) return;
+            View animation;
+            if (entry.sticker.format instanceof TdApi.StickerFormatTgs) {
+                NativeTgsStickerView tgs = new NativeTgsStickerView(activity, localPath);
+                tgs.setPlaybackEnabled(false);
+                animation = tgs;
+            } else if (entry.sticker.format instanceof TdApi.StickerFormatWebm) {
+                NativeWebmStickerView webm = new NativeWebmStickerView(activity, localPath);
+                webm.setPlaybackEnabled(false);
+                animation = webm;
+            } else return;
+            entry.animationView = animation;
+            entry.container.addView(animation, new FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            updateAnimatedStickerVisibility();
+        }, message -> { }));
     }
 
     private void showMessage(String message) {
