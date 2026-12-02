@@ -234,7 +234,6 @@ public final class NativeMessageListView extends LinearLayout {
         // Check the actual last row's pixel position, not only its adapter index.
         // ListView can report the last position visible while that row is still clipped.
         boolean wasAtBottom=isAtBottom();
-        boolean olderHistoryPrepended=isOlderHistoryPrepend(values);
         long previousLastMessageId=lastDisplayedMessageId;
         int appendedWhileAway=0;
         if(!chatChanged&&!wasAtBottom&&previousLastMessageId!=0L&&values!=null){
@@ -361,18 +360,6 @@ public final class NativeMessageListView extends LinearLayout {
             list.smoothScrollToPosition(messages.size()-1);
             list.postDelayed(()->updateJumpButton(isAtBottom()),180L);
         });
-    }
-
-    private boolean isOlderHistoryPrepend(List<TgMessage> next){
-        if(next==null||messages.isEmpty()||next.size()<=messages.size())return false;
-        int offset=next.size()-messages.size();
-        for(int i=0;i<messages.size();i++){
-            TgMessage oldMessage=messages.get(i);
-            TgMessage newMessage=next.get(i+offset);
-            if(oldMessage==null||newMessage==null||oldMessage.getId()!=newMessage.getId())
-                return false;
-        }
-        return true;
     }
 
     private boolean isAtBottom(){
