@@ -427,18 +427,23 @@ public final class NativeConversationHeaderView extends LinearLayout {
                 mountain.lineTo(cx+1*d,cy+3*d);mountain.lineTo(cx+4*d,cy);
                 mountain.lineTo(cx+7*d,cy+6*d);canvas.drawPath(mountain,p);
             }else if("⌁".equals(glyph)){
-                canvas.drawLine(cx-6*d,cy-9*d,cx+3*d,cy+1*d,p);
-                canvas.drawLine(cx+3*d,cy+1*d,cx-3*d,cy+7*d,p);
-                android.graphics.Path brush=new android.graphics.Path();
-                brush.moveTo(cx-5*d,cy+5*d);brush.lineTo(cx+2*d,cy+10*d);
-                brush.lineTo(cx+9*d,cy+4*d);brush.lineTo(cx+3*d,cy-1*d);
-                brush.close();canvas.drawPath(brush,p);
+                canvas.drawLine(cx-5*d,cy-10*d,cx+5*d,cy+1*d,p);
+                canvas.drawLine(cx+5*d,cy+1*d,cx+1*d,cy+6*d,p);
+                android.graphics.Path bristles=new android.graphics.Path();
+                bristles.moveTo(cx-1*d,cy+5*d);bristles.lineTo(cx+7*d,cy+12*d);
+                bristles.lineTo(cx+11*d,cy+7*d);bristles.lineTo(cx+5*d,cy);
+                bristles.close();canvas.drawPath(bristles,p);
+                canvas.drawLine(cx+1*d,cy+7*d,cx+5*d,cy+3*d,p);
+                canvas.drawLine(cx+4*d,cy+10*d,cx+8*d,cy+6*d,p);
             }else if("⌫".equals(glyph)){
-                canvas.drawRoundRect(cx-6*d,cy-5*d,cx+6*d,cy+9*d,2*d,2*d,p);
-                canvas.drawLine(cx-8*d,cy-8*d,cx+8*d,cy-8*d,p);
+                android.graphics.Path bin=new android.graphics.Path();
+                bin.moveTo(cx-7*d,cy-5*d);bin.lineTo(cx-5*d,cy+9*d);
+                bin.quadTo(cx,cy+11*d,cx+5*d,cy+9*d);bin.lineTo(cx+7*d,cy-5*d);
+                canvas.drawPath(bin,p);
+                canvas.drawLine(cx-10*d,cy-8*d,cx+10*d,cy-8*d,p);
                 canvas.drawLine(cx-3*d,cy-11*d,cx+3*d,cy-11*d,p);
-                canvas.drawLine(cx-2*d,cy-1*d,cx-2*d,cy+5*d,p);
-                canvas.drawLine(cx+2*d,cy-1*d,cx+2*d,cy+5*d,p);
+                canvas.drawLine(cx-2*d,cy-1*d,cx-1*d,cy+6*d,p);
+                canvas.drawLine(cx+2*d,cy-1*d,cx+1*d,cy+6*d,p);
             }else{
                 canvas.drawCircle(cx,cy,7*d,p);
             }
