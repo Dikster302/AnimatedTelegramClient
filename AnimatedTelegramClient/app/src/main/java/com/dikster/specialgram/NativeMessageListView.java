@@ -400,6 +400,7 @@ public final class NativeMessageListView extends LinearLayout {
         private final FrameLayout bubbleHolder;
         private final android.widget.TextView replyHint;
         private final android.widget.TextView selectionCheck;
+        private final View selectionTouchOverlay;
         private final int swipeTouchSlop;
         private float swipeStartX,swipeStartY;
         private boolean swipeActive;
@@ -427,6 +428,12 @@ public final class NativeMessageListView extends LinearLayout {
                     bubbleRadius,false,false,null);
             bubbleHolder.addView(bubble,new FrameLayout.LayoutParams(
                     LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
+            selectionTouchOverlay=new View(context);
+            selectionTouchOverlay.setBackgroundColor(Color.TRANSPARENT);
+            selectionTouchOverlay.setVisibility(GONE);
+            bubbleHolder.addView(selectionTouchOverlay,new FrameLayout.LayoutParams(
+                    LayoutParams.MATCH_PARENT,LayoutParams.MATCH_PARENT));
+            selectionTouchOverlay.setOnClickListener(v->{if(boundMessage!=null)toggleSelected(boundMessage);});
             selectionCheck=new android.widget.TextView(context);
             selectionCheck.setTextSize(17);selectionCheck.setTextColor(Color.WHITE);
             selectionCheck.setGravity(Gravity.CENTER);
@@ -518,6 +525,7 @@ public final class NativeMessageListView extends LinearLayout {
             boundMessage=message;
             boolean selected=selectedMessageIds.contains(message.getId());
             selectionCheck.setVisibility(selectionMode?VISIBLE:GONE);
+            selectionTouchOverlay.setVisibility(selectionMode?VISIBLE:GONE);
             selectionCheck.setText(selected?"✓":"");
             android.graphics.drawable.GradientDrawable checkBg=new android.graphics.drawable.GradientDrawable();
             checkBg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
