@@ -115,8 +115,8 @@ public final class NativeVideoNoteRecorderDialog {
             LinearLayout panel=new LinearLayout(activity);
             panel.setOrientation(LinearLayout.VERTICAL);
             panel.setGravity(Gravity.CENTER_HORIZONTAL);
-            panel.setPadding(dp(20),dp(14),dp(20),dp(22));
-            panel.setBackground(round(0xF21B2028,dp(26)));
+            panel.setPadding(dp(12),dp(18),dp(12),dp(22));
+            panel.setBackground(round(0xF20F1115,dp(28)));
 
             FrameLayout top=new FrameLayout(activity);
             close=new TextView(activity);close.setText("✕");close.setTextColor(Color.WHITE);
@@ -163,8 +163,11 @@ public final class NativeVideoNoteRecorderDialog {
             progressRing=new ProgressRing(activity,accent);
             progressRing.setVisibility(View.GONE);
             previewHolder.addView(progressRing,new FrameLayout.LayoutParams(-1,-1));
-            LinearLayout.LayoutParams previewLp=new LinearLayout.LayoutParams(dp(264),dp(264));
-            previewLp.topMargin=dp(4);
+            int screenWidthDp=Math.round(activity.getResources().getDisplayMetrics().widthPixels
+                    /activity.getResources().getDisplayMetrics().density);
+            int previewSize=Math.min(360,Math.max(280,screenWidthDp-36));
+            LinearLayout.LayoutParams previewLp=new LinearLayout.LayoutParams(dp(previewSize),dp(previewSize));
+            previewLp.topMargin=dp(12);
             panel.addView(previewHolder,previewLp);
             ScaleGestureDetector zoomGesture=new ScaleGestureDetector(activity,
                     new ScaleGestureDetector.SimpleOnScaleGestureListener(){
@@ -211,7 +214,7 @@ public final class NativeVideoNoteRecorderDialog {
             LinearLayout.LayoutParams timerLp=new LinearLayout.LayoutParams(-1,dp(34));
             timerLp.topMargin=dp(8);panel.addView(timer,timerLp);
 
-            hint=new TextView(activity);hint.setText("Удерживайте кнопку, чтобы записать кружок");
+            hint=new TextView(activity);hint.setText("Удерживайте для записи · свайп вверх — закрепить");
             hint.setTextColor(0xFFCED3DA);hint.setTextSize(13);hint.setGravity(Gravity.CENTER);
             LinearLayout.LayoutParams hintLp=new LinearLayout.LayoutParams(-1,dp(42));
             panel.addView(hint,hintLp);
@@ -325,7 +328,7 @@ public final class NativeVideoNoteRecorderDialog {
                 window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
                 WindowManager.LayoutParams params=window.getAttributes();
                 params.dimAmount=.16f;params.width=WindowManager.LayoutParams.MATCH_PARENT;
-                params.height=WindowManager.LayoutParams.WRAP_CONTENT;params.gravity=Gravity.BOTTOM;
+                params.height=WindowManager.LayoutParams.MATCH_PARENT;params.gravity=Gravity.CENTER;
                 window.setAttributes(params);
             }
         }
@@ -339,7 +342,7 @@ public final class NativeVideoNoteRecorderDialog {
             lifecycle.setCurrentState(Lifecycle.State.RESUMED);
             registerActivityLifecycle();
             Window window=dialog.getWindow();
-            if(window!=null)window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,WindowManager.LayoutParams.WRAP_CONTENT);
+            if(window!=null)window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,WindowManager.LayoutParams.MATCH_PARENT);
             View decor=dialog.getWindow()==null?null:dialog.getWindow().getDecorView();
             if(decor!=null){decor.setTranslationY(dp(80));decor.setAlpha(.85f);
                 decor.animate().translationY(0f).alpha(1f).setDuration(220L).start();}
