@@ -506,9 +506,8 @@ public final class NativeGifPickerDialog {
         return drawable;
     }
 
-    private GradientDrawable ripple(int color, int radius) {
-        GradientDrawable base = round(color, radius);
-        return SpecialgramUi.ripple(activity, 0x2233B5E5, base, radius);
+    private android.graphics.drawable.Drawable ripple(int color, int radius) {
+        return SpecialgramUi.ripple(activity, 0x2233B5E5, color, radius);
     }
 
     private int withAlpha(int color, int alpha) {
