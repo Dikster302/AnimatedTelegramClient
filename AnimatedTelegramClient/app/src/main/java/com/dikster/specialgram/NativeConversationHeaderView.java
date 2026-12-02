@@ -166,7 +166,9 @@ public final class NativeConversationHeaderView extends LinearLayout {
         addMenuAction(menuRoot,"⌕","Поиск",()->{
             dialog.dismiss();if(listener!=null)listener.onSearch();
         },false);
-        addMenuAction(menuRoot,"♙","Отправить свой телефон",()->dialog.dismiss(),false);
+        addMenuAction(menuRoot,"▤","Очистить историю",()->{
+            dialog.dismiss();if(listener!=null)listener.onClearHistory();
+        },false);
         addMenuAction(menuRoot,"▧","Изменить обои",()->{
             dialog.dismiss();showWallpaperSheet();
         },false);
