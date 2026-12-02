@@ -242,7 +242,9 @@ public final class NativeChatListView extends LinearLayout {
                 float dx=event.getX()-swipeStartX,velocityX=0f;
                 if(swipeVelocity!=null){swipeVelocity.computeCurrentVelocity(1000);velocityX=swipeVelocity.getXVelocity();}
                 TgChat current=(TgChat)getTag();
-                if((dx<=-dp(72)||(dx<=-dp(30)&&velocityX<=-900f))&&current!=null&&listener!=null){
+                // A left swipe must be deliberate before the configured archive action
+                // fires. A short drag only reveals the tappable action, as in Telegram.
+                if((dx<=-dp(104)||(dx<=-dp(46)&&velocityX<=-1200f))&&current!=null&&listener!=null){
                     performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
                     archiveRevealed=false;
                     performLeftSwipeAction(current,currentFolderId,pinnedInCurrentList);
