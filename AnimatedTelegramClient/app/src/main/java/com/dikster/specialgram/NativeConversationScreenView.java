@@ -101,7 +101,7 @@ public final class NativeConversationScreenView extends FrameLayout {
         @Override public void onClose(){searchOpen=false;searchQuery="";searchIndex=0;requestSearch();render();}
     };
     private final NativeMessageListView.Listener listListener=new NativeMessageListView.Listener(){
-        @Override public void onLongPress(TgMessage message){showMessageActions(message);}
+        @Override public void onLongPress(TgMessage message,View anchor){showMessageActions(message,anchor);}
         @Override public void onReaction(TgMessage message,String emoji){if(listener!=null)listener.onReactToMessage(message,emoji);}
         @Override public void onDownloadMedia(TgMessage message){
             if(listener!=null)listener.onDownloadMessageMedia(message);
@@ -459,7 +459,7 @@ public final class NativeConversationScreenView extends FrameLayout {
         }else profileHost.update(chat,profile,messages,textColor,mutedColor,accentColor,panelLightColor);
     }
 
-    private void showMessageActions(TgMessage message){
+    private void showMessageActions(TgMessage message,View anchor){
         selectedMessage=message;
         List<TgChat> actionChats=copy(chats);
         boolean containsCurrentChat=false;
@@ -467,7 +467,7 @@ public final class NativeConversationScreenView extends FrameLayout {
             if(item!=null&&item.getId()==chat.getId()){containsCurrentChat=true;break;}
         }
         if(!containsCurrentChat)actionChats.add(chat);
-        NativeMessageActionsDialog.show(getContext(),message,actionChats,chat.getId(),textColor,mutedColor,
+        NativeMessageActionsDialog.show(getContext(),message,actionChats,chat.getId(),anchor,textColor,mutedColor,
                 accentColor,new NativeMessageActionsDialog.Listener(){
             @Override public void onDismiss(){selectedMessage=null;}
             @Override public void onReply(TgMessage value){
