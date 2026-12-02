@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.app.Dialog;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
-import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
@@ -51,7 +50,6 @@ public final class NativeGifPickerDialog {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private Runnable pendingSearch;
     private long generation;
-    private long activeQueryId;
     private int selectedCategory = 1;
     private boolean suppressSearchWatcher;
 
@@ -223,7 +221,7 @@ public final class NativeGifPickerDialog {
         suppressSearchWatcher = true;
         search.setText("");
         suppressSearchWatcher = false;
-        if (index == 0) loadRecent();
+        if (index == 0) loadSaved();
         else if (index == 1) runSearch("");
         else runSearch(categoryQuery(index));
     }
@@ -266,7 +264,6 @@ public final class NativeGifPickerDialog {
     private void runSearch(String query) {
         cancelPendingSearch();
         long requestGeneration = ++generation;
-        activeQueryId = 0L;
         sectionTitle.setText(query == null || query.trim().isEmpty()
                 ? "Популярные GIF" : "Результаты поиска");
         showMessage("Загружаем GIF…");
@@ -277,7 +274,6 @@ public final class NativeGifPickerDialog {
                 return;
             }
             TdApi.InlineQueryResults response = (TdApi.InlineQueryResults) result;
-            activeQueryId = response.inlineQueryId;
             showInlineResults(response);
         }, message -> {
             if (requestGeneration == generation && dialog.isShowing())
@@ -285,7 +281,7 @@ public final class NativeGifPickerDialog {
         }));
     }
 
-    private void loadRecent() {
+    private void loadSaved() {
         cancelPendingSearch();
         long requestGeneration = ++generation;
         activeQueryId = 0L;
@@ -294,7 +290,7 @@ public final class NativeGifPickerDialog {
         td.loadSavedAnimations(callback(result -> {
             if (requestGeneration != generation || !dialog.isShowing()) return;
             if (!(result instanceof TdApi.Animations)) {
-                showMessage("Недавние GIF пока недоступны");
+                showMessage("Сохранённые GIF пока недоступны");
                 return;
             }
             TdApi.Animation[] items = ((TdApi.Animations) result).animations;
@@ -399,7 +395,7 @@ public final class NativeGifPickerDialog {
                 td.removeSavedAnimation(fileId, callback(result -> {
                     Toast.makeText(activity, "GIF удалён из сохранённых",
                             Toast.LENGTH_SHORT).show();
-                    if (selectedCategory == 0 && dialog.isShowing()) loadRecent();
+                    if (selectedCategory == 0 && dialog.isShowing()) loadSaved();
                 }, message -> Toast.makeText(activity, message, Toast.LENGTH_LONG).show()));
             }
             return true;
