@@ -559,9 +559,15 @@ public final class NativeChatsScreenView extends FrameLayout {
         return names;
     }
 
+    /** The visible page may be either a populated chat list or an empty-folder state. */
+    private View currentFolderPage(){
+        return chatList!=null?chatList:chatEmpty;
+    }
+
     /** Track the neighboring folder continuously under the user's finger. */
     private void updateFolderPager(float rawDx){
-        if(state==null||archiveScreen||selectedTab!=0||chatList==null||chatList.getWidth()<=0)return;
+        View currentPage=currentFolderPage();
+        if(state==null||archiveScreen||selectedTab!=0||currentPage==null||currentPage.getWidth()<=0)return;
         int wantedDirection=rawDx<0f?1:-1;
         if(rawDx==0f)wantedDirection=folderPagerDirection==0?1:folderPagerDirection;
         if(folderPagerDirection!=wantedDirection||folderPagerOverlay==null){
@@ -576,17 +582,18 @@ public final class NativeChatsScreenView extends FrameLayout {
         int target=current+folderPagerDirection;
         if(target<0||target>=names.size()){
             dx*=.22f;
-            chatList.setTranslationX(dx);
+            currentPage.setTranslationX(dx);
             folderPagerNeighbor.setTranslationX(folderPagerDirection>0?width+dx:-width+dx);
             return;
         }
-        chatList.setTranslationX(dx);
+        currentPage.setTranslationX(dx);
         folderPagerNeighbor.setTranslationX((folderPagerDirection>0?width:-width)+dx);
     }
 
     private void createFolderPager(int direction){
         clearFolderPager();
-        if(chatList==null||chatList.getWidth()<=0)return;
+        View currentPage=currentFolderPage();
+        if(currentPage==null||currentPage.getWidth()<=0)return;
         List<String> names=availableFolderNames();
         int current=names.indexOf(folder);
         if(current<0)current=0;
@@ -595,11 +602,11 @@ public final class NativeChatsScreenView extends FrameLayout {
         folderPagerDirection=direction;
         folderPagerTarget=names.get(target);
         int[] listLocation=new int[2],hostLocation=new int[2];
-        chatList.getLocationOnScreen(listLocation);
+        currentPage.getLocationOnScreen(listLocation);
         contentHost.getLocationOnScreen(hostLocation);
         int left=listLocation[0]-hostLocation[0];
         int top=listLocation[1]-hostLocation[1];
-        int width=chatList.getWidth(),height=chatList.getHeight();
+        int width=currentPage.getWidth(),height=currentPage.getHeight();
         folderPagerWidth=width;
         folderPagerOverlay=new FrameLayout(getContext());
         folderPagerOverlay.setClipChildren(false);
@@ -653,21 +660,22 @@ public final class NativeChatsScreenView extends FrameLayout {
     }
 
     private void finishFolderPager(boolean cancelled,float velocityX){
-        if(folderPagerOverlay==null||chatList==null){
+        View currentPage=currentFolderPage();
+        if(folderPagerOverlay==null||currentPage==null){
             clearFolderPager();
             return;
         }
         float width=Math.max(1f,folderPagerWidth);
-        float current=chatList.getTranslationX();
+        float current=currentPage.getTranslationX();
         boolean fling=folderPagerDirection>0?velocityX<=-850f:velocityX>=850f;
         boolean commit=!cancelled&&folderPagerTarget!=null
                 &&(Math.abs(current)>=width*.32f||(Math.abs(current)>=width*.14f&&fling));
         float destination=commit?(folderPagerDirection>0?-width:width):0f;
         long duration=Math.max(90L,Math.min(230L,
                 (long)(190L*(Math.abs(destination-current)/width))));
-        chatList.animate().cancel();
+        currentPage.animate().cancel();
         folderPagerNeighbor.animate().cancel();
-        chatList.animate().translationX(destination).setDuration(duration)
+        currentPage.animate().translationX(destination).setDuration(duration)
                 .setInterpolator(new android.view.animation.PathInterpolator(.22f,.72f,.18f,1f)).withLayer().start();
         folderPagerNeighbor.animate().translationX(
                 (folderPagerDirection>0?width:-width)+destination)
@@ -685,9 +693,10 @@ public final class NativeChatsScreenView extends FrameLayout {
     }
 
     private void clearFolderPager(){
-        if(chatList!=null){
-            chatList.animate().cancel();
-            chatList.setTranslationX(0f);
+        View currentPage=currentFolderPage();
+        if(currentPage!=null){
+            currentPage.animate().cancel();
+            currentPage.setTranslationX(0f);
         }
         if(folderPagerOverlay!=null){
             folderPagerOverlay.animate().cancel();
