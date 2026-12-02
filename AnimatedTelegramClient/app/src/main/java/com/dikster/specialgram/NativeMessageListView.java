@@ -214,7 +214,7 @@ public final class NativeMessageListView extends LinearLayout {
         chatId=newChatId;searchMode=searching;searchIndex=index;
         textColor=text;mutedColor=muted;accentColor=accent;incomingColor=incoming;
         outgoingColor=outgoing;panelColor=panel;bubbleRadius=radius;
-        jumpButton.setBackground(SpecialgramUi.ripple(getContext(),0x33FFFFFF,
+        if(styleChanged)jumpButton.setBackground(SpecialgramUi.ripple(getContext(),0x33FFFFFF,
                 panelColor,24f));
         if(values!=null)messages=new ArrayList<>(values);else messages.clear();
         refreshPhotoGallery();
