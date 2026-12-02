@@ -2141,6 +2141,13 @@ public final class TdLibClient implements AutoCloseable {
         gifController.downloadFile(fileId, callback);
     }
 
+    public void saveAnimation(int fileId, TdStickerController.Callback callback) {
+        gifController.saveAnimation(fileId, callback);
+    }
+    public void removeSavedAnimation(int fileId, TdStickerController.Callback callback) {
+        gifController.removeSavedAnimation(fileId, callback);
+    }
+
     public void loadInstalledStickerSets(TdStickerController.Callback callback) {
         stickerController.loadInstalled(callback);
     }
