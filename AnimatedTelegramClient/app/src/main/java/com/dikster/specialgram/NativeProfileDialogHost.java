@@ -156,14 +156,14 @@ public final class NativeProfileDialogHost extends FrameLayout {
             sectionCache.clear();sectionCursors.clear();sectionHasMore.clear();
             sectionRequestTokens.clear();loadingTabs.clear();loadingMoreTabs.clear();failedTabs.clear();failedMoreTabs.clear();
         }
-        boolean changed=currentChat==null||!currentChat.equals(chat)
+        boolean profileChanged=currentChat==null||!currentChat.equals(chat)
                 ||!sameProfileContent(currentProfile,profile)
-                ||!currentMessages.equals(nextMessages)
                 ||textColor!=text||mutedColor!=muted||accentColor!=accent||panelColor!=panel;
+        boolean messagesChanged=!currentMessages.equals(nextMessages);
         currentChat=chat;currentProfile=profile;currentMessages=nextMessages;textColor=text;mutedColor=muted;
         accentColor=accent;panelColor=panel;
         mergeCurrentMessagesIntoSectionCache(nextMessages);
-        if(changed){
+        if(profileChanged){
             if(chatChanged){
                 // Never leave the previous person's profile or photo viewer
                 // underneath a newly selected profile target.
@@ -180,6 +180,10 @@ public final class NativeProfileDialogHost extends FrameLayout {
                     showPhotoAt(photoViewerIndex,1);
                 }
             }
+        }else if(messagesChanged&&activeTab==0&&photoViewer==null){
+            // The profile header and avatar do not depend on every incoming message.
+            // Rebuild only the media section when it is actually visible.
+            render();
         }
     }
 
