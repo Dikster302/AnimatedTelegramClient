@@ -16,6 +16,7 @@ import android.os.Handler;
 import android.os.Looper;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import android.util.LruCache;
 
 /** Canvas-rendered avatar with Telegram-style story ring and online indicator. */
 public final class NativeAvatarView extends View {
@@ -25,6 +26,15 @@ public final class NativeAvatarView extends View {
     };
     private static final ExecutorService AVATAR_LOADER=Executors.newFixedThreadPool(2);
     private static final Handler MAIN_HANDLER=new Handler(Looper.getMainLooper());
+    // Shared decoded-photo cache keeps chat rows, story rings and profile avatars stable
+    // when their View instances are rebound or recreated.
+    private static final LruCache<String,Bitmap> BITMAP_CACHE=new LruCache<String,Bitmap>(8*1024*1024){
+        @Override protected int sizeOf(String key,Bitmap value){return value==null?0:value.getByteCount();}
+    };
+    private static String cacheKey(String path){
+        try{java.io.File file=new java.io.File(path);return path+\"|\"+file.length()+\"|\"+file.lastModified();}
+        catch(RuntimeException ignored){return path;}
+    }
     private static final int[] AVATAR_COLORS = {
             Color.rgb(91, 141, 239), Color.rgb(142, 106, 200),
             Color.rgb(38, 166, 154), Color.rgb(226, 139, 85),
@@ -65,7 +75,6 @@ public final class NativeAvatarView extends View {
             loadGeneration++;
             loadingPath = "";
             if (photoPath.isEmpty()) {
-                if (bitmap != null && !bitmap.isRecycled()) bitmap.recycle();
                 bitmap = null;
                 loadedPath = "";
             }
