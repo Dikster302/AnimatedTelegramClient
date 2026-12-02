@@ -559,7 +559,7 @@ public final class NativeMessageListView extends LinearLayout {
             NativeMessageBubbleView.Listener rowListener = new NativeMessageBubbleView.Listener() {
                 @Override public void onLongPress(View anchor) {
                     if(selectionMode)toggleSelected(message);
-                    else if (listener != null) listener.onLongPress(message,bubble);
+                    else beginSelection(message);
                 }
                 @Override public void onReaction(String emoji) {
                     if (listener != null) listener.onReaction(message, emoji);
