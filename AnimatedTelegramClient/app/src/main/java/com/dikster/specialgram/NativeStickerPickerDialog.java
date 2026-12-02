@@ -184,7 +184,7 @@ public final class NativeStickerPickerDialog {
         stickerScroll.setOnScrollChangeListener((View view, int x, int y, int oldX, int oldY) ->
                 updateAnimatedStickerVisibility());
         grid = new GridLayout(activity);
-        stickerColumns=Math.max(4,Math.min(6,activity.getResources().getDisplayMetrics().widthPixels/dp(68)));
+        stickerColumns=4;
         grid.setColumnCount(stickerColumns);
         grid.setAlignmentMode(GridLayout.ALIGN_BOUNDS);
         grid.setUseDefaultMargins(false);
@@ -231,7 +231,7 @@ public final class NativeStickerPickerDialog {
             WindowManager.LayoutParams params = window.getAttributes();
             params.dimAmount = .48f;
             params.width = WindowManager.LayoutParams.MATCH_PARENT;
-            params.height = (int) (activity.getResources().getDisplayMetrics().heightPixels * .62f);
+            params.height = (int) (activity.getResources().getDisplayMetrics().heightPixels * .82f);
             params.gravity = Gravity.BOTTOM;
             window.setAttributes(params);
         }
@@ -538,14 +538,10 @@ public final class NativeStickerPickerDialog {
         stickerFrame.addView(image, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         cell.addView(stickerFrame, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(72)));
-        TextView emoji = label(sticker.emoji == null ? "" : sticker.emoji, MUTED, 11, false);
-        emoji.setGravity(Gravity.CENTER);
-        cell.addView(emoji, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(19)));
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(104)));
         GridLayout.LayoutParams params = new GridLayout.LayoutParams();
         params.width = 0;
-        params.height = dp(96);
+        params.height = dp(112);
         params.columnSpec = GridLayout.spec(index % stickerColumns, 1f);
         params.rowSpec = GridLayout.spec(index / stickerColumns);
         params.setMargins(dp(3), dp(3), dp(3), dp(3));
@@ -581,7 +577,20 @@ public final class NativeStickerPickerDialog {
             }, message -> Toast.makeText(activity, message, Toast.LENGTH_LONG).show()));
             return true;
         });
-        if (favoriteIds.contains(fileId)) emoji.setText("♥ " + emoji.getText());
+        if (favoriteIds.contains(fileId)) {
+            TextView favoriteMark = label("♥", accent, 12, true);
+            favoriteMark.setGravity(Gravity.CENTER);
+            FrameLayout.LayoutParams markParams = new FrameLayout.LayoutParams(dp(20), dp(20), Gravity.TOP | Gravity.END);
+            stickerFrame.addView(favoriteMark, markParams);
+        }
+        cell.setAlpha(0f);
+        cell.setScaleX(.92f);
+        cell.setScaleY(.92f);
+        cell.post(() -> {
+            if (cell.getParent() != null) cell.animate().alpha(1f).scaleX(1f).scaleY(1f)
+                    .setStartDelay(Math.min(180L, (index % 12) * 12L)).setDuration(220L)
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f)).withLayer().start();
+        });
         final long previewGeneration = viewGeneration;
         int previewFileId = sticker.thumbnail != null && sticker.thumbnail.file != null
                 && sticker.thumbnail.file.id > 0 ? sticker.thumbnail.file.id : fileId;
