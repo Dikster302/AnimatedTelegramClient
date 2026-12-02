@@ -54,10 +54,10 @@ public final class NativeMessageActionsDialog {
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         final Runnable[] afterDismiss={null};
         LinearLayout root=vertical(context);
-        root.setPadding(dp(context,8),dp(context,8),dp(context,8),dp(context,8));
-        GradientDrawable popup=background(Color.luminance(textColor)>.5f?0xF2262930:0xF5F4F5F7,dp(context,18));
-        popup.setStroke(dp(context,1),dividerFor(textColor));
-        root.setBackground(popup);
+        root.setPadding(0,0,0,0);
+        root.setBackgroundColor(Color.TRANSPARENT);
+        root.setClipChildren(false);
+        root.setClipToPadding(false);
 
         LinearLayout reactions=new LinearLayout(context);
         reactions.setGravity(Gravity.CENTER);
@@ -80,8 +80,19 @@ public final class NativeMessageActionsDialog {
         moreReactions.setBackground(SpecialgramUi.ripple(context,dividerFor(textColor),altSurfaceFor(textColor),22f));
         reactions.addView(moreReactions,new LinearLayout.LayoutParams(dp(context,34),dp(context,40)));
         root.addView(reactions,reactionParams);
+
+        LinearLayout menuPanel=vertical(context);
+        menuPanel.setPadding(dp(context,7),dp(context,7),dp(context,7),dp(context,7));
+        GradientDrawable menuBackground=background(
+                Color.luminance(textColor)>.5f?0xF2262930:0xF5F4F5F7,dp(context,18));
+        menuBackground.setStroke(dp(context,1),dividerFor(textColor));
+        menuPanel.setBackground(menuBackground);
+        LinearLayout.LayoutParams menuPanelParams=new LinearLayout.LayoutParams(
+                dp(context,220),LinearLayout.LayoutParams.WRAP_CONTENT);
+        menuPanelParams.gravity=Gravity.CENTER_HORIZONTAL;
+        root.addView(menuPanel,menuPanelParams);
         if(message.getOutgoing()&&message.isRead()){
-            String readText="✓✓  Прочитано";
+            String readText="✓✓  прочитано";
             if(message.getDate()>0){
                 readText+=" в "+new SimpleDateFormat("HH:mm",Locale.getDefault())
                         .format(new Date(message.getDate()*1000L));
@@ -89,15 +100,15 @@ public final class NativeMessageActionsDialog {
             TextView readStatus=label(context,readText,textColor,14,false);
             readStatus.setGravity(Gravity.CENTER_VERTICAL);
             readStatus.setPadding(dp(context,14),dp(context,10),dp(context,12),dp(context,10));
-            root.addView(readStatus,new LinearLayout.LayoutParams(-1,dp(context,42)));
+            menuPanel.addView(readStatus,new LinearLayout.LayoutParams(-1,dp(context,42)));
             View readDivider=new View(context);
             readDivider.setBackgroundColor(dividerFor(textColor));
-            root.addView(readDivider,new LinearLayout.LayoutParams(-1,dp(context,1)));
+            menuPanel.addView(readDivider,new LinearLayout.LayoutParams(-1,dp(context,1)));
         }
 
-        addActionRow(context,root,"↩","Ответить",textColor,"",mutedColor,
+        addActionRow(context,menuPanel,"↩","Ответить",textColor,"",mutedColor,
                 ()->{if(listener!=null)listener.onReply(message);dialog.dismiss();});
-        addActionRow(context,root,"▢","Копировать",textColor,"",mutedColor,()->{
+        addActionRow(context,menuPanel,"▢","Копировать",textColor,"",mutedColor,()->{
             android.content.ClipboardManager clipboard=(android.content.ClipboardManager)
                     context.getSystemService(Context.CLIPBOARD_SERVICE);
             if(clipboard!=null&&message.getText()!=null&&!message.getText().trim().isEmpty()){
@@ -106,17 +117,17 @@ public final class NativeMessageActionsDialog {
             }
             dialog.dismiss();
         });
-        addActionRow(context,root,"➦","Переслать",textColor,"",mutedColor,
+        addActionRow(context,menuPanel,"➦","Переслать",textColor,"",mutedColor,
                 ()->{afterDismiss[0]=()->showForward(context,message,chats,currentChatId,textColor,mutedColor,accentColor,listener);dialog.dismiss();});
         if(message.isPinned()){
-            addActionRow(context,root,"⚑","Открепить",textColor,"",mutedColor,
+            addActionRow(context,menuPanel,"⚑","Открепить",textColor,"",mutedColor,
                     ()->{if(listener!=null)listener.onPin(message);dialog.dismiss();});
         }else{
-            addActionRow(context,root,"⚑","Закрепить",textColor,"",mutedColor,
+            addActionRow(context,menuPanel,"⚑","Закрепить",textColor,"",mutedColor,
                     ()->{if(listener!=null)listener.onPin(message);dialog.dismiss();});
         }
         if(message.getOutgoing()&&canEditMessage(message)){
-            addActionRow(context,root,"✎",isCaptionMessage(message)?"Изменить подпись":"Изменить",
+            addActionRow(context,menuPanel,"✎",isCaptionMessage(message)?"Изменить подпись":"Изменить",
                     textColor,"",mutedColor,()->{
                         afterDismiss[0]=()->showEdit(context,message,textColor,mutedColor,accentColor,listener);
                         dialog.dismiss();
@@ -127,7 +138,7 @@ public final class NativeMessageActionsDialog {
             if(item!=null&&item.getId()==currentChatId&&item.isPrivateChat()){deleteForEveryone=true;break;}
         }
         final boolean canDeleteForEveryone=deleteForEveryone;
-        addActionRow(context,root,"⌫","Удалить",textColor,"",mutedColor,
+        addActionRow(context,menuPanel,"⌫","Удалить",textColor,"",mutedColor,
                 ()->{if(listener!=null)listener.onDelete(message,canDeleteForEveryone);dialog.dismiss();});
         dialog.setContentView(root);
         dialog.setCancelable(true);
@@ -433,7 +444,7 @@ public final class NativeMessageActionsDialog {
         params.dimAmount=.10f;
         int screenWidth=context.getResources().getDisplayMetrics().widthPixels;
         int screenHeight=context.getResources().getDisplayMetrics().heightPixels;
-        int width=Math.min(dp(context,232),screenWidth-dp(context,24));
+        int width=Math.min(dp(context,300),screenWidth-dp(context,24));
         int[] location=new int[2];
         if(anchor!=null)anchor.getLocationOnScreen(location);
         int x=anchor==null?(screenWidth-width)/2:Math.max(dp(context,12),Math.min(screenWidth-width-dp(context,12),location[0]+anchor.getWidth()/2-width/2));
