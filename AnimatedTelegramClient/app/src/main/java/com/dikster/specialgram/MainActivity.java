@@ -921,6 +921,30 @@ public final class MainActivity extends Activity implements LifecycleOwner {
                     Toast.makeText(MainActivity.this,"Файл уже загружается или недоступен",Toast.LENGTH_SHORT).show();
             }
             @Override public void onSendPhoto(){openChatAttachmentPicker("photo");}
+            @Override public void onSendMedia(Uri uri,boolean video){
+                long targetChatId=chatId();
+                if(targetChatId>0L&&uri!=null)
+                    sendPickedChatAttachment(targetChatId,uri,video?"video":"image",
+                            video?"video/mp4":"image/jpeg","");
+            }
+            @Override public void onCapturePhoto(){
+                final long targetChatId=chatId();
+                if(targetChatId<=0L){
+                    Toast.makeText(MainActivity.this,"Сначала откройте чат",Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                runWithPermissions(new String[]{android.Manifest.permission.CAMERA},()->{
+                    NativeStoryCameraDialog.show(MainActivity.this,false,accentColor(),
+                            new NativeStoryCameraDialog.Callback(){
+                        @Override public void onCaptured(File file,boolean isVideo){
+                            sendCapturedChatPhoto(targetChatId,file);
+                        }
+                        @Override public void onError(String message){
+                            Toast.makeText(MainActivity.this,message,Toast.LENGTH_LONG).show();
+                        }
+                    });
+                },"Для снимка разрешите доступ к камере");
+            }
             @Override public void onSendVideo(){openChatAttachmentPicker("video");}
             @Override public void onSendMusic(){openChatAttachmentPicker("audio");}
             @Override public void onSendGif(){
@@ -1258,6 +1282,39 @@ public final class MainActivity extends Activity implements LifecycleOwner {
     private static void deleteTemporaryMedia(File file){
         if(file==null)return;
         try{if(file.isFile())file.delete();}catch(RuntimeException ignored){}
+    }
+
+    private void sendCapturedChatPhoto(long targetChatId,File captured){
+        if(captured==null||!captured.isFile()||captured.length()<=0L){
+            deleteTemporaryMedia(captured);
+            if(td!=null)td.reportOperationError("Камера не сохранила снимок");
+            return;
+        }
+        attachmentPreparationExecutor.execute(()->{
+            File prepared=null;
+            try{
+                Uri source=androidx.core.content.FileProvider.getUriForFile(
+                        this,getPackageName()+".fileprovider",captured);
+                prepared=MediaPreparation.prepareOutgoingMedia(this,source,
+                        "specialgram_photo",20L*1024L*1024L);
+                File ready=prepared;
+                deleteTemporaryMedia(captured);
+                handler.post(()->{
+                    if(td==null||isFinishing()||isDestroyed()){
+                        deleteTemporaryMedia(ready);
+                        return;
+                    }
+                    td.sendPhoto(targetChatId,ready.getAbsolutePath(),"");
+                    refreshNow();
+                });
+            }catch(Exception error){
+                if(prepared!=null)deleteTemporaryMedia(prepared);
+                deleteTemporaryMedia(captured);
+                String message=safeMessage(error);
+                handler.post(()->{if(td!=null)td.reportOperationError(
+                        "Не удалось подготовить снимок: "+message);});
+            }
+        });
     }
 
     private void openChatAttachmentPicker(String initialKind){

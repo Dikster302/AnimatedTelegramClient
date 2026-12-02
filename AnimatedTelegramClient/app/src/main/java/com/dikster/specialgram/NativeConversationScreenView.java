@@ -1,6 +1,7 @@
 package com.dikster.specialgram;
 
 import android.content.Context;
+import android.net.Uri;
 import android.graphics.Color;
 import android.os.Handler;
 import android.os.Looper;
@@ -43,6 +44,8 @@ public final class NativeConversationScreenView extends FrameLayout {
         void onDismissOperationError();
         void onLoadOlderMessages();
         void onSendPhoto();
+        default void onSendMedia(Uri uri,boolean video){if(video)onSendVideo();else onSendPhoto();}
+        default void onCapturePhoto(){ }
         void onSendVideo();
         void onSendMusic();
         void onSendGif();
@@ -139,6 +142,8 @@ public final class NativeConversationScreenView extends FrameLayout {
             if(listener!=null)listener.onSend(text,animatedMode,replyId);
         }
         @Override public void onSendPhoto(){if(listener!=null)listener.onSendPhoto();}
+        @Override public void onSendMedia(Uri uri,boolean video){if(listener!=null)listener.onSendMedia(uri,video);}
+        @Override public void onCapturePhoto(){if(listener!=null)listener.onCapturePhoto();}
         @Override public void onSendVideo(){if(listener!=null)listener.onSendVideo();}
         @Override public void onSendMusic(){if(listener!=null)listener.onSendMusic();}
         @Override public void onSendGif(){if(listener!=null)listener.onSendGif();}

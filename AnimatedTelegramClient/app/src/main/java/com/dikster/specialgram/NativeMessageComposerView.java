@@ -45,6 +45,8 @@ public final class NativeMessageComposerView extends LinearLayout {
         void onDraftChanged(String value);
         void onSend(String value);
         void onSendPhoto();
+        default void onSendMedia(Uri uri,boolean video){if(video)onSendVideo();else onSendPhoto();}
+        default void onCapturePhoto(){ }
         void onSendVideo();
         void onSendMusic();
         void onSendGif();
@@ -827,7 +829,8 @@ public final class NativeMessageComposerView extends LinearLayout {
                 camera.setContentDescription("Камера");
                 tile.addView(camera,new FrameLayout.LayoutParams(-1,-1));
                 tile.setOnClickListener(v->{
-                    // Camera capture is a later functional-parity pass; keep the gallery tile visual here.
+                    owner.dismiss();
+                    if(listener!=null)listener.onCapturePhoto();
                 });
                 return tile;
             }
@@ -851,10 +854,7 @@ public final class NativeMessageComposerView extends LinearLayout {
             }
             tile.setOnClickListener(v->{
                 owner.dismiss();
-                if(listener!=null){
-                    if(video)listener.onSendVideo();
-                    else listener.onSendPhoto();
-                }
+                if(listener!=null)listener.onSendMedia(uri,video);
             });
             ATTACHMENT_PREVIEWS.execute(()->{
                 android.graphics.Bitmap bitmap=null;

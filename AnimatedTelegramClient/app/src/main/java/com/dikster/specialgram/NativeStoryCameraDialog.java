@@ -153,7 +153,7 @@ public final class NativeStoryCameraDialog {
         });
         bottom.addView(controls, new LinearLayout.LayoutParams(-1, dp(92)));
         TextView hint = text(videoMode ? "Нажмите, чтобы начать запись · до 60 секунд"
-                : "Снимок будет открыт в редакторе истории", 12, 0xFFE0E0E0, false);
+                : "Снимок будет подготовлен к отправке", 12, 0xFFE0E0E0, false);
         hint.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams hintParams = new LinearLayout.LayoutParams(-1, dp(28));
         hintParams.topMargin = dp(4);
