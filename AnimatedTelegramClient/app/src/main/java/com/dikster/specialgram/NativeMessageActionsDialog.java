@@ -47,8 +47,8 @@ public final class NativeMessageActionsDialog {
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         final Runnable[] afterDismiss={null};
         LinearLayout root=vertical(context);
-        root.setPadding(dp(context,8),dp(context,8),dp(context,8),dp(context,8));
-        GradientDrawable popup=background(surfaceFor(textColor),dp(context,18));
+        root.setPadding(dp(context,6),dp(context,6),dp(context,6),dp(context,6));
+        GradientDrawable popup=background(Color.luminance(textColor)>.5f?0xF5222225:0xF5F4F5F7,dp(context,16));
         popup.setStroke(dp(context,1),dividerFor(textColor));
         root.setBackground(popup);
 
@@ -57,9 +57,9 @@ public final class NativeMessageActionsDialog {
         for(String emoji:REACTIONS){
             TextView chip=label(context,emoji,textColor,22,false);
             chip.setGravity(Gravity.CENTER);
-            chip.setMinimumHeight(dp(context,42));
+            chip.setMinimumHeight(dp(context,38));
             chip.setBackground(SpecialgramUi.ripple(context,dividerFor(textColor),altSurfaceFor(textColor),20f));
-            LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(0,dp(context,44),1f);
+            LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(0,dp(context,40),1f);
             rp.setMargins(dp(context,1),0,dp(context,1),dp(context,5));
             reactions.addView(chip,rp);
             chip.setOnClickListener(v->{if(listener!=null)listener.onReaction(message,emoji);dialog.dismiss();});
@@ -323,19 +323,19 @@ public final class NativeMessageActionsDialog {
                                      int color,String trailingGlyph,int trailingColor,Runnable action){
         LinearLayout row=new LinearLayout(context);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(context,8),0,dp(context,8),0);
-        row.setMinimumHeight(dp(context,46));
+        row.setPadding(dp(context,10),0,dp(context,10),0);
+        row.setMinimumHeight(dp(context,44));
         row.setFocusable(true);row.setClickable(true);
-        row.setBackground(SpecialgramUi.ripple(context,dividerFor(color),altSurfaceFor(color),14f));
+        row.setBackground(SpecialgramUi.ripple(context,dividerFor(color),Color.luminance(color)==0f?0xFF303034:0xFFE9EAEC,10f));
         TextView icon=label(context,glyph,color,17,true);icon.setGravity(Gravity.CENTER);
-        row.addView(icon,new LinearLayout.LayoutParams(dp(context,34),dp(context,44)));
+        row.addView(icon,new LinearLayout.LayoutParams(dp(context,32),dp(context,42)));
         TextView caption=label(context,title,color,14,true);
-        row.addView(caption,new LinearLayout.LayoutParams(0,dp(context,44),1f));
+        row.addView(caption,new LinearLayout.LayoutParams(0,dp(context,40),1f));
         TextView arrow=label(context,trailingGlyph,trailingColor,22,true);arrow.setGravity(Gravity.CENTER);
-        row.addView(arrow,new LinearLayout.LayoutParams(dp(context,28),dp(context,44)));
+        row.addView(arrow,new LinearLayout.LayoutParams(dp(context,24),dp(context,42)));
         row.setOnClickListener(v->{if(action!=null)action.run();});
-        LinearLayout.LayoutParams rowParams=new LinearLayout.LayoutParams(-1,dp(context,48));
-        rowParams.setMargins(0,dp(context,3),0,dp(context,3));
+        LinearLayout.LayoutParams rowParams=new LinearLayout.LayoutParams(-1,dp(context,44));
+        rowParams.setMargins(0,dp(context,1),0,dp(context,1));
         parent.addView(row,rowParams);
     }
 
@@ -408,10 +408,10 @@ public final class NativeMessageActionsDialog {
         parent.addView(divider,new LinearLayout.LayoutParams(-1,dp(context,1)));
     }
     private static int surfaceFor(int textColor){
-        return Color.luminance(textColor)>.5f?0xD9222C38:0xDDF4F7FA;
+        return Color.luminance(textColor)>.5f?0xF5222225:0xF5F4F5F7;
     }
     private static int altSurfaceFor(int textColor){
-        return Color.luminance(textColor)>.5f?0xB817212B:0xB8E8EDF2;
+        return Color.luminance(textColor)>.5f?0xFF303034:0xFFE9EAEC;
     }
     private static int dividerFor(int textColor){
         return Color.luminance(textColor)>.5f?0x33FFFFFF:0x22000000;
