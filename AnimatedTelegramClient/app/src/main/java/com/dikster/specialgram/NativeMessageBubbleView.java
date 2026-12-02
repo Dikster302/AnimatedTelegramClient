@@ -549,7 +549,10 @@ public final class NativeMessageBubbleView extends LinearLayout {
             });
             // Long press on a video note opens the same message action sheet as text/media.
             // Playback sound remains controlled by the player's on-screen controls.
-            bindMessageLongPress(shapeVideo);
+            shapeVideo.setOnMessageLongClickListener(v->{
+                if(listener!=null)listener.onLongPress(NativeMessageBubbleView.this);
+                return true;
+            });
             parent.addView(shapeVideo, new LayoutParams(dp(224), dp(224)));
         } else {
             shapeVideo=new NativeShapeVideoView(getContext(),path,"rect");
@@ -565,7 +568,10 @@ public final class NativeMessageBubbleView extends LinearLayout {
                     NativeVideoViewerDialog.show(getContext(),path);
                 else shapeVideo.performDownloadClick();
             });
-            bindMessageLongPress(shapeVideo);
+            shapeVideo.setOnMessageLongClickListener(v->{
+                if(listener!=null)listener.onLongPress(NativeMessageBubbleView.this);
+                return true;
+            });
             // Width is bounded by the message bubble; height is measured from the
             // source video's own dimensions (portrait, landscape, or square).
             parent.addView(shapeVideo,new LayoutParams(LayoutParams.WRAP_CONTENT,LayoutParams.WRAP_CONTENT));
