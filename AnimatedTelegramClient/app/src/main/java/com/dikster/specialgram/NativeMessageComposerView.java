@@ -240,7 +240,8 @@ public final class NativeMessageComposerView extends LinearLayout {
         LinearLayout tabs=new LinearLayout(getContext());
         tabs.setOrientation(HORIZONTAL);
         tabs.setGravity(Gravity.CENTER_VERTICAL);
-        String[] tabNames={"Частые","Смайлы","Жесты","Сердца","Природа","Еда","Активности"};
+        String[] tabNames={"◷","☻","♧","♥","♣","☕","⚽"};
+        String[] tabDescriptions={"Недавние","Смайлы и люди","Жесты и части тела","Сердца и символы","Животные и природа","Еда и напитки","Активности и транспорт"};
         final int[] selected={0};
         LinearLayout grid=new LinearLayout(getContext());
         grid.setOrientation(VERTICAL);
@@ -248,18 +249,27 @@ public final class NativeMessageComposerView extends LinearLayout {
         tabScroll.setHorizontalScrollBarEnabled(false);
         for(int i=0;i<tabNames.length;i++){
             final int index=i;
-            TextView tab=text(getContext(),tabNames[i],i==0?accentColor:mutedColor,12,true);
+            TextView tab=text(getContext(),tabNames[i],i==0?accentColor:mutedColor,19,true);
             tab.setGravity(Gravity.CENTER);tab.setPadding(dp(10),0,dp(10),0);
-            tab.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,Color.TRANSPARENT,28f));
+            tab.setContentDescription(tabDescriptions[i]);
+            tab.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,
+                    i==0?(Color.luminance(textColor)>.5f?0x332D9BEF:0x223390EC):Color.TRANSPARENT,28f));
             tabs.addView(tab,new LayoutParams(LayoutParams.WRAP_CONTENT,dp(42)));
-            tab.setOnClickListener(v->{selected[0]=index;search.setText("");renderEmojiGrid(grid,groups[index],dialog);for(int j=0;j<tabs.getChildCount();j++)((TextView)tabs.getChildAt(j)).setTextColor(j==index?accentColor:mutedColor);});
+            tab.setOnClickListener(v->{selected[0]=index;search.setText("");
+                renderEmojiGrid(grid,index==0?recentEmojiList(groups[0]):groups[index],dialog);
+                for(int j=0;j<tabs.getChildCount();j++){
+                    TextView item=(TextView)tabs.getChildAt(j);
+                    item.setTextColor(j==index?accentColor:mutedColor);
+                    item.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,
+                            j==index?(Color.luminance(textColor)>.5f?0x332D9BEF:0x223390EC):Color.TRANSPARENT,28f));
+                }});
         }
         tabScroll.addView(tabs);
         sheet.addView(tabScroll,new LayoutParams(LayoutParams.MATCH_PARENT,dp(44)));
         android.widget.ScrollView scroll=new android.widget.ScrollView(getContext());
         scroll.setFillViewport(true);scroll.addView(grid);
         sheet.addView(scroll,new LayoutParams(LayoutParams.MATCH_PARENT,dp(270)));
-        renderEmojiGrid(grid,groups[0],dialog);
+        renderEmojiGrid(grid,recentEmojiList(groups[0]),dialog);
         search.addTextChangedListener(new TextWatcher(){
             @Override public void beforeTextChanged(CharSequence s,int st,int count,int after){}
             @Override public void onTextChanged(CharSequence s,int st,int before,int count){
@@ -343,12 +353,30 @@ public final class NativeMessageComposerView extends LinearLayout {
         }
     }
 
+    private String[] recentEmojiList(String[] fallback){
+        java.util.Set<String> saved=getContext().getSharedPreferences("specialgram_emoji",Context.MODE_PRIVATE)
+                .getStringSet("recent",java.util.Collections.emptySet());
+        if(saved==null||saved.isEmpty())return fallback;
+        java.util.ArrayList<String> values=new java.util.ArrayList<>(saved);
+        return values.toArray(new String[0]);
+    }
+
+    private void rememberRecentEmoji(String emoji){
+        android.content.SharedPreferences prefs=getContext().getSharedPreferences("specialgram_emoji",Context.MODE_PRIVATE);
+        java.util.LinkedHashSet<String> values=new java.util.LinkedHashSet<>();
+        java.util.Set<String> old=prefs.getStringSet("recent",java.util.Collections.emptySet());
+        if(old!=null)values.addAll(old);
+        values.remove(emoji);values.add(emoji);
+        while(values.size()>32){String first=values.iterator().next();values.remove(first);}
+        prefs.edit().putStringSet("recent",values).apply();
+    }
+
     private void renderEmojiGrid(LinearLayout grid,String[] emojis,Dialog dialog){
         grid.removeAllViews();
         LinearLayout line=null;
         int count=0;
         for(String emoji:emojis){
-            if(line==null||count%7==0){
+            if(line==null||count%8==0){
                 line=new LinearLayout(getContext());line.setGravity(Gravity.CENTER);
                 grid.addView(line,new LayoutParams(LayoutParams.MATCH_PARENT,dp(48)));
             }
@@ -364,6 +392,7 @@ public final class NativeMessageComposerView extends LinearLayout {
                 int endPos=Math.max(startPos,input.getSelectionEnd());
                 input.getText().replace(startPos,endPos,emoji);
                 input.setSelection(startPos+emoji.length());
+                rememberRecentEmoji(emoji);
                 dialog.dismiss();
             });
             count++;
