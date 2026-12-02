@@ -734,7 +734,13 @@ public final class NativeMessageComposerView extends LinearLayout {
                 playParams.setMargins(0,0,dp(5),dp(5));
                 tile.addView(play,playParams);
             }
-            tile.setOnClickListener(v->{owner.dismiss();if(listener!=null)listener.onSendPhoto();});
+            tile.setOnClickListener(v->{
+                owner.dismiss();
+                if(listener!=null){
+                    if(video)listener.onSendVideo();
+                    else listener.onSendPhoto();
+                }
+            });
             ATTACHMENT_PREVIEWS.execute(()->{
                 android.graphics.Bitmap bitmap=null;
                 try{
