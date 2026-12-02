@@ -39,5 +39,3 @@ Keep the keystore and passwords private and backed up. Losing this key prevents 
 The `Build Android APK` workflow is manual-only. Run it against the active release branch (`feature/native-android-core` while this branch is under development). It builds a signed release APK and publishes it as the `Specialgram-update` artifact. Download the APK and distribute that exact file.
 
 The first public release must also be signed with this same key. If an earlier APK was installed with a different debug/release key, Android will reject an in-place update; that one-time transition must be resolved before distributing updates to those users.
-
-<!-- temporary build trigger -->
