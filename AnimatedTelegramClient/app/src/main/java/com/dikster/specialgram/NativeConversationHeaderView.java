@@ -174,18 +174,13 @@ public final class NativeConversationHeaderView extends LinearLayout {
         addMenuAction(menuRoot,"⌁","Очистить историю",()->{
             dialog.dismiss();if(listener!=null)listener.onClearHistory();
         },false);
+        // Specialgram's gradual-send switch stays in its original position,
+        // directly before the destructive chat action.
+        addGradualSendToggle(menuRoot);
         addMenuAction(menuRoot,"⌫","Удалить чат",()->{
             dialog.dismiss();
             if(listener!=null)listener.onDeleteChat(chat);
         },true);
-        // Keep Telegram's five core actions contiguous and in the reference order.
-        // Specialgram's optional sending mode is isolated below them as an extension.
-        View extensionDivider=new View(getContext());
-        extensionDivider.setBackgroundColor(Color.luminance(panelColor)>.5f?0xFFD5D8DB:0xFF454A4F);
-        LayoutParams extensionSep=new LayoutParams(LayoutParams.MATCH_PARENT,dp(1));
-        extensionSep.topMargin=dp(5);extensionSep.bottomMargin=dp(5);
-        menuRoot.addView(extensionDivider,extensionSep);
-        addGradualSendToggle(menuRoot);
 
         dialog.setContentView(menuRoot);dialog.setCancelable(true);
         Window window=dialog.getWindow();
