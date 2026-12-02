@@ -639,7 +639,7 @@ public final class NativeMessageComposerView extends LinearLayout {
         icon.setContentDescription(title);
         if(selected){
             GradientDrawable selectedIcon=new GradientDrawable();
-            selectedIcon.setColor(0x333C78E8);selectedIcon.setCornerRadius(dp(19));
+            selectedIcon.setColor(0xFF253B7D);selectedIcon.setCornerRadius(dp(19));
             icon.setBackground(selectedIcon);
         }
         item.addView(icon,new LayoutParams(dp(42),dp(42)));
