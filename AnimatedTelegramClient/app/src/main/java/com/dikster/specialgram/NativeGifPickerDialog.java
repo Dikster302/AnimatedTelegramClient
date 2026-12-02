@@ -18,6 +18,7 @@ import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
 import android.widget.GridLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -115,13 +116,13 @@ public final class NativeGifPickerDialog {
         searchParams.bottomMargin = dp(8);
         root.addView(search, searchParams);
 
-        ScrollView tabsScroll = new ScrollView(activity);
+        HorizontalScrollView tabsScroll = new HorizontalScrollView(activity);
         tabsScroll.setFillViewport(false);
         tabsScroll.setHorizontalScrollBarEnabled(false);
         tabs = new LinearLayout(activity);
         tabs.setOrientation(LinearLayout.HORIZONTAL);
         tabs.setGravity(Gravity.CENTER_VERTICAL);
-        tabsScroll.addView(tabs, new ScrollView.LayoutParams(
+        tabsScroll.addView(tabs, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, dp(40)));
         root.addView(tabsScroll, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(42)));
