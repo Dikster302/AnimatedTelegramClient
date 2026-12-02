@@ -364,7 +364,7 @@ public final class NativeMessageActionsDialog {
         LinearLayout row=new LinearLayout(context);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(dp(context,14),0,dp(context,12),0);
-        row.setMinimumHeight(dp(context,46));
+        row.setMinimumHeight(dp(context,54));
         row.setFocusable(true);row.setClickable(true);
         row.setBackground(SpecialgramUi.ripple(context,dividerFor(textColor),altSurfaceFor(textColor),10f));
         ActionGlyphView icon=new ActionGlyphView(context,glyph,color);
@@ -374,7 +374,7 @@ public final class NativeMessageActionsDialog {
         TextView arrow=label(context,trailingGlyph,trailingColor,22,false);arrow.setGravity(Gravity.CENTER);
         row.addView(arrow,new LinearLayout.LayoutParams(dp(context,24),dp(context,40)));
         row.setOnClickListener(v->{if(action!=null)action.run();});
-        LinearLayout.LayoutParams rowParams=new LinearLayout.LayoutParams(-1,dp(context,46));
+        LinearLayout.LayoutParams rowParams=new LinearLayout.LayoutParams(-1,dp(context,54));
         rowParams.setMargins(0,0,0,0);
         parent.addView(row,rowParams);
     }
