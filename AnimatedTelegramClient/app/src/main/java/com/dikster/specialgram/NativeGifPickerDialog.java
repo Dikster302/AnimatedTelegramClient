@@ -40,6 +40,8 @@ public final class NativeGifPickerDialog {
     private final long chatId;
     private final int accent;
     private final Runnable importAction;
+    private final Runnable emojiAction;
+    private final Runnable stickerAction;
     private final Dialog dialog;
     private final LinearLayout root;
     private final GridLayout grid;
@@ -54,12 +56,15 @@ public final class NativeGifPickerDialog {
     private boolean suppressSearchWatcher;
 
     private NativeGifPickerDialog(Activity activity, TdLibClient td, long chatId,
-                                  int accent, Runnable importAction) {
+                                  int accent, Runnable importAction,
+                                  Runnable emojiAction, Runnable stickerAction) {
         this.activity = activity;
         this.td = td;
         this.chatId = chatId;
         this.accent = accent;
         this.importAction = importAction;
+        this.emojiAction = emojiAction;
+        this.stickerAction = stickerAction;
         dialog = new Dialog(activity);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
 
@@ -98,6 +103,15 @@ public final class NativeGifPickerDialog {
         close.setOnClickListener(v -> dialog.dismiss());
         header.addView(close, new LinearLayout.LayoutParams(dp(38), dp(40)));
         root.addView(header);
+
+        LinearLayout mediaNavigation = new LinearLayout(activity);
+        mediaNavigation.setGravity(Gravity.CENTER);
+        mediaNavigation.setPadding(0, dp(2), 0, dp(6));
+        addMediaNavigationTab(mediaNavigation, "Эмодзи", false, this.emojiAction);
+        addMediaNavigationTab(mediaNavigation, "Стикеры", false, this.stickerAction);
+        addMediaNavigationTab(mediaNavigation, "GIF", true, null);
+        root.addView(mediaNavigation, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(40)));
 
         search = new EditText(activity);
         search.setSingleLine(true);
@@ -194,11 +208,11 @@ public final class NativeGifPickerDialog {
     }
 
     public static void show(Activity activity, TdLibClient td, long chatId, int accent,
-                            Runnable importAction) {
+                            Runnable importAction, Runnable emojiAction, Runnable stickerAction) {
         if (activity == null || td == null || chatId <= 0L
                 || activity.isFinishing() || activity.isDestroyed()) return;
         NativeGifPickerDialog picker = new NativeGifPickerDialog(
-                activity, td, chatId, accent, importAction);
+                activity, td, chatId, accent, importAction, emojiAction, stickerAction);
         picker.dialog.show();
         Window window = picker.dialog.getWindow();
         if (window != null) {
@@ -207,6 +221,24 @@ public final class NativeGifPickerDialog {
                             .getDisplayMetrics().heightPixels * .82f)));
         }
         picker.selectCategory(1);
+    }
+
+    private void addMediaNavigationTab(LinearLayout parent, String title,
+                                         boolean selected, Runnable action) {
+        TextView tab = label(title, selected ? accent : TEXT, 13, true);
+        tab.setGravity(Gravity.CENTER);
+        tab.setFocusable(true);
+        tab.setClickable(true);
+        tab.setBackground(round(selected ? withAlpha(accent, 0x3D) : CARD, 14));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, dp(34), 1f);
+        params.setMargins(dp(3), 0, dp(3), 0);
+        parent.addView(tab, params);
+        if (action != null) {
+            tab.setOnClickListener(v -> {
+                dialog.dismiss();
+                action.run();
+            });
+        }
     }
 
     private void addTab(String title, int index) {
@@ -307,7 +339,7 @@ public final class NativeGifPickerDialog {
                 return;
             }
             TdApi.Animation[] items = ((TdApi.Animations) result).animations;
-            showRecent(items);
+            showSaved(items);
         }, message -> {
             if (requestGeneration == generation && dialog.isShowing())
                 showMessage("Не удалось загрузить сохранённые GIF");
@@ -332,7 +364,7 @@ public final class NativeGifPickerDialog {
         if (count == 0) showMessage("GIF не найдены. Попробуйте другой запрос.");
     }
 
-    private void showRecent(TdApi.Animation[] animations) {
+    private void showSaved(TdApi.Animation[] animations) {
         grid.removeAllViews();
         if (animations == null || animations.length == 0) {
             showMessage("Сохранённые GIF появятся здесь");
