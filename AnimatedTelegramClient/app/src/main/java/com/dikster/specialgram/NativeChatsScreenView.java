@@ -457,8 +457,8 @@ public final class NativeChatsScreenView extends FrameLayout {
             // strip itself should consume the swipe is decided from the actual swipe
             // direction below; checking both directions on DOWN disabled folder paging
             // whenever a long folder row was scrolled away from its left edge.
-            folderSwipeCandidate=selectedTab==0&&!archiveScreen&&isWithinFolderTabs(event)
-                    &&folders!=null;
+            folderSwipeCandidate=selectedTab==0&&!archiveScreen&&folders!=null
+                    &&(isWithinFolderTabs(event)||isWithinChatList(event));
             if(folderSwipeVelocity!=null){folderSwipeVelocity.recycle();folderSwipeVelocity=null;}
             if(folderSwipeCandidate){
                 folderSwipeVelocity=android.view.VelocityTracker.obtain();
@@ -475,9 +475,10 @@ public final class NativeChatsScreenView extends FrameLayout {
             // Let the HorizontalScrollView move its own tab strip while it can still
             // scroll in the finger's direction. At the corresponding edge, hand the
             // gesture to the parent so the neighboring chat folder can be opened.
-            boolean tabsCanScroll=folders!=null
+            boolean fromChatList=isWithinChatList(event);
+            boolean tabsCanScroll=!fromChatList&&folders!=null
                     &&folders.canScrollHorizontally(dx<0f?1:-1);
-            if(horizontal&&!tabsCanScroll){
+            if(horizontal&&(fromChatList||!tabsCanScroll)){
                 folderSwipeActive=true;folderSwipeCandidate=false;
                 cancelChildTouchForFolderSwipe(event);
                 performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
