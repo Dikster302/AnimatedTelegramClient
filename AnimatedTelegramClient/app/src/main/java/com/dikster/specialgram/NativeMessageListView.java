@@ -43,6 +43,7 @@ public final class NativeMessageListView extends LinearLayout {
     private long lastDisplayedMessageId;
     private long pendingAnimatedMessageId;
     private int pendingNewMessages;
+    private boolean jumpButtonShown;
 
     public NativeMessageListView(Context context,long chatId,List<TgMessage> messages,
             boolean searchMode,int searchIndex,int text,int muted,int accent,int incoming,
@@ -295,17 +296,17 @@ public final class NativeMessageListView extends LinearLayout {
             jumpBadge.setVisibility(GONE);
             jumpButton.setContentDescription("Спуститься к последним сообщениям");
         }
-        if(atBottom){
-            if(jumpButton.getVisibility()!=GONE){
-                jumpButton.animate().cancel();
-                jumpButton.animate().alpha(0f).scaleX(.88f).scaleY(.88f)
-                        .setDuration(150L)
-                        .setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f))
-                        .withEndAction(()->{
-                            if(isAtBottom())jumpButton.setVisibility(GONE);
-                        }).start();
-            }
-        }else if(jumpButton.getVisibility()!=VISIBLE){
+        if(atBottom&&jumpButtonShown){
+            jumpButtonShown=false;
+            jumpButton.animate().cancel();
+            jumpButton.animate().alpha(0f).scaleX(.88f).scaleY(.88f)
+                    .setDuration(150L)
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f))
+                    .withEndAction(()->{
+                        if(!jumpButtonShown&&isAtBottom())jumpButton.setVisibility(GONE);
+                    }).start();
+        }else if(!atBottom&&!jumpButtonShown){
+            jumpButtonShown=true;
             jumpButton.animate().cancel();
             jumpButton.setVisibility(VISIBLE);
             jumpButton.setAlpha(0f);
