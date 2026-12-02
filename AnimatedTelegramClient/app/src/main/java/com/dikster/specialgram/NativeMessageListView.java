@@ -78,7 +78,7 @@ public final class NativeMessageListView extends LinearLayout {
         list.setSelector(android.R.color.transparent);
         list.setCacheColorHint(Color.TRANSPARENT);
         list.setBackgroundColor(Color.TRANSPARENT);
-        list.setPadding(0,dp(8),0,dp(8));list.setClipToPadding(false);
+        list.setPadding(0,dp(6),0,dp(6));list.setClipToPadding(false);
         adapter=new MessageAdapter();
         list.setAdapter(adapter);
         addView(list,new LayoutParams(LayoutParams.MATCH_PARENT,0,1f));
@@ -233,7 +233,7 @@ public final class NativeMessageListView extends LinearLayout {
         MessageRow(Context context){
             super(context);setOrientation(VERTICAL);
             swipeTouchSlop=ViewConfiguration.get(context).getScaledTouchSlop();
-            setPadding(dp(10),0,dp(10),0);
+            setPadding(dp(6),0,dp(6),0);
             dateHolder=new FrameLayout(context);
             addView(dateHolder,new LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
             gap=new View(context);addView(gap,new LayoutParams(1,dp(6)));
