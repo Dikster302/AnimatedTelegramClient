@@ -732,13 +732,15 @@ public final class NativeChatsScreenView extends FrameLayout {
         if(selectedTab==0 && !callsScreen && !archiveScreen && state.headerWallpaper!=null && !state.headerWallpaper.trim().isEmpty()){
             if(headerWallpaperView==null){
                 headerWallpaperView=new NativeHeaderWallpaperView(getContext(),state.headerWallpaper,state.background);
+                // The cover continues behind the full story strip, but stops before chat search.
                 headerHost.addView(headerWallpaperView,0,new FrameLayout.LayoutParams(
-                        LayoutParams.MATCH_PARENT,dp(56),Gravity.TOP));
+                        LayoutParams.MATCH_PARENT,dp(148),Gravity.TOP));
             }else{
                 headerWallpaperView.update(state.headerWallpaper,state.background);
                 if(headerWallpaperView.getParent()!=headerHost)
+                    // Keep the cover extended through stories when the view is reattached.
                     headerHost.addView(headerWallpaperView,0,new FrameLayout.LayoutParams(
-                            LayoutParams.MATCH_PARENT,dp(56),Gravity.TOP));
+                            LayoutParams.MATCH_PARENT,dp(148),Gravity.TOP));
             }
             headerWallpaperView.setVisibility(View.VISIBLE);
         }else if(headerWallpaperView!=null){
