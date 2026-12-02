@@ -133,6 +133,22 @@ public final class TdGifController {
         request(send, callback);
     }
 
+    public void saveAnimation(int fileId, TdStickerController.Callback callback) {
+        if (fileId <= 0) {
+            fail(callback, 400, "Файл GIF недоступен для сохранения");
+            return;
+        }
+        request(new TdApi.AddSavedAnimation(new TdApi.InputFileId(fileId)), callback);
+    }
+
+    public void removeSavedAnimation(int fileId, TdStickerController.Callback callback) {
+        if (fileId <= 0) {
+            fail(callback, 400, "Файл GIF недоступен для удаления");
+            return;
+        }
+        request(new TdApi.RemoveSavedAnimation(new TdApi.InputFileId(fileId)), callback);
+    }
+
     public void downloadFile(int fileId, TdStickerController.Callback callback) {
         if (fileId <= 0) {
             fail(callback, 400, "Файл GIF недоступен");
