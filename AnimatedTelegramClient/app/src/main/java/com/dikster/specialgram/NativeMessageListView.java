@@ -231,7 +231,10 @@ public final class NativeMessageListView extends LinearLayout {
         long anchorId=oldFirst>=0&&oldFirst<messages.size()?messages.get(oldFirst).getId():0L;
         View firstChild=list.getChildAt(0);
         int oldTop=firstChild==null?0:firstChild.getTop();
-        boolean wasAtBottom=messages.isEmpty()||list.getLastVisiblePosition()>=messages.size()-1;
+        // Check the actual last row's pixel position, not only its adapter index.
+        // ListView can report the last position visible while that row is still clipped.
+        boolean wasAtBottom=isAtBottom();
+        boolean olderHistoryPrepended=isOlderHistoryPrepend(values);
         long previousLastMessageId=lastDisplayedMessageId;
         int appendedWhileAway=0;
         if(!chatChanged&&!wasAtBottom&&previousLastMessageId!=0L&&values!=null){
@@ -271,11 +274,15 @@ public final class NativeMessageListView extends LinearLayout {
                 if(searchMode&&searchIndex>=0&&searchIndex<messages.size()){
                     list.setSelection(searchIndex);
                 }else if(chatChanged){
-                    list.setSelection(messages.size()-1);
+                    // A newly opened conversation always starts at its newest message.
+                    scrollToBottomImmediately();
                 }else if(wasAtBottom){
-                    if(listChanged)list.smoothScrollToPosition(messages.size()-1);
-                    else list.setSelection(messages.size()-1);
+                    // Keep the newest edge pinned when a new message arrives or history
+                    // is extended while the user was already at the bottom.
+                    scrollToBottomImmediately();
                 }else{
+                    // Older pages are prepended. Restore the exact first visible message
+                    // and its pixel offset so loading history cannot teleport the viewport.
                     int anchorIndex=-1;
                     if(anchorId!=0L) for(int i=0;i<messages.size();i++) {
                         if(messages.get(i).getId()==anchorId){anchorIndex=i;break;}
@@ -323,13 +330,49 @@ public final class NativeMessageListView extends LinearLayout {
         selectionCount.setText(selectedMessageIds.size()+" выбрано");
     }
 
-    /** Smoothly return to the newest messages, preserving the normal list scroll physics. */
+    /** Align the final message to the bottom without an animated jump from the middle. */
+    private void scrollToBottomImmediately(){
+        list.post(()->{
+            if(messages.isEmpty())return;
+            int last=messages.size()-1;
+            list.setSelection(last);
+            // Wait for ListView to measure the selected row, then align its lower edge
+            // with the viewport. This also handles variable-height text and media rows.
+            list.post(()->{
+                if(messages.isEmpty())return;
+                int finalPosition=messages.size()-1;
+                int childIndex=finalPosition-list.getFirstVisiblePosition();
+                View finalRow=childIndex>=0?list.getChildAt(childIndex):null;
+                if(finalRow!=null){
+                    int top=list.getHeight()-list.getPaddingBottom()-finalRow.getHeight();
+                    list.setSelectionFromTop(finalPosition,Math.max(list.getPaddingTop(),top));
+                }else{
+                    list.setSelection(finalPosition);
+                }
+                updateJumpButton(isAtBottom());
+            });
+        });
+    }
+
+    /** Smoothly return to the newest messages when the user explicitly taps the down button. */
     public void scrollToLatest(){
         list.post(()->{
             if(messages.isEmpty())return;
             list.smoothScrollToPosition(messages.size()-1);
-            list.postDelayed(()->updateJumpButton(isAtBottom()),140L);
+            list.postDelayed(()->updateJumpButton(isAtBottom()),180L);
         });
+    }
+
+    private boolean isOlderHistoryPrepend(List<TgMessage> next){
+        if(next==null||messages.isEmpty()||next.size()<=messages.size())return false;
+        int offset=next.size()-messages.size();
+        for(int i=0;i<messages.size();i++){
+            TgMessage oldMessage=messages.get(i);
+            TgMessage newMessage=next.get(i+offset);
+            if(oldMessage==null||newMessage==null||oldMessage.getId()!=newMessage.getId())
+                return false;
+        }
+        return true;
     }
 
     private boolean isAtBottom(){
