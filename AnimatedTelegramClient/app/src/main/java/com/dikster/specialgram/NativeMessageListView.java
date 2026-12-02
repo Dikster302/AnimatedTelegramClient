@@ -344,7 +344,7 @@ public final class NativeMessageListView extends LinearLayout {
                 View finalRow=childIndex>=0?list.getChildAt(childIndex):null;
                 if(finalRow!=null){
                     int top=list.getHeight()-list.getPaddingBottom()-finalRow.getHeight();
-                    list.setSelectionFromTop(finalPosition,Math.max(list.getPaddingTop(),top));
+                    list.setSelectionFromTop(finalPosition,top);
                 }else{
                     list.setSelection(finalPosition);
                 }
