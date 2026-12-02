@@ -223,7 +223,7 @@ public final class NativeMessageComposerView extends LinearLayout {
         sheet.addView(heading,new LayoutParams(LayoutParams.MATCH_PARENT,dp(34)));
         EditText search=new EditText(getContext());
         search.setSingleLine(true);search.setTextSize(14);search.setTextColor(textColor);
-        search.setHintTextColor(mutedColor);search.setHint("Найти эмодзи по символу");
+        search.setHintTextColor(mutedColor);search.setHint("Поиск: смех, сердце, огонь…");
         search.setCompoundDrawablePadding(dp(8));
         search.setPadding(dp(12),0,dp(12),0);
         search.setBackground(roundBackground(panelLightColor,dp(28)));
@@ -281,7 +281,7 @@ public final class NativeMessageComposerView extends LinearLayout {
                 java.util.LinkedHashSet<String> matches=new java.util.LinkedHashSet<>();
                 for(String[] group:groups)for(int i=1;i<group.length;i++){
                     String emoji=group[i];
-                    if(emoji.contains(query))matches.add(emoji);
+                    if(emoji.contains(query)||matchesEmojiQuery(emoji,query))matches.add(emoji);
                 }
                 renderEmojiGrid(grid,matches.toArray(new String[0]),dialog);
             }
@@ -357,21 +357,59 @@ public final class NativeMessageComposerView extends LinearLayout {
     }
 
     private String[] recentEmojiList(String[] fallback){
-        java.util.Set<String> saved=getContext().getSharedPreferences("specialgram_emoji",Context.MODE_PRIVATE)
-                .getStringSet("recent",java.util.Collections.emptySet());
-        if(saved==null||saved.isEmpty())return fallback;
-        java.util.ArrayList<String> values=new java.util.ArrayList<>(saved);
-        return values.toArray(new String[0]);
+        android.content.SharedPreferences prefs=getContext().getSharedPreferences("specialgram_emoji",Context.MODE_PRIVATE);
+        String ordered=prefs.getString("recent_ordered","");
+        if(ordered!=null&&!ordered.isEmpty()){
+            java.util.ArrayList<String> values=new java.util.ArrayList<>();
+            for(String value:ordered.split("\\n"))if(!value.isEmpty()&&!values.contains(value))values.add(value);
+            if(!values.isEmpty())return values.toArray(new String[0]);
+        }
+        // Migrate older installs that stored recents as a Set (whose order is not guaranteed).
+        java.util.Set<String> legacy=prefs.getStringSet("recent",java.util.Collections.emptySet());
+        if(legacy==null||legacy.isEmpty())return fallback;
+        java.util.ArrayList<String> migrated=new java.util.ArrayList<>(legacy);
+        prefs.edit().putString("recent_ordered",android.text.TextUtils.join("\\n",migrated)).apply();
+        return migrated.toArray(new String[0]);
     }
 
     private void rememberRecentEmoji(String emoji){
         android.content.SharedPreferences prefs=getContext().getSharedPreferences("specialgram_emoji",Context.MODE_PRIVATE);
-        java.util.LinkedHashSet<String> values=new java.util.LinkedHashSet<>();
-        java.util.Set<String> old=prefs.getStringSet("recent",java.util.Collections.emptySet());
-        if(old!=null)values.addAll(old);
-        values.remove(emoji);values.add(emoji);
-        while(values.size()>32){String first=values.iterator().next();values.remove(first);}
-        prefs.edit().putStringSet("recent",values).apply();
+        java.util.ArrayList<String> values=new java.util.ArrayList<>();
+        String ordered=prefs.getString("recent_ordered","");
+        if(ordered!=null&&!ordered.isEmpty())for(String value:ordered.split("\\n"))
+            if(!value.isEmpty()&&!values.contains(value))values.add(value);
+        if(values.isEmpty()){
+            java.util.Set<String> legacy=prefs.getStringSet("recent",java.util.Collections.emptySet());
+            if(legacy!=null)values.addAll(legacy);
+        }
+        values.remove(emoji);values.add(0,emoji);
+        while(values.size()>32)values.remove(values.size()-1);
+        prefs.edit().putString("recent_ordered",android.text.TextUtils.join("\\n",values)).apply();
+    }
+
+    private boolean matchesEmojiQuery(String emoji,String query){
+        String words="";
+        if("😀 😃 😄 😁 😆 😅 😂 🤣 🥲 ☺️ 😊 😇 🙂 🙃 😉 😌 😍 🥰 😘 😗 😙 😚 😋 😛 😜 🤪 😝 🤑 🤗 🤭 🫢 🫣 🤫 🤔 🫡 🤐 🤨 😐 😑 😶 😏 😒 🙄 😬 🤥 😔 😪 🤤 😴 😷 🤒 🤕 🤢 🤮 🥵 🥶 🥴 😵 🤯 🥳 🥸 😎 🤓 🧐".contains(emoji)){
+            if("😂 🤣 😅 😆".contains(emoji))words="смех смеяться смешно ржу";
+            else if("😍 🥰 😘 😗 😙 😚".contains(emoji))words="любовь влюблен поцелуй сердце";
+            else if("😭 😔 😪".contains(emoji))words="грусть плакать слезы";
+            else if("😡 🤬".contains(emoji))words="злость злой бесит";
+            else if("😎 🤓 🧐".contains(emoji))words="круто очки умный";
+            else if("🤔 🧐".contains(emoji))words="думать вопрос задумался";
+            else if("🥳 🎉".contains(emoji))words="праздник вечеринка день рождения";
+            else if("🤗 😊 🙂".contains(emoji))words="улыбка радость привет";
+        }
+        if("❤️ 🧡 💛 💚 💙 💜 🖤 🩶 🤍 🤎 🩷 🩵 💔 ❤️‍🔥 ❤️‍🩹 💕 💞 💓 💗 💖 💘 💝 💟 ♥️ ❣️".contains(emoji))
+            words+=" сердце любовь";
+        if("🔥".equals(emoji))words+=" огонь горячо круто";
+        if("👍".equals(emoji))words+=" лайк хорошо да одобрение";
+        if("👎".equals(emoji))words+=" дизлайк плохо нет";
+        if("🙏".equals(emoji))words+=" спасибо пожалуйста молитва";
+        if("👏".equals(emoji))words+=" аплодисменты хлопать";
+        if("🚀".equals(emoji))words+=" ракета космос запуск";
+        if("🎉".equals(emoji))words+=" праздник поздравление";
+        if("☀️ 🌙 ⭐ ⚡ 🌈 ❄️".contains(emoji))words+=" природа погода солнце луна звезда";
+        return words.contains(query);
     }
 
     private void renderEmojiGrid(LinearLayout grid,String[] emojis,Dialog dialog){
