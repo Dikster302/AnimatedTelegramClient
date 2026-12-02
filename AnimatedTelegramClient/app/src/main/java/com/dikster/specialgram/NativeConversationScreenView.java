@@ -71,6 +71,7 @@ public final class NativeConversationScreenView extends FrameLayout {
     private float bubbleRadius;
     private Listener listener;
     private NativeConversationHeaderView header;
+    private NativeChatFeatureBarView featureBar;
     private NativeMessageSearchBarView searchBar;
     private NativeMessageListView messageList;
     private NativeEmptyMessagesView emptyMessages;
@@ -241,6 +242,13 @@ public final class NativeConversationScreenView extends FrameLayout {
                     mutedColor,accentColor,panelColor,headerListener);
             topOverlay.addView(header,new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
         }else header.update(chat,profile,animatedMode,textColor,mutedColor,accentColor,panelColor,headerListener);
+
+        if(featureBar==null){
+            featureBar=new NativeChatFeatureBarView(getContext(),animatedMode,textColor,mutedColor,
+                    accentColor,panelColor,()->headerListener.onToggleAnimated());
+            topOverlay.addView(featureBar,new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
+        }else featureBar.update(animatedMode,textColor,mutedColor,accentColor,panelColor,
+                ()->headerListener.onToggleAnimated());
 
         if(searchOpen){
             if(searchBar==null){
