@@ -25,6 +25,9 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
 import java.util.List;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
 
 /** Telegram-like dark context menu for message actions. */
 public final class NativeMessageActionsDialog {
@@ -74,7 +77,12 @@ public final class NativeMessageActionsDialog {
         reactions.addView(moreReactions,new LinearLayout.LayoutParams(dp(context,34),dp(context,40)));
         root.addView(reactions,reactionParams);
         if(message.getOutgoing()&&message.isRead()){
-            TextView readStatus=label(context,"✓✓  Прочитано",mutedColor,14,false);
+            String readText="✓✓  Прочитано";
+            if(message.getDate()>0){
+                readText+=" в "+new SimpleDateFormat("HH:mm",Locale.getDefault())
+                        .format(new Date(message.getDate()*1000L));
+            }
+            TextView readStatus=label(context,readText,mutedColor,14,false);
             readStatus.setGravity(Gravity.CENTER_VERTICAL);
             readStatus.setPadding(dp(context,14),dp(context,10),dp(context,12),dp(context,10));
             root.addView(readStatus,new LinearLayout.LayoutParams(-1,dp(context,42)));
