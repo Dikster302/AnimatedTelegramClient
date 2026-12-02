@@ -186,9 +186,9 @@ public final class NativeConversationHeaderView extends LinearLayout {
         if(window!=null){
             window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
             WindowManager.LayoutParams params=window.getAttributes();
-            params.dimAmount=.10f;params.width=dp(248);params.height=WindowManager.LayoutParams.WRAP_CONTENT;
+            params.dimAmount=.10f;params.width=dp(228);params.height=WindowManager.LayoutParams.WRAP_CONTENT;
             params.gravity=Gravity.TOP|Gravity.RIGHT;params.x=dp(8);params.y=dp(64);
-            window.setAttributes(params);window.setLayout(dp(248),WindowManager.LayoutParams.WRAP_CONTENT);
+            window.setAttributes(params);window.setLayout(dp(228),WindowManager.LayoutParams.WRAP_CONTENT);
         }
         com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(menuRoot);
     }

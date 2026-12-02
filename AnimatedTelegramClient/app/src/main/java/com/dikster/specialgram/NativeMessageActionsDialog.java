@@ -12,6 +12,10 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.OutputStream;
 import android.graphics.Color;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.content.res.ColorStateList;
@@ -65,7 +69,7 @@ public final class NativeMessageActionsDialog {
             TextView chip=label(context,emoji,textColor,20,false);
             chip.setGravity(Gravity.CENTER);
             chip.setMinHeight(dp(context,40));
-            chip.setBackground(SpecialgramUi.ripple(context,dividerFor(textColor),altSurfaceFor(textColor),22f));
+            chip.setBackgroundColor(Color.TRANSPARENT);
             LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(0,dp(context,40),1f);
             rp.setMargins(dp(context,1),0,dp(context,1),0);
             reactions.addView(chip,rp);
@@ -82,7 +86,7 @@ public final class NativeMessageActionsDialog {
                 readText+=" в "+new SimpleDateFormat("HH:mm",Locale.getDefault())
                         .format(new Date(message.getDate()*1000L));
             }
-            TextView readStatus=label(context,readText,mutedColor,14,false);
+            TextView readStatus=label(context,readText,textColor,14,false);
             readStatus.setGravity(Gravity.CENTER_VERTICAL);
             readStatus.setPadding(dp(context,14),dp(context,10),dp(context,12),dp(context,10));
             root.addView(readStatus,new LinearLayout.LayoutParams(-1,dp(context,42)));
@@ -352,8 +356,8 @@ public final class NativeMessageActionsDialog {
         row.setMinimumHeight(dp(context,52));
         row.setFocusable(true);row.setClickable(true);
         row.setBackground(SpecialgramUi.ripple(context,dividerFor(textColor),altSurfaceFor(textColor),10f));
-        TextView icon=label(context,glyph,color,20,false);icon.setGravity(Gravity.CENTER);
-        row.addView(icon,new LinearLayout.LayoutParams(dp(context,32),dp(context,42)));
+        ActionGlyphView icon=new ActionGlyphView(context,glyph,color);
+        row.addView(icon,new LinearLayout.LayoutParams(dp(context,32),dp(context,44)));
         TextView caption=label(context,title,color,16,false);
         row.addView(caption,new LinearLayout.LayoutParams(0,dp(context,44),1f));
         TextView arrow=label(context,trailingGlyph,trailingColor,22,false);arrow.setGravity(Gravity.CENTER);
@@ -362,6 +366,57 @@ public final class NativeMessageActionsDialog {
         LinearLayout.LayoutParams rowParams=new LinearLayout.LayoutParams(-1,dp(context,54));
         rowParams.setMargins(0,0,0,0);
         parent.addView(row,rowParams);
+    }
+
+    private static final class ActionGlyphView extends View{
+        private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final String kind;
+        private int color;
+        ActionGlyphView(Context context,String kind,int color){
+            super(context);this.kind=kind;this.color=color;
+            setContentDescription(kind);
+        }
+        @Override protected void onDraw(Canvas canvas){
+            super.onDraw(canvas);
+            float d=getResources().getDisplayMetrics().density;
+            float cx=getWidth()/2f,cy=getHeight()/2f;
+            paint.setColor(color);paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(2f*d);paint.setStrokeCap(Paint.Cap.ROUND);
+            paint.setStrokeJoin(Paint.Join.ROUND);
+            Path path=new Path();
+            if("↩".equals(kind)){
+                path.moveTo(cx-2*d,cy-7*d);path.lineTo(cx-9*d,cy);
+                path.lineTo(cx-2*d,cy+7*d);canvas.drawPath(path,paint);
+                canvas.drawLine(cx-9*d,cy,cx+3*d,cy,paint);
+                canvas.drawArc(cx-3*d,cy-1*d,cx+9*d,cy+12*d,180f,90f,false,paint);
+            }else if("▢".equals(kind)){
+                RectF back=new RectF(cx-4*d,cy-7*d,cx+8*d,cy+7*d);
+                RectF front=new RectF(cx-8*d,cy-3*d,cx+4*d,cy+11*d);
+                canvas.drawRoundRect(back,1.5f*d,1.5f*d,paint);
+                canvas.drawRoundRect(front,1.5f*d,1.5f*d,paint);
+            }else if("➦".equals(kind)){
+                canvas.drawLine(cx-9*d,cy,cx+7*d,cy,paint);
+                path.moveTo(cx+1*d,cy-7*d);path.lineTo(cx+8*d,cy);
+                path.lineTo(cx+1*d,cy+7*d);canvas.drawPath(path,paint);
+            }else if("⚑".equals(kind)){
+                canvas.drawLine(cx-5*d,cy-10*d,cx-5*d,cy+10*d,paint);
+                path.moveTo(cx-4*d,cy-9*d);path.lineTo(cx+7*d,cy-6*d);
+                path.lineTo(cx+2*d,cy);path.lineTo(cx-4*d,cy-1*d);
+                canvas.drawPath(path,paint);
+            }else if("✎".equals(kind)){
+                path.moveTo(cx-7*d,cy+7*d);path.lineTo(cx+5*d,cy-5*d);
+                path.lineTo(cx+8*d,cy-2*d);path.lineTo(cx-4*d,cy+10*d);
+                path.close();canvas.drawPath(path,paint);
+                canvas.drawLine(cx+3*d,cy-7*d,cx+7*d,cy-3*d,paint);
+                canvas.drawLine(cx-8*d,cy+11*d,cx-3*d,cy+10*d,paint);
+            }else if("⌫".equals(kind)){
+                canvas.drawRoundRect(cx-6*d,cy-5*d,cx+6*d,cy+9*d,2*d,2*d,paint);
+                canvas.drawLine(cx-8*d,cy-8*d,cx+8*d,cy-8*d,paint);
+                canvas.drawLine(cx-3*d,cy-11*d,cx+3*d,cy-11*d,paint);
+                canvas.drawLine(cx-2*d,cy-1*d,cx-2*d,cy+5*d,paint);
+                canvas.drawLine(cx+2*d,cy-1*d,cx+2*d,cy+5*d,paint);
+            }
+        }
     }
 
     private static int mutedFor(int color){
@@ -378,7 +433,7 @@ public final class NativeMessageActionsDialog {
         params.dimAmount=.10f;
         int screenWidth=context.getResources().getDisplayMetrics().widthPixels;
         int screenHeight=context.getResources().getDisplayMetrics().heightPixels;
-        int width=Math.min(dp(context,264),screenWidth-dp(context,24));
+        int width=Math.min(dp(context,232),screenWidth-dp(context,24));
         int[] location=new int[2];
         if(anchor!=null)anchor.getLocationOnScreen(location);
         int x=anchor==null?(screenWidth-width)/2:Math.max(dp(context,12),Math.min(screenWidth-width-dp(context,12),location[0]+anchor.getWidth()/2-width/2));
