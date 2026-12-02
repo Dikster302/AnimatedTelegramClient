@@ -353,10 +353,14 @@ public final class NativeConversationScreenView extends FrameLayout {
     /** Edge-swipe navigation is available only when no conversation-local page is open. */
     public boolean canSwipeBackToChatList(){
         // Let profile dialogs and message search consume their own back gestures first.
-        return !searchOpen&&!profileVisible;
+        return !searchOpen&&!profileVisible&&(messageList==null||!messageList.isSelectionMode());
     }
 
     public boolean handleBackPressed(){
+        if(messageList!=null&&messageList.isSelectionMode()){
+            messageList.cancelSelection();
+            return true;
+        }
         if(searchOpen){
             searchOpen=false;
             searchQuery="";
