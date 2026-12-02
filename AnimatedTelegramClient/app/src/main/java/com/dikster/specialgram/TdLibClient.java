@@ -50,6 +50,7 @@ public final class TdLibClient implements AutoCloseable {
     private final Object chatStateLock = new Object();
     private final Object notificationRemovalLock = new Object();
     private final ArrayDeque<long[]> pendingNotificationRemovals = new ArrayDeque<>();
+    private final ArrayDeque<Integer> pendingNotificationGroupRemovals = new ArrayDeque<>();
     private Long lastMessageCacheChatId;
     private final TdLibClientState<Auth> auth = new TdLibClientState<>(Auth.Loading);
     private final TdLibClientState<List<TgChat>> chats = new TdLibClientState<>(Collections.emptyList());
@@ -1307,20 +1308,33 @@ public final class TdLibClient implements AutoCloseable {
 
     private void flushPendingNotificationRemovals() {
         List<long[]> pending = new ArrayList<>();
+        List<Integer> pendingGroups = new ArrayList<>();
         synchronized (notificationRemovalLock) {
             while (!pendingNotificationRemovals.isEmpty())
                 pending.add(pendingNotificationRemovals.removeFirst());
+            while (!pendingNotificationGroupRemovals.isEmpty())
+                pendingGroups.add(pendingNotificationGroupRemovals.removeFirst());
         }
         for (long[] item : pending) {
             if (item != null && item.length == 2 && item[0] > 0L && item[1] > 0L)
                 send(new TdApi.RemoveNotification((int) item[0], (int) item[1]), null, null, false);
         }
+        for (Integer groupId : pendingGroups)
+            if (groupId != null && groupId > 0)
+                send(new TdApi.RemoveNotificationGroup(groupId, 0), null, null, false);
     }
 
     public void removeNotificationGroup(int groupId) {
-        if (groupId > 0 && auth.getValue() == Auth.Ready
-                && notificationController.hasGroup(groupId))
+        if (groupId <= 0 || !notificationController.hasGroup(groupId)) return;
+        if (auth.getValue() == Auth.Ready) {
             send(new TdApi.RemoveNotificationGroup(groupId, 0), null, null, false);
+            return;
+        }
+        synchronized (notificationRemovalLock) {
+            if (pendingNotificationGroupRemovals.size() >= 64)
+                pendingNotificationGroupRemovals.removeFirst();
+            pendingNotificationGroupRemovals.addLast(groupId);
+        }
     }
 
     public void updatePushToken(String token) { operationsController.updatePushToken(token); }

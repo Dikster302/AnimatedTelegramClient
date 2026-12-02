@@ -1,4 +1,5 @@
 name: Compile Specialgram Java (no APK)
+# Validates Android Java/JNI without building or uploading an APK.
 
 on:
   push:
