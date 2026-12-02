@@ -388,6 +388,9 @@ public final class NativeGifPickerDialog {
     }
 
     private void appendInlineResults(TdApi.InlineQueryResults response) {
+        if (grid.getChildCount() == 1 && grid.getChildAt(0) instanceof TextView) {
+            grid.removeAllViews();
+        }
         int added = 0;
         if (response.results != null) {
             for (TdApi.InlineQueryResult result : response.results) {
