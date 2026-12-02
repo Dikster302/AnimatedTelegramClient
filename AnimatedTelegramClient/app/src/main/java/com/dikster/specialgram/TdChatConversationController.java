@@ -136,10 +136,9 @@ public final class TdChatConversationController {
                 }
                 resolved.sort(TgMessageOrder.CHRONOLOGICAL);
                 listener.setMessages(resolved);
-                // Warm the recent history window in the background so opening a chat
-                // shows more than the first TDLib page. Keep the in-memory window bounded;
-                // older pages remain available through normal scroll pagination.
-                if(resolved.size()<500)loadOlderMessages(chatId);
+                // Do not fetch older pages in the background while the conversation is
+                // being opened. The visible list stays stable; older pages load on demand
+                // when the user actually scrolls to the top.
                 List<Long> incoming=new ArrayList<>();
                 for(TdApi.Message message:loaded)if(!message.isOutgoing)incoming.add(message.id);
                 if(!incoming.isEmpty()){
@@ -289,14 +288,9 @@ public final class TdChatConversationController {
                 listener.setMessages(resolved);
                 // A short page is not an end-of-history signal: TDLib chooses its
                 // optimal page size. Stop only when the page contributed no new messages.
-                if (resolved.size() == current.size()) {
-                    session.markExhausted(chatId);
-                } else if (resolved.size() < 500) {
-                    // Continue warming the recent history without waiting for a manual
-                    // scroll to the very top. The bounded window avoids unbounded memory
-                    // growth in large group/channel histories.
-                    loadOlderMessages(chatId);
-                }
+                // Fetch exactly one page per top-of-list request; chaining pages here would
+                // repeatedly mutate the ListView during a single scroll gesture.
+                if (resolved.size() == current.size()) session.markExhausted(chatId);
             }
             @Override public void onError(TdApi.Error error) {
                 session.clearLoading(chatId, generation);
