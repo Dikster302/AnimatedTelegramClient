@@ -98,6 +98,8 @@ public final class NativeMessageListView extends LinearLayout {
         jumpButton=new FrameLayout(context);
         jumpButton.setFocusable(true);
         jumpButton.setClickable(true);
+        jumpButton.setClipChildren(false);
+        jumpButton.setClipToPadding(false);
         jumpButton.setContentDescription("Спуститься к последним сообщениям");
         jumpButton.setElevation(dp(6));
         jumpArrow=new android.widget.TextView(context);
