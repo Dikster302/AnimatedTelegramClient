@@ -57,7 +57,7 @@ public final class NativeMessageComposerView extends LinearLayout {
                                      Listener listener) {
         super(context);
         setOrientation(VERTICAL);
-        setPadding(dp(10),dp(7),dp(10),dp(7));
+        setPadding(dp(8),dp(4),dp(8),dp(4));
         replyBox=new LinearLayout(context);replyBox.setOrientation(HORIZONTAL);
         replyBox.setGravity(Gravity.CENTER_VERTICAL);
         replyBox.setPadding(dp(10),dp(6),dp(4),dp(6));
@@ -82,7 +82,7 @@ public final class NativeMessageComposerView extends LinearLayout {
 
         LinearLayout row=new LinearLayout(context);row.setGravity(Gravity.CENTER_VERTICAL);
         LayoutParams rowParams=new LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT);
-        rowParams.topMargin=dp(5);addView(row,rowParams);
+        rowParams.topMargin=dp(1);addView(row,rowParams);
         emojiButton=new EmojiGlyph(context);
         emojiButton.setTextColor(muted);
         SpecialgramUi.ensureTouchTarget(emojiButton,44);
@@ -98,18 +98,20 @@ public final class NativeMessageComposerView extends LinearLayout {
         stickerButton.setContentDescription("Открыть стикеры");
         row.addView(stickerButton,new LayoutParams(dp(40),dp(48)));
         stickerButton.setOnClickListener(v->{if(this.listener!=null)this.listener.onSendSticker();});
+        // Keep the composer row close to Telegram: sticker access stays in the attachment panel.
+        stickerButton.setVisibility(GONE);
 
         input=new EditText(context);input.setTextSize(16);input.setTextColor(text);
         input.setHintTextColor(muted);input.setHint("Сообщение");
         input.setIncludeFontPadding(false);
         input.setGravity(Gravity.CENTER_VERTICAL|Gravity.START);
-        input.setPadding(dp(14),dp(9),dp(14),dp(9));
-        input.setMinHeight(dp(46));input.setMaxLines(4);
+        input.setPadding(dp(12),dp(8),dp(12),dp(8));
+        input.setMinHeight(dp(44));input.setMaxLines(4);
         input.setImeOptions(EditorInfo.IME_ACTION_NONE);
         input.setInputType(android.text.InputType.TYPE_CLASS_TEXT
                 | android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
                 | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
-        GradientDrawable inputBg=new GradientDrawable();inputBg.setColor(panelLight);inputBg.setCornerRadius(dp(28));
+        GradientDrawable inputBg=new GradientDrawable();inputBg.setColor(panelLight);inputBg.setCornerRadius(dp(22));
         input.setBackground(inputBg);
         row.addView(input,new LayoutParams(0,LayoutParams.WRAP_CONTENT,1f));
         attachment=new AttachmentGlyph(context,muted);
@@ -167,7 +169,7 @@ public final class NativeMessageComposerView extends LinearLayout {
         chatTitle=chatTitle==null?"":chatTitle;
         setBackgroundColor(panelColor);
         input.setTextColor(textColor);input.setHintTextColor(mutedColor);
-        GradientDrawable inputBg=new GradientDrawable();inputBg.setColor(panelLightColor);inputBg.setCornerRadius(dp(23));
+        GradientDrawable inputBg=new GradientDrawable();inputBg.setColor(panelLightColor);inputBg.setCornerRadius(dp(22));
         input.setBackground(inputBg);
         record.setColor(accentColor);attachment.setColor(mutedColor);
         emojiButton.setTextColor(mutedColor);
