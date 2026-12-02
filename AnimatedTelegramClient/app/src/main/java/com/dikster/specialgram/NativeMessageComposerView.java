@@ -428,16 +428,58 @@ public final class NativeMessageComposerView extends LinearLayout {
                     Color.luminance(textColor)>.5f?0xFF2B3948:0xFFF0F2F5,12f));
             LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,dp(44),1f);
             cp.setMargins(dp(1),dp(1),dp(1),dp(1));line.addView(choice,cp);
-            choice.setOnClickListener(v->{
-                int startPos=Math.max(0,input.getSelectionStart());
-                int endPos=Math.max(startPos,input.getSelectionEnd());
-                input.getText().replace(startPos,endPos,emoji);
-                input.setSelection(startPos+emoji.length());
-                rememberRecentEmoji(emoji);
-                dialog.dismiss();
+            choice.setOnClickListener(v->insertEmoji(emoji,dialog));
+            choice.setOnLongClickListener(v->{
+                if(!showSkinTonePicker(emoji,dialog))return false;
+                return true;
             });
             count++;
         }
+    }
+
+    private void insertEmoji(String emoji,Dialog picker){
+        int startPos=Math.max(0,input.getSelectionStart());
+        int endPos=Math.max(startPos,input.getSelectionEnd());
+        input.getText().replace(startPos,endPos,emoji);
+        input.setSelection(startPos+emoji.length());
+        rememberRecentEmoji(emoji);
+        if(picker!=null)picker.dismiss();
+    }
+
+    private boolean showSkinTonePicker(String emoji,Dialog picker){
+        String[] supported={"👋","🤚","🖐️","✋","👌","🤌","🤏","✌️","🤞","🫰","🤟","🤘","🤙",
+                "👈","👉","👆","👇","☝️","👍","👎","✊","👊","🤛","🤜","👏","🙌","👐","🤲","🤝","🙏","💪"};
+        boolean found=false;
+        for(String item:supported)if(item.equals(emoji)){found=true;break;}
+        if(!found)return false;
+        Dialog tones=new Dialog(getContext());
+        tones.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        LinearLayout row=new LinearLayout(getContext());
+        row.setGravity(Gravity.CENTER);
+        row.setPadding(dp(6),dp(6),dp(6),dp(6));
+        row.setBackground(roundBackground(panelLightColor,dp(24)));
+        String[] modifiers={"🏻","🏼","🏽","🏾","🏿"};
+        for(String modifier:modifiers){
+            String base=emoji.replace("\uFE0F","");
+            String variant=base+modifier+(emoji.contains("\uFE0F")?"\uFE0F":"");
+            TextView option=text(getContext(),variant,textColor,27,false);
+            option.setGravity(Gravity.CENTER);
+            option.setBackground(SpecialgramUi.ripple(getContext(),0x2233B5E5,Color.TRANSPARENT,18f));
+            row.addView(option,new LayoutParams(dp(48),dp(52)));
+            option.setOnClickListener(v->{tones.dismiss();insertEmoji(variant,picker);});
+        }
+        tones.setContentView(row);
+        Window window=tones.getWindow();
+        if(window!=null)window.setBackgroundDrawableResource(android.R.color.transparent);
+        tones.show();
+        if(window!=null){
+            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            WindowManager.LayoutParams params=window.getAttributes();
+            params.dimAmount=.12f;params.width=WindowManager.LayoutParams.WRAP_CONTENT;
+            params.height=WindowManager.LayoutParams.WRAP_CONTENT;params.gravity=Gravity.CENTER;
+            window.setAttributes(params);
+        }
+        return true;
     }
 
     private GradientDrawable roundBackground(int color,int radiusPx){
