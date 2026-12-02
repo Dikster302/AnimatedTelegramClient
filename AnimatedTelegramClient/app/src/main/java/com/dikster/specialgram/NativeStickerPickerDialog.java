@@ -670,7 +670,7 @@ public final class NativeStickerPickerDialog {
     }
 
     private void showMessage(String message) {
-        grid.removeAllViews();
+        clearStickerGrid();
         TextView empty = label(message, MUTED, 13, false);
         empty.setGravity(Gravity.CENTER);
         GridLayout.LayoutParams params = new GridLayout.LayoutParams();
