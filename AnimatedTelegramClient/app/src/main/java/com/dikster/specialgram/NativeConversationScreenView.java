@@ -182,6 +182,18 @@ public final class NativeConversationScreenView extends FrameLayout {
         requestLayout();
     }
 
+    public void openEmojiPicker(){
+        if(composer!=null)composer.openEmojiPicker();
+    }
+
+    public void openStickerPicker(){
+        if(composer!=null)composerListener.onSendSticker();
+    }
+
+    public void openGifPicker(){
+        if(composer!=null)composerListener.onSendGif();
+    }
+
     public void update(TgChat chat,List<TgChat> chats,List<TgMessage> messages,
             List<TgMessage> searchResults,TgProfile profile,String videoNoteShape,String operationError,
             int background,int chatBackground,int panel,int panelLight,int text,int muted,int accent,
