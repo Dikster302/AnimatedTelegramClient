@@ -50,6 +50,7 @@ public final class NativeStickerPickerDialog {
     private final TextView sectionTitle;
     private final TextView installButton;
     private final EditText search;
+    private final List<TextView> modeTabs = new ArrayList<>();
     private final Runnable importAction;
     private final Set<Integer> favoriteIds = new HashSet<>();
     private final List<TdApi.StickerSetInfo> visibleSets = new ArrayList<>();
@@ -149,7 +150,8 @@ public final class NativeStickerPickerDialog {
         ScrollView scroll = new ScrollView(activity);
         scroll.setFillViewport(true);
         grid = new GridLayout(activity);
-        grid.setColumnCount(4);
+        int stickerColumns=Math.max(4,Math.min(6,activity.getResources().getDisplayMetrics().widthPixels/dp(68)));
+        grid.setColumnCount(stickerColumns);
         grid.setAlignmentMode(GridLayout.ALIGN_BOUNDS);
         grid.setUseDefaultMargins(false);
         scroll.addView(grid, new ScrollView.LayoutParams(
@@ -194,7 +196,7 @@ public final class NativeStickerPickerDialog {
             WindowManager.LayoutParams params = window.getAttributes();
             params.dimAmount = .48f;
             params.width = WindowManager.LayoutParams.MATCH_PARENT;
-            params.height = (int) (activity.getResources().getDisplayMetrics().heightPixels * .78f);
+            params.height = (int) (activity.getResources().getDisplayMetrics().heightPixels * .62f);
             params.gravity = Gravity.BOTTOM;
             window.setAttributes(params);
         }
@@ -217,6 +219,8 @@ public final class NativeStickerPickerDialog {
         tab.setGravity(Gravity.CENTER);
         tab.setPadding(dp(13), 0, dp(13), 0);
         tab.setBackground(round(CARD, 12));
+        tab.setContentDescription(text);
+        modeTabs.add(tab);
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, dp(34));
         params.rightMargin = dp(7);
@@ -224,11 +228,27 @@ public final class NativeStickerPickerDialog {
         parent.addView(tab, params);
     }
 
+    private String modeLabel(String value) {
+        if ("sets".equals(value)) return "Наборы";
+        if ("trending".equals(value)) return "Популярные";
+        if ("recent".equals(value)) return "Недавние";
+        if ("favorites".equals(value)) return "Избранное";
+        return "";
+    }
+
+    private int withAlpha(int color,int alpha) { return (color & 0x00FFFFFF) | (alpha << 24); }
+
     private void selectMode(String value) {
         if (pendingSearch != null) searchHandler.removeCallbacks(pendingSearch);
         pendingSearch = null;
         final long generation = ++viewGeneration;
         mode = value;
+        for (int i=0;i<modeTabs.size();i++) {
+            TextView tab=modeTabs.get(i);
+            boolean selected=tab.getText().toString().equals(modeLabel(value));
+            tab.setTextColor(selected?Color.WHITE:MUTED);
+            tab.setBackground(round(selected?withAlpha(accent,0x38):CARD,12));
+        }
         activeSetId = 0L;
         installButton.setEnabled(true);
         installButton.setVisibility(View.GONE);
@@ -461,14 +481,14 @@ public final class NativeStickerPickerDialog {
         ImageView image = new ImageView(activity);
         image.setScaleType(ImageView.ScaleType.FIT_CENTER);
         cell.addView(image, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(66)));
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(72)));
         TextView emoji = label(sticker.emoji == null ? "" : sticker.emoji, MUTED, 11, false);
         emoji.setGravity(Gravity.CENTER);
         cell.addView(emoji, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(19)));
         GridLayout.LayoutParams params = new GridLayout.LayoutParams();
         params.width = 0;
-        params.height = dp(94);
+        params.height = dp(96);
         params.columnSpec = GridLayout.spec(index % 4, 1f);
         params.rowSpec = GridLayout.spec(index / 4);
         params.setMargins(dp(3), dp(3), dp(3), dp(3));
