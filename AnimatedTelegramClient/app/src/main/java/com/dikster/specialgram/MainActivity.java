@@ -364,13 +364,17 @@ public final class MainActivity extends Activity implements LifecycleOwner {
     private void setScreenWithTransition(View screen, boolean fromRight){
         if(screen==null)return;
         lastAppliedFontScale=Float.NaN;
+        screen.animate().cancel();
         screen.setAlpha(0f);
-        screen.setTranslationX((fromRight?18f:-12f)*getResources().getDisplayMetrics().density);
+        screen.setScaleX(.985f);
+        screen.setScaleY(.985f);
+        screen.setTranslationX((fromRight?16f:-10f)*getResources().getDisplayMetrics().density);
         root.removeAllViews();
         root.addView(screen,new FrameLayout.LayoutParams(-1,-1));
-        screen.animate().cancel();
-        screen.animate().alpha(1f).translationX(0f).setDuration(220L)
-                .setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f))
+        screen.animate().alpha(1f).translationX(0f).scaleX(1f).scaleY(1f)
+                .setDuration(280L)
+                .setInterpolator(new android.view.animation.PathInterpolator(.22f,.78f,.18f,1f))
+                .withLayer()
                 .start();
     }
 
@@ -1773,10 +1777,10 @@ public final class MainActivity extends Activity implements LifecycleOwner {
         float current=conversationView.getTranslationX();
         // A decisive quick flick can complete the gesture before the full distance threshold.
         boolean commit=!cancelled&&(current>=width*.30f||(current>=width*.14f&&velocityX>=850f));
-        long duration=Math.max(100L,Math.min(240L,(long)(210L*
+        long duration=Math.max(120L,Math.min(300L,(long)(270L*
                 (Math.abs((commit?width:0f)-current)/width))));
         android.view.animation.Interpolator curve=
-                new android.view.animation.PathInterpolator(.22f,.72f,.18f,1f);
+                new android.view.animation.PathInterpolator(.22f,.78f,.18f,1f);
         conversationView.animate().cancel();chatsView.animate().cancel();
         if(commit){
             conversationView.animate().translationX(width).setDuration(duration)
