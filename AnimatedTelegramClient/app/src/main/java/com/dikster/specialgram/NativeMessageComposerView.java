@@ -658,15 +658,27 @@ public final class NativeMessageComposerView extends LinearLayout {
     private void loadRecentAttachmentPhotos(GridView gallery,Dialog owner){
         ATTACHMENT_PREVIEWS.execute(()->{
             ArrayList<Uri> recent=new ArrayList<>();
-            String[] projection={MediaStore.Images.Media._ID};
+            String[] imageProjection={MediaStore.Images.Media._ID};
             try(Cursor cursor=getContext().getContentResolver().query(
-                    MediaStore.Images.Media.EXTERNAL_CONTENT_URI,projection,null,null,
+                    MediaStore.Images.Media.EXTERNAL_CONTENT_URI,imageProjection,null,null,
                     MediaStore.Images.Media.DATE_ADDED+" DESC")){
                 if(cursor!=null){
                     int idColumn=cursor.getColumnIndex(MediaStore.Images.Media._ID);
-                    while(cursor.moveToNext()&&recent.size()<15){
+                    while(cursor.moveToNext()&&recent.size()<10){
                         if(idColumn>=0)recent.add(ContentUris.withAppendedId(
                                 MediaStore.Images.Media.EXTERNAL_CONTENT_URI,cursor.getLong(idColumn)));
+                    }
+                }
+            }catch(SecurityException ignored){}catch(RuntimeException ignored){}
+            String[] videoProjection={MediaStore.Video.Media._ID};
+            try(Cursor cursor=getContext().getContentResolver().query(
+                    MediaStore.Video.Media.EXTERNAL_CONTENT_URI,videoProjection,null,null,
+                    MediaStore.Video.Media.DATE_ADDED+" DESC")){
+                if(cursor!=null){
+                    int idColumn=cursor.getColumnIndex(MediaStore.Video.Media._ID);
+                    while(cursor.moveToNext()&&recent.size()<15){
+                        if(idColumn>=0)recent.add(ContentUris.withAppendedId(
+                                MediaStore.Video.Media.EXTERNAL_CONTENT_URI,cursor.getLong(idColumn)));
                     }
                 }
             }catch(SecurityException ignored){}catch(RuntimeException ignored){}
@@ -706,10 +718,22 @@ public final class NativeMessageComposerView extends LinearLayout {
             }
             if(position-1>=photos.size())return tile;
             Uri uri=photos.get(position-1);
+            boolean video=uri.toString().contains("/video/media/");
             ImageView image=new ImageView(getContext());
             image.setScaleType(ImageView.ScaleType.CENTER_CROP);
             image.setTag(uri.toString());
             tile.addView(image,new FrameLayout.LayoutParams(-1,-1));
+            if(video){
+                TextView play=text(getContext(),"▶",Color.WHITE,11,true);
+                play.setGravity(Gravity.CENTER);
+                GradientDrawable playBg=new GradientDrawable();
+                playBg.setColor(0xB8000000);playBg.setCornerRadius(dp(12));
+                play.setBackground(playBg);
+                FrameLayout.LayoutParams playParams=new FrameLayout.LayoutParams(dp(26),dp(24),
+                        Gravity.RIGHT|Gravity.BOTTOM);
+                playParams.setMargins(0,0,dp(5),dp(5));
+                tile.addView(play,playParams);
+            }
             tile.setOnClickListener(v->{owner.dismiss();if(listener!=null)listener.onSendPhoto();});
             ATTACHMENT_PREVIEWS.execute(()->{
                 android.graphics.Bitmap bitmap=null;
@@ -717,6 +741,11 @@ public final class NativeMessageComposerView extends LinearLayout {
                     if(Build.VERSION.SDK_INT>=29){
                         bitmap=getContext().getContentResolver().loadThumbnail(uri,
                                 new android.util.Size(dp(150),dp(150)),null);
+                    }else if(video){
+                        long id=ContentUris.parseId(uri);
+                        bitmap=MediaStore.Video.Thumbnails.getThumbnail(
+                                getContext().getContentResolver(),id,
+                                MediaStore.Video.Thumbnails.MINI_KIND,null);
                     }else{
                         long id=ContentUris.parseId(uri);
                         bitmap=MediaStore.Images.Thumbnails.getThumbnail(
