@@ -170,7 +170,6 @@ public final class NativeConversationHeaderView extends LinearLayout {
         addMenuAction(menuRoot,"▧","Изменить обои",()->{
             dialog.dismiss();showWallpaperSheet();
         },false);
-        addGradualSendToggle(menuRoot);
         addMenuAction(menuRoot,"▤","Удалить чат",()->dialog.dismiss(),false);
 
         dialog.setContentView(menuRoot);dialog.setCancelable(true);
