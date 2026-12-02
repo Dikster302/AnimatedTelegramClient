@@ -81,6 +81,13 @@ public final class NativeAudioMessagePlayerView extends LinearLayout {
         renderState();
     }
 
+    public void setMessageLongClickListener(View.OnLongClickListener listener) {
+        setOnLongClickListener(listener);
+        playButton.setOnLongClickListener(listener);
+        titleView.setOnLongClickListener(listener);
+        detailView.setOnLongClickListener(listener);
+    }
+
     private void togglePlayback() {
         if (path.isEmpty()) return;
         if (!prepared) {
