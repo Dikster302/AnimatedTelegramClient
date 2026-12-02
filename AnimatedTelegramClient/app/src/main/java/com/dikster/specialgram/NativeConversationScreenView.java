@@ -27,6 +27,7 @@ public final class NativeConversationScreenView extends FrameLayout {
         default void onStartCall(long userId) { }
         default void onStartVideoCall(long userId) { }
         void onBack();
+        default void onDeleteChat(TgChat chat) { }
         void onSend(String text,boolean animated,Long replyToMessageId);
         void onDraftChanged(String text);
         void onDeleteMessage(TgMessage message,boolean forEveryone);
@@ -85,6 +86,7 @@ public final class NativeConversationScreenView extends FrameLayout {
 
     private final NativeConversationHeaderView.Listener headerListener=new NativeConversationHeaderView.Listener(){
         @Override public void onBack(){if(listener!=null)listener.onBack();}
+        @Override public void onDeleteChat(TgChat value){if(listener!=null)listener.onDeleteChat(value);}
         @Override public void onOpenProfile(){openProfile();}
         @Override public void onSearch(){searchOpen=true;searchQuery="";searchIndex=0;requestSearch();render();}
         @Override public void onClearHistory(){

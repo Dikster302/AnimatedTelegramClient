@@ -828,6 +828,17 @@ public final class MainActivity extends Activity implements LifecycleOwner {
                         ()->td.startCall(userId,true),"Для видеозвонка разрешите доступ к микрофону и камере");
             }
             @Override public void onBack(){closeConversation();}
+            @Override public void onDeleteChat(TgChat chat){
+                if(chat==null)return;
+                new android.app.AlertDialog.Builder(MainActivity.this)
+                        .setTitle("Удалить переписку?")
+                        .setMessage("Удалить историю чата «"+chat.getTitle()+"» и убрать чат из списка? Действие нельзя отменить.")
+                        .setNegativeButton("Отмена",null)
+                        .setPositiveButton("Удалить",(dialog,which)->{
+                            td.deleteChatHistory(chat.getId());
+                            if(selectedChat!=null&&selectedChat.getId()==chat.getId())closeConversation();
+                        }).show();
+            }
             @Override public void onDraftChanged(String value){td.sendTypingAction(chatId(),value!=null&&!value.trim().isEmpty());}
             @Override public void onSend(String value,boolean animated,Long replyId){
                 td.sendTypingAction(chatId(),false);

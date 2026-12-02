@@ -27,6 +27,7 @@ public final class NativeConversationHeaderView extends LinearLayout {
         void onToggleAnimated();
         default void onMuteForSeconds(int seconds) { }
         default void onStartCall() { onOpenProfile(); }
+        default void onDeleteChat(TgChat chat) { }
     }
     private final ArrowGlyph back;
     private final MoreGlyph menu;
@@ -173,7 +174,10 @@ public final class NativeConversationHeaderView extends LinearLayout {
             dialog.dismiss();if(listener!=null)listener.onClearHistory();
         },false);
         addGradualSendToggle(menuRoot);
-        addMenuAction(menuRoot,"▤","Удалить чат",()->dialog.dismiss(),false);
+        addMenuAction(menuRoot,"▤","Удалить чат",()->{
+            dialog.dismiss();
+            if(listener!=null)listener.onDeleteChat(chat);
+        },true);
 
         dialog.setContentView(menuRoot);dialog.setCancelable(true);
         Window window=dialog.getWindow();
