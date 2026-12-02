@@ -53,6 +53,8 @@ public final class NativeStickerPickerDialog {
     private final List<TextView> modeTabs = new ArrayList<>();
     private final int stickerColumns;
     private final Runnable importAction;
+    private final Runnable emojiAction;
+    private final Runnable gifAction;
     private final Set<Integer> favoriteIds = new HashSet<>();
     private final List<TdApi.StickerSetInfo> visibleSets = new ArrayList<>();
     private long activeSetId;
@@ -62,12 +64,16 @@ public final class NativeStickerPickerDialog {
     private final Handler searchHandler = new Handler(Looper.getMainLooper());
     private Runnable pendingSearch;
 
-    private NativeStickerPickerDialog(Activity activity, TdLibClient td, long chatId, int accent, Runnable importAction) {
+    private NativeStickerPickerDialog(Activity activity, TdLibClient td, long chatId,
+                                      int accent, Runnable importAction,
+                                      Runnable emojiAction, Runnable gifAction) {
         this.activity = activity;
         this.td = td;
         this.chatId = chatId;
         this.accent = accent;
         this.importAction = importAction;
+        this.emojiAction = emojiAction;
+        this.gifAction = gifAction;
         dialog = new Dialog(activity);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         root = new LinearLayout(activity);
@@ -98,6 +104,15 @@ public final class NativeStickerPickerDialog {
         close.setOnClickListener(v -> dialog.dismiss());
         header.addView(close, new LinearLayout.LayoutParams(dp(38), dp(42)));
         root.addView(header);
+
+        LinearLayout mediaNavigation = new LinearLayout(activity);
+        mediaNavigation.setGravity(Gravity.CENTER);
+        mediaNavigation.setPadding(0, dp(2), 0, dp(6));
+        addMediaNavigationTab(mediaNavigation, "Эмодзи", false, this.emojiAction);
+        addMediaNavigationTab(mediaNavigation, "Стикеры", true, null);
+        addMediaNavigationTab(mediaNavigation, "GIF", false, this.gifAction);
+        root.addView(mediaNavigation, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(40)));
 
         search = new EditText(activity);
         search.setSingleLine(true);
@@ -204,15 +219,34 @@ public final class NativeStickerPickerDialog {
     }
 
     public static void show(Activity activity, TdLibClient td, long chatId, int accent,
-                            Runnable importAction) {
-        if (activity == null || td == null || chatId <= 0L) return;
+                            Runnable importAction, Runnable emojiAction, Runnable gifAction) {
+        if (activity == null || td == null || chatId <= 0L
+                || activity.isFinishing() || activity.isDestroyed()) return;
         NativeStickerPickerDialog picker = new NativeStickerPickerDialog(
-                activity, td, chatId, accent, importAction);
+                activity, td, chatId, accent, importAction, emojiAction, gifAction);
         picker.dialog.show();
         Window pickerWindow=picker.dialog.getWindow();
         if(pickerWindow!=null)
             com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(pickerWindow.getDecorView());
         picker.loadFavorites(picker::loadInstalled);
+    }
+
+    private void addMediaNavigationTab(LinearLayout parent, String title,
+                                         boolean selected, Runnable action) {
+        TextView tab = label(title, selected ? accent : TEXT, 13, true);
+        tab.setGravity(Gravity.CENTER);
+        tab.setFocusable(true);
+        tab.setClickable(true);
+        tab.setBackground(round(selected ? withAlpha(accent, 0x3D) : CARD, 14));
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, dp(34), 1f);
+        params.setMargins(dp(3), 0, dp(3), 0);
+        parent.addView(tab, params);
+        if (action != null) {
+            tab.setOnClickListener(v -> {
+                dialog.dismiss();
+                action.run();
+            });
+        }
     }
 
     private void addTab(LinearLayout parent, String text, String value) {
