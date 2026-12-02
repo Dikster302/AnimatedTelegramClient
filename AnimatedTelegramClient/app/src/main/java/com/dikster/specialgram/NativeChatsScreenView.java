@@ -315,13 +315,19 @@ public final class NativeChatsScreenView extends FrameLayout {
             }
         }
         renderHeader();
-        if(selectedTab!=renderedTab||(selectedTab==0&&!folder.equals(renderedFolder))){
+        boolean screenChanged=selectedTab!=renderedTab;
+        boolean folderChanged=selectedTab==0&&!folder.equals(renderedFolder);
+        if(screenChanged){
             contentHost.removeAllViews();listColumn=null;
             if(folders!=null&&folders.getParent()==headerColumn)headerColumn.removeView(folders);
             folders=null;heading=null;
             chatList=null;chatEmpty=null;archivePreview=null;archivePeekVisible=false;contactsPanel=null;settingsPanel=null;profileEditorPanel=null;profilePanel=null;
             profileRenderKey="";callsPanel=null;
             renderedTab=selectedTab;renderedFolder=folder;
+        }else if(folderChanged){
+            // Keep the existing chat-list surface attached while its adapter is rebound.
+            // Removing the whole content host here exposed an empty frame on every folder swipe.
+            renderedFolder=folder;
         }
         if(callsScreen)renderCalls();
         else if(selectedTab==1)renderContacts();
@@ -1757,7 +1763,12 @@ public final class NativeChatsScreenView extends FrameLayout {
         profileScroll.setPadding(0,0,0,dp(90)+bottomSystemInset);
         profileScroll.addView(profilePanel,new android.widget.ScrollView.LayoutParams(
                 LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
-        addContentWithTransition(profileScroll);
+        // Profile content is ready synchronously; do not fade the whole page from
+        // transparent, which looks like the avatar/header blinking on every entry.
+        profileScroll.setAlpha(1f);
+        profileScroll.setTranslationY(0f);
+        contentHost.addView(profileScroll,new FrameLayout.LayoutParams(
+                LayoutParams.MATCH_PARENT,LayoutParams.MATCH_PARENT));
         final int restoreScrollY=profileScrollY;
         final int restoreTabsScrollX=profileTabsScrollX;
         profileScroll.post(()->{
