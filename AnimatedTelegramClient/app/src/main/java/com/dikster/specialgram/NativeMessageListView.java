@@ -26,6 +26,10 @@ public final class NativeMessageListView extends LinearLayout {
     }
 
     private final ListView list;
+    private final FrameLayout listHost;
+    private final FrameLayout jumpButton;
+    private final android.widget.TextView jumpArrow;
+    private final android.widget.TextView jumpBadge;
     private final MessageAdapter adapter;
     private List<TgMessage> messages=new ArrayList<>();
     private List<String> photoGalleryPaths=java.util.Collections.emptyList();
@@ -38,6 +42,7 @@ public final class NativeMessageListView extends LinearLayout {
     private int previousFirstVisible=0;
     private long lastDisplayedMessageId;
     private long pendingAnimatedMessageId;
+    private int pendingNewMessages;
 
     public NativeMessageListView(Context context,long chatId,List<TgMessage> messages,
             boolean searchMode,int searchIndex,int text,int muted,int accent,int incoming,
@@ -81,7 +86,62 @@ public final class NativeMessageListView extends LinearLayout {
         list.setPadding(0,dp(6),0,dp(6));list.setClipToPadding(false);
         adapter=new MessageAdapter();
         list.setAdapter(adapter);
-        addView(list,new LayoutParams(LayoutParams.MATCH_PARENT,0,1f));
+
+        // Keep the jump-to-latest control above the message list, not over the composer.
+        listHost=new FrameLayout(context);
+        listHost.setClipChildren(false);
+        listHost.setClipToPadding(false);
+        listHost.addView(list,new FrameLayout.LayoutParams(
+                LayoutParams.MATCH_PARENT,LayoutParams.MATCH_PARENT));
+
+        jumpButton=new FrameLayout(context);
+        jumpButton.setFocusable(true);
+        jumpButton.setClickable(true);
+        jumpButton.setContentDescription("Спуститься к последним сообщениям");
+        jumpButton.setElevation(dp(6));
+        jumpArrow=new android.widget.TextView(context);
+        jumpArrow.setText("↓");
+        jumpArrow.setTextSize(25);
+        jumpArrow.setTypeface(android.graphics.Typeface.create(
+                "sans-serif-medium",android.graphics.Typeface.NORMAL));
+        jumpArrow.setTextColor(Color.WHITE);
+        jumpArrow.setGravity(Gravity.CENTER);
+        jumpButton.addView(jumpArrow,new FrameLayout.LayoutParams(
+                LayoutParams.MATCH_PARENT,LayoutParams.MATCH_PARENT));
+        jumpBadge=new android.widget.TextView(context);
+        jumpBadge.setTextColor(Color.WHITE);
+        jumpBadge.setTextSize(10);
+        jumpBadge.setTypeface(android.graphics.Typeface.create(
+                "sans-serif-medium",android.graphics.Typeface.NORMAL));
+        jumpBadge.setGravity(Gravity.CENTER);
+        jumpBadge.setPadding(dp(4),0,dp(4),0);
+        android.graphics.drawable.GradientDrawable badgeBackground=
+                new android.graphics.drawable.GradientDrawable();
+        badgeBackground.setColor(0xFFE04455);
+        badgeBackground.setCornerRadius(dp(12));
+        jumpBadge.setBackground(badgeBackground);
+        FrameLayout.LayoutParams badgeParams=new FrameLayout.LayoutParams(
+                LayoutParams.WRAP_CONTENT,dp(19),Gravity.TOP|Gravity.RIGHT);
+        badgeParams.topMargin=dp(-2);
+        badgeParams.rightMargin=dp(-2);
+        jumpButton.addView(jumpBadge,badgeParams);
+        jumpBadge.setVisibility(GONE);
+        jumpButton.setVisibility(GONE);
+        jumpButton.setAlpha(0f);
+        jumpButton.setScaleX(.88f);
+        jumpButton.setScaleY(.88f);
+        FrameLayout.LayoutParams jumpParams=new FrameLayout.LayoutParams(
+                dp(48),dp(48),Gravity.RIGHT|Gravity.BOTTOM);
+        jumpParams.rightMargin=dp(12);
+        jumpParams.bottomMargin=dp(12);
+        listHost.addView(jumpButton,jumpParams);
+        addView(listHost,new LayoutParams(LayoutParams.MATCH_PARENT,0,1f));
+        jumpButton.setOnClickListener(v->{
+            pendingNewMessages=0;
+            updateJumpButton(isAtBottom());
+            scrollToLatest();
+        });
+
         list.setOnScrollListener(new android.widget.AbsListView.OnScrollListener(){
             @Override public void onScrollStateChanged(android.widget.AbsListView view,int state){}
             @Override public void onScroll(android.widget.AbsListView view,int first,int visible,int total){
@@ -95,6 +155,7 @@ public final class NativeMessageListView extends LinearLayout {
                         NativeMessageListView.this.listener.onLoadOlder();
                 }
                 previousFirstVisible=first;
+                updateJumpButton(total<=0||view.getLastVisiblePosition()>=total-1);
             }
         });
         update(chatId,messages,searchMode,searchIndex,text,muted,accent,incoming,outgoing,panel,radius,listener);
@@ -139,18 +200,34 @@ public final class NativeMessageListView extends LinearLayout {
         View firstChild=list.getChildAt(0);
         int oldTop=firstChild==null?0:firstChild.getTop();
         boolean wasAtBottom=messages.isEmpty()||list.getLastVisiblePosition()>=messages.size()-1;
+        long previousLastMessageId=lastDisplayedMessageId;
+        int appendedWhileAway=0;
+        if(!chatChanged&&!wasAtBottom&&previousLastMessageId!=0L&&values!=null){
+            int previousLastIndex=-1;
+            for(int i=0;i<values.size();i++){
+                if(values.get(i).getId()==previousLastMessageId){previousLastIndex=i;break;}
+            }
+            if(previousLastIndex>=0&&previousLastIndex<values.size()-1)
+                appendedWhileAway=values.size()-previousLastIndex-1;
+        }
         long nextLastMessageId=values==null||values.isEmpty()?0L:values.get(values.size()-1).getId();
         chatId=newChatId;searchMode=searching;searchIndex=index;
         textColor=text;mutedColor=muted;accentColor=accent;incomingColor=incoming;
         outgoingColor=outgoing;panelColor=panel;bubbleRadius=radius;
+        jumpButton.setBackground(SpecialgramUi.ripple(getContext(),0x33FFFFFF,
+                panelColor,24f));
         if(values!=null)messages=new ArrayList<>(values);else messages.clear();
         refreshPhotoGallery();
         if(chatChanged){
             topTriggered=false;previousFirstVisible=0;
             pendingAnimatedMessageId=0L;
-        }else if(nextLastMessageId!=lastDisplayedMessageId){
-            pendingAnimatedMessageId=wasAtBottom&&lastDisplayedMessageId!=0L&&nextLastMessageId!=0L
-                    ?nextLastMessageId:0L;
+            pendingNewMessages=0;
+        }else{
+            if(appendedWhileAway>0)pendingNewMessages=Math.min(999,pendingNewMessages+appendedWhileAway);
+            if(nextLastMessageId!=lastDisplayedMessageId){
+                pendingAnimatedMessageId=wasAtBottom&&lastDisplayedMessageId!=0L&&nextLastMessageId!=0L
+                        ?nextLastMessageId:0L;
+            }
         }
         lastDisplayedMessageId=nextLastMessageId;
         if(structureChanged||styleChanged||modeChanged||chatChanged){
@@ -161,8 +238,11 @@ public final class NativeMessageListView extends LinearLayout {
                 if(messages.isEmpty())return;
                 if(searchMode&&searchIndex>=0&&searchIndex<messages.size()){
                     list.setSelection(searchIndex);
-                }else if(chatChanged||wasAtBottom){
+                }else if(chatChanged){
                     list.setSelection(messages.size()-1);
+                }else if(wasAtBottom){
+                    if(listChanged)list.smoothScrollToPosition(messages.size()-1);
+                    else list.setSelection(messages.size()-1);
                 }else{
                     int anchorIndex=-1;
                     if(anchorId!=0L) for(int i=0;i<messages.size();i++) {
@@ -171,6 +251,7 @@ public final class NativeMessageListView extends LinearLayout {
                     if(anchorIndex<0)anchorIndex=Math.min(oldFirst,messages.size()-1);
                     list.setSelectionFromTop(anchorIndex,oldTop);
                 }
+                updateJumpButton(isAtBottom());
             });
         }else if(listChanged){
             if(changedContentIndex>=0){
@@ -190,15 +271,51 @@ public final class NativeMessageListView extends LinearLayout {
         }
     }
 
-    /** Keep the newest message visible when the composer receives focus or the IME opens. */
+    /** Smoothly return to the newest messages, preserving the normal list scroll physics. */
     public void scrollToLatest(){
         list.post(()->{
             if(messages.isEmpty())return;
-            list.setSelection(messages.size()-1);
-            list.post(()->{
-                if(!messages.isEmpty())list.setSelection(messages.size()-1);
-            });
+            list.smoothScrollToPosition(messages.size()-1);
+            list.postDelayed(()->updateJumpButton(isAtBottom()),140L);
         });
+    }
+
+    private boolean isAtBottom(){
+        return messages.isEmpty()||list.getLastVisiblePosition()>=messages.size()-1;
+    }
+
+    private void updateJumpButton(boolean atBottom){
+        if(jumpButton==null)return;
+        if(atBottom)pendingNewMessages=0;
+        if(pendingNewMessages>0){
+            jumpBadge.setText(pendingNewMessages>99?"99+":String.valueOf(pendingNewMessages));
+            jumpBadge.setVisibility(VISIBLE);
+            jumpButton.setContentDescription("Спуститься к последним сообщениям. Новых сообщений: "+pendingNewMessages);
+        }else{
+            jumpBadge.setVisibility(GONE);
+            jumpButton.setContentDescription("Спуститься к последним сообщениям");
+        }
+        if(atBottom){
+            if(jumpButton.getVisibility()!=GONE){
+                jumpButton.animate().cancel();
+                jumpButton.animate().alpha(0f).scaleX(.88f).scaleY(.88f)
+                        .setDuration(150L)
+                        .setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f))
+                        .withEndAction(()->{
+                            if(isAtBottom())jumpButton.setVisibility(GONE);
+                        }).start();
+            }
+        }else if(jumpButton.getVisibility()!=VISIBLE){
+            jumpButton.animate().cancel();
+            jumpButton.setVisibility(VISIBLE);
+            jumpButton.setAlpha(0f);
+            jumpButton.setScaleX(.88f);
+            jumpButton.setScaleY(.88f);
+            jumpButton.animate().alpha(1f).scaleX(1f).scaleY(1f)
+                    .setDuration(190L)
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator(1.5f))
+                    .withLayer().start();
+        }
     }
 
     private final class MessageAdapter extends BaseAdapter {
