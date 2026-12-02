@@ -138,7 +138,6 @@ public final class TdGifController {
         }
         TdApi.SendInlineQueryResultMessage send = new TdApi.SendInlineQueryResultMessage();
         send.chatId = chatId;
-        send.messageThreadId = 0L;
         send.replyTo = null;
         send.options = null;
         send.queryId = queryId;
