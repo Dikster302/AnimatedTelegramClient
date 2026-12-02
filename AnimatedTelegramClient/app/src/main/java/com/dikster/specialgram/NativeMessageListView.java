@@ -272,6 +272,7 @@ public final class NativeMessageListView extends LinearLayout {
                 if(messages.isEmpty())return;
                 if(searchMode&&searchIndex>=0&&searchIndex<messages.size()){
                     list.setSelection(searchIndex);
+                    list.post(()->updateJumpButton(isAtBottom()));
                 }else if(chatChanged){
                     // A newly opened conversation always starts at its newest message.
                     scrollToBottomImmediately();
@@ -288,8 +289,8 @@ public final class NativeMessageListView extends LinearLayout {
                     }
                     if(anchorIndex<0)anchorIndex=Math.min(oldFirst,messages.size()-1);
                     list.setSelectionFromTop(anchorIndex,oldTop);
+                    list.post(()->updateJumpButton(isAtBottom()));
                 }
-                updateJumpButton(isAtBottom());
             });
         }else if(listChanged){
             if(changedContentIndex>=0){
