@@ -155,12 +155,12 @@ public final class NativeMessageBubbleView extends LinearLayout {
                 ||(!empty(message.getVideoPath())&&!videoNoteMessage);
         boolean mediaMessage=photoMessage||regularVideoMessage;
         int mediaPadding=mediaMessage?dp(3):0;
-        bubble.setPadding(videoNoteMessage||stickerMessage?0:mediaMessage?mediaPadding:dp(11),
-                videoNoteMessage||stickerMessage?0:mediaMessage?mediaPadding:dp(7),
-                videoNoteMessage||stickerMessage?0:mediaMessage?mediaPadding:dp(11),
-                videoNoteMessage||stickerMessage?0:mediaMessage?mediaPadding:dp(7));
-        float r = dp(Math.max(radius, 26f));
-        float join = dp(Math.max(11f, Math.min(14f, radius * 0.72f)));
+        bubble.setPadding(videoNoteMessage||stickerMessage?0:mediaMessage?mediaPadding:dp(10),
+                videoNoteMessage||stickerMessage?0:mediaMessage?mediaPadding:dp(6),
+                videoNoteMessage||stickerMessage?0:mediaMessage?mediaPadding:dp(10),
+                videoNoteMessage||stickerMessage?0:mediaMessage?mediaPadding:dp(6));
+        float r = dp(Math.max(radius, 18f));
+        float join = dp(Math.max(8f, Math.min(11f, radius * 0.62f)));
         float topLeft = !message.getOutgoing() && previousGrouped ? join : r;
         float topRight = message.getOutgoing() && previousGrouped ? join : r;
         float bottomLeft = !message.getOutgoing() && nextGrouped ? join : r;
