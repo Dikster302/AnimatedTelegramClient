@@ -68,17 +68,23 @@ public final class NativeAvatarView extends View {
     public void update(String path, String fallback, long id, int size,
                        boolean online, boolean hasStory, boolean storyViewed, int panelColor) {
         String safePath = path == null ? "" : path;
+        boolean sameIdentity = id != 0L && this.identity == id;
         this.requestedSize = Math.max(1, size);
+        if (!sameIdentity) {
+            // A recycled row must never show the previous peer's photo.
+            loadGeneration++;
+            photoPath = "";
+            loadedPath = "";
+            loadingPath = "";
+            bitmap = null;
+        }
         this.identity = id;
-        if (!safePath.equals(photoPath)) {
+        // TDLib can publish a profile/chat update before its photo path is present.
+        // Keep the last decoded frame for this same peer until a replacement arrives.
+        if (!safePath.isEmpty() && !safePath.equals(photoPath)) {
             photoPath = safePath;
             loadGeneration++;
             loadingPath = "";
-            if (photoPath.isEmpty()) {
-                bitmap = null;
-                loadedPath = "";
-            }
-            // Keep the previous frame visible until the replacement has decoded.
         }
         // Decode off the UI thread: chat lists can bind several avatars in one frame.
         if (!photoPath.isEmpty() && !photoPath.equals(loadingPath)

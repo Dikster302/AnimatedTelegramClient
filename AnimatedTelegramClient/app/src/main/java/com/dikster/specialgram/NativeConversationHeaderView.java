@@ -168,12 +168,13 @@ public final class NativeConversationHeaderView extends LinearLayout {
         addMenuAction(menuRoot,"⌕","Поиск",()->{
             dialog.dismiss();if(listener!=null)listener.onSearch();
         },false);
-        addMenuAction(menuRoot,"⌁","Очистить историю",()->{
-            dialog.dismiss();if(listener!=null)listener.onClearHistory();
-        },false);
         addMenuAction(menuRoot,"▧","Изменить обои",()->{
             dialog.dismiss();showWallpaperSheet();
         },false);
+        addMenuAction(menuRoot,"⌁","Очистить историю",()->{
+            dialog.dismiss();if(listener!=null)listener.onClearHistory();
+        },false);
+        // Specialgram-only action remains available without changing Telegram's core action order.
         addGradualSendToggle(menuRoot);
         addMenuAction(menuRoot,"⌫","Удалить чат",()->{
             dialog.dismiss();
@@ -191,9 +192,9 @@ public final class NativeConversationHeaderView extends LinearLayout {
                 window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
                 params.setBlurBehindRadius(dp(22));
             }
-            params.dimAmount=.10f;params.width=dp(228);params.height=WindowManager.LayoutParams.WRAP_CONTENT;
+            params.dimAmount=.10f;params.width=Math.min(dp(280),getResources().getDisplayMetrics().widthPixels-dp(16));params.height=WindowManager.LayoutParams.WRAP_CONTENT;
             params.gravity=Gravity.TOP|Gravity.RIGHT;params.x=dp(8);params.y=dp(64);
-            window.setAttributes(params);window.setLayout(dp(228),WindowManager.LayoutParams.WRAP_CONTENT);
+            window.setAttributes(params);window.setLayout(params.width,WindowManager.LayoutParams.WRAP_CONTENT);
         }
         com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(menuRoot);
     }

@@ -88,7 +88,7 @@ public final class NativeMessageActionsDialog {
         menuBackground.setStroke(dp(context,1),dividerFor(textColor));
         menuPanel.setBackground(menuBackground);
         LinearLayout.LayoutParams menuPanelParams=new LinearLayout.LayoutParams(
-                dp(context,220),LinearLayout.LayoutParams.WRAP_CONTENT);
+                LinearLayout.LayoutParams.MATCH_PARENT,LinearLayout.LayoutParams.WRAP_CONTENT);
         menuPanelParams.gravity=Gravity.CENTER_HORIZONTAL;
         root.addView(menuPanel,menuPanelParams);
         if(message.getOutgoing()&&message.isRead()){
