@@ -208,11 +208,21 @@ public final class NativeMessageBubbleView extends LinearLayout {
     private void addVideo(LinearLayout parent, String path, boolean customShape) {
         if (customShape) {
             shapeVideo = new NativeShapeVideoView(getContext(), path, message.getVideoShape());
+            shapeVideo.setOnClickListener(v -> {
+                if (shapeVideo != null) shapeVideo.play();
+            });
             parent.addView(shapeVideo, new LayoutParams(dp(224), dp(224)));
         } else {
             video = new VideoView(getContext());
             video.setVideoPath(path);
-            video.setOnPreparedListener(player -> { player.setLooping(true); video.start(); });
+            video.setOnPreparedListener(player -> player.setLooping(true));
+            video.setOnClickListener(v -> {
+                if (video.isPlaying()) video.pause();
+                else {
+                    if (video.getCurrentPosition() >= video.getDuration() - 250) video.seekTo(0);
+                    video.start();
+                }
+            });
             parent.addView(video, new LayoutParams(dp(230), dp(230)));
         }
     }
