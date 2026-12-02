@@ -214,7 +214,7 @@ public final class NativeMessageComposerView extends LinearLayout {
         sheet.setOrientation(VERTICAL);
         sheet.setPadding(dp(16),dp(12),dp(16),dp(14));
         GradientDrawable surface=new GradientDrawable();
-        surface.setColor(Color.luminance(textColor)>.5f?0xF21D2732:0xF2FFFFFF);
+        surface.setColor(Color.luminance(textColor)>.5f?0xF51F2023:0xF5F5F6F7);
         surface.setCornerRadii(new float[]{dp(28),dp(28),dp(28),dp(28),0,0,0,0});
         sheet.setBackground(surface);
         View handle=new View(getContext());
@@ -523,23 +523,23 @@ public final class NativeMessageComposerView extends LinearLayout {
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout sheet=new LinearLayout(getContext());
         sheet.setOrientation(VERTICAL);
-        sheet.setPadding(dp(18),dp(12),dp(18),dp(18));
+        sheet.setPadding(dp(12),dp(10),dp(12),dp(12));
         GradientDrawable surface=new GradientDrawable();
         surface.setColor(Color.luminance(textColor)>.5f?0xF21D2732:0xF2FFFFFF);
-        surface.setCornerRadii(new float[]{dp(22),dp(22),dp(22),dp(22),0,0,0,0});
+        surface.setCornerRadii(new float[]{dp(20),dp(20),dp(20),dp(20),0,0,0,0});
         sheet.setBackground(surface);
         TextView handle=text(getContext(),"",0x66FFFFFF,4,false);
         GradientDrawable handleBg=new GradientDrawable();handleBg.setColor(Color.luminance(textColor)>.5f?0x66FFFFFF:0x55000000);handleBg.setCornerRadius(dp(3));
         handle.setBackground(handleBg);
         LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(dp(38),dp(5));
         hp.gravity=Gravity.CENTER_HORIZONTAL;hp.bottomMargin=dp(12);sheet.addView(handle,hp);
-        TextView title=text(getContext(),"Прикрепить",textColor,18,true);
+        TextView title=text(getContext(),"Прикрепить",textColor,17,true);
         sheet.addView(title,new LayoutParams(LayoutParams.MATCH_PARENT,dp(42)));
         ScrollView optionScroll=new ScrollView(getContext());
         optionScroll.setFillViewport(false);
         LinearLayout optionList=new LinearLayout(getContext());optionList.setOrientation(VERTICAL);
         optionScroll.addView(optionList,new ScrollView.LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
-        int scrollHeight=Math.min(dp(520),Math.max(dp(150),(int)(getResources().getDisplayMetrics().heightPixels*.62f)));
+        int scrollHeight=Math.min(dp(460),Math.max(dp(150),(int)(getResources().getDisplayMetrics().heightPixels*.56f)));
         sheet.addView(optionScroll,new LayoutParams(LayoutParams.MATCH_PARENT,scrollHeight));
         addAttachmentOption(optionList,"▧","Фото","Галерея Specialgram",
                 ()->{if(listener!=null)listener.onSendPhoto();},dialog);
@@ -581,21 +581,21 @@ public final class NativeMessageComposerView extends LinearLayout {
     private void addAttachmentOption(LinearLayout parent,String glyph,String title,String subtitle,
                                      Runnable action,Dialog dialog){
         LinearLayout item=new LinearLayout(getContext());item.setGravity(Gravity.CENTER_VERTICAL);
-        item.setPadding(dp(8),dp(5),dp(8),dp(5));item.setMinimumHeight(dp(64));
+        item.setPadding(dp(6),dp(3),dp(6),dp(3));item.setMinimumHeight(dp(56));
         item.setFocusable(true);item.setClickable(true);
         item.setBackground(SpecialgramUi.ripple(getContext(),
                 Color.luminance(textColor)>.5f?0x22FFFFFF:0x18000000,
-                Color.luminance(textColor)>.5f?0xFF2B3948:0xFFF0F2F5,12f));
+                Color.luminance(textColor)>.5f?0xFF30343A:0xFFE8EAED,10f));
         TextView icon=text(getContext(),glyph,accentColor,23,true);icon.setGravity(Gravity.CENTER);
-        item.addView(icon,new LayoutParams(dp(48),dp(52)));
+        item.addView(icon,new LayoutParams(dp(42),dp(48)));
         LinearLayout labels=new LinearLayout(getContext());labels.setOrientation(VERTICAL);
-        LayoutParams lp=new LayoutParams(0,LayoutParams.WRAP_CONTENT,1f);lp.leftMargin=dp(8);
+        LayoutParams lp=new LayoutParams(0,LayoutParams.WRAP_CONTENT,1f);lp.leftMargin=dp(6);
         item.addView(labels,lp);
-        labels.addView(text(getContext(),title,textColor,15,true));
-        labels.addView(text(getContext(),subtitle,mutedColor,12,false));
+        labels.addView(text(getContext(),title,textColor,14,true));
+        labels.addView(text(getContext(),subtitle,mutedColor,11,false));
         item.setContentDescription(title+". "+subtitle);
         item.setOnClickListener(v->{dialog.dismiss();if(action!=null)action.run();});
-        parent.addView(item,new LayoutParams(LayoutParams.MATCH_PARENT,dp(64)));
+        parent.addView(item,new LayoutParams(LayoutParams.MATCH_PARENT,dp(56)));
     }
 
     private final class EmojiGlyph extends TextView {
