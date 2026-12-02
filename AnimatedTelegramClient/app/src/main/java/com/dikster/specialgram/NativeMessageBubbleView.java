@@ -33,6 +33,7 @@ public final class NativeMessageBubbleView extends LinearLayout {
     private Bitmap bitmap;
     private VideoView video;
     private NativeShapeVideoView shapeVideo;
+    private boolean mediaReleasedForDetach;
 
     public NativeMessageBubbleView(Context context, TgMessage message, int textColor,
                                    int mutedColor, int accentColor, int incomingColor,
@@ -65,6 +66,7 @@ public final class NativeMessageBubbleView extends LinearLayout {
 
     private void render() {
         stopMedia();
+        mediaReleasedForDetach = false;
         removeAllViews();
         setOrientation(HORIZONTAL);
         setGravity(message.getOutgoing() ? Gravity.END : Gravity.START);
@@ -285,11 +287,15 @@ public final class NativeMessageBubbleView extends LinearLayout {
 
     @Override protected void onAttachedToWindow() {
         super.onAttachedToWindow();
-        if (message != null) render();
+        if (mediaReleasedForDetach && message != null) {
+            mediaReleasedForDetach = false;
+            render();
+        }
     }
 
     @Override protected void onDetachedFromWindow() {
         stopMedia();
+        mediaReleasedForDetach = true;
         super.onDetachedFromWindow();
     }
 }
