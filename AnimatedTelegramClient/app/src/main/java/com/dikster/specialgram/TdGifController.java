@@ -62,10 +62,15 @@ public final class TdGifController {
                 String username = result instanceof TdApi.OptionValueString
                         ? ((TdApi.OptionValueString) result).value : "";
                 username = username == null ? "" : username.trim().replaceFirst("^@", "");
-                resolveBotChat(username.isEmpty() ? "gif" : username);
+                if (username.isEmpty()) {
+                    finishBotResolution(0L, new TdApi.Error(404,
+                            "Telegram не настроил встроенный поиск GIF для этого клиента"));
+                    return;
+                }
+                resolveBotChat(username);
             }
             @Override public void onError(TdApi.Error error) {
-                resolveBotChat("gif");
+                finishBotResolution(0L, error);
             }
         });
     }
