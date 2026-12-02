@@ -658,27 +658,27 @@ public final class NativeMessageComposerView extends LinearLayout {
     private void loadRecentAttachmentPhotos(GridView gallery,Dialog owner){
         ATTACHMENT_PREVIEWS.execute(()->{
             ArrayList<Uri> recent=new ArrayList<>();
-            String[] imageProjection={MediaStore.Images.Media._ID};
-            try(Cursor cursor=getContext().getContentResolver().query(
-                    MediaStore.Images.Media.EXTERNAL_CONTENT_URI,imageProjection,null,null,
-                    MediaStore.Images.Media.DATE_ADDED+" DESC")){
+            Uri filesUri=MediaStore.Files.getContentUri("external");
+            String[] projection={MediaStore.Files.FileColumns._ID,
+                    MediaStore.Files.FileColumns.MEDIA_TYPE};
+            String selection=MediaStore.Files.FileColumns.MEDIA_TYPE+"=? OR "+
+                    MediaStore.Files.FileColumns.MEDIA_TYPE+"=?";
+            String[] selectionArgs={
+                    String.valueOf(MediaStore.Files.FileColumns.MEDIA_TYPE_IMAGE),
+                    String.valueOf(MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO)};
+            try(Cursor cursor=getContext().getContentResolver().query(filesUri,projection,
+                    selection,selectionArgs,MediaStore.Files.FileColumns.DATE_ADDED+" DESC")){
                 if(cursor!=null){
-                    int idColumn=cursor.getColumnIndex(MediaStore.Images.Media._ID);
-                    while(cursor.moveToNext()&&recent.size()<10){
-                        if(idColumn>=0)recent.add(ContentUris.withAppendedId(
-                                MediaStore.Images.Media.EXTERNAL_CONTENT_URI,cursor.getLong(idColumn)));
-                    }
-                }
-            }catch(SecurityException ignored){}catch(RuntimeException ignored){}
-            String[] videoProjection={MediaStore.Video.Media._ID};
-            try(Cursor cursor=getContext().getContentResolver().query(
-                    MediaStore.Video.Media.EXTERNAL_CONTENT_URI,videoProjection,null,null,
-                    MediaStore.Video.Media.DATE_ADDED+" DESC")){
-                if(cursor!=null){
-                    int idColumn=cursor.getColumnIndex(MediaStore.Video.Media._ID);
+                    int idColumn=cursor.getColumnIndex(MediaStore.Files.FileColumns._ID);
+                    int typeColumn=cursor.getColumnIndex(MediaStore.Files.FileColumns.MEDIA_TYPE);
                     while(cursor.moveToNext()&&recent.size()<15){
-                        if(idColumn>=0)recent.add(ContentUris.withAppendedId(
-                                MediaStore.Video.Media.EXTERNAL_CONTENT_URI,cursor.getLong(idColumn)));
+                        if(idColumn<0||typeColumn<0)continue;
+                        long id=cursor.getLong(idColumn);
+                        int type=cursor.getInt(typeColumn);
+                        Uri collection=type==MediaStore.Files.FileColumns.MEDIA_TYPE_VIDEO
+                                ?MediaStore.Video.Media.EXTERNAL_CONTENT_URI
+                                :MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
+                        recent.add(ContentUris.withAppendedId(collection,id));
                     }
                 }
             }catch(SecurityException ignored){}catch(RuntimeException ignored){}
