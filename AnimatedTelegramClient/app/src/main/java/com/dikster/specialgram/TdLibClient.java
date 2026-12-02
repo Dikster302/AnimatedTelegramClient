@@ -2133,6 +2133,10 @@ public final class TdLibClient implements AutoCloseable {
     public void searchInlineAnimations(long chatId, String query, TdStickerController.Callback callback) {
         gifController.search(chatId, query, callback);
     }
+    public void searchInlineAnimations(long chatId, String query, String offset,
+                                        TdStickerController.Callback callback) {
+        gifController.search(chatId, query, offset, callback);
+    }
     public void sendInlineAnimation(long chatId, long queryId, String resultId,
                                     TdStickerController.Callback callback) {
         gifController.sendInline(chatId, queryId, resultId, callback);
