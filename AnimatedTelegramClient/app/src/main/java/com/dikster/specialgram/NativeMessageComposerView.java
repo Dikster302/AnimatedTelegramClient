@@ -2,6 +2,13 @@ package com.dikster.specialgram;
 
 import android.content.Context;
 import android.app.Dialog;
+import android.content.ContentUris;
+import android.database.Cursor;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.MediaStore;
 import android.graphics.Color;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -19,6 +26,16 @@ import android.view.inputmethod.EditorInfo;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
+import android.widget.GridView;
+import android.widget.HorizontalScrollView;
+import android.widget.BaseAdapter;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.view.ViewGroup;
+
+import java.util.ArrayList;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import android.widget.TextView;
 
@@ -51,6 +68,7 @@ public final class NativeMessageComposerView extends LinearLayout {
     private Listener listener;
     private boolean changing,videoMode;
     private int textColor, mutedColor, accentColor, panelColor, panelLightColor;
+    private static final ExecutorService ATTACHMENT_PREVIEWS=Executors.newSingleThreadExecutor();
 
     public NativeMessageComposerView(Context context,String draft,TgMessage replyingTo,String chatTitle,
                                      int text,int muted,int accent,int panel,int panelLight,
@@ -521,61 +539,194 @@ public final class NativeMessageComposerView extends LinearLayout {
     private void showAttachments(View anchor){
         Dialog dialog=new Dialog(getContext());
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+
         LinearLayout sheet=new LinearLayout(getContext());
         sheet.setOrientation(VERTICAL);
-        sheet.setPadding(dp(12),dp(10),dp(12),dp(12));
+        sheet.setPadding(dp(4),dp(9),dp(4),dp(6));
         GradientDrawable surface=new GradientDrawable();
-        surface.setColor(Color.luminance(textColor)>.5f?0xF21D2732:0xF2FFFFFF);
-        surface.setCornerRadii(new float[]{dp(20),dp(20),dp(20),dp(20),0,0,0,0});
+        surface.setColor(0xF9080A0E);
+        surface.setCornerRadii(new float[]{dp(24),dp(24),dp(24),dp(24),0,0,0,0});
         sheet.setBackground(surface);
+
         TextView handle=text(getContext(),"",0x66FFFFFF,4,false);
-        GradientDrawable handleBg=new GradientDrawable();handleBg.setColor(Color.luminance(textColor)>.5f?0x66FFFFFF:0x55000000);handleBg.setCornerRadius(dp(3));
+        GradientDrawable handleBg=new GradientDrawable();
+        handleBg.setColor(0xFF62666D);handleBg.setCornerRadius(dp(3));
         handle.setBackground(handleBg);
-        LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(dp(38),dp(5));
-        hp.gravity=Gravity.CENTER_HORIZONTAL;hp.bottomMargin=dp(12);sheet.addView(handle,hp);
-        TextView title=text(getContext(),"Прикрепить",textColor,17,true);
-        sheet.addView(title,new LayoutParams(LayoutParams.MATCH_PARENT,dp(42)));
-        ScrollView optionScroll=new ScrollView(getContext());
-        optionScroll.setFillViewport(false);
-        LinearLayout optionList=new LinearLayout(getContext());optionList.setOrientation(VERTICAL);
-        optionScroll.addView(optionList,new ScrollView.LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
-        int scrollHeight=Math.min(dp(460),Math.max(dp(150),(int)(getResources().getDisplayMetrics().heightPixels*.56f)));
-        sheet.addView(optionScroll,new LayoutParams(LayoutParams.MATCH_PARENT,scrollHeight));
-        addAttachmentOption(optionList,"▧","Фото","Галерея Specialgram",
-                ()->{if(listener!=null)listener.onSendPhoto();},dialog);
-        addAttachmentOption(optionList,"▶","Видео","Выбрать видео из памяти устройства",
-                ()->{if(listener!=null)listener.onSendVideo();},dialog);
-        addAttachmentOption(optionList,"♫","Музыка","Выбрать аудиофайл или музыкальную запись",
-                ()->{if(listener!=null)listener.onSendMusic();},dialog);
-        addAttachmentOption(optionList,"GIF","GIF-анимация","Отправить анимированное GIF-изображение",
-                ()->{if(listener!=null)listener.onSendGif();},dialog);
-        addAttachmentOption(optionList,"✦","Стикеры","Наборы, поиск, избранное и недавние стикеры",
-                ()->{if(listener!=null)listener.onSendSticker();},dialog);
-        addAttachmentOption(optionList,"▤","Файл или документ","Отправить файл без сжатия",
-                ()->{if(listener!=null)listener.onSendDocument();},dialog);
-        addAttachmentOption(optionList,"◉","Видеокружок","Записать и отправить видеосообщение кружком",
-                ()->{if(listener!=null)listener.onRecordVideo();},dialog);
-        addAttachmentOption(optionList,"▣","Внешний вид видеокружка","Выбрать форму отображения видеосообщений",
-                ()->{if(listener!=null)listener.onChooseVideoShape();},dialog);
-        addAttachmentOption(optionList,"🎙","Голосовое сообщение","Записать голос и прослушать перед отправкой",
-                ()->{if(listener!=null)listener.onRecordVoice();},dialog);
-        addAttachmentOption(optionList,"⌖","Местоположение","Отправить свою текущую геопозицию",
-                ()->{if(listener!=null)listener.onSendLocation();},dialog);
-        addAttachmentOption(optionList,"♙","Контакт","Поделиться номером телефона из адресной книги",
-                ()->{if(listener!=null)listener.onSendContact();},dialog);
-        dialog.setContentView(sheet);dialog.setCancelable(true);
+        LinearLayout.LayoutParams handleParams=new LinearLayout.LayoutParams(dp(38),dp(5));
+        handleParams.gravity=Gravity.CENTER_HORIZONTAL;
+        handleParams.bottomMargin=dp(8);
+        sheet.addView(handle,handleParams);
+
+        GridView gallery=new GridView(getContext());
+        gallery.setNumColumns(3);
+        gallery.setHorizontalSpacing(dp(3));
+        gallery.setVerticalSpacing(dp(3));
+        gallery.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
+        gallery.setSelector(android.R.color.transparent);
+        gallery.setPadding(0,0,0,dp(4));
+        int screenHeight=getResources().getDisplayMetrics().heightPixels;
+        int galleryHeight=Math.min(dp(410),Math.max(dp(240),(int)(screenHeight*.43f)));
+        sheet.addView(gallery,new LayoutParams(LayoutParams.MATCH_PARENT,galleryHeight));
+
+        HorizontalScrollView dockScroll=new HorizontalScrollView(getContext());
+        dockScroll.setHorizontalScrollBarEnabled(false);
+        dockScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        LinearLayout dock=new LinearLayout(getContext());
+        dock.setOrientation(HORIZONTAL);
+        dock.setGravity(Gravity.CENTER_VERTICAL);
+        dock.setPadding(dp(6),dp(2),dp(6),dp(2));
+        GradientDrawable dockSurface=new GradientDrawable();
+        dockSurface.setColor(0xD91D2028);dockSurface.setCornerRadius(dp(32));
+        dockSurface.setStroke(dp(1),0x22FFFFFF);dock.setBackground(dockSurface);
+        dockScroll.setPadding(dp(8),0,dp(8),dp(4));
+        addAttachmentDockItem(dock,"▧","Галерея",true,()->{
+            dialog.dismiss();if(listener!=null)listener.onSendPhoto();
+        });
+        addAttachmentDockItem(dock,"▤","Файл",false,()->{
+            dialog.dismiss();if(listener!=null)listener.onSendDocument();
+        });
+        addAttachmentDockItem(dock,"⌖","Геопозиция",false,()->{
+            dialog.dismiss();if(listener!=null)listener.onSendLocation();
+        });
+        addAttachmentDockItem(dock,"▤","Статья",false,null);
+        addAttachmentDockItem(dock,"♙","Контакт",false,()->{
+            dialog.dismiss();if(listener!=null)listener.onSendContact();
+        });
+        addAttachmentDockItem(dock,"♫","Музыка",false,()->{
+            dialog.dismiss();if(listener!=null)listener.onSendMusic();
+        });
+        addAttachmentDockItem(dock,"▶","Видео",false,()->{
+            dialog.dismiss();if(listener!=null)listener.onSendVideo();
+        });
+        dockScroll.addView(dock,new HorizontalScrollView.LayoutParams(
+                LayoutParams.WRAP_CONTENT,LayoutParams.MATCH_PARENT));
+        sheet.addView(dockScroll,new LayoutParams(LayoutParams.MATCH_PARENT,dp(78)));
+
+        dialog.setContentView(sheet);
+        dialog.setCancelable(true);
         Window window=dialog.getWindow();
         if(window!=null)window.setBackgroundDrawableResource(android.R.color.transparent);
         dialog.show();
         if(window!=null){
             window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
             WindowManager.LayoutParams params=window.getAttributes();
-            params.dimAmount=.32f;params.width=WindowManager.LayoutParams.MATCH_PARENT;
-            params.height=WindowManager.LayoutParams.WRAP_CONTENT;params.gravity=Gravity.BOTTOM;
+            params.dimAmount=.16f;
+            params.width=WindowManager.LayoutParams.MATCH_PARENT;
+            params.height=WindowManager.LayoutParams.WRAP_CONTENT;
+            params.gravity=Gravity.BOTTOM;
             window.setAttributes(params);
             window.setLayout(WindowManager.LayoutParams.MATCH_PARENT,WindowManager.LayoutParams.WRAP_CONTENT);
+            window.setNavigationBarColor(Color.BLACK);
         }
+        gallery.setAdapter(new AttachmentGalleryAdapter(dialog));
+        loadRecentAttachmentPhotos(gallery,dialog);
         com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(sheet);
+    }
+
+    private void addAttachmentDockItem(LinearLayout parent,String glyph,String title,
+                                       boolean selected,Runnable action){
+        LinearLayout item=new LinearLayout(getContext());
+        item.setOrientation(VERTICAL);
+        item.setGravity(Gravity.CENTER);
+        item.setPadding(dp(4),dp(2),dp(4),dp(2));
+        LinearLayout.LayoutParams itemParams=new LinearLayout.LayoutParams(dp(82),dp(76));
+        TextView icon=text(getContext(),glyph,selected?0xFF5C91F5:Color.WHITE,22,true);
+        icon.setGravity(Gravity.CENTER);
+        if(selected){
+            GradientDrawable selectedIcon=new GradientDrawable();
+            selectedIcon.setColor(0x333C78E8);selectedIcon.setCornerRadius(dp(19));
+            icon.setBackground(selectedIcon);
+        }
+        item.addView(icon,new LayoutParams(dp(42),dp(42)));
+        TextView caption=text(getContext(),title,selected?0xFF699AF7:Color.WHITE,11,true);
+        caption.setGravity(Gravity.CENTER);
+        caption.setSingleLine(true);
+        item.addView(caption,new LayoutParams(LayoutParams.MATCH_PARENT,dp(22)));
+        if(action!=null){
+            item.setFocusable(true);item.setClickable(true);
+            item.setBackground(SpecialgramUi.ripple(getContext(),0x22FFFFFF,Color.TRANSPARENT,16f));
+            item.setOnClickListener(v->action.run());
+        }else item.setAlpha(.92f);
+        parent.addView(item,itemParams);
+    }
+
+    private void loadRecentAttachmentPhotos(GridView gallery,Dialog owner){
+        ATTACHMENT_PREVIEWS.execute(()->{
+            ArrayList<Uri> recent=new ArrayList<>();
+            String[] projection={MediaStore.Images.Media._ID};
+            try(Cursor cursor=getContext().getContentResolver().query(
+                    MediaStore.Images.Media.EXTERNAL_CONTENT_URI,projection,null,null,
+                    MediaStore.Images.Media.DATE_ADDED+" DESC")){
+                if(cursor!=null){
+                    int idColumn=cursor.getColumnIndex(MediaStore.Images.Media._ID);
+                    while(cursor.moveToNext()&&recent.size()<15){
+                        if(idColumn>=0)recent.add(ContentUris.withAppendedId(
+                                MediaStore.Images.Media.EXTERNAL_CONTENT_URI,cursor.getLong(idColumn)));
+                    }
+                }
+            }catch(SecurityException ignored){}catch(RuntimeException ignored){}
+            ArrayList<Uri> result=recent;
+            new Handler(Looper.getMainLooper()).post(()->{
+                if(owner.isShowing()&&gallery.getWindowToken()!=null){
+                    gallery.setAdapter(new AttachmentGalleryAdapter(owner,result));
+                }
+            });
+        });
+    }
+
+    private final class AttachmentGalleryAdapter extends BaseAdapter{
+        private final Dialog owner;
+        private final ArrayList<Uri> photos;
+        AttachmentGalleryAdapter(Dialog owner){this(owner,new ArrayList<>());}
+        AttachmentGalleryAdapter(Dialog owner,ArrayList<Uri> photos){
+            this.owner=owner;this.photos=photos;
+        }
+        @Override public int getCount(){return Math.max(6,photos.size()+1);}
+        @Override public Object getItem(int position){return position==0?null:photos.get(position-1);}
+        @Override public long getItemId(int position){return position;}
+        @Override public View getView(int position,View convertView,ViewGroup parent){
+            FrameLayout tile=convertView instanceof FrameLayout?(FrameLayout)convertView:new FrameLayout(getContext());
+            tile.removeAllViews();
+            tile.setBackgroundColor(position==0?0xFF050608:0xFF17191E);
+            if(position==0){
+                TextView camera=text(getContext(),"📷",Color.WHITE,28,false);
+                camera.setGravity(Gravity.CENTER);
+                camera.setContentDescription("Камера");
+                tile.addView(camera,new FrameLayout.LayoutParams(-1,-1));
+                tile.setOnClickListener(v->{
+                    // Camera capture is a later functional-parity pass; keep the gallery tile visual here.
+                });
+                return tile;
+            }
+            if(position-1>=photos.size())return tile;
+            Uri uri=photos.get(position-1);
+            ImageView image=new ImageView(getContext());
+            image.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            image.setTag(uri.toString());
+            tile.addView(image,new FrameLayout.LayoutParams(-1,-1));
+            tile.setOnClickListener(v->{owner.dismiss();if(listener!=null)listener.onSendPhoto();});
+            ATTACHMENT_PREVIEWS.execute(()->{
+                android.graphics.Bitmap bitmap=null;
+                try{
+                    if(Build.VERSION.SDK_INT>=29){
+                        bitmap=getContext().getContentResolver().loadThumbnail(uri,
+                                new android.util.Size(dp(150),dp(150)),null);
+                    }else{
+                        long id=ContentUris.parseId(uri);
+                        bitmap=MediaStore.Images.Thumbnails.getThumbnail(
+                                getContext().getContentResolver(),id,
+                                MediaStore.Images.Thumbnails.MINI_KIND,null);
+                    }
+                }catch(Exception ignored){}
+                final android.graphics.Bitmap result=bitmap;
+                if(result!=null)new Handler(Looper.getMainLooper()).post(()->{
+                    if(owner.isShowing()&&uri.toString().equals(image.getTag())
+                            &&image.getParent()!=null)image.setImageBitmap(result);
+                    else if(!result.isRecycled())result.recycle();
+                });
+            });
+            return tile;
+        }
     }
 
     private void addAttachmentOption(LinearLayout parent,String glyph,String title,String subtitle,

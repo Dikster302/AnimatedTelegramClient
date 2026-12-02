@@ -155,7 +155,7 @@ public final class NativeConversationHeaderView extends LinearLayout {
         LinearLayout menuRoot=new LinearLayout(getContext());
         menuRoot.setOrientation(VERTICAL);
         menuRoot.setPadding(dp(6),dp(6),dp(6),dp(6));
-        menuRoot.setBackground(roundBackground(Color.luminance(textColor)>.5f?0xF5222225:0xF5F4F5F7,18f));
+        menuRoot.setBackground(roundBackground(Color.luminance(textColor)>.5f?0xF2262930:0xF5F4F5F7,20f));
 
         addNotificationRow(menuRoot,dialog);
         View separator=new View(getContext());
@@ -186,9 +186,9 @@ public final class NativeConversationHeaderView extends LinearLayout {
         if(window!=null){
             window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
             WindowManager.LayoutParams params=window.getAttributes();
-            params.dimAmount=.16f;params.width=dp(292);params.height=WindowManager.LayoutParams.WRAP_CONTENT;
-            params.gravity=Gravity.TOP|Gravity.RIGHT;params.x=dp(8);params.y=dp(58);
-            window.setAttributes(params);window.setLayout(dp(292),WindowManager.LayoutParams.WRAP_CONTENT);
+            params.dimAmount=.10f;params.width=dp(248);params.height=WindowManager.LayoutParams.WRAP_CONTENT;
+            params.gravity=Gravity.TOP|Gravity.RIGHT;params.x=dp(8);params.y=dp(64);
+            window.setAttributes(params);window.setLayout(dp(248),WindowManager.LayoutParams.WRAP_CONTENT);
         }
         com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(menuRoot);
     }
@@ -369,18 +369,18 @@ public final class NativeConversationHeaderView extends LinearLayout {
     private void addMenuAction(LinearLayout parent,String glyph,String title,Runnable action,boolean arrow){
         LinearLayout item=new LinearLayout(getContext());
         item.setGravity(Gravity.CENTER_VERTICAL);item.setPadding(dp(8),0,dp(10),0);
-        item.setMinimumHeight(dp(48));item.setFocusable(true);item.setClickable(true);
+        item.setMinimumHeight(dp(50));item.setFocusable(true);item.setClickable(true);
         item.setBackground(SpecialgramUi.ripple(getContext(),0x22FFFFFF,Color.TRANSPARENT,12f));
-        TextView icon=text(getContext(),glyph,textColor,19,true);icon.setGravity(Gravity.CENTER);
-        item.addView(icon,new LayoutParams(dp(34),dp(48)));
-        TextView label=text(getContext(),title,textColor,15,false);
+        TextView icon=text(getContext(),glyph,textColor,20,false);icon.setGravity(Gravity.CENTER);
+        item.addView(icon,new LayoutParams(dp(34),dp(50)));
+        TextView label=text(getContext(),title,textColor,16,false);
         LayoutParams lp=new LayoutParams(0,LayoutParams.WRAP_CONTENT,1f);lp.leftMargin=dp(10);
         item.addView(label,lp);
         if(arrow){TextView chevron=text(getContext(),"›",mutedColor,22,false);
             item.addView(chevron,new LayoutParams(dp(24),dp(48)));}
         item.setContentDescription(title);
         if(action!=null)item.setOnClickListener(v->action.run());
-        parent.addView(item,new LayoutParams(LayoutParams.MATCH_PARENT,dp(48)));
+        parent.addView(item,new LayoutParams(LayoutParams.MATCH_PARENT,dp(50)));
     }
 
     private final class ArrowGlyph extends View {

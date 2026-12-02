@@ -47,29 +47,40 @@ public final class NativeMessageActionsDialog {
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         final Runnable[] afterDismiss={null};
         LinearLayout root=vertical(context);
-        root.setPadding(dp(context,6),dp(context,6),dp(context,6),dp(context,6));
-        GradientDrawable popup=background(Color.luminance(textColor)>.5f?0xF5222225:0xF5F4F5F7,dp(context,16));
+        root.setPadding(dp(context,8),dp(context,8),dp(context,8),dp(context,8));
+        GradientDrawable popup=background(Color.luminance(textColor)>.5f?0xF2262930:0xF5F4F5F7,dp(context,18));
         popup.setStroke(dp(context,1),dividerFor(textColor));
         root.setBackground(popup);
 
         LinearLayout reactions=new LinearLayout(context);
         reactions.setGravity(Gravity.CENTER);
+        reactions.setPadding(dp(context,5),dp(context,2),dp(context,5),dp(context,2));
+        reactions.setBackground(background(Color.luminance(textColor)>.5f?0xE62B2D32:0xF0ECEDEF,dp(context,28)));
+        LinearLayout.LayoutParams reactionParams=new LinearLayout.LayoutParams(-1,dp(context,46));
+        reactionParams.bottomMargin=dp(context,8);
         for(String emoji:REACTIONS){
-            TextView chip=label(context,emoji,textColor,22,false);
+            TextView chip=label(context,emoji,textColor,20,false);
             chip.setGravity(Gravity.CENTER);
-            chip.setMinimumHeight(dp(context,38));
-            chip.setBackground(SpecialgramUi.ripple(context,dividerFor(textColor),altSurfaceFor(textColor),20f));
+            chip.setMinHeight(dp(context,40));
+            chip.setBackground(SpecialgramUi.ripple(context,dividerFor(textColor),altSurfaceFor(textColor),22f));
             LinearLayout.LayoutParams rp=new LinearLayout.LayoutParams(0,dp(context,40),1f);
-            rp.setMargins(dp(context,1),0,dp(context,1),dp(context,5));
+            rp.setMargins(dp(context,1),0,dp(context,1),0);
             reactions.addView(chip,rp);
             chip.setOnClickListener(v->{if(listener!=null)listener.onReaction(message,emoji);dialog.dismiss();});
         }
-        root.addView(reactions);
+        TextView moreReactions=label(context,"⌄",mutedColor,22,true);
+        moreReactions.setGravity(Gravity.CENTER);
+        moreReactions.setBackground(SpecialgramUi.ripple(context,dividerFor(textColor),altSurfaceFor(textColor),22f));
+        reactions.addView(moreReactions,new LinearLayout.LayoutParams(dp(context,34),dp(context,40)));
+        root.addView(reactions,reactionParams);
         if(message.getOutgoing()&&message.isRead()){
-            TextView readStatus=label(context,"✓✓  Прочитано",mutedColor,12,true);
+            TextView readStatus=label(context,"✓✓  Прочитано",mutedColor,14,false);
             readStatus.setGravity(Gravity.CENTER_VERTICAL);
-            readStatus.setPadding(dp(context,12),dp(context,6),dp(context,12),dp(context,8));
-            root.addView(readStatus,new LinearLayout.LayoutParams(-1,dp(context,30)));
+            readStatus.setPadding(dp(context,14),dp(context,10),dp(context,12),dp(context,10));
+            root.addView(readStatus,new LinearLayout.LayoutParams(-1,dp(context,42)));
+            View readDivider=new View(context);
+            readDivider.setBackgroundColor(dividerFor(textColor));
+            root.addView(readDivider,new LinearLayout.LayoutParams(-1,dp(context,1)));
         }
 
         addActionRow(context,root,"↩","Ответить",textColor,"",mutedColor,
@@ -104,7 +115,7 @@ public final class NativeMessageActionsDialog {
             if(item!=null&&item.getId()==currentChatId&&item.isPrivateChat()){deleteForEveryone=true;break;}
         }
         final boolean canDeleteForEveryone=deleteForEveryone;
-        addActionRow(context,root,"⌫","Удалить",0xFFFF7185,"",mutedColor,
+        addActionRow(context,root,"⌫","Удалить",textColor,"",mutedColor,
                 ()->{if(listener!=null)listener.onDelete(message,canDeleteForEveryone);dialog.dismiss();});
         dialog.setContentView(root);
         dialog.setCancelable(true);
@@ -329,19 +340,19 @@ public final class NativeMessageActionsDialog {
                                      int color,String trailingGlyph,int trailingColor,Runnable action){
         LinearLayout row=new LinearLayout(context);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(context,12),0,dp(context,10),0);
-        row.setMinimumHeight(dp(context,48));
+        row.setPadding(dp(context,14),0,dp(context,12),0);
+        row.setMinimumHeight(dp(context,52));
         row.setFocusable(true);row.setClickable(true);
-        row.setBackground(SpecialgramUi.ripple(context,dividerFor(color),Color.luminance(color)==0f?0xFF303034:0xFFE9EAEC,10f));
-        TextView icon=label(context,glyph,color,17,true);icon.setGravity(Gravity.CENTER);
+        row.setBackground(SpecialgramUi.ripple(context,dividerFor(textColor),altSurfaceFor(textColor),10f));
+        TextView icon=label(context,glyph,color,20,false);icon.setGravity(Gravity.CENTER);
         row.addView(icon,new LinearLayout.LayoutParams(dp(context,32),dp(context,42)));
-        TextView caption=label(context,title,color,14,true);
-        row.addView(caption,new LinearLayout.LayoutParams(0,dp(context,40),1f));
-        TextView arrow=label(context,trailingGlyph,trailingColor,22,true);arrow.setGravity(Gravity.CENTER);
-        row.addView(arrow,new LinearLayout.LayoutParams(dp(context,24),dp(context,42)));
+        TextView caption=label(context,title,color,16,false);
+        row.addView(caption,new LinearLayout.LayoutParams(0,dp(context,44),1f));
+        TextView arrow=label(context,trailingGlyph,trailingColor,22,false);arrow.setGravity(Gravity.CENTER);
+        row.addView(arrow,new LinearLayout.LayoutParams(dp(context,24),dp(context,44)));
         row.setOnClickListener(v->{if(action!=null)action.run();});
-        LinearLayout.LayoutParams rowParams=new LinearLayout.LayoutParams(-1,dp(context,48));
-        rowParams.setMargins(0,dp(context,1),0,dp(context,1));
+        LinearLayout.LayoutParams rowParams=new LinearLayout.LayoutParams(-1,dp(context,54));
+        rowParams.setMargins(0,0,0,0);
         parent.addView(row,rowParams);
     }
 
@@ -356,14 +367,14 @@ public final class NativeMessageActionsDialog {
         window.setBackgroundDrawableResource(android.R.color.transparent);
         window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
         WindowManager.LayoutParams params=window.getAttributes();
-        params.dimAmount=.16f;
+        params.dimAmount=.10f;
         int screenWidth=context.getResources().getDisplayMetrics().widthPixels;
         int screenHeight=context.getResources().getDisplayMetrics().heightPixels;
-        int width=Math.min(dp(context,304),screenWidth-dp(context,24));
+        int width=Math.min(dp(context,264),screenWidth-dp(context,24));
         int[] location=new int[2];
         if(anchor!=null)anchor.getLocationOnScreen(location);
         int x=anchor==null?(screenWidth-width)/2:Math.max(dp(context,12),Math.min(screenWidth-width-dp(context,12),location[0]+anchor.getWidth()/2-width/2));
-        int estimatedHeight=dp(context,360);
+        int estimatedHeight=dp(context,420);
         int y=anchor==null?(screenHeight-estimatedHeight)/2:location[1]+anchor.getHeight()/2;
         if(y+estimatedHeight>screenHeight-dp(context,24))y=Math.max(dp(context,24),location[1]-estimatedHeight);
         y=Math.max(dp(context,24),Math.min(screenHeight-estimatedHeight-dp(context,24),y));
