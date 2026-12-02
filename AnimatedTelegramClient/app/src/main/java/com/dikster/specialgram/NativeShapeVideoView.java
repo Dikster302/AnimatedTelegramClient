@@ -17,14 +17,16 @@ public final class NativeShapeVideoView extends FrameLayout {
     private final String shape;
     private MediaPlayer player;
     private Surface surface;
+    private SurfaceTexture availableTexture;
+    private boolean playRequested;
 
     public NativeShapeVideoView(Context context,String path,String shape){
         super(context);this.path=path==null?"":path;this.shape=shape==null?"circle":shape;
         texture=new TextureView(context);texture.setOpaque(false);
         texture.setSurfaceTextureListener(new TextureView.SurfaceTextureListener(){
-            @Override public void onSurfaceTextureAvailable(SurfaceTexture value,int width,int height){start(value);}
+            @Override public void onSurfaceTextureAvailable(SurfaceTexture value,int width,int height){availableTexture=value;if(playRequested)start(value);}
             @Override public void onSurfaceTextureSizeChanged(SurfaceTexture value,int width,int height){}
-            @Override public boolean onSurfaceTextureDestroyed(SurfaceTexture value){release();return true;}
+            @Override public boolean onSurfaceTextureDestroyed(SurfaceTexture value){availableTexture=null;release();return true;}
             @Override public void onSurfaceTextureUpdated(SurfaceTexture value){}
         });
         addView(texture,new LayoutParams(LayoutParams.MATCH_PARENT,LayoutParams.MATCH_PARENT));
@@ -45,7 +47,12 @@ public final class NativeShapeVideoView extends FrameLayout {
         }catch(IOException|RuntimeException error){release();}
     }
 
-    public void stop(){release();}
+    /** Starts only after an explicit user action. */
+    public void play(){playRequested=true;if(availableTexture!=null){if(player!=null){try{player.start();return;}catch(RuntimeException ignored){release();}}start(availableTexture);}}
+
+    public void pause(){playRequested=false;if(player!=null){try{player.pause();}catch(RuntimeException ignored){}}}
+
+    public void stop(){playRequested=false;release();}
 
     private void release(){
         if(player!=null){try{player.stop();}catch(RuntimeException ignored){}try{player.release();}catch(RuntimeException ignored){}player=null;}
