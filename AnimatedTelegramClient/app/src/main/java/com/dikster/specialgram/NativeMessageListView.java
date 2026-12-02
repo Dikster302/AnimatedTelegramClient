@@ -532,7 +532,12 @@ public final class NativeMessageListView extends LinearLayout {
             checkBg.setColor(selected?accentColor:0x66000000);
             checkBg.setStroke(dp(1),selected?accentColor:0xFFB8C0CC);
             selectionCheck.setBackground(checkBg);
-            bubbleHolder.setPadding(selectionMode?dp(34):0,0,0,0);
+            FrameLayout.LayoutParams bubbleParams=(FrameLayout.LayoutParams)bubble.getLayoutParams();
+            bubbleParams.leftMargin=selectionMode?dp(34):0;
+            bubble.setLayoutParams(bubbleParams);
+            FrameLayout.LayoutParams overlayParams=(FrameLayout.LayoutParams)selectionTouchOverlay.getLayoutParams();
+            overlayParams.leftMargin=selectionMode?dp(34):0;
+            selectionTouchOverlay.setLayoutParams(overlayParams);
             replyHint.setTextColor(accentColor);
             TgMessage previous=position>0?messages.get(position-1):null;
             TgMessage next=position+1<messages.size()?messages.get(position+1):null;
