@@ -557,14 +557,6 @@ public final class NativeMessageComposerView extends LinearLayout {
         handleParams.bottomMargin=dp(8);
         sheet.addView(handle,handleParams);
 
-        TextView heading=text(getContext(),"Прикрепить",textColor,20,true);
-        heading.setGravity(Gravity.CENTER_VERTICAL);
-        heading.setPadding(dp(14),0,dp(14),0);
-        LinearLayout.LayoutParams headingParams=new LinearLayout.LayoutParams(
-                LayoutParams.MATCH_PARENT,dp(46));
-        headingParams.bottomMargin=dp(4);
-        sheet.addView(heading,headingParams);
-
         GridView gallery=new GridView(getContext());
         gallery.setNumColumns(3);
         gallery.setHorizontalSpacing(dp(3));
