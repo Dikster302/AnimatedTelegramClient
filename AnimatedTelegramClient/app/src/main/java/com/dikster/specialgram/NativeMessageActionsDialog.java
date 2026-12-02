@@ -158,23 +158,7 @@ public final class NativeMessageActionsDialog {
         }
         final boolean canDeleteForEveryone=deleteForEveryone;
         addActionRow(context,menuPanel,"⌫","Удалить",textColor,"",mutedColor,()->{
-            CheckBox revoke=new CheckBox(context);
-            revoke.setText("Удалить также для собеседника");
-            revoke.setTextColor(textColor);
-            revoke.setButtonTintList(ColorStateList.valueOf(accentColor));
-            revoke.setChecked(canDeleteForEveryone);
-            revoke.setEnabled(canDeleteForEveryone);
-            LinearLayout content=vertical(context);
-            content.setPadding(dp(context,22),dp(context,8),dp(context,22),dp(context,4));
-            content.addView(label(context,"Удалить это сообщение?",textColor,16,true));
-            if(canDeleteForEveryone)content.addView(revoke);
-            new android.app.AlertDialog.Builder(context)
-                    .setView(content)
-                    .setNegativeButton("Отмена",(d,w)->{})
-                    .setPositiveButton("Удалить",(d,w)->{
-                        if(listener!=null)listener.onDelete(message,
-                                canDeleteForEveryone&&revoke.isChecked());
-                    }).show();
+            if(listener!=null)listener.onDelete(message,canDeleteForEveryone);
             dialog.dismiss();
         });
         dialog.setContentView(root);
