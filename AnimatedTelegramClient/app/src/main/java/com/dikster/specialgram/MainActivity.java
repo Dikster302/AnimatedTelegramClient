@@ -365,10 +365,10 @@ public final class MainActivity extends Activity implements LifecycleOwner {
         if(screen==null||root==null)return;
         lastAppliedFontScale=Float.NaN;
         float density=getResources().getDisplayMetrics().density;
-        View previous=root.getChildCount()>0?root.getChildAt(root.getChildCount()-1):null;
+        View current=root.getChildCount()>0?root.getChildAt(root.getChildCount()-1):null;
+        final View previous=current==screen?null:current;
         // A screen switch is a two-sided transition: keep the current screen visible
         // underneath while the destination enters, then detach it after the fade-out.
-        if(previous==screen)previous=null;
         if(screen.getParent() instanceof android.view.ViewGroup){
             ((android.view.ViewGroup)screen.getParent()).removeView(screen);
         }
