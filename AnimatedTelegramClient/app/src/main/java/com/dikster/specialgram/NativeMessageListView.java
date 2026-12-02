@@ -158,7 +158,7 @@ public final class NativeMessageListView extends LinearLayout {
                         NativeMessageListView.this.listener.onLoadOlder();
                 }
                 previousFirstVisible=first;
-                updateJumpButton(total<=0||view.getLastVisiblePosition()>=total-1);
+                updateJumpButton(total<=0||isAtBottom());
             }
         });
         update(chatId,messages,searchMode,searchIndex,text,muted,accent,incoming,outgoing,panel,radius,listener);
@@ -284,7 +284,12 @@ public final class NativeMessageListView extends LinearLayout {
     }
 
     private boolean isAtBottom(){
-        return messages.isEmpty()||list.getLastVisiblePosition()>=messages.size()-1;
+        if(messages.isEmpty())return true;
+        int lastVisible=list.getLastVisiblePosition();
+        if(lastVisible<messages.size()-1)return false;
+        int childIndex=lastVisible-list.getFirstVisiblePosition();
+        View lastChild=list.getChildAt(childIndex);
+        return lastChild==null||lastChild.getBottom()<=list.getHeight()-list.getPaddingBottom();
     }
 
     private void updateJumpButton(boolean atBottom){
