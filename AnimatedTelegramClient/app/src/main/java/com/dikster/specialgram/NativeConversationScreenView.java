@@ -392,6 +392,9 @@ public final class NativeConversationScreenView extends FrameLayout {
         if(!searchOpen||searchQuery.trim().isEmpty()||chat==null||"Секретный чат".equals(chat.getKind())){
             listener.onSearchMessages("");return;
         }
+        // Invalidate an in-flight response from the previous query immediately.
+        // Otherwise it can briefly repopulate stale results while this query is debounced.
+        listener.onSearchMessages("");
         handler.postDelayed(pendingSearch,350L);
     }
 
