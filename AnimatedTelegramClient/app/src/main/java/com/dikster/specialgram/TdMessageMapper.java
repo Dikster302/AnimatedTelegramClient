@@ -192,7 +192,12 @@ public final class TdMessageMapper {
             String caption = ((TdApi.MessageVideo) content).caption == null ? "" :
                     safe(((TdApi.MessageVideo) content).caption.text);
             String shape = TdMessageActionsController.decodeVideoShape(caption);
-            String visibleCaption=caption.replace(TdMessageActionsController.encodeVideoShape(shape),"").trim();
+            String shapeMarker=TdMessageActionsController.encodeVideoShape(shape);
+            boolean hasShapeMarker=caption.contains(shapeMarker);
+            // Ordinary Telegram videos stay rectangular. Only videos carrying an
+            // explicit Specialgram marker use the selected custom clipping shape.
+            if(!hasShapeMarker)shape="rect";
+            String visibleCaption=hasShapeMarker?caption.replace(shapeMarker,"").trim():caption.trim();
             if(needsDownload(file)&&media!=null)media.onMediaFileDeferred(file,message.id,"video");
             return new TgMessage(message.id, visibleCaption.isEmpty()
                     ? "🎥 Видео · " + TdMessageTextFormatter.videoShapeTitle(shape) : visibleCaption,

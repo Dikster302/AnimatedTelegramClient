@@ -148,6 +148,10 @@ public final class NativeMessageBubbleView extends LinearLayout {
         bubble.setOrientation(VERTICAL);
         boolean videoNoteMessage="videoNote".equals(message.getMediaKind());
         boolean stickerMessage="sticker".equals(message.getMediaKind());
+        // Regular MessageVideo can also carry a Specialgram shape marker. Render
+        // those marked videos with the same clipped surface as video notes.
+        boolean shapedVideoMessage="video".equals(message.getMediaKind())
+                &&!empty(message.getVideoPath())&&!"rect".equals(message.getVideoShape());
         // Media messages use a nearly transparent, tight capsule; the media itself
         // stays visually dominant and any caption is laid out beneath it.
         boolean photoMessage="photo".equals(message.getMediaKind())&&!empty(message.getPhotoPath());
@@ -155,10 +159,10 @@ public final class NativeMessageBubbleView extends LinearLayout {
                 ||(!empty(message.getVideoPath())&&!videoNoteMessage);
         boolean mediaMessage=photoMessage||regularVideoMessage;
         int mediaPadding=mediaMessage?dp(3):0;
-        bubble.setPadding(videoNoteMessage||stickerMessage?0:mediaMessage?mediaPadding:dp(11),
-                videoNoteMessage||stickerMessage?0:mediaMessage?mediaPadding:dp(7),
-                videoNoteMessage||stickerMessage?0:mediaMessage?mediaPadding:dp(11),
-                videoNoteMessage||stickerMessage?0:mediaMessage?mediaPadding:dp(7));
+        bubble.setPadding(videoNoteMessage||stickerMessage||shapedVideoMessage?0:mediaMessage?mediaPadding:dp(11),
+                videoNoteMessage||stickerMessage||shapedVideoMessage?0:mediaMessage?mediaPadding:dp(7),
+                videoNoteMessage||stickerMessage||shapedVideoMessage?0:mediaMessage?mediaPadding:dp(11),
+                videoNoteMessage||stickerMessage||shapedVideoMessage?0:mediaMessage?mediaPadding:dp(7));
         float r = dp(Math.max(radius, 26f));
         float join = dp(Math.max(11f, Math.min(14f, radius * 0.72f)));
         float topLeft = !message.getOutgoing() && previousGrouped ? join : r;
@@ -166,7 +170,7 @@ public final class NativeMessageBubbleView extends LinearLayout {
         float bottomLeft = !message.getOutgoing() && nextGrouped ? join : r;
         float bottomRight = message.getOutgoing() && nextGrouped ? join : r;
         GradientDrawable shape;
-        if (videoNoteMessage || stickerMessage) {
+        if (videoNoteMessage || stickerMessage || shapedVideoMessage) {
             shape = new GradientDrawable(); shape.setColor(Color.TRANSPARENT);
         } else if(mediaMessage){
             shape = new GradientDrawable();
@@ -266,7 +270,8 @@ public final class NativeMessageBubbleView extends LinearLayout {
         } else if ("videoNote".equals(kind)) {
             addVideo(bubble,message.getVideoPath(),true);
         } else if ("video".equals(kind)) {
-            addVideo(bubble,message.getVideoPath(),false);
+            addVideo(bubble,message.getVideoPath(),
+                    !"rect".equals(message.getVideoShape()));
             if(!empty(message.getText())&&!"🎥 Видео".equals(message.getText()))
                 bubble.addView(text(message.getText(),textColor,15,false));
         } else if (!empty(message.getVideoPath())) {
