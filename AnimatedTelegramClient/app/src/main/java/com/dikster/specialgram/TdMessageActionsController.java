@@ -177,7 +177,10 @@ public final class TdMessageActionsController {
         video.supportsStreaming = true;
         TdApi.InputMessageVideo content = new TdApi.InputMessageVideo();
         content.video = video;
-        content.caption = new TdApi.FormattedText(encodeVideoShape(shape), null);
+        // A gallery-selected video is a regular Telegram video, never a video note.
+        // Keep the video-note shape preference out of its caption so the mapper
+        // cannot mistake an ordinary attachment for a custom circular video.
+        content.caption = null;
         sendMessage(chatId, content);
     }
 
