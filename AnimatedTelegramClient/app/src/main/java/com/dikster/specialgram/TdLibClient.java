@@ -758,9 +758,9 @@ public final class TdLibClient implements AutoCloseable {
         operationsController = new TdClientOperationsController(new TdClientOperationsController.Listener() {
             @Override public Long myUserId() { return myUserId; }
             @Override public boolean isAuthorized() { return auth.getValue() == Auth.Ready; }
-            @Override public void sendAuthorization(TdApi.Function<?> function, Runnable onFinished) {
+            @Override public void sendAuthorization(TdApi.Function<?> function, Runnable onFinished, java.util.function.Consumer<TdApi.Error> onError) {
                 send(function, result -> { if (onFinished != null) onFinished.run(); },
-                        error -> { if (onFinished != null) onFinished.run(); }, false);
+                        error -> { if (onFinished != null) onFinished.run(); if (onError != null) onError.accept(error); }, false);
             }
             @Override public void sendPushNotification(TdApi.Function<?> function) {
                 send(function, null, error -> {

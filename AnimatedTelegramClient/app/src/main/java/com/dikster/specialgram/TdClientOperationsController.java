@@ -9,7 +9,7 @@ public final class TdClientOperationsController {
     public interface Listener {
         Long myUserId();
         boolean isAuthorized();
-        void sendAuthorization(TdApi.Function<?> function, Runnable onFinished);
+        void sendAuthorization(TdApi.Function<?> function, Runnable onFinished, java.util.function.Consumer<TdApi.Error> onError);
         void sendPushNotification(TdApi.Function<?> function);
         boolean isReactionChosen(long messageId, String emoji);
         void clearOperationError();
@@ -104,7 +104,9 @@ public final class TdClientOperationsController {
     private void sendAuthorization(TdApi.Function<?> function) {
         if (function == null || !authorizationRequestInFlight.compareAndSet(false, true)) return;
         try {
-            listener.sendAuthorization(function, () -> authorizationRequestInFlight.set(false));
+            listener.sendAuthorization(function, () -> authorizationRequestInFlight.set(false), error -> {
+                if (error != null) listener.reportOperationError("Ошибка авторизации Telegram (" + error.code + "): " + (error.message == null ? "не удалось отправить запрос" : error.message));
+            });
         } catch (RuntimeException failure) {
             authorizationRequestInFlight.set(false);
             throw failure;
