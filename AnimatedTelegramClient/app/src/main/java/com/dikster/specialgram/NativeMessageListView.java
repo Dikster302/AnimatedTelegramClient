@@ -138,7 +138,13 @@ public final class NativeMessageListView extends LinearLayout {
         long anchorId=oldFirst>=0&&oldFirst<messages.size()?messages.get(oldFirst).getId():0L;
         View firstChild=list.getChildAt(0);
         int oldTop=firstChild==null?0:firstChild.getTop();
-        boolean wasAtBottom=messages.isEmpty()||list.getLastVisiblePosition()>=messages.size()-1;
+        View lastChild=list.getChildAt(list.getChildCount()-1);
+        // Being able to see the last row is not the same as being at the bottom:
+        // the row may be only partly visible while the user is reading older content.
+        // Treat the list as bottom-pinned only when the last row is fully in the viewport.
+        int bottomTolerance=Math.max(1,Math.round(2f*getResources().getDisplayMetrics().density));
+        boolean wasAtBottom=messages.isEmpty()||(list.getLastVisiblePosition()>=messages.size()-1
+                &&lastChild!=null&&lastChild.getBottom()<=list.getHeight()-list.getPaddingBottom()+bottomTolerance);
         long nextLastMessageId=values==null||values.isEmpty()?0L:values.get(values.size()-1).getId();
         chatId=newChatId;searchMode=searching;searchIndex=index;
         textColor=text;mutedColor=muted;accentColor=accent;incomingColor=incoming;
