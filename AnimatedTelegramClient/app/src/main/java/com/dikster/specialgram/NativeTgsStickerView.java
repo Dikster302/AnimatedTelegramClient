@@ -22,6 +22,7 @@ public final class NativeTgsStickerView extends LottieAnimationView {
     private volatile boolean stopped;
     private volatile boolean ready;
     private volatile boolean attached;
+    private volatile boolean playbackEnabled = true;
 
     public NativeTgsStickerView(Context context, String path) {
         super(context);
@@ -64,10 +65,23 @@ public final class NativeTgsStickerView extends LottieAnimationView {
                         if (stopped) return;
                         setComposition(composition);
                         ready = true;
-                        if (attached) playAnimation();
+                        updatePlaybackState();
                     }))
                     .addFailureListener(error -> { });
         });
+    }
+
+    public void setPlaybackEnabled(boolean enabled) {
+        playbackEnabled = enabled;
+        updatePlaybackState();
+    }
+
+    private void updatePlaybackState() {
+        if (stopped || !attached || !ready || !playbackEnabled) {
+            pauseAnimation();
+            return;
+        }
+        resumeAnimation();
     }
 
     public void stop() {
@@ -78,7 +92,7 @@ public final class NativeTgsStickerView extends LottieAnimationView {
     @Override protected void onAttachedToWindow() {
         super.onAttachedToWindow();
         attached = true;
-        if (ready && !stopped) resumeAnimation();
+        updatePlaybackState();
     }
 
     @Override protected void onDetachedFromWindow() {

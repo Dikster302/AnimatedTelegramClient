@@ -36,7 +36,7 @@ import java.util.List;
 /** Native Java rendering for a single chat message bubble. */
 public final class NativeMessageBubbleView extends LinearLayout {
     public interface Listener {
-        void onLongPress();
+        void onLongPress(View anchor);
         void onReaction(String emoji);
         default void onDownloadMedia() { }
     }
@@ -50,6 +50,7 @@ public final class NativeMessageBubbleView extends LinearLayout {
     private NativeShapeVideoView shapeVideo;
     private NativeGifView gifView;
     private NativeTgsStickerView tgsStickerView;
+    private NativeWebmStickerView webmStickerView;
     private boolean hasBeenAttached;
     private ImageView mediaImage;
     private String mediaImagePath="";
@@ -88,7 +89,7 @@ public final class NativeMessageBubbleView extends LinearLayout {
                 message=value;
                 plainTextBody.setText(buildTextWithFooter(value));
                 bubbleContainer.setContentDescription((value.getOutgoing()?"Ваше сообщение: ":"Сообщение: ")
-                        + (empty(value.getText())?"Медиафайл":value.getText()) + ". Удерживайте для действий");
+                        + (empty(value.getText())?"Медиафайл":value.getText()) + ". Удерживайте для выделения");
             } else {
                 this.message = value;
                 render();
@@ -148,10 +149,6 @@ public final class NativeMessageBubbleView extends LinearLayout {
         bubble.setOrientation(VERTICAL);
         boolean videoNoteMessage="videoNote".equals(message.getMediaKind());
         boolean stickerMessage="sticker".equals(message.getMediaKind());
-        // Regular MessageVideo can also carry a Specialgram shape marker. Render
-        // those marked videos with the same clipped surface as video notes.
-        boolean shapedVideoMessage="video".equals(message.getMediaKind())
-                &&!empty(message.getVideoPath())&&!"rect".equals(message.getVideoShape());
         // Media messages use a nearly transparent, tight capsule; the media itself
         // stays visually dominant and any caption is laid out beneath it.
         boolean photoMessage="photo".equals(message.getMediaKind())&&!empty(message.getPhotoPath());
@@ -159,18 +156,18 @@ public final class NativeMessageBubbleView extends LinearLayout {
                 ||(!empty(message.getVideoPath())&&!videoNoteMessage);
         boolean mediaMessage=photoMessage||regularVideoMessage;
         int mediaPadding=mediaMessage?dp(3):0;
-        bubble.setPadding(videoNoteMessage||stickerMessage||shapedVideoMessage?0:mediaMessage?mediaPadding:dp(11),
-                videoNoteMessage||stickerMessage||shapedVideoMessage?0:mediaMessage?mediaPadding:dp(7),
-                videoNoteMessage||stickerMessage||shapedVideoMessage?0:mediaMessage?mediaPadding:dp(11),
-                videoNoteMessage||stickerMessage||shapedVideoMessage?0:mediaMessage?mediaPadding:dp(7));
-        float r = dp(Math.max(radius, 26f));
-        float join = dp(Math.max(11f, Math.min(14f, radius * 0.72f)));
+        bubble.setPadding(videoNoteMessage||stickerMessage?0:mediaMessage?mediaPadding:dp(10),
+                videoNoteMessage||stickerMessage?0:mediaMessage?mediaPadding:dp(6),
+                videoNoteMessage||stickerMessage?0:mediaMessage?mediaPadding:dp(10),
+                videoNoteMessage||stickerMessage?0:mediaMessage?mediaPadding:dp(6));
+        float r = dp(Math.max(radius, 18f));
+        float join = dp(Math.max(8f, Math.min(11f, radius * 0.62f)));
         float topLeft = !message.getOutgoing() && previousGrouped ? join : r;
         float topRight = message.getOutgoing() && previousGrouped ? join : r;
         float bottomLeft = !message.getOutgoing() && nextGrouped ? join : r;
         float bottomRight = message.getOutgoing() && nextGrouped ? join : r;
         GradientDrawable shape;
-        if (videoNoteMessage || stickerMessage || shapedVideoMessage) {
+        if (videoNoteMessage || stickerMessage) {
             shape = new GradientDrawable(); shape.setColor(Color.TRANSPARENT);
         } else if(mediaMessage){
             shape = new GradientDrawable();
@@ -185,11 +182,8 @@ public final class NativeMessageBubbleView extends LinearLayout {
         bubble.setBackground(shape);
         bubble.setFocusable(true);
         bubble.setContentDescription((message.getOutgoing()?"Ваше сообщение: ":"Сообщение: ")
-                + (empty(message.getText())?"Медиафайл":message.getText()) + ". Удерживайте для действий");
-        bubble.setOnLongClickListener(v -> {
-            if (listener != null) listener.onLongPress();
-            return true;
-        });
+                + (empty(message.getText())?"Медиафайл":message.getText()) + ". Удерживайте для выделения");
+        bindMessageLongPress(bubble);
 
         if (message.getReplyToMessageId() != 0L) {
             LinearLayout replyRow = new LinearLayout(getContext());
@@ -225,13 +219,18 @@ public final class NativeMessageBubbleView extends LinearLayout {
             if (!empty(message.getMediaPath())) {
                 String stickerPath=message.getMediaPath();
                 String stickerMime=safe(message.getMediaMimeType()).toLowerCase(Locale.US);
-                if(stickerMime.startsWith("video/")
-                        ||stickerPath.toLowerCase(Locale.US).endsWith(".webm")
-                        ||stickerPath.toLowerCase(Locale.US).endsWith(".mp4")){
-                    addVideo(stickerBubbleContainer(bubble),stickerPath,false);
-                }else if("application/x-tgsticker".equals(stickerMime)
+                if (stickerMime.startsWith("video/webm")
+                        || stickerPath.toLowerCase(Locale.US).endsWith(".webm")) {
+                    webmStickerView = new NativeWebmStickerView(getContext(), stickerPath);
+                    bindMessageLongPress(webmStickerView);
+                    bubble.addView(webmStickerView, new LayoutParams(dp(190), dp(190)));
+                } else if (stickerMime.startsWith("video/")
+                        || stickerPath.toLowerCase(Locale.US).endsWith(".mp4")) {
+                    addVideo(stickerBubbleContainer(bubble), stickerPath, false);
+                } else if ("application/x-tgsticker".equals(stickerMime)
                         ||stickerPath.toLowerCase(Locale.US).endsWith(".tgs")){
                     tgsStickerView=new NativeTgsStickerView(getContext(),stickerPath);
+                    bindMessageLongPress(tgsStickerView);
                     bubble.addView(tgsStickerView,new LayoutParams(dp(190),dp(190)));
                 }else addImage(bubble,stickerPath,156,156,false);
             } else bubble.addView(text("Стикер загружается…", mutedColor, 13, false));
@@ -250,7 +249,7 @@ public final class NativeMessageBubbleView extends LinearLayout {
                     message.getMediaDuration(), textColor, mutedColor, accentColor,
                     message.getMediaWaveform(), voiceNote);
             player.setOnMessageLongClickListener(v -> {
-                if (listener != null) listener.onLongPress();
+                if (listener != null) listener.onLongPress(NativeMessageBubbleView.this);
                 return true;
             });
             int playerWidth = voiceNote ? dp(player.getPreferredBubbleWidthDp()) : LayoutParams.WRAP_CONTENT;
@@ -260,6 +259,7 @@ public final class NativeMessageBubbleView extends LinearLayout {
             if(animationPath.toLowerCase(Locale.US).endsWith(".gif")
                     ||"image/gif".equalsIgnoreCase(message.getMediaMimeType())){
                 gifView=new NativeGifView(getContext(),animationPath);
+                bindMessageLongPress(gifView);
                 if(gifView.isPlayable())bubble.addView(gifView,new LayoutParams(dp(230),dp(230)));
                 else bubble.addView(text("Не удалось воспроизвести GIF",mutedColor,13,false));
             }else addVideo(bubble,animationPath,false);
@@ -270,8 +270,7 @@ public final class NativeMessageBubbleView extends LinearLayout {
         } else if ("videoNote".equals(kind)) {
             addVideo(bubble,message.getVideoPath(),true);
         } else if ("video".equals(kind)) {
-            addVideo(bubble,message.getVideoPath(),
-                    !"rect".equals(message.getVideoShape()));
+            addVideo(bubble,message.getVideoPath(),false);
             if(!empty(message.getText())&&!"🎥 Видео".equals(message.getText()))
                 bubble.addView(text(message.getText(),textColor,15,false));
         } else if (!empty(message.getVideoPath())) {
@@ -323,6 +322,7 @@ public final class NativeMessageBubbleView extends LinearLayout {
                 chip.setFocusable(true);chip.setClickable(true);
                 chip.setContentDescription("Реакция "+reaction.getEmoji()+", "+reaction.getCount());
                 chip.setOnClickListener(v -> { if (listener != null) listener.onReaction(reaction.getEmoji()); });
+                bindMessageLongPress(chip);
                 LayoutParams cp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
                 cp.rightMargin = dp(5);
                 reactions.addView(chip, cp);
@@ -395,6 +395,7 @@ public final class NativeMessageBubbleView extends LinearLayout {
                 getContext().startActivity(new Intent(Intent.ACTION_VIEW,map));
             }catch(Exception ignored){}
         });
+        bindMessageLongPress(card);
         parent.addView(card);
     }
 
@@ -431,6 +432,7 @@ public final class NativeMessageBubbleView extends LinearLayout {
                 }catch(Exception ignored){}
             });
         }
+        bindMessageLongPress(card);
         parent.addView(card);
     }
 
@@ -444,6 +446,7 @@ public final class NativeMessageBubbleView extends LinearLayout {
         row.setContentDescription("Открыть файл "+(empty(message.getMediaName())?"":message.getMediaName()));
         row.setOnClickListener(v -> MediaPreparation.openDownloadedMedia(getContext(),
                 message.getMediaPath(), message.getMediaMimeType()));
+        bindMessageLongPress(row);
         NativeActionGlyphView icon = new NativeActionGlyphView(getContext(),
                 NativeActionGlyphView.DOCUMENT,textColor);
         row.addView(icon,new LayoutParams(dp(32),dp(36)));
@@ -494,6 +497,7 @@ public final class NativeMessageBubbleView extends LinearLayout {
                 empty(message.getMediaPath()) ? path : message.getMediaPath(), "image/*",
                 photoGalleryPaths, photoGalleryIndex));
         }
+        bindMessageLongPress(image);
         parent.addView(image, new LayoutParams(dp(width), LayoutParams.WRAP_CONTENT));
         final int targetWidth=dp(width)*2,targetHeight=dp(maxHeight)*2;
         MESSAGE_IMAGE_LOADER.execute(()->{
@@ -545,15 +549,15 @@ public final class NativeMessageBubbleView extends LinearLayout {
             });
             // Long press on a video note opens the same message action sheet as text/media.
             // Playback sound remains controlled by the player's on-screen controls.
-            shapeVideo.setOnLongClickListener(v->{
-                if(listener!=null)listener.onLongPress();
+            shapeVideo.setOnMessageLongClickListener(v->{
+                if(listener!=null)listener.onLongPress(NativeMessageBubbleView.this);
                 return true;
             });
             parent.addView(shapeVideo, new LayoutParams(dp(224), dp(224)));
         } else {
             shapeVideo=new NativeShapeVideoView(getContext(),path,"rect");
             shapeVideo.setOnOptionsClickListener(()->{
-                if(listener!=null)listener.onLongPress();
+                if(listener!=null)listener.onLongPress(NativeMessageBubbleView.this);
             });
             shapeVideo.setOnDownloadClickListener(()->{
                 if(listener!=null)listener.onDownloadMedia();
@@ -563,6 +567,10 @@ public final class NativeMessageBubbleView extends LinearLayout {
                 if(shapeVideo.isDownloaded())
                     NativeVideoViewerDialog.show(getContext(),path);
                 else shapeVideo.performDownloadClick();
+            });
+            shapeVideo.setOnMessageLongClickListener(v->{
+                if(listener!=null)listener.onLongPress(NativeMessageBubbleView.this);
+                return true;
             });
             // Width is bounded by the message bubble; height is measured from the
             // source video's own dimensions (portrait, landscape, or square).
@@ -578,6 +586,7 @@ public final class NativeMessageBubbleView extends LinearLayout {
         if (shapeVideo != null) { shapeVideo.stop(); shapeVideo = null; }
         if(gifView!=null){gifView.stop();gifView=null;}
         if(tgsStickerView!=null){tgsStickerView.stop();tgsStickerView=null;}
+        if(webmStickerView!=null){webmStickerView.stop();webmStickerView=null;}
         if (bitmap != null && !bitmap.isRecycled()) bitmap.recycle();
         bitmap = null;
         mediaImage=null;
@@ -589,6 +598,14 @@ public final class NativeMessageBubbleView extends LinearLayout {
         drawable.setColor(color);
         drawable.setCornerRadius(dp(Math.max(0,radiusDp)));
         return drawable;
+    }
+
+    private void bindMessageLongPress(View target) {
+        target.setLongClickable(true);
+        target.setOnLongClickListener(v -> {
+            if (listener != null) listener.onLongPress(NativeMessageBubbleView.this);
+            return true;
+        });
     }
 
     private TextView text(String value, int color, int size, boolean bold) {

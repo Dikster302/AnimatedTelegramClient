@@ -208,6 +208,15 @@ public final class NativeShapeVideoView extends FrameLayout {
         if(actionButton!=null){actionButton.setText("↓");actionButton.setContentDescription(value?"Загрузка видео":"Загрузить видео");}
         invalidate();
     }
+    /** Routes long-presses on the video surface and its child controls to message selection. */
+    public void setOnMessageLongClickListener(android.view.View.OnLongClickListener listener){
+        setLongClickable(true);
+        setOnLongClickListener(listener);
+        if(actionButton!=null){actionButton.setLongClickable(true);actionButton.setOnLongClickListener(listener);}
+        if(optionsButton!=null){optionsButton.setLongClickable(true);optionsButton.setOnLongClickListener(listener);}
+        if(muteIndicator!=null){muteIndicator.setLongClickable(true);muteIndicator.setOnLongClickListener(listener);}
+    }
+
     public void setOnDownloadClickListener(Runnable callback){downloadClick=callback;}
     public void setOnOptionsClickListener(Runnable callback){
         optionsClick=callback;
