@@ -11,7 +11,7 @@ android {
         applicationId = "com.dikster.specialgram"
         minSdk = 24
         targetSdk = 35
-        versionCode = 10
+        versionCode = 410
         versionName = "0.4.6"
         ndk { abiFilters += "arm64-v8a" }
         externalNativeBuild { cmake { cppFlags += listOf("-std=c++17") } }
