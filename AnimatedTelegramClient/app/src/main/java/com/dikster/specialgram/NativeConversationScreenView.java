@@ -1,6 +1,7 @@
 package com.dikster.specialgram;
 
 import android.content.Context;
+import android.net.Uri;
 import android.graphics.Color;
 import android.os.Handler;
 import android.os.Looper;
@@ -27,6 +28,7 @@ public final class NativeConversationScreenView extends FrameLayout {
         default void onStartCall(long userId) { }
         default void onStartVideoCall(long userId) { }
         void onBack();
+        default void onDeleteChat(TgChat chat) { }
         void onSend(String text,boolean animated,Long replyToMessageId);
         void onDraftChanged(String text);
         void onDeleteMessage(TgMessage message,boolean forEveryone);
@@ -42,6 +44,8 @@ public final class NativeConversationScreenView extends FrameLayout {
         void onDismissOperationError();
         void onLoadOlderMessages();
         void onSendPhoto();
+        default void onSendMedia(Uri uri,boolean video){if(video)onSendVideo();else onSendPhoto();}
+        default void onCapturePhoto(){ }
         void onSendVideo();
         void onSendMusic();
         void onSendGif();
@@ -85,6 +89,7 @@ public final class NativeConversationScreenView extends FrameLayout {
 
     private final NativeConversationHeaderView.Listener headerListener=new NativeConversationHeaderView.Listener(){
         @Override public void onBack(){if(listener!=null)listener.onBack();}
+        @Override public void onDeleteChat(TgChat value){if(listener!=null)listener.onDeleteChat(value);}
         @Override public void onOpenProfile(){openProfile();}
         @Override public void onSearch(){searchOpen=true;searchQuery="";searchIndex=0;requestSearch();render();}
         @Override public void onClearHistory(){
@@ -101,7 +106,7 @@ public final class NativeConversationScreenView extends FrameLayout {
         @Override public void onClose(){searchOpen=false;searchQuery="";searchIndex=0;requestSearch();render();}
     };
     private final NativeMessageListView.Listener listListener=new NativeMessageListView.Listener(){
-        @Override public void onLongPress(TgMessage message){showMessageActions(message);}
+        @Override public void onLongPress(TgMessage message,View anchor){showMessageActions(message,anchor);}
         @Override public void onReaction(TgMessage message,String emoji){if(listener!=null)listener.onReactToMessage(message,emoji);}
         @Override public void onDownloadMedia(TgMessage message){
             if(listener!=null)listener.onDownloadMessageMedia(message);
@@ -113,6 +118,33 @@ public final class NativeConversationScreenView extends FrameLayout {
             render();
         }
         @Override public void onLoadOlder(){if(listener!=null)listener.onLoadOlderMessages();}
+        @Override public void onDeleteSelected(List<TgMessage> selected){
+            boolean canRevoke=chat!=null&&chat.isPrivateChat();
+            if(!canRevoke&&selected!=null&&!selected.isEmpty()){
+                canRevoke=true;
+                for(TgMessage item:selected)if(item==null||!item.getOutgoing()){canRevoke=false;break;}
+            }
+            final boolean canRevokeSelected=canRevoke;
+            android.widget.CheckBox revoke=new android.widget.CheckBox(getContext());
+            revoke.setText("Удалить также для собеседника");
+            revoke.setTextColor(textColor);
+            revoke.setButtonTintList(android.content.res.ColorStateList.valueOf(accentColor));
+            revoke.setChecked(canRevokeSelected);revoke.setEnabled(canRevokeSelected);
+            LinearLayout content=new LinearLayout(getContext());
+            content.setOrientation(LinearLayout.VERTICAL);
+            content.setPadding(dp(22),dp(10),dp(22),dp(4));
+            android.widget.TextView prompt=new android.widget.TextView(getContext());
+            prompt.setText("Удалить выбранные сообщения ("+selected.size()+")?");
+            prompt.setTextColor(textColor);prompt.setTextSize(16);content.addView(prompt);
+            if(canRevokeSelected)content.addView(revoke);
+            new android.app.AlertDialog.Builder(getContext()).setView(content)
+                    .setNegativeButton("Отмена",(d,w)->{})
+                    .setPositiveButton("Удалить",(d,w)->{
+                        if(messageList!=null)messageList.cancelSelection();
+                        if(listener!=null)for(TgMessage item:selected)
+                            listener.onDeleteMessage(item,canRevokeSelected&&revoke.isChecked());
+                    }).show();
+        }
     };
     private final NativeMessageComposerView.Listener composerListener=new NativeMessageComposerView.Listener(){
         @Override public void onDraftChanged(String value){
@@ -137,6 +169,8 @@ public final class NativeConversationScreenView extends FrameLayout {
             if(listener!=null)listener.onSend(text,animatedMode,replyId);
         }
         @Override public void onSendPhoto(){if(listener!=null)listener.onSendPhoto();}
+        @Override public void onSendMedia(Uri uri,boolean video){if(listener!=null)listener.onSendMedia(uri,video);}
+        @Override public void onCapturePhoto(){if(listener!=null)listener.onCapturePhoto();}
         @Override public void onSendVideo(){if(listener!=null)listener.onSendVideo();}
         @Override public void onSendMusic(){if(listener!=null)listener.onSendMusic();}
         @Override public void onSendGif(){if(listener!=null)listener.onSendGif();}
@@ -180,6 +214,18 @@ public final class NativeConversationScreenView extends FrameLayout {
         bottomInset=nextInset;
         column.setPadding(0,0,0,bottomInset);
         requestLayout();
+    }
+
+    public void openEmojiPicker(){
+        if(composer!=null)composer.openEmojiPicker();
+    }
+
+    public void openStickerPicker(){
+        if(composer!=null)composerListener.onSendSticker();
+    }
+
+    public void openGifPicker(){
+        if(composer!=null)composerListener.onSendGif();
     }
 
     public void update(TgChat chat,List<TgChat> chats,List<TgMessage> messages,
@@ -307,10 +353,14 @@ public final class NativeConversationScreenView extends FrameLayout {
     /** Edge-swipe navigation is available only when no conversation-local page is open. */
     public boolean canSwipeBackToChatList(){
         // Let profile dialogs and message search consume their own back gestures first.
-        return !searchOpen&&!profileVisible;
+        return !searchOpen&&!profileVisible&&(messageList==null||!messageList.isSelectionMode());
     }
 
     public boolean handleBackPressed(){
+        if(messageList!=null&&messageList.isSelectionMode()){
+            messageList.cancelSelection();
+            return true;
+        }
         if(searchOpen){
             searchOpen=false;
             searchQuery="";
@@ -447,7 +497,7 @@ public final class NativeConversationScreenView extends FrameLayout {
         }else profileHost.update(chat,profile,messages,textColor,mutedColor,accentColor,panelLightColor);
     }
 
-    private void showMessageActions(TgMessage message){
+    private void showMessageActions(TgMessage message,View anchor){
         selectedMessage=message;
         List<TgChat> actionChats=copy(chats);
         boolean containsCurrentChat=false;
@@ -455,7 +505,7 @@ public final class NativeConversationScreenView extends FrameLayout {
             if(item!=null&&item.getId()==chat.getId()){containsCurrentChat=true;break;}
         }
         if(!containsCurrentChat)actionChats.add(chat);
-        NativeMessageActionsDialog.show(getContext(),message,actionChats,chat.getId(),textColor,mutedColor,
+        NativeMessageActionsDialog.show(getContext(),message,actionChats,chat.getId(),anchor,textColor,mutedColor,
                 accentColor,new NativeMessageActionsDialog.Listener(){
             @Override public void onDismiss(){selectedMessage=null;}
             @Override public void onReply(TgMessage value){
@@ -465,7 +515,9 @@ public final class NativeConversationScreenView extends FrameLayout {
             @Override public void onForward(TgMessage value,TgChat destination){if(listener!=null)listener.onForwardMessage(value,destination);}
             @Override public void onPin(TgMessage value){if(listener!=null)listener.onPinMessage(value);}
             @Override public void onEdit(TgMessage value,String text){if(listener!=null)listener.onEditMessage(value,text);}
-            @Override public void onDelete(TgMessage value,boolean forEveryone){if(listener!=null)listener.onDeleteMessage(value,forEveryone);}
+            @Override public void onDelete(TgMessage value,boolean forEveryone){
+                if(messageList!=null)messageList.beginSelection(value);
+            }
         });
     }
 

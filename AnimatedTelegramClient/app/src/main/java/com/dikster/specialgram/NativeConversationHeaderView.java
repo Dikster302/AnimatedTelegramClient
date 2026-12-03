@@ -2,6 +2,7 @@ package com.dikster.specialgram;
 
 import android.content.Context;
 import android.app.Dialog;
+import android.os.Build;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.Color;
 import android.graphics.Canvas;
@@ -27,6 +28,7 @@ public final class NativeConversationHeaderView extends LinearLayout {
         void onToggleAnimated();
         default void onMuteForSeconds(int seconds) { }
         default void onStartCall() { onOpenProfile(); }
+        default void onDeleteChat(TgChat chat) { }
     }
     private final ArrowGlyph back;
     private final MoreGlyph menu;
@@ -35,6 +37,7 @@ public final class NativeConversationHeaderView extends LinearLayout {
     private final TextView premiumMark;
     private final NativeAvatarView avatar;
     private Listener listener;
+    private TgChat chat;
     private boolean animatedMode;
     private int textColor, mutedColor, accentColor, panelColor;
 
@@ -42,28 +45,28 @@ public final class NativeConversationHeaderView extends LinearLayout {
             boolean animated,int text,int muted,int accent,int panel,Listener listener) {
         super(context);
         setOrientation(HORIZONTAL);setGravity(Gravity.CENTER_VERTICAL);
-        setPadding(dp(10),dp(5),dp(10),dp(5));
+        setPadding(dp(8),dp(2),dp(8),dp(2));
         setBackgroundColor(Color.TRANSPARENT);
 
         back=new ArrowGlyph(context,text);
         back.setContentDescription("Назад");
         back.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,panel,28f));
         SpecialgramUi.ensureTouchTarget(back,48);
-        LayoutParams backParams=new LayoutParams(dp(52),dp(52));
-        backParams.rightMargin=dp(6);
+        LayoutParams backParams=new LayoutParams(dp(48),dp(52));
+        backParams.rightMargin=dp(2);
         addView(back,backParams);
 
         LinearLayout capsule=new LinearLayout(context);
         capsule.setOrientation(HORIZONTAL);capsule.setGravity(Gravity.CENTER_VERTICAL);
-        capsule.setPadding(dp(8),dp(4),dp(5),dp(4));
+        capsule.setPadding(0,0,0,0);
         capsule.setBackground(roundBackground(panel,28f));
-        capsule.setClipToPadding(true);
+        capsule.setClipToPadding(false);
         LayoutParams capsuleParams=new LayoutParams(0,dp(52),1f);
         capsuleParams.rightMargin=dp(6);
         addView(capsule,capsuleParams);
 
-        avatar=new NativeAvatarView(context,"","",chat.getId(),38,false,false,false,panel);
-        capsule.addView(avatar,new LayoutParams(dp(38),dp(38)));
+        avatar=new NativeAvatarView(context,"","",chat.getId(),40,false,false,false,panel);
+        capsule.addView(avatar,new LayoutParams(dp(40),dp(40)));
         LinearLayout labels=new LinearLayout(context);labels.setOrientation(VERTICAL);
         labels.setGravity(Gravity.CENTER_VERTICAL);
         LayoutParams lp=new LayoutParams(0,LayoutParams.WRAP_CONTENT,1f);lp.leftMargin=dp(8);
@@ -86,19 +89,19 @@ public final class NativeConversationHeaderView extends LinearLayout {
 
         LinearLayout actions=new LinearLayout(context);
         actions.setOrientation(HORIZONTAL);actions.setGravity(Gravity.CENTER);
-        actions.setBackgroundColor(Color.TRANSPARENT);
+        actions.setBackground(roundBackground(panel,28f));
         LayoutParams actionsParams=new LayoutParams(dp(92),dp(52));
         addView(actions,actionsParams);
 
         call=new CallGlyph(context,text);
         call.setContentDescription("Позвонить");
-        call.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,panel,28f));
+        call.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,24f));
         SpecialgramUi.ensureTouchTarget(call,42);
         LayoutParams callParams=new LayoutParams(dp(42),dp(48));callParams.rightMargin=dp(4);
         actions.addView(call,callParams);
         menu=new MoreGlyph(context,text);
         menu.setContentDescription("Действия чата");
-        menu.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,panel,28f));
+        menu.setBackground(SpecialgramUi.ripple(context,0x2233B5E5,Color.TRANSPARENT,24f));
         SpecialgramUi.ensureTouchTarget(menu,42);
         actions.addView(menu,new LayoutParams(dp(42),dp(48)));
 
@@ -116,7 +119,7 @@ public final class NativeConversationHeaderView extends LinearLayout {
 
     public void update(TgChat chat,TgProfile profile,boolean animated,int text,int muted,
                        int accent,int panel,Listener callback) {
-        listener=callback;animatedMode=animated;textColor=text;mutedColor=muted;
+        listener=callback;this.chat=chat;animatedMode=animated;textColor=text;mutedColor=muted;
         accentColor=accent;panelColor=panel;
         String name=profile!=null&&!empty(profile.getName())?profile.getName():chat.getTitle();
         if(empty(name)&&profile!=null&&!empty(profile.getPhone()))name=profile.getPhone();
@@ -153,8 +156,8 @@ public final class NativeConversationHeaderView extends LinearLayout {
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout menuRoot=new LinearLayout(getContext());
         menuRoot.setOrientation(VERTICAL);
-        menuRoot.setPadding(dp(8),dp(8),dp(8),dp(8));
-        menuRoot.setBackground(roundBackground(panelColor,28f));
+        menuRoot.setPadding(dp(6),dp(6),dp(6),dp(6));
+        menuRoot.setBackground(roundBackground(Color.luminance(textColor)>.5f?0xD929292F:0xF5F4F5F7,20f));
 
         addNotificationRow(menuRoot,dialog);
         View separator=new View(getContext());
@@ -166,12 +169,19 @@ public final class NativeConversationHeaderView extends LinearLayout {
         addMenuAction(menuRoot,"⌕","Поиск",()->{
             dialog.dismiss();if(listener!=null)listener.onSearch();
         },false);
-        addMenuAction(menuRoot,"♙","Отправить свой телефон",()->dialog.dismiss(),false);
         addMenuAction(menuRoot,"▧","Изменить обои",()->{
             dialog.dismiss();showWallpaperSheet();
         },false);
+        addMenuAction(menuRoot,"⌁","Очистить историю",()->{
+            dialog.dismiss();if(listener!=null)listener.onClearHistory();
+        },false);
+        // Specialgram's gradual-send switch stays in its original position,
+        // directly before the destructive chat action.
         addGradualSendToggle(menuRoot);
-        addMenuAction(menuRoot,"▤","Удалить чат",()->dialog.dismiss(),false);
+        addMenuAction(menuRoot,"⌫","Удалить чат",()->{
+            dialog.dismiss();
+            if(listener!=null)listener.onDeleteChat(chat);
+        },true);
 
         dialog.setContentView(menuRoot);dialog.setCancelable(true);
         Window window=dialog.getWindow();
@@ -180,9 +190,13 @@ public final class NativeConversationHeaderView extends LinearLayout {
         if(window!=null){
             window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
             WindowManager.LayoutParams params=window.getAttributes();
-            params.dimAmount=.16f;params.width=dp(292);params.height=WindowManager.LayoutParams.WRAP_CONTENT;
-            params.gravity=Gravity.TOP|Gravity.RIGHT;params.x=dp(8);params.y=dp(58);
-            window.setAttributes(params);window.setLayout(dp(292),WindowManager.LayoutParams.WRAP_CONTENT);
+            if(Build.VERSION.SDK_INT>=Build.VERSION_CODES.S){
+                window.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND);
+                params.setBlurBehindRadius(dp(22));
+            }
+            params.dimAmount=.10f;params.width=Math.min(dp(280),getResources().getDisplayMetrics().widthPixels-dp(16));params.height=WindowManager.LayoutParams.WRAP_CONTENT;
+            params.gravity=Gravity.TOP|Gravity.RIGHT;params.x=dp(8);params.y=dp(64);
+            window.setAttributes(params);window.setLayout(params.width,WindowManager.LayoutParams.WRAP_CONTENT);
         }
         com.dikster.specialgram.anim.SpecialgramAnimations.animateDialogIn(menuRoot);
     }
@@ -217,11 +231,11 @@ public final class NativeConversationHeaderView extends LinearLayout {
     private void addNotificationRow(LinearLayout parent,Dialog owner){
         LinearLayout row=new LinearLayout(getContext());
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(dp(52));
+        row.setMinimumHeight(dp(50));
         row.setPadding(dp(10),0,dp(8),0);
         row.setBackground(SpecialgramUi.ripple(getContext(),0x22FFFFFF,Color.TRANSPARENT,14f));
-        TextView sound=text(getContext(),soundMuted?"♩":"♫",textColor,20,true);
-        sound.setGravity(Gravity.CENTER);
+        MenuGlyphView sound=new MenuGlyphView(getContext(),"♫",textColor);
+        sound.setMuted(soundMuted);
         sound.setContentDescription(soundMuted?"Включить звук":"Выключить звук");
         row.addView(sound,new LayoutParams(dp(34),dp(48)));
         TextView label=text(getContext(),"Уведомления",textColor,15,false);
@@ -230,12 +244,12 @@ public final class NativeConversationHeaderView extends LinearLayout {
         TextView arrow=text(getContext(),"›",mutedColor,24,false);
         arrow.setGravity(Gravity.CENTER);
         row.addView(arrow,new LayoutParams(dp(28),dp(48)));
-        sound.setOnClickListener(v->{soundMuted=!soundMuted;sound.setText(soundMuted?"♩":"♫");
+        sound.setOnClickListener(v->{soundMuted=!soundMuted;sound.setMuted(soundMuted);
             sound.setContentDescription(soundMuted?"Включить звук":"Выключить звук");});
         label.setOnClickListener(v->{owner.dismiss();showNotificationSettingsSheet();});
         arrow.setOnClickListener(v->{owner.dismiss();showNotificationSettingsSheet();});
         row.setOnClickListener(v->{owner.dismiss();showNotificationSettingsSheet();});
-        parent.addView(row,new LayoutParams(LayoutParams.MATCH_PARENT,dp(52)));
+        parent.addView(row,new LayoutParams(LayoutParams.MATCH_PARENT,dp(50)));
     }
 
     private void showNotificationSettingsSheet(){
@@ -365,9 +379,9 @@ public final class NativeConversationHeaderView extends LinearLayout {
         item.setGravity(Gravity.CENTER_VERTICAL);item.setPadding(dp(8),0,dp(10),0);
         item.setMinimumHeight(dp(50));item.setFocusable(true);item.setClickable(true);
         item.setBackground(SpecialgramUi.ripple(getContext(),0x22FFFFFF,Color.TRANSPARENT,12f));
-        TextView icon=text(getContext(),glyph,textColor,19,true);icon.setGravity(Gravity.CENTER);
-        item.addView(icon,new LayoutParams(dp(34),dp(48)));
-        TextView label=text(getContext(),title,textColor,15,false);
+        MenuGlyphView icon=new MenuGlyphView(getContext(),glyph,textColor);
+        item.addView(icon,new LayoutParams(dp(34),dp(50)));
+        TextView label=text(getContext(),title,textColor,16,false);
         LayoutParams lp=new LayoutParams(0,LayoutParams.WRAP_CONTENT,1f);lp.leftMargin=dp(10);
         item.addView(label,lp);
         if(arrow){TextView chevron=text(getContext(),"›",mutedColor,22,false);
@@ -375,6 +389,69 @@ public final class NativeConversationHeaderView extends LinearLayout {
         item.setContentDescription(title);
         if(action!=null)item.setOnClickListener(v->action.run());
         parent.addView(item,new LayoutParams(LayoutParams.MATCH_PARENT,dp(50)));
+    }
+
+    private final class MenuGlyphView extends View{
+        private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final String glyph;
+        private int color;
+        private boolean muted;
+        MenuGlyphView(Context context,String glyph,int color){
+            super(context);this.glyph=glyph;this.color=color;
+            setContentDescription(glyph);
+        }
+        void setMuted(boolean value){muted=value;invalidate();}
+        @Override protected void onDraw(Canvas canvas){
+            super.onDraw(canvas);
+            float d=getResources().getDisplayMetrics().density;
+            float cx=getWidth()/2f,cy=getHeight()/2f;
+            p.setColor(color);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2f*d);
+            p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);
+            if("♫".equals(glyph)){
+                android.graphics.Path speaker=new android.graphics.Path();
+                speaker.moveTo(cx-9*d,cy-4*d);speaker.lineTo(cx-4*d,cy-4*d);
+                speaker.lineTo(cx+2*d,cy-9*d);speaker.lineTo(cx+2*d,cy+9*d);
+                speaker.lineTo(cx-4*d,cy+4*d);speaker.lineTo(cx-9*d,cy+4*d);
+                speaker.close();canvas.drawPath(speaker,p);
+                if(!muted){
+                    canvas.drawArc(cx-1*d,cy-8*d,cx+10*d,cy+8*d,-55f,110f,false,p);
+                    canvas.drawArc(cx-4*d,cy-12*d,cx+15*d,cy+12*d,-55f,110f,false,p);
+                }else{
+                    canvas.drawLine(cx+5*d,cy-5*d,cx+12*d,cy+5*d,p);
+                    canvas.drawLine(cx+12*d,cy-5*d,cx+5*d,cy+5*d,p);
+                }
+            }else if("⌕".equals(glyph)){
+                canvas.drawCircle(cx-2*d,cy-2*d,6*d,p);
+                canvas.drawLine(cx+3*d,cy+3*d,cx+10*d,cy+10*d,p);
+            }else if("▧".equals(glyph)){
+                canvas.drawRoundRect(cx-9*d,cy-9*d,cx+9*d,cy+9*d,2*d,2*d,p);
+                canvas.drawCircle(cx+4*d,cy-4*d,1.8f*d,p);
+                android.graphics.Path mountain=new android.graphics.Path();
+                mountain.moveTo(cx-7*d,cy+6*d);mountain.lineTo(cx-2*d,cy);
+                mountain.lineTo(cx+1*d,cy+3*d);mountain.lineTo(cx+4*d,cy);
+                mountain.lineTo(cx+7*d,cy+6*d);canvas.drawPath(mountain,p);
+            }else if("⌁".equals(glyph)){
+                canvas.drawLine(cx-5*d,cy-10*d,cx+5*d,cy+1*d,p);
+                canvas.drawLine(cx+5*d,cy+1*d,cx+1*d,cy+6*d,p);
+                android.graphics.Path bristles=new android.graphics.Path();
+                bristles.moveTo(cx-1*d,cy+5*d);bristles.lineTo(cx+7*d,cy+12*d);
+                bristles.lineTo(cx+11*d,cy+7*d);bristles.lineTo(cx+5*d,cy);
+                bristles.close();canvas.drawPath(bristles,p);
+                canvas.drawLine(cx+1*d,cy+7*d,cx+5*d,cy+3*d,p);
+                canvas.drawLine(cx+4*d,cy+10*d,cx+8*d,cy+6*d,p);
+            }else if("⌫".equals(glyph)){
+                android.graphics.Path bin=new android.graphics.Path();
+                bin.moveTo(cx-7*d,cy-5*d);bin.lineTo(cx-5*d,cy+9*d);
+                bin.quadTo(cx,cy+11*d,cx+5*d,cy+9*d);bin.lineTo(cx+7*d,cy-5*d);
+                canvas.drawPath(bin,p);
+                canvas.drawLine(cx-10*d,cy-8*d,cx+10*d,cy-8*d,p);
+                canvas.drawLine(cx-3*d,cy-11*d,cx+3*d,cy-11*d,p);
+                canvas.drawLine(cx-2*d,cy-1*d,cx-1*d,cy+6*d,p);
+                canvas.drawLine(cx+2*d,cy-1*d,cx+1*d,cy+6*d,p);
+            }else{
+                canvas.drawCircle(cx,cy,7*d,p);
+            }
+        }
     }
 
     private final class ArrowGlyph extends View {

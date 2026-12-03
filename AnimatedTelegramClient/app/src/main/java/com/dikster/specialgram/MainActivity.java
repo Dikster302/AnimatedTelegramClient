@@ -56,6 +56,8 @@ public final class MainActivity extends Activity implements LifecycleOwner {
             INCOMING=SpecialgramTheme.INCOMING_BUBBLE, OUTGOING=SpecialgramTheme.OUTGOING_BUBBLE;
 
     private final Handler handler=new Handler(Looper.getMainLooper());
+    private final java.util.concurrent.atomic.AtomicBoolean stateRefreshScheduled =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
     private final java.util.concurrent.ExecutorService attachmentPreparationExecutor=java.util.concurrent.Executors.newSingleThreadExecutor();
     private SpecialgramApp app;
     private TdLibClient td;
@@ -362,16 +364,55 @@ public final class MainActivity extends Activity implements LifecycleOwner {
     }
 
     private void setScreenWithTransition(View screen, boolean fromRight){
-        if(screen==null)return;
+        if(screen==null||root==null)return;
         lastAppliedFontScale=Float.NaN;
-        screen.setAlpha(0f);
-        screen.setTranslationX((fromRight?18f:-12f)*getResources().getDisplayMetrics().density);
-        root.removeAllViews();
-        root.addView(screen,new FrameLayout.LayoutParams(-1,-1));
+        float density=getResources().getDisplayMetrics().density;
+        View current=root.getChildCount()>0?root.getChildAt(root.getChildCount()-1):null;
+        final View previous=current==screen?null:current;
+        final boolean previousWasClickable=previous!=null&&previous.isClickable();
+        // The first screen is the app's initial frame, not a navigation transition.
+        // Drawing it fully opaque avoids the launch-time black/transparent flash.
+        if(previous==null){
+            if(screen.getParent() instanceof android.view.ViewGroup)
+                ((android.view.ViewGroup)screen.getParent()).removeView(screen);
+            screen.animate().cancel();
+            screen.setAlpha(1f);screen.setScaleX(1f);screen.setScaleY(1f);
+            screen.setTranslationX(0f);screen.setTranslationY(0f);
+            root.addView(screen,new FrameLayout.LayoutParams(-1,-1));
+            return;
+        }
+        // A screen switch is a two-sided transition: keep the current screen visible
+        // underneath while the destination enters, then detach it after the fade-out.
+        if(screen.getParent() instanceof android.view.ViewGroup){
+            ((android.view.ViewGroup)screen.getParent()).removeView(screen);
+        }
         screen.animate().cancel();
-        screen.animate().alpha(1f).translationX(0f).setDuration(220L)
-                .setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f))
+        screen.setAlpha(0f);
+        screen.setScaleX(.985f);
+        screen.setScaleY(.985f);
+        screen.setTranslationX((fromRight?16f:-10f)*density);
+        root.addView(screen,new FrameLayout.LayoutParams(-1,-1));
+        screen.bringToFront();
+        screen.animate().alpha(1f).translationX(0f).scaleX(1f).scaleY(1f)
+                .setDuration(280L)
+                .setInterpolator(new android.view.animation.PathInterpolator(.22f,.78f,.18f,1f))
+                .withLayer()
                 .start();
+        if(previous!=null){
+            previous.animate().cancel();
+            previous.setClickable(false);
+            previous.animate().alpha(0f)
+                    .translationX((fromRight?-10f:10f)*density)
+                    .setDuration(190L)
+                    .setInterpolator(new android.view.animation.PathInterpolator(.22f,.78f,.18f,1f))
+                    .withLayer()
+                    .withEndAction(()->{
+                        if(previous.getParent()==root)root.removeView(previous);
+                        previous.setAlpha(1f);
+                        previous.setTranslationX(0f);
+                        previous.setClickable(previousWasClickable);
+                    }).start();
+        }
     }
 
     private void syncSystemBars(){
@@ -787,6 +828,17 @@ public final class MainActivity extends Activity implements LifecycleOwner {
                         ()->td.startCall(userId,true),"Для видеозвонка разрешите доступ к микрофону и камере");
             }
             @Override public void onBack(){closeConversation();}
+            @Override public void onDeleteChat(TgChat chat){
+                if(chat==null)return;
+                new android.app.AlertDialog.Builder(MainActivity.this)
+                        .setTitle("Удалить переписку?")
+                        .setMessage("Удалить историю чата «"+chat.getTitle()+"» и убрать чат из списка? Действие нельзя отменить.")
+                        .setNegativeButton("Отмена",null)
+                        .setPositiveButton("Удалить",(dialog,which)->{
+                            td.deleteChatHistory(chat.getId());
+                            if(selectedChat!=null&&selectedChat.getId()==chat.getId())closeConversation();
+                        }).show();
+            }
             @Override public void onDraftChanged(String value){td.sendTypingAction(chatId(),value!=null&&!value.trim().isEmpty());}
             @Override public void onSend(String value,boolean animated,Long replyId){
                 td.sendTypingAction(chatId(),false);
@@ -869,9 +921,43 @@ public final class MainActivity extends Activity implements LifecycleOwner {
                     Toast.makeText(MainActivity.this,"Файл уже загружается или недоступен",Toast.LENGTH_SHORT).show();
             }
             @Override public void onSendPhoto(){openChatAttachmentPicker("photo");}
+            @Override public void onSendMedia(Uri uri,boolean video){
+                long targetChatId=chatId();
+                if(targetChatId>0L&&uri!=null)
+                    sendPickedChatAttachment(targetChatId,uri,video?"video":"image",
+                            video?"video/mp4":"image/jpeg","");
+            }
+            @Override public void onCapturePhoto(){
+                final long targetChatId=chatId();
+                if(targetChatId<=0L){
+                    Toast.makeText(MainActivity.this,"Сначала откройте чат",Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                runWithPermissions(new String[]{android.Manifest.permission.CAMERA},()->{
+                    NativeStoryCameraDialog.show(MainActivity.this,false,accentColor(),
+                            new NativeStoryCameraDialog.Callback(){
+                        @Override public void onCaptured(File file,boolean isVideo){
+                            sendCapturedChatPhoto(targetChatId,file);
+                        }
+                        @Override public void onError(String message){
+                            Toast.makeText(MainActivity.this,message,Toast.LENGTH_LONG).show();
+                        }
+                    });
+                },"Для снимка разрешите доступ к камере");
+            }
             @Override public void onSendVideo(){openChatAttachmentPicker("video");}
             @Override public void onSendMusic(){openChatAttachmentPicker("audio");}
-            @Override public void onSendGif(){openChatAttachmentPicker("gif");}
+            @Override public void onSendGif(){
+                long targetChatId=selectedChat==null?0L:selectedChat.getId();
+                if(targetChatId<=0L){
+                    Toast.makeText(MainActivity.this,"Сначала откройте чат",Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                NativeGifPickerDialog.show(MainActivity.this,td,targetChatId,accentColor(),
+                        ()->openChatAttachmentPicker("gif"),
+                        ()->{if(conversationView!=null)conversationView.openEmojiPicker();},
+                        ()->{if(conversationView!=null)conversationView.openStickerPicker();});
+            }
             @Override public void onSendSticker(){
                 long targetChatId=selectedChat==null?0L:selectedChat.getId();
                 if(targetChatId<=0L){
@@ -879,7 +965,9 @@ public final class MainActivity extends Activity implements LifecycleOwner {
                     return;
                 }
                 NativeStickerPickerDialog.show(MainActivity.this,td,targetChatId,accentColor(),
-                        ()->openChatAttachmentPicker("sticker"));
+                        ()->openChatAttachmentPicker("sticker"),
+                        ()->{if(conversationView!=null)conversationView.openEmojiPicker();},
+                        ()->{if(conversationView!=null)conversationView.openGifPicker();});
             }
             @Override public void onSendDocument(){openChatAttachmentPicker("document");}
             @Override public void onSendLocation(){
@@ -1194,6 +1282,39 @@ public final class MainActivity extends Activity implements LifecycleOwner {
     private static void deleteTemporaryMedia(File file){
         if(file==null)return;
         try{if(file.isFile())file.delete();}catch(RuntimeException ignored){}
+    }
+
+    private void sendCapturedChatPhoto(long targetChatId,File captured){
+        if(captured==null||!captured.isFile()||captured.length()<=0L){
+            deleteTemporaryMedia(captured);
+            if(td!=null)td.reportOperationError("Камера не сохранила снимок");
+            return;
+        }
+        attachmentPreparationExecutor.execute(()->{
+            File prepared=null;
+            try{
+                Uri source=androidx.core.content.FileProvider.getUriForFile(
+                        this,getPackageName()+".fileprovider",captured);
+                prepared=MediaPreparation.prepareOutgoingMedia(this,source,
+                        "specialgram_photo",20L*1024L*1024L);
+                File ready=prepared;
+                deleteTemporaryMedia(captured);
+                handler.post(()->{
+                    if(td==null||isFinishing()||isDestroyed()){
+                        deleteTemporaryMedia(ready);
+                        return;
+                    }
+                    td.sendPhoto(targetChatId,ready.getAbsolutePath(),"");
+                    refreshNow();
+                });
+            }catch(Exception error){
+                if(prepared!=null)deleteTemporaryMedia(prepared);
+                deleteTemporaryMedia(captured);
+                String message=safeMessage(error);
+                handler.post(()->{if(td!=null)td.reportOperationError(
+                        "Не удалось подготовить снимок: "+message);});
+            }
+        });
     }
 
     private void openChatAttachmentPicker(String initialKind){
@@ -1662,9 +1783,15 @@ public final class MainActivity extends Activity implements LifecycleOwner {
     private String safeMessage(Exception error){return error.getMessage()==null?"ошибка файла":error.getMessage();}
 
     private void observeTdLibStateChanges(){
-        Runnable changed=()->handler.post(()->{
-            if(!isFinishing()&&td!=null)refreshNow();
-        });
+        // TDLib can publish many related state changes in one burst. Keep at most
+        // one pending UI refresh; refreshNow() reads the latest immutable snapshots.
+        Runnable changed=()->{
+            if(!stateRefreshScheduled.compareAndSet(false,true))return;
+            handler.post(()->{
+                stateRefreshScheduled.set(false);
+                if(!isFinishing()&&!isDestroyed()&&td!=null)refreshNow();
+            });
+        };
         td.getAuth().setChangeListener(changed);
         td.getChats().setChangeListener(changed);
         td.getChatFolders().setChangeListener(changed);
@@ -1761,10 +1888,10 @@ public final class MainActivity extends Activity implements LifecycleOwner {
         float current=conversationView.getTranslationX();
         // A decisive quick flick can complete the gesture before the full distance threshold.
         boolean commit=!cancelled&&(current>=width*.30f||(current>=width*.14f&&velocityX>=850f));
-        long duration=Math.max(100L,Math.min(240L,(long)(210L*
+        long duration=Math.max(120L,Math.min(300L,(long)(270L*
                 (Math.abs((commit?width:0f)-current)/width))));
         android.view.animation.Interpolator curve=
-                new android.view.animation.PathInterpolator(.22f,.72f,.18f,1f);
+                new android.view.animation.PathInterpolator(.22f,.78f,.18f,1f);
         conversationView.animate().cancel();chatsView.animate().cancel();
         if(commit){
             conversationView.animate().translationX(width).setDuration(duration)

@@ -315,13 +315,19 @@ public final class NativeChatsScreenView extends FrameLayout {
             }
         }
         renderHeader();
-        if(selectedTab!=renderedTab||(selectedTab==0&&!folder.equals(renderedFolder))){
+        boolean screenChanged=selectedTab!=renderedTab;
+        boolean folderChanged=selectedTab==0&&!folder.equals(renderedFolder);
+        if(screenChanged){
             contentHost.removeAllViews();listColumn=null;
             if(folders!=null&&folders.getParent()==headerColumn)headerColumn.removeView(folders);
             folders=null;heading=null;
             chatList=null;chatEmpty=null;archivePreview=null;archivePeekVisible=false;contactsPanel=null;settingsPanel=null;profileEditorPanel=null;profilePanel=null;
             profileRenderKey="";callsPanel=null;
             renderedTab=selectedTab;renderedFolder=folder;
+        }else if(folderChanged){
+            // Keep the existing chat-list surface attached while its adapter is rebound.
+            // Removing the whole content host here exposed an empty frame on every folder swipe.
+            renderedFolder=folder;
         }
         if(callsScreen)renderCalls();
         else if(selectedTab==1)renderContacts();
@@ -453,11 +459,12 @@ public final class NativeChatsScreenView extends FrameLayout {
         if(action==android.view.MotionEvent.ACTION_DOWN){
             // Keep horizontal gestures that begin on chat rows for the row itself
             // (archive / mark unread). Folder paging is available from the folder strip.
-            folderSwipeCandidate=selectedTab==0&&!archiveScreen
-                    &&isWithinFolderTabs(event)
-                    // When the tab strip overflows, preserve its own horizontal scroll.
-                    &&folders!=null&&!folders.canScrollHorizontally(-1)
-                    &&!folders.canScrollHorizontally(1);
+            // Start tracking gestures anywhere on the folder strip. Whether the
+            // strip itself should consume the swipe is decided from the actual swipe
+            // direction below; checking both directions on DOWN disabled folder paging
+            // whenever a long folder row was scrolled away from its left edge.
+            folderSwipeCandidate=selectedTab==0&&!archiveScreen&&folders!=null
+                    &&(isWithinFolderTabs(event)||isWithinChatList(event));
             if(folderSwipeVelocity!=null){folderSwipeVelocity.recycle();folderSwipeVelocity=null;}
             if(folderSwipeCandidate){
                 folderSwipeVelocity=android.view.VelocityTracker.obtain();
@@ -469,7 +476,15 @@ public final class NativeChatsScreenView extends FrameLayout {
         }else if(action==android.view.MotionEvent.ACTION_MOVE&&folderSwipeCandidate){
             float dx=event.getX()-folderSwipeStartX;
             float dy=event.getY()-folderSwipeStartY;
-            if(Math.abs(dx)>Math.max(dp(3),folderSwipeTouchSlop*.45f)&&Math.abs(dx)>Math.abs(dy)*1.15f){
+            boolean horizontal= Math.abs(dx)>Math.max(dp(3),folderSwipeTouchSlop*.45f)
+                    &&Math.abs(dx)>Math.abs(dy)*1.15f;
+            // Let the HorizontalScrollView move its own tab strip while it can still
+            // scroll in the finger's direction. At the corresponding edge, hand the
+            // gesture to the parent so the neighboring chat folder can be opened.
+            boolean fromChatList=isWithinChatList(event);
+            boolean tabsCanScroll=!fromChatList&&folders!=null
+                    &&folders.canScrollHorizontally(dx<0f?1:-1);
+            if(horizontal&&(fromChatList||!tabsCanScroll)){
                 folderSwipeActive=true;folderSwipeCandidate=false;
                 cancelChildTouchForFolderSwipe(event);
                 performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP);
@@ -551,9 +566,15 @@ public final class NativeChatsScreenView extends FrameLayout {
         return names;
     }
 
+    /** The visible page may be either a populated chat list or an empty-folder state. */
+    private View currentFolderPage(){
+        return chatList!=null?chatList:chatEmpty;
+    }
+
     /** Track the neighboring folder continuously under the user's finger. */
     private void updateFolderPager(float rawDx){
-        if(state==null||archiveScreen||selectedTab!=0||chatList==null||chatList.getWidth()<=0)return;
+        View currentPage=currentFolderPage();
+        if(state==null||archiveScreen||selectedTab!=0||currentPage==null||currentPage.getWidth()<=0)return;
         int wantedDirection=rawDx<0f?1:-1;
         if(rawDx==0f)wantedDirection=folderPagerDirection==0?1:folderPagerDirection;
         if(folderPagerDirection!=wantedDirection||folderPagerOverlay==null){
@@ -568,17 +589,18 @@ public final class NativeChatsScreenView extends FrameLayout {
         int target=current+folderPagerDirection;
         if(target<0||target>=names.size()){
             dx*=.22f;
-            chatList.setTranslationX(dx);
+            currentPage.setTranslationX(dx);
             folderPagerNeighbor.setTranslationX(folderPagerDirection>0?width+dx:-width+dx);
             return;
         }
-        chatList.setTranslationX(dx);
+        currentPage.setTranslationX(dx);
         folderPagerNeighbor.setTranslationX((folderPagerDirection>0?width:-width)+dx);
     }
 
     private void createFolderPager(int direction){
         clearFolderPager();
-        if(chatList==null||chatList.getWidth()<=0)return;
+        View currentPage=currentFolderPage();
+        if(currentPage==null||currentPage.getWidth()<=0)return;
         List<String> names=availableFolderNames();
         int current=names.indexOf(folder);
         if(current<0)current=0;
@@ -587,11 +609,11 @@ public final class NativeChatsScreenView extends FrameLayout {
         folderPagerDirection=direction;
         folderPagerTarget=names.get(target);
         int[] listLocation=new int[2],hostLocation=new int[2];
-        chatList.getLocationOnScreen(listLocation);
+        currentPage.getLocationOnScreen(listLocation);
         contentHost.getLocationOnScreen(hostLocation);
         int left=listLocation[0]-hostLocation[0];
         int top=listLocation[1]-hostLocation[1];
-        int width=chatList.getWidth(),height=chatList.getHeight();
+        int width=currentPage.getWidth(),height=currentPage.getHeight();
         folderPagerWidth=width;
         folderPagerOverlay=new FrameLayout(getContext());
         folderPagerOverlay.setClipChildren(false);
@@ -645,21 +667,22 @@ public final class NativeChatsScreenView extends FrameLayout {
     }
 
     private void finishFolderPager(boolean cancelled,float velocityX){
-        if(folderPagerOverlay==null||chatList==null){
+        View currentPage=currentFolderPage();
+        if(folderPagerOverlay==null||currentPage==null){
             clearFolderPager();
             return;
         }
         float width=Math.max(1f,folderPagerWidth);
-        float current=chatList.getTranslationX();
+        float current=currentPage.getTranslationX();
         boolean fling=folderPagerDirection>0?velocityX<=-850f:velocityX>=850f;
         boolean commit=!cancelled&&folderPagerTarget!=null
                 &&(Math.abs(current)>=width*.32f||(Math.abs(current)>=width*.14f&&fling));
         float destination=commit?(folderPagerDirection>0?-width:width):0f;
         long duration=Math.max(90L,Math.min(230L,
                 (long)(190L*(Math.abs(destination-current)/width))));
-        chatList.animate().cancel();
+        currentPage.animate().cancel();
         folderPagerNeighbor.animate().cancel();
-        chatList.animate().translationX(destination).setDuration(duration)
+        currentPage.animate().translationX(destination).setDuration(duration)
                 .setInterpolator(new android.view.animation.PathInterpolator(.22f,.72f,.18f,1f)).withLayer().start();
         folderPagerNeighbor.animate().translationX(
                 (folderPagerDirection>0?width:-width)+destination)
@@ -677,9 +700,10 @@ public final class NativeChatsScreenView extends FrameLayout {
     }
 
     private void clearFolderPager(){
-        if(chatList!=null){
-            chatList.animate().cancel();
-            chatList.setTranslationX(0f);
+        View currentPage=currentFolderPage();
+        if(currentPage!=null){
+            currentPage.animate().cancel();
+            currentPage.setTranslationX(0f);
         }
         if(folderPagerOverlay!=null){
             folderPagerOverlay.animate().cancel();
@@ -732,13 +756,15 @@ public final class NativeChatsScreenView extends FrameLayout {
         if(selectedTab==0 && !callsScreen && !archiveScreen && state.headerWallpaper!=null && !state.headerWallpaper.trim().isEmpty()){
             if(headerWallpaperView==null){
                 headerWallpaperView=new NativeHeaderWallpaperView(getContext(),state.headerWallpaper,state.background);
+                // The cover continues behind the full story strip, but stops before chat search.
                 headerHost.addView(headerWallpaperView,0,new FrameLayout.LayoutParams(
-                        LayoutParams.MATCH_PARENT,dp(56),Gravity.TOP));
+                        LayoutParams.MATCH_PARENT,dp(148),Gravity.TOP));
             }else{
                 headerWallpaperView.update(state.headerWallpaper,state.background);
                 if(headerWallpaperView.getParent()!=headerHost)
+                    // Keep the cover extended through stories when the view is reattached.
                     headerHost.addView(headerWallpaperView,0,new FrameLayout.LayoutParams(
-                            LayoutParams.MATCH_PARENT,dp(56),Gravity.TOP));
+                            LayoutParams.MATCH_PARENT,dp(148),Gravity.TOP));
             }
             headerWallpaperView.setVisibility(View.VISIBLE);
         }else if(headerWallpaperView!=null){
@@ -1737,7 +1763,12 @@ public final class NativeChatsScreenView extends FrameLayout {
         profileScroll.setPadding(0,0,0,dp(90)+bottomSystemInset);
         profileScroll.addView(profilePanel,new android.widget.ScrollView.LayoutParams(
                 LayoutParams.MATCH_PARENT,LayoutParams.WRAP_CONTENT));
-        addContentWithTransition(profileScroll);
+        // Profile content is ready synchronously; do not fade the whole page from
+        // transparent, which looks like the avatar/header blinking on every entry.
+        profileScroll.setAlpha(1f);
+        profileScroll.setTranslationY(0f);
+        contentHost.addView(profileScroll,new FrameLayout.LayoutParams(
+                LayoutParams.MATCH_PARENT,LayoutParams.MATCH_PARENT));
         final int restoreScrollY=profileScrollY;
         final int restoreTabsScrollX=profileTabsScrollX;
         profileScroll.post(()->{

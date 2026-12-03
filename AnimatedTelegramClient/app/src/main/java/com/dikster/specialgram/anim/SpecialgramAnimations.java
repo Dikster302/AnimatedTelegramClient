@@ -7,8 +7,8 @@ import android.view.animation.DecelerateInterpolator;
 
 /** Shared vsync-driven transitions; lightweight controls may use temporary hardware layers. */
 public final class SpecialgramAnimations {
-    private static final long TAB_DURATION_MS = 150L;
-    private static final long ITEM_DURATION_MS = 180L;
+    private static final long TAB_DURATION_MS = 180L;
+    private static final long ITEM_DURATION_MS = 220L;
     private static final DecelerateInterpolator EASE_OUT = new DecelerateInterpolator(1.5f);
 
     private SpecialgramAnimations() { }
@@ -106,7 +106,7 @@ public final class SpecialgramAnimations {
         view.setScaleY(0.965f);
         view.setTranslationY(dp(view, 8f));
         view.animate().alpha(1f).scaleX(1f).scaleY(1f).translationY(0f)
-                .setDuration(190L).setInterpolator(EASE_OUT).withLayer().start();
+                .setDuration(230L).setInterpolator(EASE_OUT).withLayer().start();
     }
 
     private static boolean animationsEnabled() {
