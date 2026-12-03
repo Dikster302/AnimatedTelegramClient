@@ -245,7 +245,7 @@ public final class NativeChatListView extends LinearLayout {
                 if((dx<=-dp(72)||(dx<=-dp(30)&&velocityX<=-900f))&&current!=null&&listener!=null){
                     performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
                     archiveRevealed=false;
-                    performLeftSwipeAction(current);
+                    performLeftSwipeAction(current,currentFolderId,pinnedInCurrentList);
                     closeSwipeAction();
                 }else if(dx<=-dp(30)&&current!=null){
                     // Leave a clear, tappable configured swipe action exposed, like Telegram's
