@@ -53,6 +53,18 @@ public final class NativeMessageSearchBarView extends LinearLayout {
         previous.setOnClickListener(v->{if(this.listener!=null)this.listener.onPrevious();});
         next.setOnClickListener(v->{if(this.listener!=null)this.listener.onNext();});
         close.setOnClickListener(v->{if(this.listener!=null)this.listener.onClose();});
+        input.setOnEditorActionListener((view,actionId,event)->{
+            boolean submit=actionId==android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
+                    ||(event!=null&&event.getKeyCode()==android.view.KeyEvent.KEYCODE_ENTER
+                    &&event.getAction()==android.view.KeyEvent.ACTION_UP);
+            if(!submit)return false;
+            android.view.inputmethod.InputMethodManager manager=
+                    (android.view.inputmethod.InputMethodManager)getContext()
+                    .getSystemService(Context.INPUT_METHOD_SERVICE);
+            if(manager!=null)manager.hideSoftInputFromWindow(input.getWindowToken(),0);
+            input.clearFocus();
+            return true;
+        });
         update(query,index,total,text,muted,accent,panel,listener);
     }
 
@@ -70,10 +82,28 @@ public final class NativeMessageSearchBarView extends LinearLayout {
         counter.setText(query.trim().isEmpty()?" ":(safeTotal==0?"0/0":(safeIndex+1)+"/"+safeTotal));
         counter.setContentDescription(safeTotal==0?"Нет результатов поиска":
                 "Результат "+(safeIndex+1)+" из "+safeTotal);
-        boolean canGoPrevious=safeTotal>0&&safeIndex>0;
-        boolean canGoNext=safeTotal>0&&safeIndex<safeTotal-1;
+        // Navigation wraps in the screen controller, so keep both arrows
+        // available whenever there is more than one matching message.
+        boolean canNavigate=safeTotal>1;
+        boolean canGoPrevious=canNavigate;
+        boolean canGoNext=canNavigate;
         previous.setEnabled(canGoPrevious);next.setEnabled(canGoNext);
         previous.setAlpha(canGoPrevious?1f:0.35f);next.setAlpha(canGoNext?1f:0.35f);
+    }
+
+    /** Focus the query field when in-chat search is opened from the header. */
+    public void focusSearch(){
+        input.requestFocus();
+        input.setSelection(input.length());
+        input.post(()->{
+            if(!input.isAttachedToWindow())return;
+            input.requestFocus();
+            android.view.inputmethod.InputMethodManager manager=
+                    (android.view.inputmethod.InputMethodManager)getContext()
+                    .getSystemService(Context.INPUT_METHOD_SERVICE);
+            if(manager!=null)manager.showSoftInput(input,
+                    android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+        });
     }
 
     private TextView text(Context c,String value,int color,int size){

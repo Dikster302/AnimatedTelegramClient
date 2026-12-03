@@ -86,7 +86,10 @@ public final class NativeConversationScreenView extends FrameLayout {
     private final NativeConversationHeaderView.Listener headerListener=new NativeConversationHeaderView.Listener(){
         @Override public void onBack(){if(listener!=null)listener.onBack();}
         @Override public void onOpenProfile(){openProfile();}
-        @Override public void onSearch(){searchOpen=true;searchQuery="";searchIndex=0;requestSearch();render();}
+        @Override public void onSearch(){
+            searchOpen=true;searchQuery="";searchIndex=0;requestSearch();render();
+            if(searchBar!=null)searchBar.focusSearch();
+        }
         @Override public void onClearHistory(){
             NativeClearHistoryDialog.show(getContext(),chat==null?"":chat.getTitle(),panelColor,panelLightColor,
                     textColor,mutedColor,accentColor,
