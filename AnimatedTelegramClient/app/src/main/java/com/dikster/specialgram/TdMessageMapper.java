@@ -200,7 +200,8 @@ public final class TdMessageMapper {
             String visibleCaption=hasShapeMarker?caption.replace(shapeMarker,"").trim():caption.trim();
             if(needsDownload(file)&&media!=null)media.onMediaFileDeferred(file,message.id,"video");
             return new TgMessage(message.id, visibleCaption.isEmpty()
-                    ? "🎥 Видео · " + TdMessageTextFormatter.videoShapeTitle(shape) : visibleCaption,
+                    ? ("rect".equals(shape) ? "🎥 Видео"
+                    : "🎥 Видео · " + TdMessageTextFormatter.videoShapeTitle(shape)) : visibleCaption,
                     message.isOutgoing, message.date, read, shape, localPath(file), replyId,
                     replyText, reactions, "", "video", localPath(file), "", safe(video.mimeType),
                     video.duration, fileSize(file), message.isPinned);
