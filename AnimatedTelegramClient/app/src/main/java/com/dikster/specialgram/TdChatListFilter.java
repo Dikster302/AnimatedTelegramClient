@@ -21,7 +21,9 @@ public final class TdChatListFilter {
     public static List<TgChat> filter(List<TgChat> chats, String query,
                                      boolean newestFirst, boolean unreadOnly, String folder,
                                      List<TgChatFolder> folders) {
-        String needle = query == null ? "" : query.toLowerCase(Locale.ROOT);
+        // Trim and collapse whitespace so accidental spaces around a query
+        // cannot make every chat disappear from the result list.
+        String needle = normalizeSearchText(query);
         String selected = folder == null ? "Все чаты" : folder;
         boolean allChats = "Все".equals(selected) || "Все чаты".equals(selected);
         boolean archive = ARCHIVE_LIST_TOKEN.equals(selected);
@@ -40,10 +42,9 @@ public final class TdChatListFilter {
         if (chats == null) return result;
         for (TgChat chat : chats) {
             if (chat == null) continue;
-            String title = chat.getTitle() == null ? "" : chat.getTitle();
-            String preview = chat.getPreview() == null ? "" : chat.getPreview();
-            if (!title.toLowerCase(Locale.ROOT).contains(needle)
-                    && !preview.toLowerCase(Locale.ROOT).contains(needle)) continue;
+            String title = normalizeSearchText(chat.getTitle());
+            String preview = normalizeSearchText(chat.getPreview());
+            if (!title.contains(needle) && !preview.contains(needle)) continue;
             if (unreadOnly && chat.getUnreadCount() <= 0) continue;
 
             boolean matches = allChats ? !chat.getArchived()
@@ -92,5 +93,10 @@ public final class TdChatListFilter {
         };
         result.sort(comparator);
         return result;
+    }
+
+    private static String normalizeSearchText(String value) {
+        if(value==null)return "";
+        return value.trim().replaceAll("\\s+"," ").toLowerCase(Locale.ROOT);
     }
 }
